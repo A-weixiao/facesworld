@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>板式总览 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - 板式总览">
+    <script src="/theme-init.js"></script>
+
+  <link rel="stylesheet" href="/common.css">
+
+  <style>
+    /* ===== themes.html 独有样式 ===== */
+    .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--border-dashed); padding-bottom:12px; }
+    .page-header h2 { font-size:1.6rem; font-weight:normal; letter-spacing:4px; color:var(--text-primary); }
+    .category-section { margin-bottom:28px; }
+    .category-section:last-of-type { margin-bottom:0; }
+    .category-title { font-size:1.4rem; font-weight:normal; letter-spacing:3px; text-transform:uppercase; color:var(--text-muted); border-bottom:1px solid var(--border-dashed); padding-bottom:6px; margin-bottom:14px; }
+    .theme-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:20px; }
+
+    /* ★ 整个卡片作为链接 ★ */
+    .theme-card-link {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      padding: 16px 18px 14px;
+      transition: border-color 0.2s, transform 0.15s, background 0.2s;
+    }
+    .theme-card-link:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+      background: var(--nav-hover-bg);
+    }
+
+    .theme-card-link .preview {
+      width: 100%;
+      aspect-ratio: 16/10;
+      border: 1px solid var(--border-light);
+      border-radius: 3px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      background: var(--bg-body);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .theme-card-link .preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: left;
+      display: block;
+    }
+    .theme-card-link .theme-title {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: var(--text-primary);
+      letter-spacing: 1px;
+    }
+    .theme-card-link .theme-desc {
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      flex-grow: 1;
+      margin-bottom: 6px;
+    }
+    .theme-card-link .theme-author {
+      text-align: right;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      border-top: 1px dotted var(--border-dotted);
+      padding-top: 6px;
+      margin-top: 4px;
+    }
+    .theme-card-link .theme-author strong {
+      color: var(--text-link);
+      font-weight: normal;
+    }
+
+    @media (max-width:768px) {
+      .page-header h2 { font-size:1.3rem; }
+      .theme-grid { grid-template-columns:1fr; }
+      .category-title { font-size:1.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== 侧栏空壳（由 common.js 填充） ===== -->
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+
+  <!-- ===== 汉堡按钮 ===== -->
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+
+    <div class="page-container">
+      <div class="page-header"><h2>板式总览</h2></div>
+
+      <div class="category-section">
+        <div class="category-title">默认板式</div>
+        <div class="theme-grid">
+          <a href="/theme-faces-world.html" class="theme-card-link">
+            <div class="preview">
+              <img class="theme-preview-img" src="/local--files/Face's World板式.jpg" alt="板式预览图">
+            </div>
+            <div class="theme-title">Face's World板式</div>
+            <div class="theme-desc">
+              站点的默认主题，支持深色/浅色模式切换，适用于所有页面。采用等宽字体与极简边框设计。
+            </div>
+            <div class="theme-author">
+              by <strong>A-weixiao</strong>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <div class="category-section">
+        <div class="category-title">月之明系列板式</div>
+        <div class="theme-grid">
+          <a href="/theme-OTSTMIB.html" class="theme-card-link">
+            <div class="preview">
+              <img class="theme-preview-img-moon" src="/local--files/月之明-海上生明月板式.jpg" alt="板式预览图">
+            </div>
+            <div class="theme-title">海上生明月</div>
+            <div class="theme-desc"><i>月色真美</i></div>
+            <div class="theme-author">by <strong>A-weixiao</strong></div>
+          </a>
+        </div>
+      </div>
+
+      <!-- 新增分类模板（复制此块并修改分类名称） -->
+      <!--
+      <div class="category-section">
+        <div class="category-title">新分类名称</div>
+        <div class="theme-grid">
+          <a href="板式名称" class="theme-card-link">
+            <div class="preview">
+              <img class="theme-preview-img" src="/local--files/板式图片" alt="板式预览图">
+            </div>
+            <div class="theme-title">板式名称</div>
+            <div class="theme-desc">板式描述。</div>
+            <div class="theme-author">by <strong>作者名称</strong></div>
+          </a>
+        </div>
+      </div>
+      -->
+    </div>
+
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="common.js"></script>
+
+  <!-- ===== 图片切换脚本（亮色/深色模式自动切换） ===== -->
+  <script>
+    (function() {
+      function updateThemeImage() {
+        var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        var imgs = document.querySelectorAll('.theme-preview-img');
+        var src = isLight ? '/local--files/Face\'s World板式l.jpg' : '/local--files/Face\'s World板式.jpg';
+        imgs.forEach(function(img) {
+          img.src = src;
+        });
+      }
+
+      updateThemeImage();
+
+      var observer = new MutationObserver(function(mutations) {
+        mutations.forEach(function(mutation) {
+          if (mutation.attributeName === 'data-theme') {
+            updateThemeImage();
+          }
+        });
+      });
+      observer.observe(document.documentElement, { attributes: true });
+    })();
+  </script>
+</body>
+</html>

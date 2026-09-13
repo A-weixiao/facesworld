@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>区域 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - 区域页面">
+    <script src="/theme-init.js"></script>
+
+  <link rel="stylesheet" href="/common.css">
+
+  <style>
+    /* ===== regions.html 独有样式 ===== */
+
+    /* 快速跳转表 */
+    .region-content .jump-table {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 12px 0 18px 0;
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .region-content .jump-table .jump-cell {
+      padding: 8px 6px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-link);
+      background: var(--bg-card);
+      border-right: 1px solid var(--border-light);
+      transition: background 0.2s, color 0.2s;
+      cursor: default;
+    }
+    .region-content .jump-table .jump-cell:last-child { border-right: none; }
+    .region-content .jump-table .jump-cell:hover {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+    }
+    .region-content .jump-table .jump-cell a {
+      color: inherit;
+      text-decoration: none;
+      display: block;
+    }
+
+    /* 笑脸装饰 */
+    .smiling-face-deco, .crying-face-deco, .flat-face-deco {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1em;
+      line-height: 1;
+      vertical-align: middle;
+      margin-left: 6px;
+      margin-top: 0.2em;
+      height: 1.0em;
+      width: 0.7em;
+    }
+    .smiling-face-deco .eq, .crying-face-deco .eq, .flat-face-deco .eq {
+      display: block;
+      transform: rotate(90deg);
+      transform-origin: center center;
+      line-height: 1;
+      margin-bottom: -0.25em;
+    }
+    .smiling-face-deco .paren, .crying-face-deco .paren {
+      display: block;
+      transform: rotate(90deg);
+      transform-origin: center center;
+      line-height: 1;
+      margin-top: -0.25em;
+    }
+    .flat-face-deco .pipe {
+      display: block;
+      transform: rotate(90deg);
+      transform-origin: center center;
+      line-height: 1;
+      margin-top: -0.25em;
+    }
+
+    .jump-smile, .jump-cry, .jump-flat {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8em;
+      line-height: 1;
+      vertical-align: middle;
+      height: 0.9em;
+      width: 0.6em;
+    }
+    .jump-smile .eq, .jump-cry .eq, .jump-flat .eq {
+      display: block;
+      transform: rotate(90deg);
+      transform-origin: center center;
+      line-height: 1;
+      margin-bottom: -0.2em;
+    }
+    .jump-smile .paren, .jump-cry .paren {
+      display: block;
+      transform: rotate(90deg);
+      transform-origin: center center;
+      line-height: 1;
+      margin-top: -0.2em;
+    }
+    .jump-flat .pipe {
+      display: block;
+      transform: rotate(90deg);
+      transform-origin: center center;
+      line-height: 1;
+      margin-top: -0.2em;
+    }
+    .joycry-face-deco {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      vertical-align: middle;
+      font-size: 1.1em;
+      margin-left: 6px;
+      margin-top: 0.2em;
+      height: 1.0em;
+      width: 0.7em;
+    }
+    .jump-joycry {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      vertical-align: middle;
+      font-size: 0.8em;
+      height: 0.9em;
+      width: 1.2em;
+    }
+    .joycry-face-deco .eq,
+    .jump-joycry .eq {
+      display: block;
+      transform: rotate(90deg);
+      transform-origin: center center;
+      line-height: 1;
+      margin-bottom: -0.25em;
+      position: relative;
+      z-index: 2;
+    }
+    .jump-joycry .eq {
+      margin-bottom: -0.2em;
+    }
+    .joycry-face-deco .mouth-char,
+    .jump-joycry .mouth-char {
+      display: block;
+      font-size: inherit;
+      line-height: 1;
+      color: currentColor;
+      transform: rotate(90deg);
+      transform-origin: center center;
+      margin-top: -0.25em;
+      font-family: serif;
+    }
+    .jump-joycry .mouth-char {
+      margin-top: -0.2em;
+    }
+
+    /* 层级列表 */
+    .region-content .level-list li a.level-name {
+      display: block;
+      color: var(--text-link);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .region-content .level-list li a.level-name:hover {
+      color: var(--text-link-hover);
+    }
+    .region-content .level-list li {
+      padding: 4px 0 4px 20px;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      border: none;
+      position: relative;
+    }
+    .region-content .level-list li:not(.sub):not(:first-child) {
+      border-top: 1px dotted var(--border-dotted);
+      padding-top: 8px;
+    }
+    .region-content .level-list li.sub {
+      padding-left: 48px;
+      border: none;
+    }
+    .region-content .level-section { margin-top: 12px; }
+    .region-content .level-section .level-head {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: var(--text-primary);
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .region-content .level-section .level-head .smiling-face-deco,
+    .region-content .level-section .level-head .crying-face-deco,
+    .region-content .level-section .level-head .flat-face-deco,
+    .region-content .level-section .level-head .joycry-face-deco {
+      font-size: 1.2em;
+      height: 1.0em;
+      width: 0.7em;
+      margin-left: 6px;
+      margin-top: 0.2em;
+    }
+    .region-content .level-list { list-style: none; padding: 0; margin: 0; }
+
+    /* region =) -1.1 整行：海蓝色 */
+    .level-list li.sub a[href="region-smile-1-1.html"] {
+      color: #5ba3d9 !important;
+      transition: color 0.3s ease, filter 0.3s ease;
+    }
+    .level-list li.sub a[href="region-smile-1-1.html"]:hover {
+      color: #7bc0f0 !important;
+    }
+    [data-theme="light"] .level-list li.sub a[href="region-smile-1-1.html"] {
+      color: #3a7abd !important;
+    }
+    [data-theme="light"] .level-list li.sub a[href="region-smile-1-1.html"]:hover {
+      color: #5ba3d9 !important;
+    }
+
+    /* “海岸”两个字：模糊 */
+    .coast-blur {
+      filter: blur(2px) !important;
+      transition: filter 0.3s ease;
+      display: inline-block;
+    }
+    .level-list li.sub a[href="region-smile-1-1.html"]:hover .coast-blur {
+      filter: blur(2px) !important;
+    }
+    [data-theme="light"] .coast-blur {
+      filter: blur(2px) !important;
+    }
+    [data-theme="light"] .level-list li.sub a[href="region-smile-1-1.html"]:hover .coast-blur {
+      filter: blur(2px) !important;
+    }
+
+    @media (max-width: 768px) {
+      .region-content .jump-table { grid-template-columns: repeat(2, 1fr); }
+      .region-content .jump-table .jump-cell { font-size: 0.75rem; padding: 6px 4px; }
+      .region-content .level-list li.sub { padding-left: 32px; }
+      .coast-blur { filter: blur(4px) !important; }
+    }
+    @media (max-width: 480px) {
+      .region-content .jump-table { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+
+    <div class="page-container">
+      <div class="region-content">
+        <div class="h3-title">区域</div>
+        <p>
+          区域（Region）构成了 Face's World 的基本框架，这些区域往往在范围大小、危险性和可居住性等方面有着显著差异。我们所熟知的物理和自然法则在 Face's World 的深处是不可靠的。不过，一些环境更加适宜且稳定的区域可以作为我们生活的地方，而原住民即使在最危险的区域上也能生存。
+        </p>
+        <p>
+          由于通常存在紧急撤退的需求，我们竭尽所能勘察并收录了每个区域的入口和出口。一个需要被牢记的重要提示是：每个区域都存在着间歇性不稳定的倾向。请把这句话刻在你的脑子里，有关任何区域的文档都有可能在不经意的情况下被更改。有些区域尚未被充分收录。如果您持有任何关于这些区域的目击者文档，请将您的发现贡献给数据库！
+        </p>
+        <hr class="hr-divider">
+
+        <div class="sub-head">快速跳转</div>
+        <div class="jump-table">
+          <div class="jump-cell">
+            <a href="#region-smile">Region <span class="jump-smile"><span class="eq">=</span><span class="paren">)</span></span></a>
+          </div>
+          <div class="jump-cell">
+            <a href="#region-cry">Region <span class="jump-cry"><span class="eq">=</span><span class="paren">(</span></span></a>
+          </div>
+          <div class="jump-cell">
+            <a href="#region-flat">Region <span class="jump-flat"><span class="eq">=</span><span class="pipe">|</span></span></a>
+          </div>
+          <div class="jump-cell">
+            <a href="#region-joycry">Region <span class="jump-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span></a>
+          </div>
+        </div>
+
+        <!-- region 笑脸 -->
+        <div class="level-section" id="region-smile">
+          <div class="level-head">
+            Region<span class="smiling-face-deco"><span class="eq">=</span><span class="paren">)</span></span>
+          </div>
+          <ul class="level-list">
+            <li><a href="/region-smile-1.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -1 - 微笑之城</a></li>
+            <li class="sub"><a href="/region-smile-1-1.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -1.1 - <span class="coast-blur">海岸</span></a></li>
+            <li class="sub"><a href="/region-smile-1-2.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -1.2 - 首都</a></li>
+          <!-- 区域模板：
+            <li><a href="/region-smile-(数字编号).html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -数字 - 区域名称</a></li>
+            ！！禁止跳过编号！！
+            子区域模板：
+            <li class="sub"><a href="/region-smile-(主编号)-(子编号).html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -主编号.子编号 - 子区域名称</a></li>
+          -->
+          </ul>
+        </div>
+
+        <!-- region 哭脸 -->
+        <div class="level-section" id="region-cry">
+          <div class="level-head">
+            Region<span class="crying-face-deco"><span class="eq">=</span><span class="paren">(</span></span>
+          </div>
+          <ul class="level-list">
+          <!-- 区域模板：
+            <li><a href="/region-cry-(数字编号).html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -数字 - 区域名称</a></li>
+            ！！禁止跳过编号！！
+            子区域模板：
+            <li class="sub"><a href="/region-cry-(主编号)-(子编号).html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -主编号.子编号 - 子区域名称</a></li>
+          -->
+          </ul>
+        </div>
+
+        <!-- region 平脸 -->
+        <div class="level-section" id="region-flat">
+          <div class="level-head">
+            Region<span class="flat-face-deco"><span class="eq">=</span><span class="pipe">|</span></span>
+          </div>
+          <ul class="level-list">
+          <!-- 区域模板：
+            <li><a href="/region-plain-(数字编号).html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -数字 - 区域名称</a></li>
+            ！！禁止跳过编号！！
+            子区域模板：
+            <li class="sub"><a href="/region-plain-(主编号)-(子编号).html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -主编号.子编号 - 子区域名称</a></li>
+          -->
+          </ul>
+        </div>
+
+        <!-- region 笑哭 -->
+        <div class="level-section" id="region-joycry">
+          <div class="level-head">
+            Region<span class="joycry-face-deco"><span class="eq">=</span><span class="mouth-char">∫</span></span>
+          </div>
+          <ul class="level-list">
+          <!-- 区域模板：
+            <li><a href="/region-smilecry-(数字编号).html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -数字 - 区域名称</a></li>
+            ！！禁止跳过编号！！
+            子区域模板：
+            <li class="sub"><a href="/region-smilecry-(主编号)-(子编号).html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -主编号.子编号 - 子区域名称</a></li>
+          -->
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/common.js"></script>
+</body>
+</html>

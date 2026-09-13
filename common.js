@@ -1,0 +1,521 @@
+/* ==============================================================
+   common.js — Face's World 维基公共脚本
+   功能：动态生成侧栏、弹窗，绑定主题切换、侧栏折叠、弹窗控制
+   ★ 如果页面已自定义 Header/Footer，则不覆盖
+   ★ SPA 逻辑仅在存在 .main-nav 时执行（start.html 专属）
+   ============================================================== */
+
+(function() {
+  'use strict';
+
+  // ===== 0. 读取当前主题（初始状态由 theme-init.js 在 <head> 处理） =====
+  // 只保留 currentTheme 供后续事件绑定使用。
+  // 主题/侧栏的初始化已全部搬到 theme-init.js，避免 FOUC。
+  var currentTheme = document.documentElement.getAttribute('data-theme');
+
+  // ===== 1. 动态注入 Header =====
+  var headerEl = document.querySelector('.site-header');
+  var isCustomHeader = headerEl && headerEl.hasAttribute('data-custom-header');
+  if (headerEl && !isCustomHeader) {
+    // ★ 无论是否有内容，一律覆写为统一的默认 Header ★
+    headerEl.innerHTML = `
+      <div class="header-center">
+        <h1><a href="start.html">Face's World</a></h1>
+        <div class="subtitle">与脸共度余生</div>
+      </div>
+      <div class="theme-toggle-wrapper">
+        <div class="theme-switch" id="themeSwitch">
+          <div class="option" data-theme="light" id="themeSun">☀</div>
+          <div class="option" data-theme="dark" id="themeMoon">☽</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ===== 2. 动态注入侧栏 =====
+    // ===== XSS 净化工具 =====
+  // 白名单标签：只允许这几个，其余标签一律解包（保留文字，去掉标签）
+  function sanitizeHtml(html) {
+    // DOMParser 在独立的 document context 里解析，
+    // 不像 innerHTML 会把 HTML 附着到当前 document 的解析器上。
+    var parser = new DOMParser();
+    var doc = parser.parseFromString('<div>' + html + '</div>', 'text/html');
+    var root = doc.body.firstChild;
+    if (!root) return '';
+
+    var allowed = { SPAN: 1, B: 1, I: 1, EM: 1, STRONG: 1, DEL: 1 };
+
+    // 收集所有白名单外的标签，解包
+    var all = root.querySelectorAll('*');
+    var toUnwrap = [];
+    for (var i = 0; i < all.length; i++) {
+      if (!allowed[all[i].tagName]) toUnwrap.push(all[i]);
+    }
+    toUnwrap.forEach(function(el) {
+      if (!el.parentNode) return;
+      while (el.firstChild) el.parentNode.insertBefore(el.firstChild, el);
+      el.parentNode.removeChild(el);
+    });
+
+    // 清理白名单标签上的危险属性
+    var kept = root.querySelectorAll('*');
+    for (var j = 0; j < kept.length; j++) {
+      var el = kept[j];
+      var attrs = el.attributes;
+      for (var k = attrs.length - 1; k >= 0; k--) {
+        var name = attrs[k].name.toLowerCase();
+        if (name.indexOf('on') === 0 || name === 'style' || name === 'href' || name === 'src') {
+          el.removeAttribute(attrs[k].name);
+        }
+      }
+    }
+
+    return root.innerHTML;
+  }
+
+  // 属性值转义（用于 href、class 等属性里的拼接）
+  function escapeAttr(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // ★ 挂到 window，让 search.html 等页面也能用 ★
+  window.sanitizeHtml = sanitizeHtml;
+  window.escapeAttr = escapeAttr;
+  var sidebarHTML = `
+    <div class="sidebar-section">
+      <div class="section-title">站点导航</div>
+      <ul>
+        <li><a href="/start.html">主页</a></li>
+        <li><a href="https://sandbox-facesworld.pages.dev">沙盒站</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="section-title">页面</div>
+      <ul>
+        <li><a href="/regions.html">区域</a></li>
+        <li><a href="/random-region.html">随机区域</a></li>
+        <li><a href="/entities.html">生物</a></li>
+        <li><a href="/random-entity.html">随机生物</a></li>
+        <li><a href="/events.html">事件</a></li>
+        <li><a href="/random-event.html">随机事件</a></li>
+        <li><a href="/old-hub.html">旧页面</a></li>
+        <li><a href="/trimmed-hub.html">保留页</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="section-title">功能与管理</div>
+      <ul>
+        <li><a href="/search.html">页面搜索</a></li>
+        <li><a href="/themes.html">原创板式</a></li>
+      </ul>
+    </div>
+  `;
+  var sidebarEl = document.getElementById('leftSidebar');
+  if (sidebarEl && !sidebarEl.innerHTML.trim()) {
+    sidebarEl.innerHTML = sidebarHTML;
+  }
+
+  // ===== 3. 动态注入页脚 =====
+  var footerEl = document.querySelector('.site-footer');
+  if (footerEl && !footerEl.innerHTML.trim()) {
+    footerEl.innerHTML = `
+      <div class="footer-notice">
+        <p>如本页无特殊声明，未经著作权人书面许可，任何单位或个人不得以任何方式使用本作品。</p>
+      </div>
+      <div>© Face's World维基</div>
+    `;
+  }
+  
+  // ===== 4. 动态注入弹窗 =====
+  var modalHTML = `
+    <div class="modal-overlay" id="modalOverlay">
+      <div class="modal-box">
+        <div class="modal-title">提示</div>
+        <div class="modal-message" id="modalMessage">此内容不存在</div>
+        <button class="modal-btn" id="modalBtn">确定</button>
+      </div>
+    </div>
+  `;
+  if (!document.getElementById('modalOverlay')) {
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+  }
+
+  var overlay = document.getElementById('modalOverlay');
+  if (overlay) {
+    overlay.classList.remove('show');
+    overlay.style.display = 'none';
+  }
+
+  // ===== DOM 引用 =====
+  var html = document.documentElement;
+  var sidebarToggle = document.getElementById('sidebarToggle');
+
+  // ===== 5. 主题切换事件（仅普通主题页面） =====
+  var sun = document.getElementById('themeSun');
+  var moon = document.getElementById('themeMoon');
+  var isSpecialTheme = currentTheme && currentTheme !== 'dark' && currentTheme !== 'light';
+
+  if (!isSpecialTheme && sun && moon) {
+    sun.addEventListener('click', function(e) {
+      e.preventDefault();
+      html.setAttribute('data-theme', 'light');
+      localStorage.setItem('theme', 'light');
+      sun.classList.add('active');
+      moon.classList.remove('active');
+    });
+    moon.addEventListener('click', function(e) {
+      e.preventDefault();
+      html.setAttribute('data-theme', 'dark');
+      localStorage.setItem('theme', 'dark');
+      moon.classList.add('active');
+      sun.classList.remove('active');
+    });
+
+    if (currentTheme === 'light') {
+      sun.classList.add('active');
+      moon.classList.remove('active');
+    } else {
+      moon.classList.add('active');
+      sun.classList.remove('active');
+    }
+  }
+
+  // ===== 6. 侧栏折叠事件 =====
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener('click', function(e) {
+      e.preventDefault();
+      var isCollapsed = html.classList.toggle('sidebar-collapsed');
+      localStorage.setItem('sidebarCollapsed', isCollapsed ? 'true' : 'false');
+    });
+  }
+
+  // ===== 7. 移动端点击外部自动收起 =====
+  document.addEventListener('click', function(e) {
+    if (window.innerWidth <= 768 && sidebarEl && sidebarToggle) {
+      var isCollapsed = html.classList.contains('sidebar-collapsed');
+      if (!isCollapsed) {
+        var target = e.target;
+        if (!sidebarEl.contains(target) && target !== sidebarToggle && !sidebarToggle.contains(target)) {
+          html.classList.add('sidebar-collapsed');
+          localStorage.setItem('sidebarCollapsed', 'true');
+        }
+      }
+    }
+  });
+
+  // ===== 8. 窗口大小变化时，移动端强制收起 =====
+  var resizeTimer;
+  window.addEventListener('resize', function() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function() {
+      if (window.innerWidth <= 768) {
+        if (!html.classList.contains('sidebar-collapsed')) {
+          html.classList.add('sidebar-collapsed');
+          localStorage.setItem('sidebarCollapsed', 'true');
+        }
+      }
+    }, 200);
+  });
+
+  // ===== 9. 弹窗控制 =====
+  window.showModal = function(message) {
+    if (!overlay || !document.getElementById('modalMessage')) return;
+    document.getElementById('modalMessage').textContent = message || '此内容不存在';
+    overlay.classList.add('show');
+    overlay.style.display = 'flex';
+  };
+  window.hideModal = function() {
+    if (!overlay) return;
+    overlay.classList.remove('show');
+    overlay.style.display = 'none';
+  };
+  var modalBtn = document.getElementById('modalBtn');
+  if (modalBtn) {
+    modalBtn.addEventListener('click', window.hideModal);
+  }
+  if (overlay) {
+    overlay.addEventListener('click', function(e) {
+      if (e.target === overlay) window.hideModal();
+    });
+  }
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && overlay && overlay.classList.contains('show')) {
+      window.hideModal();
+    }
+  });
+
+  // ===== 9.5 标签页组件 =====
+  (function initTabs() {
+    var tabGroups = document.querySelectorAll('.wiki-tabs');
+    if (!tabGroups.length) return;
+
+    tabGroups.forEach(function(group) {
+      var links = group.querySelectorAll('.wiki-tabs-nav a');
+      var panes = group.querySelectorAll('.wiki-tab-pane');
+
+      links.forEach(function(link) {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          var targetKey = this.getAttribute('data-tab');
+          if (!targetKey) return;
+
+          // 更新导航按钮状态
+          group.querySelectorAll('.wiki-tabs-nav li').forEach(function(li) {
+            li.classList.remove('active');
+          });
+          this.parentNode.classList.add('active');
+
+          // 切换内容
+          panes.forEach(function(pane) {
+            if (pane.getAttribute('data-tab') === targetKey) {
+              pane.classList.add('active');
+            } else {
+              pane.classList.remove('active');
+            }
+          });
+        });
+      });
+    });
+  })();
+  // ===== 9.6 折叠块组件 =====
+  (function initCollapsibles() {
+    var blocks = document.querySelectorAll('.collapsible-block');
+    if (!blocks.length) return;
+
+    blocks.forEach(function(block) {
+      var foldedLink = block.querySelector('.collapsible-block-folded a');
+      var unfoldedLink = block.querySelector('.collapsible-block-unfolded-link a');
+      var foldedDiv = block.querySelector('.collapsible-block-folded');
+      var unfoldedDiv = block.querySelector('.collapsible-block-unfolded');
+
+      if (foldedLink && unfoldedDiv && foldedDiv) {
+        foldedLink.addEventListener('click', function(e) {
+          e.preventDefault();
+          foldedDiv.style.display = 'none';
+          unfoldedDiv.style.display = 'block';
+        });
+      }
+      if (unfoldedLink && foldedDiv && unfoldedDiv) {
+        unfoldedLink.addEventListener('click', function(e) {
+          e.preventDefault();
+          unfoldedDiv.style.display = 'none';
+          foldedDiv.style.display = 'block';
+        });
+      }
+    });
+  })();
+  // ===== 9.7 移动端提示 =====
+  (function initMobileWarning() {
+    var isMobile = window.matchMedia('(max-width: 768px)').matches;
+    if (!isMobile) return;
+
+    // ★ 本次会话已提示过则不再弹 ★
+    // sessionStorage 在同一标签页内跨页面共享，关闭标签页后自动清空
+    try {
+      if (sessionStorage.getItem('mobileWarnShown') === '1') return;
+      sessionStorage.setItem('mobileWarnShown', '1');
+    } catch (e) {
+      // 隐私模式等禁用 sessionStorage 时，降级为每次都弹
+    }
+
+    setTimeout(function() {
+      var warnHTML = `
+        <div class="modal-overlay show" id="mobileWarnOverlay">
+          <div class="modal-box">
+            <div class="modal-title">建议使用电脑访问</div>
+            <div class="modal-message">
+              部分内容在移动设备上可能显示异常。<br>
+              <a href="javascript:;" id="mobileWarnNoPc" style="color:var(--text-link);border-bottom:1px dotted var(--border-dotted);text-decoration:none;">没有电脑？</a>
+            </div>
+            <div id="mobileWarnHint" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border-light);font-size:0.9rem;color:var(--text-muted);line-height:1.7;text-align:left;">
+              可以使用浏览器自带的「访问电脑版」功能，并开启横屏浏览，以获得更接近电脑端的浏览体验。
+            </div>
+            <button class="modal-btn" id="mobileWarnOk">确定</button>
+          </div>
+        </div>
+      `;
+      document.body.insertAdjacentHTML('beforeend', warnHTML);
+
+      var overlay = document.getElementById('mobileWarnOverlay');
+      var hintEl = document.getElementById('mobileWarnHint');
+      var noPcLink = document.getElementById('mobileWarnNoPc');
+
+      // 「没有电脑？」：展开下方提示，并隐藏链接
+      noPcLink.addEventListener('click', function(e) {
+        e.preventDefault();
+        hintEl.style.display = 'block';
+        noPcLink.style.display = 'none';
+      });
+
+      // 「确定」：关闭弹窗
+      document.getElementById('mobileWarnOk').addEventListener('click', function() {
+        overlay.remove();
+      });
+
+      // 点蒙层也可关闭
+      overlay.addEventListener('click', function(e) {
+        if (e.target === overlay) overlay.remove();
+      });
+    }, 300);
+  })();
+  // ================================================================
+  // ★ 10. SPA 模块（仅 start.html 生效）
+  // 提前退出：无 .main-nav 直接返回，避免其他页面无谓开销
+  // ================================================================
+  var mainNav = document.querySelector('.main-nav');
+  if (!mainNav) return;  // ★ 提前退出 ★
+
+  (function initSPA() {
+    var pages = {
+      explore: document.getElementById('page-explore'),
+      world: document.getElementById('page-world'),
+      entities: document.getElementById('page-entities'),
+      story: document.getElementById('page-story'),
+      archives: document.getElementById('page-archives')
+    };
+    var links = mainNav.querySelectorAll('a');
+    var valid = ['explore', 'world', 'entities', 'story', 'archives'];
+
+    function switchPage(id) {
+      if (valid.includes(id) && pages[id]) {
+        Object.values(pages).forEach(function(p) { if (p) p.classList.remove('active'); });
+        pages[id].classList.add('active');
+        links.forEach(function(l) {
+          l.classList.remove('active');
+          if (l.dataset.page === id) l.classList.add('active');
+        });
+        history.pushState(null, '', id === 'explore' ? '#' : '#' + id);
+        return;
+      }
+      if (window.showModal) window.showModal('此内容不存在');
+    }
+
+    links.forEach(function(l) {
+      l.addEventListener('click', function(e) {
+        e.preventDefault();
+        switchPage(this.dataset.page);
+      });
+    });
+
+    window.addEventListener('hashchange', function() {
+      var h = location.hash.replace('#', '');
+      switchPage(h || 'explore');
+    });
+    if (location.hash) switchPage(location.hash.replace('#', '') || 'explore');
+
+  var randomCard = document.getElementById('randomCard');
+  if (randomCard) {
+    var l1 = document.getElementById('randomCard1');
+    var l2 = document.getElementById('randomCard2');
+
+    // ★ 动画状态：使用 requestAnimationFrame，切到后台自动停止 ★
+    var rafId = null;
+    var lastUpdate = 0;
+    var ANIM_INTERVAL = 100; // 毫秒
+
+    function stopAnim() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    if (l1 && l2) {
+      var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,.?;!@#$%^&*()_-+=[]{}';
+
+      function randStr() {
+        var s = '';
+        for (var i = 0; i < 12; i++) s += chars[Math.floor(Math.random() * chars.length)];
+        return s;
+      }
+
+      function tick(now) {
+        // 后台标签页或卡片已被隐藏时，停止并退出循环
+        if (document.hidden || randomCard.style.display === 'none') {
+          rafId = null;
+          return;
+        }
+        // 按固定间隔刷新（requestAnimationFrame 通常 60fps，这里节流到 100ms）
+        if (now - lastUpdate >= ANIM_INTERVAL) {
+          l1.textContent = randStr();
+          l2.textContent = randStr();
+          lastUpdate = now;
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startAnim() {
+        if (rafId !== null) return; // 已在运行
+        lastUpdate = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      // 首帧文字
+      l1.textContent = randStr();
+      l2.textContent = randStr();
+
+      // 页面可见性变化时启停动画
+      document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+          stopAnim();
+        } else {
+          startAnim();
+        }
+      });
+
+      startAnim();
+    }
+
+    randomCard.addEventListener('click', function(e) {
+      e.preventDefault();
+      this.style.display = 'none';
+      stopAnim(); // ★ 卡片隐藏后立即停止动画 ★
+      if (window.showModal) window.showModal('此内容不存在');
+    });
+  }
+
+    function loadNew() {
+      fetch('pages.json')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var cats = [
+            { id: 'new-region-list', filter: function(p) { return p.tags.includes('区域') && !p.tags.includes('管理') && !p.tags.includes('功能') && !p.tags.includes('总览'); } },
+            { id: 'new-entity-list', filter: function(p) { return p.tags.includes('生物') && !p.tags.includes('管理') && !p.tags.includes('功能') && !p.tags.includes('总览'); } },
+            { id: 'new-story-list', filter: function(p) { return p.tags.includes('故事') && !p.tags.includes('管理') && !p.tags.includes('功能') && !p.tags.includes('总览'); } },
+            { id: 'new-other-list', filter: function(p) { return !['区域', '生物', '故事', '管理', '功能', '总览'].some(function(t) { return p.tags.includes(t); }); } }
+          ];
+          cats.forEach(function(cat) {
+            var ul = document.getElementById(cat.id);
+            if (!ul) return;
+            var items = data.filter(cat.filter).sort(function(a, b) {
+              return (b.date || '').localeCompare(a.date || '');
+            }).slice(0, 6);
+            ul.innerHTML = items.length ? items.map(function(p) {
+              return '<li><a href="' + escapeAttr(p.path) + '">' + sanitizeHtml(p.title) + '</a></li>';
+            }).join('') : '<li class="placeholder-empty">—尚无数据—</li>';
+          });
+        })
+        .catch(function() {});
+    }
+    loadNew();
+
+    document.querySelectorAll('.featured-item').forEach(function(item) {
+      var content = item.querySelector('.featured-content');
+      var placeholder = item.querySelector('.placeholder-empty');
+      var title = item.querySelector('.featured-title');
+      var excerpt = item.querySelector('.featured-excerpt');
+      if (!content || !placeholder || !title || !excerpt) return;
+      var hasData = (title.textContent.trim() || excerpt.textContent.trim());
+      if (hasData) {
+        content.classList.add('has-data');
+        placeholder.classList.add('hidden');
+      } else {
+        content.classList.remove('has-data');
+        placeholder.classList.remove('hidden');
+      }
+    });
+  })();
+
+})();

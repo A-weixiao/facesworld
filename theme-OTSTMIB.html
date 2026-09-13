@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="moonlight" data-force-expand-sidebar>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>海上生明月 · Face's World维基</title>
+  <meta name="description" content="月之明 - 海上生明月板式">
+  <link rel="stylesheet" href="/common.css">
+  <link rel="stylesheet" href="/moonlight.css">
+
+  <script src="/theme-init.js"></script>
+
+
+  <style>
+    /* ================================================================
+      页面独有布局（板式样式由 moonlight.css 提供）
+      ================================================================ */
+
+    /* ★ 汉堡按钮：PC 端隐藏，移动端显示 ★ */
+    @media (min-width: 769px) {
+      .sidebar-toggle { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header" data-custom-header="true">
+      <div class="header-center">
+        <h1><a href="/start.html">月之明</a></h1>
+        <div class="subtitle">海上生明月</div>
+      </div>
+      <div class="theme-toggle-wrapper"></div>
+    </header>
+
+    <div class="page-container">
+      <div class="showcase-content">
+
+        <div class="h3-title">海上生明月</div>
+        <div class="scp-image-block block-right">
+          <div class="image-wrap">
+            <img src="/local--files/月之明-海上生明月板式.jpg" alt="海上生明月板式预览图">
+          </div>
+          <div class="scp-image-caption">
+            鼠标悬浮在图片上方时可放大图片
+          </div>
+        </div>
+        <p>
+          <strong>Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span>-1</strong> 类似于一座典型的西方城市。<s>道路呈街区状排列，每条道路上都分布着各种建筑。</s>它们用途多样，<i>并通过次干道，小巷，广场和停车场相互连接。</i>除公园外，<strong>region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span>-1</strong> 中不存在任何野外地形，<span style="text-decoration: underline;">也不存在大片森林或是平原。</span>
+        </p>
+
+        <!-- ===== 标签页 ===== -->
+        <div class="wiki-tabs">
+          <ul class="wiki-tabs-nav">
+            <li class="active"><a href="#" data-tab="tab-title">这是一个tab</a></li>
+            <li><a href="#" data-tab="tab-quote-block">这是第二个tab</a></li>
+            <li><a href="#" data-tab="tab-table-list">这是一个名字很长的tab</a></li>
+            <li><a href="#" data-tab="tab-collapse-image">最后一个</a></li>
+          </ul>
+
+          <div class="wiki-tabs-content">
+
+            <!-- Tab 1: 标题 -->
+            <div class="wiki-tab-pane active" data-tab="tab-title">
+              <h1>一级标题</h1>
+              <h2>二级标题</h2>
+              <h3>三级标题</h3>
+            </div>
+
+            <!-- Tab 2: 引用与区块 -->
+            <div class="wiki-tab-pane" data-tab="tab-quote-block">
+              <div class="styled-quote">
+                <p>这是一个亮色引用块。<br>用于引用文字或突出显示内容。</p>
+              </div>
+              <div class="dark-styled-quote">
+                <p>这是一个暗色引用块。<br>适用于深色背景下的引用。</p>
+              </div>
+
+              <hr class="hr-divider">
+
+              <div class="lightblock">
+                <p>这是一个亮色区块。<br>适用于需要轻度强调的内容。</p>
+              </div>
+              <div class="darkblock">
+                <p>这是一个暗色区块。<br>适用于需要重度强调或深色背景的内容。</p>
+              </div>
+            </div>
+
+            <!-- Tab 3: 表格与列表 -->
+            <div class="wiki-tab-pane" data-tab="tab-table-list">
+              <table class="wiki-content-table">
+                <tr><th>表头 1</th><th>表头 2</th><th>表头 3</th></tr>
+                <tr><td>单元格 1-1</td><td>单元格 1-2</td><td>单元格 1-3</td></tr>
+                <tr><td>单元格 2-1</td><td>单元格 2-2</td><td>单元格 2-3</td></tr>
+                <tr><td colspan="3">跨列单元格</td></tr>
+              </table>
+
+              <hr class="hr-divider">
+
+              <p><strong>无序列表</strong></p>
+              <ul>
+                <li>列表项一</li>
+                <li>列表项二
+                  <ul>
+                    <li>嵌套列表项 2.1</li>
+                    <li>嵌套列表项 2.2</li>
+                  </ul>
+                </li>
+                <li>列表项三</li>
+              </ul>
+
+              <p><strong>有序列表</strong></p>
+              <ol>
+                <li>第一项</li>
+                <li>第二项</li>
+                <li>第三项</li>
+              </ol>
+            </div>
+
+            <!-- Tab 4: 折叠与图片 -->
+            <div class="wiki-tab-pane" data-tab="tab-collapse-image">
+
+              <div class="collapsible-block">
+                <div class="collapsible-block-folded">
+                  <a class="collapsible-block-link" href="javascript:;">+ 点击展开查看内容</a>
+                </div>
+                <div class="collapsible-block-unfolded" style="display:none;">
+                  <div class="collapsible-block-unfolded-link">
+                    <a class="collapsible-block-link" href="javascript:;">- 收起</a>
+                  </div>
+                  <div class="collapsible-block-content">
+                    <p>折叠块的内容。</p>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="hr-divider">
+
+              <p>上方使用了分隔线（hr-divider）。</p>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/common.js"></script>
+
+</body>
+</html>

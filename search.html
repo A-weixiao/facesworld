@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>页面搜索 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - 页面标签搜索">
+
+    <script src="/theme-init.js"></script>
+
+  <link rel="stylesheet" href="/common.css">
+
+  <style>
+    /* ===== search.html 独有样式 ===== */
+    .search-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--border-dashed); padding-bottom:12px; }
+    .search-header h2 { font-size:1.6rem; font-weight:normal; letter-spacing:4px; color:var(--text-primary); }
+    .search-boxes { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
+    .search-row { display:flex; gap:10px; align-items:center; flex-wrap:nowrap; width:100%; }
+    .search-row .label { color:var(--text-muted); font-size:0.85rem; letter-spacing:1px; text-transform:uppercase; min-width:60px; flex-shrink:0; }
+    .input-wrapper-keyword, .input-wrapper-tag { flex:1; position:relative; display:flex; align-items:center; min-width:0; }
+    .input-wrapper-keyword input, .input-wrapper-tag input {
+      width:100%; padding:10px 38px 10px 14px; background:var(--bg-card); border:1px solid var(--border-light);
+      color:var(--text-secondary); font-family:inherit; font-size:1rem; outline:none; border-radius:4px;
+    }
+    .input-wrapper-keyword input:focus, .input-wrapper-tag input:focus { border-color:var(--border-hover); }
+    .input-wrapper-keyword .clear-btn, .input-wrapper-tag .clear-btn {
+      position:absolute; right:8px; top:50%; transform:translateY(-50%);
+      background:transparent; border:none; color:var(--text-muted); cursor:pointer; font-size:1rem; padding:0 4px;
+    }
+    .input-wrapper-keyword .clear-btn:hover, .input-wrapper-tag .clear-btn:hover { color:var(--text-link-hover); }
+    .sort-select-wrapper { flex-shrink:0; }
+    .sort-select-wrapper select {
+      padding:10px 10px; background:var(--bg-card); border:1px solid var(--border-light);
+      color:var(--text-secondary); font-family:inherit; font-size:0.9rem; border-radius:4px; outline:none; cursor:pointer;
+    }
+    .sort-select-wrapper select:focus { border-color:var(--border-hover); }
+    .search-actions { display:flex; gap:8px; flex-shrink:0; }
+    .search-actions button {
+      padding:10px 32px; min-width:80px; background:var(--bg-card); border:1px solid var(--border-light);
+      color:var(--text-link); cursor:pointer; font-family:inherit; font-size:0.95rem; border-radius:4px;
+      transition:background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .search-actions button:hover { background:var(--nav-hover-bg); color:var(--text-link-hover); border-color:var(--border-hover); }
+    .stats { color:var(--text-muted); font-size:0.85rem; margin-bottom:16px; }
+
+    .result-item {
+      display:block; padding:12px 16px; margin-bottom:8px; background:var(--bg-card);
+      border:1px solid var(--border-light); border-radius:4px; color:var(--text-link);
+      text-decoration:none; transition:background 0.2s, border-color 0.2s, padding-left 0.2s;
+    }
+    .result-item:hover { background:var(--nav-hover-bg); border-color:var(--border-hover); color:var(--text-link-hover); padding-left:22px; }
+    .result-item .title {
+      font-size:1.05rem;
+      font-weight:bold;
+      color:var(--text-primary);
+    }
+    .result-item .tags { font-size:0.8rem; color:var(--text-muted); margin-top:4px; display:flex; flex-wrap:wrap; gap:6px; }
+    .result-item .tags span { background:var(--bg-wrapper); padding:0 8px; border-radius:2px; border:1px solid var(--border-dashed); }
+    .no-result { color:var(--text-muted); text-align:center; padding:30px 0; font-style:italic; }
+
+    @media (max-width:768px) {
+      .search-header h2 { font-size:1.3rem; }
+      .search-row { flex-wrap:wrap; }
+      .search-row .label { min-width:50px; font-size:0.75rem; }
+      .input-wrapper-keyword { flex:1 1 100%; order:1; }
+      .input-wrapper-tag { flex:1 1 100%; order:2; }
+      .sort-select-wrapper { order:3; flex:0 0 auto; }
+      .search-actions { flex:1 1 100%; justify-content:flex-end; margin-top:4px; order:4; }
+      .search-actions button { padding:8px 20px; min-width:60px; font-size:0.9rem; flex:1; }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box"><span class="hamburger-line"></span><span class="hamburger-line"></span><span class="hamburger-line"></span></span>
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+
+    <div class="page-container">
+      <div class="search-header"><h2>🔍 页面搜索</h2></div>
+      <div class="search-boxes">
+        <div class="search-row">
+          <span class="label">关键词</span>
+          <div class="input-wrapper-keyword"><input type="text" id="keywordInput" placeholder="输入页面标题关键词" autocomplete="off"><button class="clear-btn" id="clearKeyword">✕</button></div>
+        </div>
+        <div class="search-row">
+          <span class="label">标签</span>
+          <div class="input-wrapper-tag"><input type="text" id="tagInput" placeholder="用逗号分隔多个标签，not:前缀排除" autocomplete="off"><button class="clear-btn" id="clearTag">✕</button></div>
+          <div class="sort-select-wrapper"><select id="sortSelect"><option value="title-asc" selected>标题：A-Z</option><option value="title-desc">标题：Z-A</option><option value="date-desc">时间：从新到旧</option><option value="date-asc">时间：从旧到新</option></select></div>
+          <div class="search-actions"><button id="resetBtn">重置</button><button id="searchBtn">搜索</button></div>
+        </div>
+      </div>
+      <div class="stats" id="stats">正在加载...</div>
+      <div id="results"></div>
+    </div>
+
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+    (function() {
+      'use strict';
+      const keywordInput = document.getElementById('keywordInput');
+      const tagInput = document.getElementById('tagInput');
+      const searchBtn = document.getElementById('searchBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const clearKeyword = document.getElementById('clearKeyword');
+      const clearTag = document.getElementById('clearTag');
+      const sortSelect = document.getElementById('sortSelect');
+      const resultsDiv = document.getElementById('results');
+      const statsDiv = document.getElementById('stats');
+      let allPages = [], currentFiltered = [];
+
+      function parseTags(input) {
+        const include = [], exclude = [];
+        input.split(/[,，]/).map(s => s.trim()).filter(Boolean).forEach(part => {
+          const lower = part.toLowerCase();
+          if (lower.startsWith('not:')) { const t = lower.slice(4).trim(); if(t) exclude.push(t); }
+          else include.push(lower);
+        });
+        return { include, exclude };
+      }
+
+      function sortPages(pages, key) {
+        const copy = [...pages];
+        switch(key) {
+          case 'title-asc': copy.sort((a,b) => a.textTitle.localeCompare(b.textTitle)); break;
+          case 'title-desc': copy.sort((a,b) => b.textTitle.localeCompare(a.textTitle)); break;
+          case 'date-desc': copy.sort((a,b) => (b.date||'1970').localeCompare(a.date||'1970')); break;
+          case 'date-asc': copy.sort((a,b) => (a.date||'1970').localeCompare(b.date||'1970')); break;
+        }
+        return copy;
+      }
+
+      function render(pages) {
+        if (!pages.length) { resultsDiv.innerHTML = '<div class="no-result">没有匹配的页面</div>'; return; }
+        resultsDiv.innerHTML = pages.map(function(p) {
+          return '<a href="' + window.escapeAttr(p.path) + '" class="result-item">' +
+            '<div class="title">' + window.sanitizeHtml(p.title) + '</div>' +
+            '<div class="tags">' + (p.tags || []).map(function(t) {
+              return '<span>' + window.escapeAttr(t) + '</span>';
+            }).join('') + '</div>' +
+          '</a>';
+        }).join('');
+      }
+
+      function search() {
+        const keyword = keywordInput.value.trim().toLowerCase();
+        const parsed = parseTags(tagInput.value.trim().toLowerCase());
+        let filtered = allPages.filter(p => {
+          let match = true;
+          // ★ 使用纯文本标题进行搜索匹配 ★
+          if (keyword) match = match && p.textTitle.toLowerCase().includes(keyword);
+          if (parsed.include.length) {
+            const ptags = (p.tags||[]).map(t => t.toLowerCase());
+            match = match && parsed.include.every(t => ptags.some(pt => pt === t));
+          }
+          if (parsed.exclude.length) {
+            const ptags = (p.tags||[]).map(t => t.toLowerCase());
+            if (parsed.exclude.some(t => ptags.some(pt => pt === t))) match = false;
+          }
+          return match;
+        });
+        currentFiltered = sortPages(filtered, sortSelect.value);
+        statsDiv.textContent = `共 ${currentFiltered.length} 个页面`;
+        render(currentFiltered);
+      }
+
+      function reset() { keywordInput.value = ''; tagInput.value = ''; search(); keywordInput.focus(); }
+
+      clearKeyword.addEventListener('click', () => { keywordInput.value = ''; keywordInput.focus(); search(); });
+      clearTag.addEventListener('click', () => { tagInput.value = ''; tagInput.focus(); search(); });
+      searchBtn.addEventListener('click', search);
+      resetBtn.addEventListener('click', reset);
+      keywordInput.addEventListener('keydown', e => { if(e.key === 'Enter') search(); });
+      tagInput.addEventListener('keydown', e => { if(e.key === 'Enter') search(); });
+      sortSelect.addEventListener('change', () => {
+        if (currentFiltered.length) { currentFiltered = sortPages(currentFiltered, sortSelect.value); render(currentFiltered); }
+        else if (allPages.length) { currentFiltered = sortPages(allPages, sortSelect.value); render(currentFiltered); }
+      });
+
+      statsDiv.textContent = '正在加载...';
+      fetch('pages.json')
+        .then(r => r.json())
+        .then(data => {
+          // ★ 为每个条目生成纯文本标题（用于搜索匹配和排序） ★
+          allPages = data.map(p => {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = p.title;
+            var textTitle = tempDiv.textContent || tempDiv.innerText || '';
+            return {
+              ...p,
+              textTitle: textTitle.trim()
+            };
+          });
+          statsDiv.textContent = `共 ${allPages.length} 个页面`;
+          search();
+        })
+        .catch(() => { statsDiv.textContent = '⚠️ 加载失败'; resultsDiv.innerHTML = '<div class="no-result">索引加载失败</div>'; });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>随机区域 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - 随机区域">
+    <script src="/theme-init.js"></script>
+
+  <link rel="stylesheet" href="/common.css">
+
+  <style>
+    /* 无页面独有样式，全部依赖 common.css */
+  </style>
+</head>
+<body>
+
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+
+    <div class="page-container">
+      <div class="region-content">
+        <div class="h3-title">随机区域</div>
+        <p id="randomStatus">正在跳转…</p>
+      </div>
+    </div>
+
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+    (function() {
+      'use strict';
+
+      var randomStatus = document.getElementById('randomStatus');
+
+      // ★ 筛选逻辑与主页「新增 · 区域」完全一致 ★
+      function filterRegion(p) {
+        return p.tags.includes('区域')
+          && !p.tags.includes('管理')
+          && !p.tags.includes('功能')
+          && !p.tags.includes('总览');
+      }
+
+      fetch('pages.json')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var regionList = data.filter(filterRegion);
+          if (regionList.length === 0) {
+            randomStatus.textContent = '暂无可用区域。';
+            return;
+          }
+          // 随机挑选一个并立即跳转
+          var index = Math.floor(Math.random() * regionList.length);
+          window.location.replace(regionList[index].path);
+        })
+        .catch(function() {
+          randomStatus.textContent = '⚠️ 索引加载失败。';
+        });
+    })();
+  </script>
+</body>
+</html>
