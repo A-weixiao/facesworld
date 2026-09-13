@@ -1074,3 +1074,55 @@ html.sidebar-collapsed .sidebar-toggle {
 [data-theme="light"] .scp-image-block .scp-image-caption {
   color: #222222;
 }
+
+
+/* ================================================================
+   ★ 图片块 · 移动端（覆盖浮动的左右布局）
+   原来写在 region-smile-1.html，移到这里让所有用图片块的页面共用
+   ================================================================ */
+.scp-image-block.block-right { clear: right; }
+.scp-image-block.block-left  { clear: left; }
+
+@media (max-width: 768px) {
+  .scp-image-block {
+    float: none;
+    clear: both;
+    margin: 12px 0;
+  }
+}
+
+/* ================================================================
+   ★ 生存难度卡片 · 移动端（改为纵向布局）
+   同理，所有使用 .survival-card 的页面共享
+   ================================================================ */
+@media (max-width: 768px) {
+  .survival-card {
+    grid-template-columns: 1fr;
+    border-radius: 4px;
+    margin: 10px 0 14px 0;
+  }
+  .survival-card .level-badge {
+    border-right: none;
+    border-bottom: 2px solid var(--border-light);
+    padding: 8px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 10px;
+  }
+  .survival-card .level-badge .number { font-size: 2.4rem; }
+  .survival-card .level-badge .level-name { font-size: 1.0rem; }
+  .survival-card .level-badge .level-label { font-size: 1.2rem; }
+  .survival-card .indicators .indicator { padding: 6px 8px; }
+  .survival-card .indicators .indicator .value { font-size: 0.9rem; }
+  .survival-card .indicators .indicator .label { font-size: 0.75rem; }
+  .survival-card .indicators .indicator .sub { font-size: 0.75rem; }
+}
+
+@media (max-width: 480px) {
+  .survival-card .indicators { grid-template-columns: 1fr 1fr; }
+  .survival-card .indicators .indicator { border-bottom: 1px solid var(--border-light); }
+  .survival-card .indicators .indicator:nth-last-child(1),
+  .survival-card .indicators .indicator:nth-last-child(2) { border-bottom: 1px solid var(--border-light); }
+  .survival-card .indicators .indicator:last-child { border-bottom: none; }
+}
