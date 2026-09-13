@@ -1,2 +1,13 @@
 [
+  {
+    "id": "draft-reg",
+    "path": "drafts/reg.html",
+    "title": "iii",
+    "tags": [
+      "测试"
+    ],
+    "date": "2026-09-13 12:44",
+    "status": "revision",
+    "author": "A-weixiao"
+  }
 ]
