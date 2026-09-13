@@ -1126,3 +1126,152 @@ html.sidebar-collapsed .sidebar-toggle {
   .survival-card .indicators .indicator:nth-last-child(2) { border-bottom: 1px solid var(--border-light); }
   .survival-card .indicators .indicator:last-child { border-bottom: none; }
 }
+/* ================================================================
+   ★ 账号系统（全站通用）
+   未登录：header 右上角显示"登录 / 注册"
+   已登录：显示头像 + 用户名 + 退出
+   ================================================================ */
+.account-area {
+  position: absolute;
+  right: 90px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 3;
+}
+
+.acc-btn {
+  padding: 5px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-link);
+  font-family: inherit;
+  font-size: 0.82rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.acc-btn:hover:not(:disabled) {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+}
+.acc-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.acc-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
+
+.acc-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  background: var(--bg-card);
+}
+
+.acc-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: bold;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  text-transform: uppercase;
+}
+
+.acc-name {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 登录/注册弹窗 */
+.auth-modal {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+.auth-modal[hidden] { display: none; }
+
+.auth-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  padding: 24px 28px;
+  width: 90%;
+  max-width: 380px;
+  font-family: 'Courier New', Courier, monospace;
+}
+.auth-box h3 {
+  font-size: 1.2rem;
+  color: var(--text-primary);
+  font-weight: normal;
+  letter-spacing: 4px;
+  text-align: center;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border-light);
+  padding-bottom: 14px;
+}
+.auth-box .auth-row { margin-bottom: 12px; }
+.auth-box input {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--bg-content);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.92rem;
+  border-radius: 4px;
+  outline: none;
+}
+.auth-box input:focus { border-color: var(--border-hover); }
+.auth-error {
+  font-size: 0.8rem;
+  color: #e05050;
+  margin-top: 6px;
+  min-height: 1em;
+}
+.auth-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.auth-switch {
+  text-align: center;
+  margin-top: 14px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.auth-switch a {
+  color: var(--text-link);
+  cursor: pointer;
+  text-decoration: none;
+  border-bottom: 1px dotted var(--border-dotted);
+}
+.auth-switch a:hover { color: var(--text-link-hover); }
+
+@media (max-width: 768px) {
+  .account-area {
+    position: static;
+    transform: none;
+    right: auto;
+    margin-top: 10px;
+    justify-content: center;
+  }
+  .acc-name { max-width: 80px; }
+}

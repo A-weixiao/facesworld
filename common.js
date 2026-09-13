@@ -360,6 +360,175 @@
       });
     }, 300);
   })();
+  
+    // ================================================================
+  // ★ 10. 账号系统（全站通用：主站所有页面 + 沙盒站）
+  // ================================================================
+  (function initAccountSystem() {
+    var header = document.querySelector('.site-header');
+    if (!header) return;
+
+    var currentUser = null;
+    var authMode = 'login';
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+      });
+    }
+
+    // ---- 注入账号区 DOM ----
+    var accountArea = document.createElement('div');
+    accountArea.className = 'account-area';
+    accountArea.id = 'accountArea';
+    var themeWrap = header.querySelector('.theme-toggle-wrapper');
+    if (themeWrap) {
+      themeWrap.insertAdjacentElement('beforebegin', accountArea);
+    } else {
+      header.appendChild(accountArea);
+    }
+
+    // ---- 注入弹窗 DOM ----
+    if (!document.getElementById('authModal')) {
+      var modalHTML =
+        '<div class="auth-modal" id="authModal" hidden>' +
+          '<div class="auth-box">' +
+            '<h3 id="authTitle">登录</h3>' +
+            '<div class="auth-row"><input type="text" id="authUsername" placeholder="用户名" autocomplete="username"></div>' +
+            '<div class="auth-row"><input type="password" id="authPassword" placeholder="密码" autocomplete="current-password"></div>' +
+            '<div class="auth-error" id="authError"></div>' +
+            '<div class="auth-actions">' +
+              '<button type="button" class="acc-btn" id="authCancel">取消</button>' +
+              '<button type="button" class="acc-btn primary" id="authSubmit">登录</button>' +
+            '</div>' +
+            '<div class="auth-switch" id="authSwitch"></div>' +
+          '</div>' +
+        '</div>';
+      document.body.insertAdjacentHTML('beforeend', modalHTML);
+    }
+
+    var authModal  = document.getElementById('authModal');
+    var authTitle  = document.getElementById('authTitle');
+    var authUser   = document.getElementById('authUsername');
+    var authPass   = document.getElementById('authPassword');
+    var authError  = document.getElementById('authError');
+    var authCancel = document.getElementById('authCancel');
+    var authSubmit = document.getElementById('authSubmit');
+
+    // ---- 渲染账号区 ----
+    function renderAccountArea() {
+      if (currentUser) {
+        var initial = (currentUser.username || '?').charAt(0).toUpperCase();
+        var hue = 0;
+        for (var i = 0; i < currentUser.username.length; i++) {
+          hue = (hue * 31 + currentUser.username.charCodeAt(i)) % 360;
+        }
+        accountArea.innerHTML =
+          '<div class="acc-user">' +
+            '<div class="acc-avatar" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>' +
+            '<span class="acc-name">' + esc(currentUser.username) + '</span>' +
+          '</div>' +
+          '<button type="button" class="acc-btn" id="accLogout">退出</button>';
+        document.getElementById('accLogout').addEventListener('click', doLogout);
+      } else {
+        accountArea.innerHTML =
+          '<button type="button" class="acc-btn" id="accLogin">登录</button>' +
+          '<button type="button" class="acc-btn primary" id="accRegister">注册</button>';
+        document.getElementById('accLogin').addEventListener('click', function() { openAuth('login'); });
+        document.getElementById('accRegister').addEventListener('click', function() { openAuth('register'); });
+      }
+      window.dispatchEvent(new CustomEvent('authchange', { detail: { user: currentUser } }));
+    }
+
+    // ---- 弹窗控制 ----
+    function openAuth(mode) {
+      authMode = mode;
+      authTitle.textContent = mode === 'login' ? '登录' : '注册';
+      authSubmit.textContent = mode === 'login' ? '登录' : '注册';
+
+      document.getElementById('authSwitch').innerHTML = mode === 'login'
+        ? '还没有账号？<a id="authSwitchLink">去注册</a>'
+        : '已有账号？<a id="authSwitchLink">去登录</a>';
+      document.getElementById('authSwitchLink').addEventListener('click', function() {
+        openAuth(mode === 'login' ? 'register' : 'login');
+      });
+
+      authError.textContent = '';
+      authUser.value = '';
+      authPass.value = '';
+      authModal.hidden = false;
+      authUser.focus();
+    }
+
+    function closeAuth() { authModal.hidden = true; }
+
+    authCancel.addEventListener('click', closeAuth);
+    authModal.addEventListener('click', function(e) {
+      if (e.target === authModal) closeAuth();
+    });
+
+    function apiPost(path, body) {
+      return fetch(path, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {})
+      }).then(function(r) {
+        return r.json().then(function(data) { return { ok: r.ok, data: data }; });
+      });
+    }
+
+    authSubmit.addEventListener('click', function() {
+      var u = authUser.value.trim();
+      var p = authPass.value;
+      if (!u || !p) { authError.textContent = '请填写用户名和密码'; return; }
+
+      authSubmit.disabled = true;
+      authSubmit.textContent = '提交中…';
+      authError.textContent = '';
+
+      apiPost('/api/' + authMode, { username: u, password: p })
+        .then(function(res) {
+          if (res.ok && res.data.user) {
+            currentUser = res.data.user;
+            renderAccountArea();
+            closeAuth();
+          } else {
+            authError.textContent = (res.data && res.data.error) || '操作失败';
+          }
+        })
+        .catch(function(e) {
+          authError.textContent = '网络错误：' + e.message;
+        })
+        .finally(function() {
+          authSubmit.disabled = false;
+          authSubmit.textContent = authMode === 'login' ? '登录' : '注册';
+        });
+    });
+
+    function doLogout() {
+      apiPost('/api/logout', {})
+        .then(function() { currentUser = null; renderAccountArea(); })
+        .catch(function() { currentUser = null; renderAccountArea(); });
+    }
+
+    // ---- 对外暴露 ----
+    window.openAuth = openAuth;
+    window.getCurrentUser = function() { return currentUser; };
+
+    // ---- 初始化 ----
+    fetch('/api/me', { credentials: 'same-origin' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        currentUser = (data && data.user) || null;
+        renderAccountArea();
+      })
+      .catch(function() {
+        currentUser = null;
+        renderAccountArea();
+      });
+  })();
+
   // ================================================================
   // ★ 10. SPA 模块（仅 start.html 生效）
   // 提前退出：无 .main-nav 直接返回，避免其他页面无谓开销
