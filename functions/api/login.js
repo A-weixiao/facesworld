@@ -1,0 +1,37 @@
+import {
+  json, makeSetCookie, hashPassword, createSession, SESSION_DAYS
+} from '../_lib/auth.js';
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+
+  let body;
+  try { body = await request.json(); }
+  catch (e) { return json({ error: '请求格式错误' }, 400); }
+
+  const username = (body.username || '').trim();
+  const password = body.password || '';
+
+  if (!username || !password) {
+    return json({ error: '请填写用户名和密码' }, 400);
+  }
+
+  const user = await env.DB.prepare(
+    'SELECT id, username, password_hash, password_salt FROM users WHERE username = ?'
+  ).bind(username).first();
+
+  if (!user) return json({ error: '用户名或密码错误' }, 401);
+
+  const hash = await hashPassword(password, user.password_salt);
+  if (hash !== user.password_hash) {
+    return json({ error: '用户名或密码错误' }, 401);
+  }
+
+  const token = await createSession(env, user.id);
+
+  return json(
+    { user: { id: user.id, username: user.username } },
+    200,
+    { 'Set-Cookie': makeSetCookie('sid', token, SESSION_DAYS * 24 * 3600) }
+  );
+}
