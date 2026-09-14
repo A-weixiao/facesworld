@@ -112,3 +112,14 @@ export async function getUserFromRequest(request, env) {
 export async function deleteSession(env, token) {
   await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
 }
+
+export function formatJsonArray(arr) {
+  if (!Array.isArray(arr) || arr.length === 0) {
+    return '[]\n';
+  }
+  return '[\n' +
+    arr.map(function(item) {
+      return '  ' + JSON.stringify(item);
+    }).join(',\n') +
+    '\n]\n';
+}

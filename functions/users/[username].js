@@ -1,8 +1,7 @@
 // ==============================================================
 // functions/users/[username].js
 // 用户主页：/users/{username}
-// 统计 pages.json（正式页面）+ drafts.json（草稿）
-// 作者匹配：大小写不敏感
+// 匹配规则：authorId 优先，退回到精确字符串（大小写敏感）
 // ==============================================================
 
 import { getUserFromRequest } from '../_lib/auth.js';
@@ -115,10 +114,14 @@ function avatarColor(username) {
   return 'hsl(' + hue + ',55%,38%)';
 }
 
-// 作者匹配
-function authorMatches(recordAuthor, username) {
-  if (!recordAuthor || !username) return false;
-  return String(recordAuthor) === String(username);
+// ★ 匹配规则：
+//   1) 优先用 authorId（数据库主键，唯一且不可伪造）
+//   2) 老记录没有 authorId，退回到 author 精确字符串匹配（大小写敏感）
+function recordBelongsToUser(record, user) {
+  if (!record) return false;
+  if (record.authorId != null && record.authorId === user.id) return true;
+  if (typeof record.author === 'string' && record.author === user.username) return true;
+  return false;
 }
 
 // ---------- 页面 HTML 模板 ----------
@@ -172,101 +175,22 @@ function renderUserPage(user, published, drafts) {
 '  <script src="/theme-init.js"></script>\n' +
 '  <link rel="stylesheet" href="/common.css">\n' +
 '  <style>\n' +
-'    .user-profile {\n' +
-'      display: flex;\n' +
-'      align-items: center;\n' +
-'      gap: 18px;\n' +
-'      padding: 20px;\n' +
-'      background: var(--bg-card);\n' +
-'      border: 1px solid var(--border-light);\n' +
-'      border-radius: 4px;\n' +
-'      margin-bottom: 24px;\n' +
-'    }\n' +
-'    .user-avatar-big {\n' +
-'      width: 72px;\n' +
-'      height: 72px;\n' +
-'      border-radius: 50%;\n' +
-'      display: flex;\n' +
-'      align-items: center;\n' +
-'      justify-content: center;\n' +
-'      color: #fff;\n' +
-'      font-weight: bold;\n' +
-'      font-size: 2rem;\n' +
-'      text-transform: uppercase;\n' +
-'      flex-shrink: 0;\n' +
-'    }\n' +
-'    .user-info-block { flex: 1; min-width: 0; }\n' +
-'    .user-name-big {\n' +
-'      font-size: 1.6rem;\n' +
-'      color: var(--text-primary);\n' +
-'      font-weight: bold;\n' +
-'      letter-spacing: 2px;\n' +
-'      margin-bottom: 6px;\n' +
-'      word-break: break-all;\n' +
-'    }\n' +
-'    .user-meta-line {\n' +
-'      font-size: 0.85rem;\n' +
-'      color: var(--text-muted);\n' +
-'      line-height: 1.7;\n' +
-'    }\n' +
-'    .user-draft-list {\n' +
-'      list-style: none;\n' +
-'      padding: 0;\n' +
-'      margin: 12px 0;\n' +
-'      display: flex;\n' +
-'      flex-direction: column;\n' +
-'      gap: 8px;\n' +
-'    }\n' +
-'    .user-draft-item {\n' +
-'      display: flex;\n' +
-'      justify-content: space-between;\n' +
-'      align-items: center;\n' +
-'      gap: 12px;\n' +
-'      flex-wrap: wrap;\n' +
-'      padding: 10px 14px;\n' +
-'      background: var(--bg-card);\n' +
-'      border: 1px solid var(--border-light);\n' +
-'      border-radius: 4px;\n' +
-'      transition: border-color 0.2s, background 0.2s;\n' +
-'    }\n' +
-'    .user-draft-item:hover {\n' +
-'      border-color: var(--border-hover);\n' +
-'      background: var(--nav-hover-bg);\n' +
-'    }\n' +
-'    .user-draft-item a {\n' +
-'      color: var(--text-link);\n' +
-'      text-decoration: none;\n' +
-'      font-size: 0.95rem;\n' +
-'      flex: 1;\n' +
-'      min-width: 120px;\n' +
-'      word-break: break-word;\n' +
-'    }\n' +
-'    .user-draft-item a:hover { color: var(--text-link-hover); }\n' +
-'    .user-draft-meta {\n' +
-'      font-size: 0.75rem;\n' +
-'      color: var(--text-muted);\n' +
-'      flex-shrink: 0;\n' +
-'      display: flex;\n' +
-'      align-items: center;\n' +
-'      gap: 6px;\n' +
-'    }\n' +
-'    .user-draft-empty {\n' +
-'      text-align: center;\n' +
-'      padding: 24px;\n' +
-'      color: var(--text-muted);\n' +
-'      font-style: italic;\n' +
-'      font-size: 0.9rem;\n' +
-'    }\n' +
-'    .sb-badge {\n' +
-'      display: inline-block;\n' +
-'      padding: 1px 8px;\n' +
-'      border-radius: 2px;\n' +
-'      font-size: 0.7rem;\n' +
-'      letter-spacing: 1px;\n' +
-'    }\n' +
-'    .sb-badge.revision { background: rgba(224,80,80,0.15); color: #e05050; border: 1px solid rgba(224,80,80,0.4); }\n' +
-'    .sb-badge.pending  { background: rgba(240,160,48,0.15); color: #f0a030; border: 1px solid rgba(240,160,48,0.4); }\n' +
-'    .sb-badge.ready    { background: rgba(80,200,120,0.15); color: #50c878; border: 1px solid rgba(80,200,120,0.4); }\n' +
+'    .user-profile { display:flex; align-items:center; gap:18px; padding:20px; background:var(--bg-card); border:1px solid var(--border-light); border-radius:4px; margin-bottom:24px; }\n' +
+'    .user-avatar-big { width:72px; height:72px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:bold; font-size:2rem; text-transform:uppercase; flex-shrink:0; }\n' +
+'    .user-info-block { flex:1; min-width:0; }\n' +
+'    .user-name-big { font-size:1.6rem; color:var(--text-primary); font-weight:bold; letter-spacing:2px; margin-bottom:6px; word-break:break-all; }\n' +
+'    .user-meta-line { font-size:0.85rem; color:var(--text-muted); line-height:1.7; }\n' +
+'    .user-draft-list { list-style:none; padding:0; margin:12px 0; display:flex; flex-direction:column; gap:8px; }\n' +
+'    .user-draft-item { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 14px; background:var(--bg-card); border:1px solid var(--border-light); border-radius:4px; transition:border-color 0.2s, background 0.2s; }\n' +
+'    .user-draft-item:hover { border-color:var(--border-hover); background:var(--nav-hover-bg); }\n' +
+'    .user-draft-item a { color:var(--text-link); text-decoration:none; font-size:0.95rem; flex:1; min-width:120px; word-break:break-word; }\n' +
+'    .user-draft-item a:hover { color:var(--text-link-hover); }\n' +
+'    .user-draft-meta { font-size:0.75rem; color:var(--text-muted); flex-shrink:0; display:flex; align-items:center; gap:6px; }\n' +
+'    .user-draft-empty { text-align:center; padding:24px; color:var(--text-muted); font-style:italic; font-size:0.9rem; }\n' +
+'    .sb-badge { display:inline-block; padding:1px 8px; border-radius:2px; font-size:0.7rem; letter-spacing:1px; }\n' +
+'    .sb-badge.revision { background:rgba(224,80,80,0.15); color:#e05050; border:1px solid rgba(224,80,80,0.4); }\n' +
+'    .sb-badge.pending  { background:rgba(240,160,48,0.15); color:#f0a030; border:1px solid rgba(240,160,48,0.4); }\n' +
+'    .sb-badge.ready    { background:rgba(80,200,120,0.15); color:#50c878; border:1px solid rgba(80,200,120,0.4); }\n' +
 '  </style>\n' +
 '</head>\n' +
 '<body>\n' +
@@ -363,62 +287,40 @@ export async function onRequestGet(context) {
 
     let drafts = [];
     let published = [];
-    var diag = [];  // 诊断信息
 
     try {
       const token = await getInstallationToken(env);
-      diag.push('✅ 拿到 GitHub token');
 
-      // 已上线页面
       const rawPages = await getFileRaw(token, PAGES_FILE);
-      if (rawPages === null) {
-        diag.push('❌ pages.json 读取返回 null（可能是 BRANCH 名错误，或文件不存在）');
-      } else {
-        diag.push('✅ pages.json 读取成功，长度 ' + rawPages.length);
-
-        let parsed = null;
-        try {
-          parsed = JSON.parse(rawPages);
-        } catch (e) {
-          diag.push('❌ pages.json JSON 解析失败：' + e.message);
-        }
-
-        if (Array.isArray(parsed)) {
-          diag.push('✅ pages.json 解析为数组，共 ' + parsed.length + ' 条');
-          var authors = parsed.map(function(p) { return p.author; });
-          diag.push('   所有 author 值：' + JSON.stringify(authors.slice(0, 5)) + '...');
-          diag.push('   当前 user.username = ' + JSON.stringify(user.username));
-
-          published = parsed.filter(function(p) {
-            return authorMatches(p.author, user.username);
+      if (rawPages) {
+        const all = JSON.parse(rawPages);
+        if (Array.isArray(all)) {
+          published = all.filter(function(p) {
+            return recordBelongsToUser(p, user);
           });
-          diag.push('✅ 匹配到 ' + published.length + ' 条已上线页面');
+          published.sort(function(a, b) {
+            return (b.date || '').localeCompare(a.date || '');
+          });
         }
       }
 
-      // 草稿
       const rawDrafts = await getFileRaw(token, DRAFTS_FILE);
       if (rawDrafts) {
         const all = JSON.parse(rawDrafts);
         if (Array.isArray(all)) {
           drafts = all.filter(function(d) {
-            if (d.authorId === user.id) return true;
-            return authorMatches(d.author, user.username);
+            return recordBelongsToUser(d, user);
+          });
+          drafts.sort(function(a, b) {
+            return (b.date || '').localeCompare(a.date || '');
           });
         }
       }
     } catch (e) {
-      diag.push('💥 异常：' + (e.message || String(e)));
-      diag.push('   堆栈：' + (e.stack || '无'));
+      // 读取失败不影响用户资料展示
     }
 
-    // 把诊断信息附加到页面
-    var html = renderUserPage(user, published, drafts);
-    var diagHtml = '<div style="margin-top:24px;padding:14px;background:#2a1a1a;border:1px solid #e05050;border-radius:4px;font-family:monospace;font-size:0.8rem;white-space:pre-wrap;color:#e0a0a0;">【诊断信息】\n' +
-      esc(diag.join('\n')) + '</div>';
-    html = html.replace('</div>\n    </div>\n    <footer', '</div>' + diagHtml + '\n    </div>\n    <footer');
-
-    return new Response(html, {
+    return new Response(renderUserPage(user, published, drafts), {
       headers: { 'Content-Type': 'text/html; charset=utf-8' }
     });
 

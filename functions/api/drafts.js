@@ -7,7 +7,7 @@
 // 不再使用任何客户端密钥。
 // ==============================================================
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
 
 // ============================================================
 // ★ 仓库配置 ★
@@ -354,7 +354,7 @@ export async function onRequest(context) {
       await putFile(
         token,
         DRAFTS_FILE,
-        JSON.stringify(index, null, 2) + '\n',
+        formatJsonArray(index),
         'Add draft entry: ' + baseName,
         indexSha
       );

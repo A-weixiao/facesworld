@@ -76,6 +76,40 @@
       return;
     }
 
+  function onPublishClick(e) {
+    var btn = e.currentTarget;
+    var path = btn.getAttribute('data-path');
+    if (!path) return;
+    if (!confirm('确定将该草稿上线？\n上线后草稿文件将移动到站点根目录，并出现在主站导航中。\n\n注意：上线后无法通过沙盒站撤回，需要手动操作 GitHub。')) return;
+
+    btn.disabled = true;
+    btn.textContent = '发布中…';
+
+    api('/api/publish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: path })
+    })
+    .then(function(r) {
+      return r.json().then(function(data) { return { ok: r.ok, data: data }; });
+    })
+    .then(function(res) {
+      if (res.ok) {
+        alert('✅ 已上线：' + res.data.path + '\n\nCloudflare Pages 正在重新部署，约 1 分钟后访问主站即可看到。');
+        loadDrafts();
+      } else {
+        alert('❌ 发布失败：' + (res.data.error || '未知错误'));
+        btn.disabled = false;
+        btn.textContent = '发布上线';
+      }
+    })
+    .catch(function(err) {
+      alert('❌ 网络错误：' + err.message);
+      btn.disabled = false;
+      btn.textContent = '发布上线';
+    });
+  }
+
     drafts.sort(function(a, b) {
       return (b.date || '').localeCompare(a.date || '');
     });
@@ -99,6 +133,18 @@
       // 同源，草稿链接用绝对路径
       var draftUrl = '/' + String(d.path).replace(/^\//, '');
 
+      var canPublish = window.getCurrentUser &&
+                       window.getCurrentUser() &&
+                       (d.authorId === window.getCurrentUser().id ||
+                        (d.authorId == null && d.author === window.getCurrentUser().username));
+
+      var publishBtn = '';
+      if (canPublish && d.status !== 'ready') {
+        publishBtn = '<button type="button" class="sb-publish-btn" data-path="' + esc(d.path) + '">发布上线</button>';
+      } else if (d.status === 'ready') {
+        publishBtn = '<span class="sb-published-tag">已上线</span>';
+      }
+
       return '<div class="sb-card">' +
         '<div class="sb-head">' +
           '<div class="sb-title">' +
@@ -106,7 +152,7 @@
               esc(stripHtml(d.title)) +
             '</a>' +
           '</div>' +
-          '<div class="sb-meta">' + metaParts.join('<br>') + '</div>' +
+          '<div class="sb-meta">' + metaParts.join('<br>') + publishBtn + '</div>' +
         '</div>' +
         tagsHtml +
       '</div>';
@@ -235,6 +281,12 @@
       listEl.innerHTML = '<div class="sb-empty">请先登录</div>';
     }
   });
+
+    // 绑定发布按钮
+    var pubBtns = listEl.querySelectorAll('.sb-publish-btn');
+    for (var i = 0; i < pubBtns.length; i++) {
+      pubBtns[i].addEventListener('click', onPublishClick);
+    }
 
   // 初始加载
   loadDrafts();

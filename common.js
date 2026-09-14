@@ -525,6 +525,181 @@
   })();
 
   // ================================================================
+  // ★ 11. 页面底部工具卡片
+  // ================================================================
+  (function initPageActions() {
+    var pagePath = location.pathname;
+    if (pagePath === '/' || pagePath === '') pagePath = '/start.html';
+
+    // 排除列表：这些页面不加卡片
+    var excludePages = [
+      '/start.html',
+      '/search.html',
+      '/themes.html',
+      '/sandbox',
+      '/sandbox.html',
+      '/random-region.html',
+      '/random-entity.html',
+      '/random-event.html',
+      '/old-hub.html',
+      '/trimmed-hub.html',
+      '/theme-faces-world.html',
+      '/theme-otstmib.html'
+    ];
+    if (excludePages.indexOf(pagePath) !== -1) return;
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+      });
+    }
+
+    fetch('/pages.json')
+      .then(function(r) { return r.json(); })
+      .then(function(pages) {
+        if (!Array.isArray(pages)) return;
+
+        // 找到当前页面的记录
+        var record = null;
+        var current = pagePath.replace(/^\//, '');
+        for (var i = 0; i < pages.length; i++) {
+          var p = String(pages[i].path || '').replace(/^\//, '');
+          if (p === current) { record = pages[i]; break; }
+        }
+        if (!record) return;
+
+        var container = document.querySelector('.page-container');
+        if (!container) return;
+
+        var forumUrl = pagePath + '/forum';
+        var authorUrl = '/users/' + encodeURIComponent(record.author || '');
+
+        var html =
+          '<div class="page-action-cards">' +
+            '<button type="button" class="page-action-card" id="paEdit">' +
+              '<div class="card-icon">✎</div>' +
+              '<div class="card-title">编辑</div>' +
+              '<div class="card-desc">创建副本并更新</div>' +
+            '</button>' +
+            '<a href="' + esc(forumUrl) + '" class="page-action-card">' +
+              '<div class="card-icon">💬</div>' +
+              '<div class="card-title">讨论</div>' +
+              '<div class="card-desc">进入讨论区</div>' +
+            '</a>' +
+            '<a href="' + esc(authorUrl) + '" class="page-action-card">' +
+              '<div class="card-icon">👤</div>' +
+              '<div class="card-title">作者</div>' +
+              '<div class="card-desc">' + esc(record.author || '未知') + '</div>' +
+            '</a>' +
+            '<button type="button" class="page-action-card" id="paSource">' +
+              '<div class="card-icon">&lt;/&gt;</div>' +
+              '<div class="card-title">展示源代码</div>' +
+              '<div class="card-desc">查看完整 HTML</div>' +
+            '</button>' +
+          '</div>' +
+          '<div class="page-source-block" id="paSourceBlock" hidden>' +
+            '<div class="page-source-header">' +
+              '<span>页面源代码 · ' + esc(pagePath) + '</span>' +
+              '<button type="button" class="page-source-close" id="paSourceClose">✕</button>' +
+            '</div>' +
+            '<pre class="page-source-pre" id="paSourcePre">正在加载…</pre>' +
+          '</div>';
+
+        container.insertAdjacentHTML('beforeend', html);
+
+        // ---------- 编辑按钮 ----------
+        var editBtn = document.getElementById('paEdit');
+        editBtn.addEventListener('click', function() {
+          var cu = window.getCurrentUser && window.getCurrentUser();
+          if (!cu) {
+            if (window.openAuth) window.openAuth('login');
+            return;
+          }
+          var isAuthor =
+            (record.authorId != null && record.authorId === cu.id) ||
+            (record.author === cu.username);
+          if (!isAuthor) {
+            alert('只有页面作者本人可以编辑此页面。');
+            return;
+          }
+
+          editBtn.disabled = true;
+          var descEl = editBtn.querySelector('.card-desc');
+          var oldDesc = descEl.textContent;
+          descEl.textContent = '创建中…';
+
+          fetch('/api/edit-copy', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath })
+          })
+          .then(function(r) {
+            return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+          })
+          .then(function(res) {
+            if (res.ok && res.data.success) {
+              var ghEdit = 'https://github.com/A-weixiao/facesworld/edit/main/' + res.data.draftPath;
+              var msg = '✅ 已创建编辑副本\n\n' +
+                        '路径：' + res.data.draftPath + '\n\n' +
+                        '副本不会在沙盒站显示。\n' +
+                        '编辑完成后，把内容替换回 ' + pagePath + ' 并推送即可更新页面。';
+              alert(msg);
+              if (confirm('是否现在打开 GitHub 编辑页面？')) {
+                window.open(ghEdit, '_blank');
+              }
+            } else {
+              alert('❌ 创建失败：' + ((res.data && res.data.error) || '未知错误'));
+            }
+          })
+          .catch(function(e) {
+            alert('❌ 网络错误：' + e.message);
+          })
+          .finally(function() {
+            editBtn.disabled = false;
+            descEl.textContent = oldDesc;
+          });
+        });
+
+        // ---------- 源代码按钮 ----------
+        var sourceBtn   = document.getElementById('paSource');
+        var sourceBlock = document.getElementById('paSourceBlock');
+        var sourcePre   = document.getElementById('paSourcePre');
+        var sourceClose = document.getElementById('paSourceClose');
+        var sourceLoaded = false;
+
+        sourceBtn.addEventListener('click', function() {
+          if (!sourceBlock.hidden) {
+            sourceBlock.hidden = true;
+            return;
+          }
+          sourceBlock.hidden = false;
+          if (sourceLoaded) return;
+
+          sourcePre.textContent = '正在加载…';
+          fetch('/api/page-source?path=' + encodeURIComponent(pagePath))
+            .then(function(r) {
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              return r.text();
+            })
+            .then(function(text) {
+              sourcePre.textContent = text;
+              sourceLoaded = true;
+            })
+            .catch(function(e) {
+              sourcePre.textContent = '加载失败：' + e.message;
+            });
+        });
+
+        sourceClose.addEventListener('click', function() {
+          sourceBlock.hidden = true;
+        });
+      })
+      .catch(function() {});
+  })();
+
+
+  // ================================================================
   // ★ 10. SPA 模块（仅 start.html 生效）
   // 提前退出：无 .main-nav 直接返回，避免其他页面无谓开销
   // ================================================================
