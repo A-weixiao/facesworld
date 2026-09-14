@@ -687,7 +687,9 @@
           sourceBlock.hidden = true;
         });
       })
-      .catch(function() {});
+      .catch(function(e) {
+        console.error('[initPageActions] 失败:', e);
+      });
   })();
 
 
