@@ -1,7 +1,8 @@
 // ==============================================================
 // functions/users/[username].js
 // 用户主页：/users/{username}
-// 统计 pages.json（正式页面）+ drafts.json（草稿）里该作者的所有内容
+// 统计 pages.json（正式页面）+ drafts.json（草稿）
+// 作者匹配：大小写不敏感
 // ==============================================================
 
 import { getUserFromRequest } from '../_lib/auth.js';
@@ -114,13 +115,18 @@ function avatarColor(username) {
   return 'hsl(' + hue + ',55%,38%)';
 }
 
+// 大小写不敏感的作者匹配
+function authorMatches(recordAuthor, username) {
+  if (!recordAuthor || !username) return false;
+  return String(recordAuthor).toLowerCase() === String(username).toLowerCase();
+}
+
 // ---------- 页面 HTML 模板 ----------
 function renderUserPage(user, published, drafts) {
   var initial = (user.username || '?').charAt(0).toUpperCase();
   var color = avatarColor(user.username);
   var totalCount = published.length + drafts.length;
 
-  // 已上线页面（来自 pages.json）
   var publishedItems = published.map(function(p) {
     var path = String(p.path || '').replace(/^\//, '');
     var title = stripHtml(p.title || p.path);
@@ -134,7 +140,6 @@ function renderUserPage(user, published, drafts) {
     '</li>';
   }).join('');
 
-  // 草稿（来自 drafts.json）
   var draftItems = drafts.map(function(d) {
     var path = String(d.path || '').replace(/^\//, '');
     var title = stripHtml(d.title || d.path);
@@ -345,7 +350,6 @@ export async function onRequestGet(context) {
   }
 
   try {
-    // 从 D1 查用户
     const user = await env.DB.prepare(
       'SELECT id, username, created_at FROM users WHERE username = ?'
     ).bind(username).first();
@@ -357,32 +361,34 @@ export async function onRequestGet(context) {
       });
     }
 
-    // 从 GitHub 读 drafts.json 和 pages.json
     let drafts = [];
     let published = [];
 
     try {
       const token = await getInstallationToken(env);
 
-      // ---- 已上线页面 ----
+      // 已上线页面
       const rawPages = await getFileRaw(token, PAGES_FILE);
       if (rawPages) {
         const all = JSON.parse(rawPages);
         if (Array.isArray(all)) {
-          // 临时调试
-          console.log('DB username:', JSON.stringify(user.username));
-          console.log('pages authors:', JSON.stringify(all.map(p => p.author)));
           published = all.filter(function(p) {
-            return p.author === user.username;
+            return authorMatches(p.author, user.username);
           });
+          published.sort(function(a, b) {
+            return (b.date || '').localeCompare(a.date || '');
+          });
+        }
+      }
 
-      // ---- 草稿 ----
+      // 草稿
       const rawDrafts = await getFileRaw(token, DRAFTS_FILE);
       if (rawDrafts) {
         const all = JSON.parse(rawDrafts);
         if (Array.isArray(all)) {
           drafts = all.filter(function(d) {
-            return d.authorId === user.id || d.author === user.username;
+            if (d.authorId === user.id) return true;
+            return authorMatches(d.author, user.username);
           });
           drafts.sort(function(a, b) {
             return (b.date || '').localeCompare(a.date || '');
@@ -390,7 +396,7 @@ export async function onRequestGet(context) {
         }
       }
     } catch (e) {
-      // 读取失败不影响用户信息展示
+      // 忽略
     }
 
     return new Response(renderUserPage(user, published, drafts), {
