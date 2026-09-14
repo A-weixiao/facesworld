@@ -364,17 +364,17 @@ export async function onRequestGet(context) {
     try {
       const token = await getInstallationToken(env);
 
-    // ---- 已上线页面 ----
-    const rawPages = await getFileRaw(token, PAGES_FILE);
-    if (rawPages) {
-      const all = JSON.parse(rawPages);
-      if (Array.isArray(all)) {
-        // 临时调试
-        console.log('DB username:', JSON.stringify(user.username));
-        console.log('pages authors:', JSON.stringify(all.map(p => p.author)));
-        published = all.filter(function(p) {
-          return p.author === user.username;
-        });
+      // ---- 已上线页面 ----
+      const rawPages = await getFileRaw(token, PAGES_FILE);
+      if (rawPages) {
+        const all = JSON.parse(rawPages);
+        if (Array.isArray(all)) {
+          // 临时调试
+          console.log('DB username:', JSON.stringify(user.username));
+          console.log('pages authors:', JSON.stringify(all.map(p => p.author)));
+          published = all.filter(function(p) {
+            return p.author === user.username;
+          });
 
       // ---- 草稿 ----
       const rawDrafts = await getFileRaw(token, DRAFTS_FILE);
