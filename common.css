@@ -415,21 +415,13 @@ html.sidebar-collapsed .sidebar-toggle {
   z-index: 1;
 }
 
-.header-right {
+.theme-toggle-wrapper {
   position: absolute;
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  z-index: 2;
-}
-
-.theme-toggle-wrapper {
-  position: static;
-  transform: none;
   flex-shrink: 0;
+  z-index: 2;
 }
 
 .theme-switch {
@@ -1140,12 +1132,13 @@ html.sidebar-collapsed .sidebar-toggle {
    已登录：显示头像 + 用户名 + 退出
    ================================================================ */
 .account-area {
-  position: static;
-  transform: none;
+  position: absolute;
+  top: 0;
+  right: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  z-index: 3;
 }
 
 .acc-btn {
@@ -1274,10 +1267,13 @@ html.sidebar-collapsed .sidebar-toggle {
 @media (max-width: 768px) {
   .account-area {
     position: static;
-    transform: none;
-    right: auto;
     margin-top: 10px;
     justify-content: center;
+  }
+  .theme-toggle-wrapper {
+    position: static;
+    transform: none;
+    margin-top: 10px;
   }
   .acc-name { max-width: 80px; }
 }

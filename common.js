@@ -23,12 +23,10 @@
         <h1><a href="start.html">Face's World</a></h1>
         <div class="subtitle">与脸共度余生</div>
       </div>
-      <div class="header-right">
-        <div class="theme-toggle-wrapper">
-          <div class="theme-switch" id="themeSwitch">
-            <div class="option" data-theme="light" id="themeSun">☀</div>
-            <div class="option" data-theme="dark" id="themeMoon">☽</div>
-          </div>
+      <div class="theme-toggle-wrapper">
+        <div class="theme-switch" id="themeSwitch">
+          <div class="option" data-theme="light" id="themeSun">☀</div>
+          <div class="option" data-theme="dark" id="themeMoon">☽</div>
         </div>
       </div>
     `;
@@ -383,12 +381,7 @@
     var accountArea = document.createElement('div');
     accountArea.className = 'account-area';
     accountArea.id = 'accountArea';
-    var headerRight = header.querySelector('.header-right');
-    if (headerRight) {
-      headerRight.appendChild(accountArea);
-    } else {
-      header.appendChild(accountArea);
-    }
+    header.appendChild(accountArea);
 
     // ---- 注入弹窗 DOM ----
     if (!document.getElementById('authModal')) {
