@@ -1,7 +1,7 @@
 // ==============================================================
 // functions/users/[username].js
 // 用户主页：/users/{username}
-// 动态路由，通过 params.username 获取 URL 中的用户名
+// 统计 pages.json（正式页面）+ drafts.json（草稿）里该作者的所有内容
 // ==============================================================
 
 import { getUserFromRequest } from '../_lib/auth.js';
@@ -10,8 +10,9 @@ const OWNER       = 'A-weixiao';
 const REPO        = 'facesworld';
 const BRANCH      = 'main';
 const DRAFTS_FILE = 'drafts.json';
+const PAGES_FILE  = 'pages.json';
 
-// ---------- GitHub App 认证（从 drafts.js 里拷来） ----------
+// ---------- GitHub App 认证 ----------
 async function createJwt(appId, privateKeyPem) {
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: 'RS256', typ: 'JWT' };
@@ -114,26 +115,45 @@ function avatarColor(username) {
 }
 
 // ---------- 页面 HTML 模板 ----------
-function renderUserPage(user, drafts, isSelf) {
+function renderUserPage(user, published, drafts) {
   var initial = (user.username || '?').charAt(0).toUpperCase();
   var color = avatarColor(user.username);
+  var totalCount = published.length + drafts.length;
 
-  var draftItems = drafts.length
-    ? drafts.map(function(d) {
-        var path = '/' + String(d.path).replace(/^\//, '');
-        var title = stripHtml(d.title || d.path);
-        var date = d.date || '';
-        var status = d.status || 'pending';
-        var statusLabel = { pending: '待审', revision: '修改中', ready: '可上线' }[status] || status;
-        return '<li class="user-draft-item">' +
-          '<a href="' + esc(path) + '" target="_blank" rel="noopener">' + esc(title) + '</a>' +
-          '<span class="user-draft-meta">' +
-            '<span class="sb-badge ' + esc(status) + '">' + esc(statusLabel) + '</span>' +
-            (date ? ' · ' + esc(date) : '') +
-          '</span>' +
-        '</li>';
-      }).join('')
-    : '<li class="user-draft-empty">TA 还没有创建任何草稿</li>';
+  // 已上线页面（来自 pages.json）
+  var publishedItems = published.map(function(p) {
+    var path = String(p.path || '').replace(/^\//, '');
+    var title = stripHtml(p.title || p.path);
+    var date = p.date || '';
+    return '<li class="user-draft-item">' +
+      '<a href="/' + esc(path) + '" target="_blank" rel="noopener">' + esc(title) + '</a>' +
+      '<span class="user-draft-meta">' +
+        '<span class="sb-badge ready">已上线</span>' +
+        (date ? ' · ' + esc(date) : '') +
+      '</span>' +
+    '</li>';
+  }).join('');
+
+  // 草稿（来自 drafts.json）
+  var draftItems = drafts.map(function(d) {
+    var path = String(d.path || '').replace(/^\//, '');
+    var title = stripHtml(d.title || d.path);
+    var date = d.date || '';
+    var status = d.status || 'pending';
+    var statusLabel = { pending: '待审', revision: '修改中', ready: '可上线' }[status] || status;
+    return '<li class="user-draft-item">' +
+      '<a href="/' + esc(path) + '" target="_blank" rel="noopener">' + esc(title) + '</a>' +
+      '<span class="user-draft-meta">' +
+        '<span class="sb-badge ' + esc(status) + '">' + esc(statusLabel) + '</span>' +
+        (date ? ' · ' + esc(date) : '') +
+      '</span>' +
+    '</li>';
+  }).join('');
+
+  var allItems = publishedItems + draftItems;
+  if (!allItems) {
+    allItems = '<li class="user-draft-empty">TA 还没有创建任何页面</li>';
+  }
 
   var created = user.created_at ? user.created_at.slice(0, 10) : '';
 
@@ -264,12 +284,12 @@ function renderUserPage(user, drafts, isSelf) {
 '            <div class="user-name-big">' + esc(user.username) + '</div>\n' +
 '            <div class="user-meta-line">' +
               (created ? '加入于 ' + esc(created) + '<br>' : '') +
-              '共 ' + drafts.length + ' 个草稿' +
+              '共创建 ' + totalCount + ' 个页面' +
 '            </div>\n' +
 '          </div>\n' +
 '        </div>\n' +
-'        <div class="h3-title">TA 的草稿</div>\n' +
-'        <ul class="user-draft-list">' + draftItems + '</ul>\n' +
+'        <div class="h3-title">TA 创建的页面</div>\n' +
+'        <ul class="user-draft-list">' + allItems + '</ul>\n' +
 '      </div>\n' +
 '    </div>\n' +
 '    <footer class="site-footer"></footer>\n' +
@@ -314,7 +334,7 @@ function renderNotFound(username) {
 
 // ---------- 主入口 ----------
 export async function onRequestGet(context) {
-  const { params, env, request } = context;
+  const { params, env } = context;
   const username = (params.username || '').trim();
 
   if (!username) {
@@ -337,17 +357,31 @@ export async function onRequestGet(context) {
       });
     }
 
-    // 判断是不是当前登录用户自己的页面
-    const viewer = await getUserFromRequest(request, env);
-    const isSelf = viewer && viewer.id === user.id;
-
-    // 从 GitHub 读草稿列表，过滤出该用户的
+    // 从 GitHub 读 drafts.json 和 pages.json
     let drafts = [];
+    let published = [];
+
     try {
       const token = await getInstallationToken(env);
-      const raw = await getFileRaw(token, DRAFTS_FILE);
-      if (raw) {
-        const all = JSON.parse(raw);
+
+      // ---- 已上线页面 ----
+      const rawPages = await getFileRaw(token, PAGES_FILE);
+      if (rawPages) {
+        const all = JSON.parse(rawPages);
+        if (Array.isArray(all)) {
+          published = all.filter(function(p) {
+            return p.author === user.username;
+          });
+          published.sort(function(a, b) {
+            return (b.date || '').localeCompare(a.date || '');
+          });
+        }
+      }
+
+      // ---- 草稿 ----
+      const rawDrafts = await getFileRaw(token, DRAFTS_FILE);
+      if (rawDrafts) {
+        const all = JSON.parse(rawDrafts);
         if (Array.isArray(all)) {
           drafts = all.filter(function(d) {
             return d.authorId === user.id || d.author === user.username;
@@ -358,10 +392,10 @@ export async function onRequestGet(context) {
         }
       }
     } catch (e) {
-      // 草稿读取失败不影响用户页面本身
+      // 读取失败不影响用户信息展示
     }
 
-    return new Response(renderUserPage(user, drafts, isSelf), {
+    return new Response(renderUserPage(user, published, drafts), {
       headers: { 'Content-Type': 'text/html; charset=utf-8' }
     });
 
