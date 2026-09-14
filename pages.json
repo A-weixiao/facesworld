@@ -15,6 +15,5 @@
   { "path": "/face.html", "title": "脸", "tags": ["生物", "总览"], "author": "A-weixiao", "date": "2026-09-05 16:08" },
   { "path": "/other-entity.html", "title": "其他", "tags": ["生物", "总览"], "author": "A-weixiao", "date": "2026-09-05 16:09" },
   { "path": "/timeline.html", "title": "时间线", "tags": ["时间线", "故事", "总览"], "author": "A-weixiao", "date": "2026-09-05 16:10" },
-  { "path": "/region-smile-1.html", "title": "Region <span class=\"inline-smile\"><span class=\"eq\">=</span><span class=\"paren\">)</span></span>-1", "tags": ["区域", "生存等级 1"], "author": "A-weixiao", "date": "2026-09-05 18:07" },
-  { "path": "/theme-OTSTMIB.html", "title": "海上生明月板式", "tags": ["功能", "板式"], "author": "A-weixiao", "date": "2026-09-06 19:45" }
+  { "path": "/theme-otstmib.html", "title": "海上生明月板式", "tags": ["功能", "板式"], "author": "A-weixiao", "date": "2026-09-06 19:45" }
 ]
