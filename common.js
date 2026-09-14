@@ -88,7 +88,7 @@
       <div class="section-title">站点导航</div>
       <ul>
         <li><a href="/start.html">主页</a></li>
-        <li><a href="https://sandbox-facesworld.pages.dev">沙盒站</a></li>
+        <li><a href="/sandbox.html">沙盒站</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
@@ -377,6 +377,13 @@
       });
     }
 
+    // 规范化路径：去掉前导斜杠、去掉 .html 后缀，用于匹配
+    function normalizePath(p) {
+      return String(p || '')
+        .replace(/^\//, '')
+        .replace(/\.html?$/i, '');
+    }
+
     // ---- 注入账号区 DOM ----
     var accountArea = document.createElement('div');
     accountArea.className = 'account-area';
@@ -531,23 +538,6 @@
     var pagePath = location.pathname;
     if (pagePath === '/' || pagePath === '') pagePath = '/start.html';
 
-    // 排除列表：这些页面不加卡片
-    var excludePages = [
-      '/start.html',
-      '/search.html',
-      '/themes.html',
-      '/sandbox',
-      '/sandbox.html',
-      '/random-region.html',
-      '/random-entity.html',
-      '/random-event.html',
-      '/old-hub.html',
-      '/trimmed-hub.html',
-      '/theme-faces-world.html',
-      '/theme-otstmib.html'
-    ];
-    if (excludePages.indexOf(pagePath) !== -1) return;
-
     function esc(s) {
       return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
         return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
@@ -559,12 +549,14 @@
       .then(function(pages) {
         if (!Array.isArray(pages)) return;
 
-        // 找到当前页面的记录
+        // 找到当前页面的记录（忽略 .html 后缀差异）
         var record = null;
-        var current = pagePath.replace(/^\//, '');
+        var current = normalizePath(pagePath);
         for (var i = 0; i < pages.length; i++) {
-          var p = String(pages[i].path || '').replace(/^\//, '');
-          if (p === current) { record = pages[i]; break; }
+          if (normalizePath(pages[i].path) === current) {
+            record = pages[i];
+            break;
+          }
         }
         if (!record) return;
 
