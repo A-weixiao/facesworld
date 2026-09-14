@@ -363,21 +363,36 @@ export async function onRequestGet(context) {
 
     let drafts = [];
     let published = [];
+    var diag = [];  // 诊断信息
 
     try {
       const token = await getInstallationToken(env);
+      diag.push('✅ 拿到 GitHub token');
 
       // 已上线页面
       const rawPages = await getFileRaw(token, PAGES_FILE);
-      if (rawPages) {
-        const all = JSON.parse(rawPages);
-        if (Array.isArray(all)) {
-          published = all.filter(function(p) {
+      if (rawPages === null) {
+        diag.push('❌ pages.json 读取返回 null（可能是 BRANCH 名错误，或文件不存在）');
+      } else {
+        diag.push('✅ pages.json 读取成功，长度 ' + rawPages.length);
+
+        let parsed = null;
+        try {
+          parsed = JSON.parse(rawPages);
+        } catch (e) {
+          diag.push('❌ pages.json JSON 解析失败：' + e.message);
+        }
+
+        if (Array.isArray(parsed)) {
+          diag.push('✅ pages.json 解析为数组，共 ' + parsed.length + ' 条');
+          var authors = parsed.map(function(p) { return p.author; });
+          diag.push('   所有 author 值：' + JSON.stringify(authors.slice(0, 5)) + '...');
+          diag.push('   当前 user.username = ' + JSON.stringify(user.username));
+
+          published = parsed.filter(function(p) {
             return authorMatches(p.author, user.username);
           });
-          published.sort(function(a, b) {
-            return (b.date || '').localeCompare(a.date || '');
-          });
+          diag.push('✅ 匹配到 ' + published.length + ' 条已上线页面');
         }
       }
 
@@ -390,16 +405,20 @@ export async function onRequestGet(context) {
             if (d.authorId === user.id) return true;
             return authorMatches(d.author, user.username);
           });
-          drafts.sort(function(a, b) {
-            return (b.date || '').localeCompare(a.date || '');
-          });
         }
       }
     } catch (e) {
-      // 忽略
+      diag.push('💥 异常：' + (e.message || String(e)));
+      diag.push('   堆栈：' + (e.stack || '无'));
     }
 
-    return new Response(renderUserPage(user, published, drafts), {
+    // 把诊断信息附加到页面
+    var html = renderUserPage(user, published, drafts);
+    var diagHtml = '<div style="margin-top:24px;padding:14px;background:#2a1a1a;border:1px solid #e05050;border-radius:4px;font-family:monospace;font-size:0.8rem;white-space:pre-wrap;color:#e0a0a0;">【诊断信息】\n' +
+      esc(diag.join('\n')) + '</div>';
+    html = html.replace('</div>\n    </div>\n    <footer', '</div>' + diagHtml + '\n    </div>\n    <footer');
+
+    return new Response(html, {
       headers: { 'Content-Type': 'text/html; charset=utf-8' }
     });
 
