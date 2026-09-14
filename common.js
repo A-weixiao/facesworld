@@ -544,6 +544,23 @@
       });
     }
 
+  (function initPageActions() {
+    var pagePath = location.pathname;
+    if (pagePath === '/' || pagePath === '') pagePath = '/start.html';
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+      });
+    }
+
+    // ★ 规范化路径：去掉前导斜杠、去掉 .html 后缀
+    function normalizePath(p) {
+      return String(p || '')
+        .replace(/^\//, '')
+        .replace(/\.html?$/i, '');
+    }
+
     fetch('/pages.json')
       .then(function(r) { return r.json(); })
       .then(function(pages) {
