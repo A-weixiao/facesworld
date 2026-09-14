@@ -115,10 +115,10 @@ function avatarColor(username) {
   return 'hsl(' + hue + ',55%,38%)';
 }
 
-// 大小写不敏感的作者匹配
+// 作者匹配
 function authorMatches(recordAuthor, username) {
   if (!recordAuthor || !username) return false;
-  return String(recordAuthor).toLowerCase() === String(username).toLowerCase();
+  return String(recordAuthor) === String(username);
 }
 
 // ---------- 页面 HTML 模板 ----------
