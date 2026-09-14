@@ -419,10 +419,10 @@
           hue = (hue * 31 + currentUser.username.charCodeAt(i)) % 360;
         }
         accountArea.innerHTML =
-          '<div class="acc-user">' +
+          '<a href="/users/' + encodeURIComponent(currentUser.username) + '" class="acc-user" style="text-decoration:none;color:inherit;">' +
             '<div class="acc-avatar" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>' +
             '<span class="acc-name">' + esc(currentUser.username) + '</span>' +
-          '</div>' +
+          '</a>' +
           '<button type="button" class="acc-btn" id="accLogout">退出</button>';
         document.getElementById('accLogout').addEventListener('click', doLogout);
       } else {
