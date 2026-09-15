@@ -1,23 +1,16 @@
 /* ==============================================================
    common.js — Face's World 维基公共脚本
-   功能：动态生成侧栏、弹窗，绑定主题切换、侧栏折叠、弹窗控制
-   ★ 如果页面已自定义 Header/Footer，则不覆盖
-   ★ SPA 逻辑仅在存在 .main-nav 时执行（start.html 专属）
    ============================================================== */
 
 (function() {
   'use strict';
 
-  // ===== 0. 读取当前主题（初始状态由 theme-init.js 在 <head> 处理） =====
-  // 只保留 currentTheme 供后续事件绑定使用。
-  // 主题/侧栏的初始化已全部搬到 theme-init.js，避免 FOUC。
   var currentTheme = document.documentElement.getAttribute('data-theme');
 
   // ===== 1. 动态注入 Header =====
   var headerEl = document.querySelector('.site-header');
   var isCustomHeader = headerEl && headerEl.hasAttribute('data-custom-header');
   if (headerEl && !isCustomHeader) {
-    // ★ 无论是否有内容，一律覆写为统一的默认 Header ★
     headerEl.innerHTML = `
       <div class="header-center">
         <h1><a href="start.html">Face's World</a></h1>
@@ -32,12 +25,8 @@
     `;
   }
 
-  // ===== 2. 动态注入侧栏 =====
-    // ===== XSS 净化工具 =====
-  // 白名单标签：只允许这几个，其余标签一律解包（保留文字，去掉标签）
+  // ===== 2. XSS 净化工具 =====
   function sanitizeHtml(html) {
-    // DOMParser 在独立的 document context 里解析，
-    // 不像 innerHTML 会把 HTML 附着到当前 document 的解析器上。
     var parser = new DOMParser();
     var doc = parser.parseFromString('<div>' + html + '</div>', 'text/html');
     var root = doc.body.firstChild;
@@ -45,7 +34,6 @@
 
     var allowed = { SPAN: 1, B: 1, I: 1, EM: 1, STRONG: 1, DEL: 1 };
 
-    // 收集所有白名单外的标签，解包
     var all = root.querySelectorAll('*');
     var toUnwrap = [];
     for (var i = 0; i < all.length; i++) {
@@ -57,7 +45,6 @@
       el.parentNode.removeChild(el);
     });
 
-    // 清理白名单标签上的危险属性
     var kept = root.querySelectorAll('*');
     for (var j = 0; j < kept.length; j++) {
       var el = kept[j];
@@ -73,16 +60,16 @@
     return root.innerHTML;
   }
 
-  // 属性值转义（用于 href、class 等属性里的拼接）
   function escapeAttr(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
-  // ★ 挂到 window，让 search.html 等页面也能用 ★
   window.sanitizeHtml = sanitizeHtml;
   window.escapeAttr = escapeAttr;
+
+  // ===== 侧栏 =====
   var sidebarHTML = `
     <div class="sidebar-section">
       <div class="section-title">站点导航</div>
@@ -117,7 +104,7 @@
     sidebarEl.innerHTML = sidebarHTML;
   }
 
-  // ===== 3. 动态注入页脚 =====
+  // ===== 3. 页脚 =====
   var footerEl = document.querySelector('.site-footer');
   if (footerEl && !footerEl.innerHTML.trim()) {
     footerEl.innerHTML = `
@@ -127,8 +114,8 @@
       <div>© Face's World维基</div>
     `;
   }
-  
-  // ===== 4. 动态注入弹窗 =====
+
+  // ===== 4. 弹窗 =====
   var modalHTML = `
     <div class="modal-overlay" id="modalOverlay">
       <div class="modal-box">
@@ -148,11 +135,10 @@
     overlay.style.display = 'none';
   }
 
-  // ===== DOM 引用 =====
   var html = document.documentElement;
   var sidebarToggle = document.getElementById('sidebarToggle');
 
-  // ===== 5. 主题切换事件（仅普通主题页面） =====
+  // ===== 5. 主题切换 =====
   var sun = document.getElementById('themeSun');
   var moon = document.getElementById('themeMoon');
   var isSpecialTheme = currentTheme && currentTheme !== 'dark' && currentTheme !== 'light';
@@ -182,7 +168,7 @@
     }
   }
 
-  // ===== 6. 侧栏折叠事件 =====
+  // ===== 6. 侧栏折叠 =====
   if (sidebarToggle) {
     sidebarToggle.addEventListener('click', function(e) {
       e.preventDefault();
@@ -205,7 +191,7 @@
     }
   });
 
-  // ===== 8. 窗口大小变化时，移动端强制收起 =====
+  // ===== 8. 窗口大小变化 =====
   var resizeTimer;
   window.addEventListener('resize', function() {
     clearTimeout(resizeTimer);
@@ -246,7 +232,7 @@
     }
   });
 
-  // ===== 9.5 标签页组件 =====
+  // ===== 9.5 标签页 =====
   (function initTabs() {
     var tabGroups = document.querySelectorAll('.wiki-tabs');
     if (!tabGroups.length) return;
@@ -261,13 +247,11 @@
           var targetKey = this.getAttribute('data-tab');
           if (!targetKey) return;
 
-          // 更新导航按钮状态
           group.querySelectorAll('.wiki-tabs-nav li').forEach(function(li) {
             li.classList.remove('active');
           });
           this.parentNode.classList.add('active');
 
-          // 切换内容
           panes.forEach(function(pane) {
             if (pane.getAttribute('data-tab') === targetKey) {
               pane.classList.add('active');
@@ -279,7 +263,8 @@
       });
     });
   })();
-  // ===== 9.6 折叠块组件 =====
+
+  // ===== 9.6 折叠块 =====
   (function initCollapsibles() {
     var blocks = document.querySelectorAll('.collapsible-block');
     if (!blocks.length) return;
@@ -306,19 +291,16 @@
       }
     });
   })();
+
   // ===== 9.7 移动端提示 =====
   (function initMobileWarning() {
     var isMobile = window.matchMedia('(max-width: 768px)').matches;
     if (!isMobile) return;
 
-    // ★ 本次会话已提示过则不再弹 ★
-    // sessionStorage 在同一标签页内跨页面共享，关闭标签页后自动清空
     try {
       if (sessionStorage.getItem('mobileWarnShown') === '1') return;
       sessionStorage.setItem('mobileWarnShown', '1');
-    } catch (e) {
-      // 隐私模式等禁用 sessionStorage 时，降级为每次都弹
-    }
+    } catch (e) {}
 
     setTimeout(function() {
       var warnHTML = `
@@ -338,31 +320,28 @@
       `;
       document.body.insertAdjacentHTML('beforeend', warnHTML);
 
-      var overlay = document.getElementById('mobileWarnOverlay');
+      var mOverlay = document.getElementById('mobileWarnOverlay');
       var hintEl = document.getElementById('mobileWarnHint');
       var noPcLink = document.getElementById('mobileWarnNoPc');
 
-      // 「没有电脑？」：展开下方提示，并隐藏链接
       noPcLink.addEventListener('click', function(e) {
         e.preventDefault();
         hintEl.style.display = 'block';
         noPcLink.style.display = 'none';
       });
 
-      // 「确定」：关闭弹窗
       document.getElementById('mobileWarnOk').addEventListener('click', function() {
-        overlay.remove();
+        mOverlay.remove();
       });
 
-      // 点蒙层也可关闭
-      overlay.addEventListener('click', function(e) {
-        if (e.target === overlay) overlay.remove();
+      mOverlay.addEventListener('click', function(e) {
+        if (e.target === mOverlay) mOverlay.remove();
       });
     }, 300);
   })();
-  
+
   // ================================================================
-  // ★ 10. 账号系统（全站通用：主站所有页面 + 沙盒站）
+  // ★ 10. 账号系统
   // ================================================================
   (function initAccountSystem() {
     var header = document.querySelector('.site-header');
@@ -377,20 +356,11 @@
       });
     }
 
-    // 规范化路径：去掉前导斜杠、去掉 .html 后缀，用于匹配
-    function normalizePath(p) {
-      return String(p || '')
-        .replace(/^\//, '')
-        .replace(/\.html?$/i, '');
-    }
-
-    // ---- 注入账号区 DOM ----
     var accountArea = document.createElement('div');
     accountArea.className = 'account-area';
     accountArea.id = 'accountArea';
     header.appendChild(accountArea);
 
-    // ---- 注入弹窗 DOM ----
     if (!document.getElementById('authModal')) {
       var modalHTML =
         '<div class="auth-modal" id="authModal" hidden>' +
@@ -417,7 +387,6 @@
     var authCancel = document.getElementById('authCancel');
     var authSubmit = document.getElementById('authSubmit');
 
-    // ---- 渲染账号区 ----
     function renderAccountArea() {
       if (currentUser) {
         var initial = (currentUser.username || '?').charAt(0).toUpperCase();
@@ -434,15 +403,12 @@
         document.getElementById('accLogout').addEventListener('click', doLogout);
       } else {
         accountArea.innerHTML =
-          '<button type="button" class="acc-btn" id="accLogin">登录</button>' +
-          '<button type="button" class="acc-btn primary" id="accRegister">注册</button>';
+          '<button type="button" class="acc-btn primary" id="accLogin">登录</button>';
         document.getElementById('accLogin').addEventListener('click', function() { openAuth('login'); });
-        document.getElementById('accRegister').addEventListener('click', function() { openAuth('register'); });
       }
       window.dispatchEvent(new CustomEvent('authchange', { detail: { user: currentUser } }));
     }
 
-    // ---- 弹窗控制 ----
     function openAuth(mode) {
       authMode = mode;
       authTitle.textContent = mode === 'login' ? '登录' : '注册';
@@ -514,11 +480,9 @@
         .catch(function() { currentUser = null; renderAccountArea(); });
     }
 
-    // ---- 对外暴露 ----
     window.openAuth = openAuth;
     window.getCurrentUser = function() { return currentUser; };
 
-    // ---- 初始化 ----
     fetch('/api/me', { credentials: 'same-origin' })
       .then(function(r) { return r.json(); })
       .then(function(data) {
@@ -544,17 +508,6 @@
       });
     }
 
-  (function initPageActions() {
-    var pagePath = location.pathname;
-    if (pagePath === '/' || pagePath === '') pagePath = '/start.html';
-
-    function esc(s) {
-      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
-        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
-      });
-    }
-
-    // ★ 规范化路径：去掉前导斜杠、去掉 .html 后缀
     function normalizePath(p) {
       return String(p || '')
         .replace(/^\//, '')
@@ -566,7 +519,6 @@
       .then(function(pages) {
         if (!Array.isArray(pages)) return;
 
-        // 找到当前页面的记录（忽略 .html 后缀差异）
         var record = null;
         var current = normalizePath(pagePath);
         for (var i = 0; i < pages.length; i++) {
@@ -616,7 +568,6 @@
 
         container.insertAdjacentHTML('beforeend', html);
 
-        // ---------- 编辑按钮 ----------
         var editBtn = document.getElementById('paEdit');
         editBtn.addEventListener('click', function() {
           var cu = window.getCurrentUser && window.getCurrentUser();
@@ -670,7 +621,6 @@
           });
         });
 
-        // ---------- 源代码按钮 ----------
         var sourceBtn   = document.getElementById('paSource');
         var sourceBlock = document.getElementById('paSourceBlock');
         var sourcePre   = document.getElementById('paSourcePre');
@@ -709,13 +659,11 @@
       });
   })();
 
-
   // ================================================================
-  // ★ 10. SPA 模块（仅 start.html 生效）
-  // 提前退出：无 .main-nav 直接返回，避免其他页面无谓开销
+  // ★ 12. SPA 模块（仅 start.html 生效）
   // ================================================================
   var mainNav = document.querySelector('.main-nav');
-  if (!mainNav) return;  // ★ 提前退出 ★
+  if (!mainNav) return;
 
   (function initSPA() {
     var pages = {
@@ -729,8 +677,10 @@
     var valid = ['explore', 'world', 'entities', 'story', 'archives'];
 
     function switchPage(id) {
-      if (valid.includes(id) && pages[id]) {
-        Object.values(pages).forEach(function(p) { if (p) p.classList.remove('active'); });
+      if (valid.indexOf(id) !== -1 && pages[id]) {
+        Object.keys(pages).forEach(function(k) {
+          if (pages[k]) pages[k].classList.remove('active');
+        });
         pages[id].classList.add('active');
         links.forEach(function(l) {
           l.classList.remove('active');
@@ -755,86 +705,81 @@
     });
     if (location.hash) switchPage(location.hash.replace('#', '') || 'explore');
 
-  var randomCard = document.getElementById('randomCard');
-  if (randomCard) {
-    var l1 = document.getElementById('randomCard1');
-    var l2 = document.getElementById('randomCard2');
+    var randomCard = document.getElementById('randomCard');
+    if (randomCard) {
+      var l1 = document.getElementById('randomCard1');
+      var l2 = document.getElementById('randomCard2');
 
-    // ★ 动画状态：使用 requestAnimationFrame，切到后台自动停止 ★
-    var rafId = null;
-    var lastUpdate = 0;
-    var ANIM_INTERVAL = 100; // 毫秒
+      var rafId = null;
+      var lastUpdate = 0;
+      var ANIM_INTERVAL = 100;
 
-    function stopAnim() {
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-    }
-
-    if (l1 && l2) {
-      var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,.?;!@#$%^&*()_-+=[]{}';
-
-      function randStr() {
-        var s = '';
-        for (var i = 0; i < 12; i++) s += chars[Math.floor(Math.random() * chars.length)];
-        return s;
-      }
-
-      function tick(now) {
-        // 后台标签页或卡片已被隐藏时，停止并退出循环
-        if (document.hidden || randomCard.style.display === 'none') {
+      function stopAnim() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
           rafId = null;
-          return;
         }
-        // 按固定间隔刷新（requestAnimationFrame 通常 60fps，这里节流到 100ms）
-        if (now - lastUpdate >= ANIM_INTERVAL) {
-          l1.textContent = randStr();
-          l2.textContent = randStr();
-          lastUpdate = now;
-        }
-        rafId = requestAnimationFrame(tick);
       }
 
-      function startAnim() {
-        if (rafId !== null) return; // 已在运行
-        lastUpdate = performance.now();
-        rafId = requestAnimationFrame(tick);
+      if (l1 && l2) {
+        var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,.?;!@#$%^&*()_-+=[]{}';
+
+        function randStr() {
+          var s = '';
+          for (var i = 0; i < 12; i++) s += chars[Math.floor(Math.random() * chars.length)];
+          return s;
+        }
+
+        function tick(now) {
+          if (document.hidden || randomCard.style.display === 'none') {
+            rafId = null;
+            return;
+          }
+          if (now - lastUpdate >= ANIM_INTERVAL) {
+            l1.textContent = randStr();
+            l2.textContent = randStr();
+            lastUpdate = now;
+          }
+          rafId = requestAnimationFrame(tick);
+        }
+
+        function startAnim() {
+          if (rafId !== null) return;
+          lastUpdate = performance.now();
+          rafId = requestAnimationFrame(tick);
+        }
+
+        l1.textContent = randStr();
+        l2.textContent = randStr();
+
+        document.addEventListener('visibilitychange', function() {
+          if (document.hidden) {
+            stopAnim();
+          } else {
+            startAnim();
+          }
+        });
+
+        startAnim();
       }
 
-      // 首帧文字
-      l1.textContent = randStr();
-      l2.textContent = randStr();
-
-      // 页面可见性变化时启停动画
-      document.addEventListener('visibilitychange', function() {
-        if (document.hidden) {
-          stopAnim();
-        } else {
-          startAnim();
-        }
+      randomCard.addEventListener('click', function(e) {
+        e.preventDefault();
+        this.style.display = 'none';
+        stopAnim();
+        if (window.showModal) window.showModal('此内容不存在');
       });
-
-      startAnim();
     }
-
-    randomCard.addEventListener('click', function(e) {
-      e.preventDefault();
-      this.style.display = 'none';
-      stopAnim(); // ★ 卡片隐藏后立即停止动画 ★
-      if (window.showModal) window.showModal('此内容不存在');
-    });
-  }
 
     function loadNew() {
       fetch('pages.json')
         .then(function(r) { return r.json(); })
         .then(function(data) {
           var cats = [
-            { id: 'new-region-list', filter: function(p) { return p.tags.includes('区域') && !p.tags.includes('管理') && !p.tags.includes('功能') && !p.tags.includes('总览'); } },
-            { id: 'new-entity-list', filter: function(p) { return p.tags.includes('生物') && !p.tags.includes('管理') && !p.tags.includes('功能') && !p.tags.includes('总览'); } },
-            { id: 'new-story-list', filter: function(p) { return p.tags.includes('故事') && !p.tags.includes('管理') && !p.tags.includes('功能') && !p.tags.includes('总览'); } },
-            { id: 'new-other-list', filter: function(p) { return !['区域', '生物', '故事', '管理', '功能', '总览'].some(function(t) { return p.tags.includes(t); }); } }
+            { id: 'new-region-list', filter: function(p) { return p.tags.indexOf('区域') !== -1 && p.tags.indexOf('管理') === -1 && p.tags.indexOf('功能') === -1 && p.tags.indexOf('总览') === -1; } },
+            { id: 'new-entity-list', filter: function(p) { return p.tags.indexOf('生物') !== -1 && p.tags.indexOf('管理') === -1 && p.tags.indexOf('功能') === -1 && p.tags.indexOf('总览') === -1; } },
+            { id: 'new-story-list', filter: function(p) { return p.tags.indexOf('故事') !== -1 && p.tags.indexOf('管理') === -1 && p.tags.indexOf('功能') === -1 && p.tags.indexOf('总览') === -1; } },
+            { id: 'new-other-list', filter: function(p) { return !['区域', '生物', '故事', '管理', '功能', '总览'].some(function(t) { return p.tags.indexOf(t) !== -1; }); } }
           ];
           cats.forEach(function(cat) {
             var ul = document.getElementById(cat.id);

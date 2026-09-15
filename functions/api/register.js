@@ -1,3 +1,11 @@
+// ==============================================================
+// functions/api/register.js
+// 注册功能 · 暂时关闭
+// 需要恢复时，把下面 DISABLED 改成 false
+// ==============================================================
+
+const DISABLED = true;
+
 import {
   json, makeSetCookie, randomHex, hashPassword,
   validateUsername, validatePassword,
@@ -6,6 +14,10 @@ import {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
+
+  if (DISABLED) {
+    return json({ error: '注册功能暂时关闭' }, 403);
+  }
 
   let body;
   try { body = await request.json(); }
