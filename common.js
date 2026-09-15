@@ -493,6 +493,33 @@
         currentUser = null;
         renderAccountArea();
       });
+    // ---- 全局角色缓存 ----
+    window.__roles = { owners: [], admins: [], formerOwners: [] };
+    fetch('/api/roles')
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        window.__roles = {
+          owners: d.owners || [],
+          admins: d.admins || [],
+          formerOwners: d.formerOwners || []
+        };
+      })
+      .catch(function() {});
+
+    // ---- 全局：把用户名转成带标签的 HTML ----
+    window.displayName = function(name) {
+      if (!name) return '';
+      var r = window.__roles || { owners: [], admins: [], formerOwners: [] };
+      var tag = '';
+      if (r.owners.indexOf(name) !== -1) {
+        tag = '<span class="role-tag owner">站长</span>';
+      } else if (r.formerOwners.indexOf(name) !== -1) {
+        tag = '<span class="role-tag former-owner">旧站长</span>';
+      } else if (r.admins.indexOf(name) !== -1) {
+        tag = '<span class="role-tag admin">管理员</span>';
+      }
+      return esc(name) + tag;
+    };
   })();
 
   // ================================================================

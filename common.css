@@ -1555,3 +1555,293 @@ html.sidebar-collapsed .sidebar-toggle {
     width: 100%;
   }
 }
+
+/* ================================================================
+   ★ 站长 / 管理员 / 旧站长 标签
+   ================================================================ */
+.role-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  margin-left: 8px;
+  border-radius: 2px;
+  font-size: 0.7rem;
+  font-weight: bold;
+  letter-spacing: 1px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.role-tag.owner {
+  background: rgba(240, 160, 48, 0.15);
+  color: #f0a030;
+  border: 1px solid rgba(240, 160, 48, 0.5);
+}
+.role-tag.admin {
+  background: rgba(120, 160, 220, 0.15);
+  color: #78a0dc;
+  border: 1px solid rgba(120, 160, 220, 0.5);
+}
+.role-tag.former-owner {
+  background: rgba(160, 160, 160, 0.12);
+  color: #a0a0a0;
+  border: 1px solid rgba(160, 160, 160, 0.4);
+}
+
+/* ================================================================
+   ★ 用户页面布局
+   ================================================================ */
+.user-header-block {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  margin-bottom: 24px;
+}
+
+.user-avatar-big {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: bold;
+  font-size: 2.2rem;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.user-header-info { flex: 1; min-width: 0; }
+
+.user-header-name {
+  font-size: 1.7rem;
+  color: var(--text-primary);
+  font-weight: bold;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+  word-break: break-all;
+}
+
+.user-header-id {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-family: 'Courier New', Courier, monospace;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.user-header-meta {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+/* 左右分栏 */
+.user-layout {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.user-nav {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  padding: 8px;
+  position: sticky;
+  top: 20px;
+}
+
+.user-tab-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.user-tab {
+  padding: 10px 14px;
+  font-size: 0.92rem;
+  color: var(--text-link);
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background 0.2s, color 0.2s;
+  user-select: none;
+}
+.user-tab:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+}
+.user-tab.active {
+  background: var(--nav-active-bg);
+  color: var(--text-primary);
+  font-weight: bold;
+}
+
+.user-content {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  padding: 20px 24px;
+  min-height: 200px;
+}
+
+.user-pane[hidden] { display: none; }
+
+.user-pane-title {
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: var(--text-primary);
+  letter-spacing: 2px;
+  border-bottom: 1px solid var(--border-dashed);
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+}
+
+.user-bio {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 页面列表 */
+.user-page-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.user-page-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--bg-content);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.user-page-item:hover {
+  border-color: var(--border-hover);
+  background: var(--nav-hover-bg);
+}
+.user-page-item a {
+  color: var(--text-link);
+  text-decoration: none;
+  font-size: 0.95rem;
+  flex: 1;
+  min-width: 120px;
+  word-break: break-word;
+}
+.user-page-item a:hover { color: var(--text-link-hover); }
+
+.user-page-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.user-page-empty {
+  text-align: center;
+  padding: 24px;
+  color: var(--text-muted);
+  font-style: italic;
+  font-size: 0.9rem;
+}
+
+/* 设置 / 管理 面板按钮 */
+.user-settings-actions,
+.user-admin-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.user-setting-btn,
+.user-admin-btn {
+  padding: 10px 16px;
+  background: var(--bg-content);
+  border: 1px solid var(--border-light);
+  color: var(--text-link);
+  font-family: inherit;
+  font-size: 0.92rem;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.user-setting-btn:hover,
+.user-admin-btn:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+}
+.user-setting-btn.danger,
+.user-admin-btn.danger {
+  color: #e05050;
+  border-color: rgba(224, 80, 80, 0.35);
+}
+.user-setting-btn.danger:hover,
+.user-admin-btn.danger:hover {
+  background: rgba(224, 80, 80, 0.08);
+  color: #ff6060;
+  border-color: rgba(224, 80, 80, 0.6);
+}
+
+/* 用户页面的状态徽章 */
+.sb-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 2px;
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+}
+.sb-badge.revision { background: rgba(224,80,80,0.15); color: #e05050; border: 1px solid rgba(224,80,80,0.4); }
+.sb-badge.pending  { background: rgba(240,160,48,0.15); color: #f0a030; border: 1px solid rgba(240,160,48,0.4); }
+.sb-badge.ready    { background: rgba(80,200,120,0.15); color: #50c878; border: 1px solid rgba(80,200,120,0.4); }
+
+/* 移动端 */
+@media (max-width: 768px) {
+  .user-layout {
+    grid-template-columns: 1fr;
+  }
+  .user-nav {
+    position: static;
+  }
+  .user-tab-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .user-tab {
+    flex: 1;
+    min-width: 100px;
+    text-align: center;
+  }
+  .user-header-block {
+    padding: 16px;
+    gap: 14px;
+  }
+  .user-avatar-big {
+    width: 64px;
+    height: 64px;
+    font-size: 1.7rem;
+  }
+  .user-header-name {
+    font-size: 1.3rem;
+  }
+}
