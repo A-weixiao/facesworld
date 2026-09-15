@@ -544,6 +544,10 @@
             '<button type="button" class="page-action-card" id="paAuthor">作者</button>' +
             '<button type="button" class="page-action-card" id="paSource">展示源代码</button>' +
           '</div>' +
+          '<div class="page-edit-panel" id="paEditPanel" hidden>' +
+            '<button type="button" class="page-edit-action" id="paEditInSandbox">在沙盒站内编辑</button>' +
+            '<button type="button" class="page-edit-action danger" id="paDeletePage">移至旧页面</button>' +
+          '</div>' +
           '<div class="page-author-block" id="paAuthorBlock" hidden></div>' +
           '<div class="page-source-block" id="paSourceBlock" hidden>' +
             '<div class="page-source-header">' +
@@ -689,7 +693,10 @@
           });
         });
 
+        // ---------- 编辑按钮：展开/收起编辑面板 ----------
         var editBtn = document.getElementById('paEdit');
+        var editPanel = document.getElementById('paEditPanel');
+
         editBtn.addEventListener('click', function() {
           var cu = window.getCurrentUser && window.getCurrentUser();
           if (!cu) {
@@ -703,10 +710,16 @@
             alert('只有页面作者本人可以编辑此页面。');
             return;
           }
+          editPanel.hidden = !editPanel.hidden;
+        });
 
-          editBtn.disabled = true;
-          var oldText = editBtn.textContent;
-          editBtn.textContent = '创建中…';
+        // ---------- 在沙盒站内编辑：创建副本 + 跳转 ----------
+        var editInSandboxBtn = document.getElementById('paEditInSandbox');
+
+        editInSandboxBtn.addEventListener('click', function() {
+          editInSandboxBtn.disabled = true;
+          var oldText = editInSandboxBtn.textContent;
+          editInSandboxBtn.textContent = '创建副本中…';
 
           fetch('/api/edit-copy', {
             method: 'POST',
@@ -719,25 +732,99 @@
           })
           .then(function(res) {
             if (res.ok && res.data.success) {
-              var ghEdit = 'https://github.com/A-weixiao/facesworld/edit/main/' + res.data.draftPath;
-              var msg = '✅ 已创建编辑副本\n\n' +
-                        '路径：' + res.data.draftPath + '\n\n' +
-                        '副本不会在沙盒站显示。\n' +
-                        '编辑完成后，把内容替换回 ' + pagePath + ' 并推送即可更新页面。';
-              alert(msg);
-              if (confirm('是否现在打开 GitHub 编辑页面？')) {
-                window.open(ghEdit, '_blank');
-              }
+              var editUrl = '/sandbox?edit=' + encodeURIComponent(res.data.draftPath);
+              location.href = editUrl;
             } else {
-              alert('❌ 创建失败：' + ((res.data && res.data.error) || '未知错误'));
+              alert('❌ 创建副本失败：' + ((res.data && res.data.error) || '未知错误'));
+              editInSandboxBtn.disabled = false;
+              editInSandboxBtn.textContent = oldText;
             }
           })
           .catch(function(e) {
             alert('❌ 网络错误：' + e.message);
+            editInSandboxBtn.disabled = false;
+            editInSandboxBtn.textContent = oldText;
+          });
+        });
+
+        // ---------- 移至旧页面：双重确认 ----------
+        var deletePageBtn = document.getElementById('paDeletePage');
+
+        function randomCode(len) {
+          var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          var s = '';
+          for (var i = 0; i < len; i++) {
+            s += chars[Math.floor(Math.random() * chars.length)];
+          }
+          return s;
+        }
+
+        deletePageBtn.addEventListener('click', function() {
+          var cu = window.getCurrentUser && window.getCurrentUser();
+          if (!cu) {
+            if (window.openAuth) window.openAuth('login');
+            return;
+          }
+          var isAuthor =
+            (record.authorId != null && record.authorId === cu.id) ||
+            (record.author === cu.username);
+          if (!isAuthor) {
+            alert('只有页面作者本人可以修改此页面。');
+            return;
+          }
+
+          // 第一次确认
+          var first = confirm(
+            '⚠️ 移至旧页面\n\n' +
+            '页面：' + pagePath + '\n\n' +
+            '此操作不可逆，确定继续吗？'
+          );
+          if (!first) return;
+
+          // 第二次确认：输入随机文本
+          var code = randomCode(8);
+          var input = prompt(
+            '⚠️ 最终确认\n\n' +
+            '请输入下面的文本以确认更改（区分大小写）：\n\n' +
+            '    ' + code + '\n\n' +
+            '输入不匹配将取消更改。'
+          );
+          if (input === null) return;
+          if (input.trim() !== code) {
+            alert('❌ 输入的文本不匹配，已取消更改。');
+            return;
+          }
+
+          // 发送更改请求
+          deletePageBtn.disabled = true;
+          var oldDelText = deletePageBtn.textContent;
+          deletePageBtn.textContent = '更改中…';
+
+          fetch('/api/delete-page', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath })
           })
-          .finally(function() {
-            editBtn.disabled = false;
-            editBtn.textContent = oldText;
+          .then(function(r) {
+            return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+          })
+          .then(function(res) {
+            if (res.ok && res.data.success) {
+              alert('✅ 页面移动至旧页面。\n\n将在 2 秒后返回主页。');
+              setTimeout(function() {
+                location.href = '/start.html';
+              }, 2000);
+            } else {
+              alert('❌ 更改失败：' + ((res.data && res.data.error) || '未知错误'));
+              deletePageBtn.disabled = false;
+              deletePageBtn.textContent = oldDelText;
+            }
+          })
+          .catch(function(e) {
+            alert('❌ 网络错误：' + e.message);
+            deletePageBtn.disabled = false;
+            deletePageBtn.textContent = oldDelText;
           });
         });
 

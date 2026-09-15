@@ -1502,3 +1502,56 @@ html.sidebar-collapsed .sidebar-toggle {
   border-color: var(--border-hover);
   border-style: solid;
 }
+
+/* ================================================================
+   ★ 编辑面板（编辑按钮展开后显示）
+   ================================================================ */
+.page-edit-panel {
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.page-edit-panel[hidden] { display: none; }
+
+.page-edit-action {
+  flex: 1;
+  min-width: 140px;
+  padding: 12px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-link);
+  font-family: inherit;
+  font-size: 0.92rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.page-edit-action:hover:not(:disabled) {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+}
+.page-edit-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.page-edit-action.danger {
+  color: #e05050;
+  border-color: rgba(224, 80, 80, 0.35);
+}
+.page-edit-action.danger:hover:not(:disabled) {
+  background: rgba(224, 80, 80, 0.08);
+  color: #ff6060;
+  border-color: rgba(224, 80, 80, 0.6);
+}
+
+@media (max-width: 768px) {
+  .page-edit-panel {
+    flex-direction: column;
+  }
+  .page-edit-action {
+    width: 100%;
+  }
+}

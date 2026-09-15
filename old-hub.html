@@ -5,9 +5,106 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>旧页面 · Face's World维基</title>
   <meta name="description" content="Face's World维基 - 旧页面归档">
-    <script src="/theme-init.js"></script>
-
+  <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/common.css">
+
+  <style>
+    /* ===== old-hub.html 独有样式 ===== */
+    .old-hub-empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 0.95rem;
+    }
+
+    .old-page-list {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .old-page-item {
+      padding: 14px 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    }
+    .old-page-item:hover {
+      border-color: var(--border-hover);
+      background: var(--nav-hover-bg);
+      transform: translateX(3px);
+    }
+
+    .old-page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .old-page-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+    .old-page-title a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .old-page-title a:hover { color: var(--text-link-hover); }
+
+    .old-page-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: right;
+      flex-shrink: 0;
+      line-height: 1.6;
+    }
+
+    .old-page-path {
+      display: inline-block;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--bg-wrapper);
+      padding: 1px 8px;
+      border-radius: 2px;
+      border: 1px solid var(--border-dashed);
+      margin-top: 6px;
+    }
+
+    .old-page-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .old-page-tags span {
+      background: var(--bg-wrapper);
+      padding: 1px 10px;
+      border-radius: 2px;
+      border: 1px solid var(--border-dashed);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .old-page-tags span.archived {
+      background: rgba(240, 160, 48, 0.12);
+      color: #f0a030;
+      border-color: rgba(240, 160, 48, 0.4);
+    }
+
+    @media (max-width: 768px) {
+      .old-page-head { flex-direction: column; }
+      .old-page-meta { text-align: left; }
+    }
+  </style>
 </head>
 <body>
 
@@ -27,7 +124,10 @@
     <div class="page-container">
       <div class="region-content">
         <div class="h3-title">旧页面</div>
-        <p id="randomStatus">占位页面，我们正在等待有条目被删除</p>
+        <p>这里列出了所有被归档的页面。</p>
+
+        <div id="oldHubStats" style="color:var(--text-muted);font-size:0.85rem;margin:16px 0 12px;"></div>
+        <ul class="old-page-list" id="oldHubList"></ul>
       </div>
     </div>
 
@@ -35,5 +135,102 @@
   </div>
 
   <script src="/common.js"></script>
+  <script>
+    (function() {
+      'use strict';
+
+      var statsEl = document.getElementById('oldHubStats');
+      var listEl  = document.getElementById('oldHubList');
+
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+          return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+        });
+      }
+
+      function stripHtml(html) {
+        var tmp = document.createElement('div');
+        tmp.innerHTML = html || '';
+        return (tmp.textContent || tmp.innerText || '').trim();
+      }
+
+      // 显示原始路径：old-start.html → start.html
+      function displayPath(path) {
+        var p = String(path || '').replace(/^\//, '');
+        var slashIdx = p.lastIndexOf('/');
+        var dir  = slashIdx >= 0 ? p.slice(0, slashIdx + 1) : '';
+        var name = slashIdx >= 0 ? p.slice(slashIdx + 1) : p;
+
+        var m = name.match(/^old-(.+)\.(html?)$/i);
+        if (m) {
+          return dir + m[1] + '.' + m[2];
+        }
+        return p;
+      }
+
+      statsEl.textContent = '正在加载…';
+
+      fetch('/pages.json?t=' + Date.now())
+        .then(function(r) { return r.json(); })
+        .then(function(pages) {
+          if (!Array.isArray(pages)) throw new Error('格式错误');
+
+          var archived = pages.filter(function(p) {
+            return Array.isArray(p.tags) && p.tags.indexOf('旧页面') !== -1;
+          });
+
+          if (!archived.length) {
+            statsEl.textContent = '共 0 个旧页面';
+            listEl.innerHTML = '<div class="old-hub-empty">暂无归档页面</div>';
+            return;
+          }
+
+          archived.sort(function(a, b) {
+            return (b.date || '').localeCompare(a.date || '');
+          });
+
+          statsEl.textContent = '共 ' + archived.length + ' 个旧页面';
+
+          listEl.innerHTML = archived.map(function(p) {
+            var path = String(p.path || '').replace(/^\//, '');
+            var title = stripHtml(p.title || path);
+            var date = p.date || '';
+            var originalPath = displayPath(path);
+
+            var tagsHtml = '';
+            if (Array.isArray(p.tags) && p.tags.length) {
+              tagsHtml = '<div class="old-page-tags">' +
+                p.tags.map(function(t) {
+                  var cls = t === '旧页面' ? 'archived' : '';
+                  return '<span class="' + cls + '">' + esc(t) + '</span>';
+                }).join('') +
+              '</div>';
+            }
+
+            var authorLine = p.author ? 'by ' + esc(p.author) : '';
+
+            return '<li class="old-page-item">' +
+              '<div class="old-page-head">' +
+                '<div>' +
+                  '<div class="old-page-title">' +
+                    '<a href="/' + esc(path) + '">' + esc(title) + '</a>' +
+                  '</div>' +
+                  '<div class="old-page-path">原路径：/' + esc(originalPath) + '</div>' +
+                '</div>' +
+                '<div class="old-page-meta">' +
+                  (authorLine ? authorLine + '<br>' : '') +
+                  (date ? esc(date) : '') +
+                '</div>' +
+              '</div>' +
+              tagsHtml +
+            '</li>';
+          }).join('');
+        })
+        .catch(function(e) {
+          statsEl.textContent = '⚠️ 加载失败：' + e.message;
+          listEl.innerHTML = '<div class="old-hub-empty">无法读取旧页面列表</div>';
+        });
+    })();
+  </script>
 </body>
 </html>
