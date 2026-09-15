@@ -5,9 +5,106 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>保留页 · Face's World维基</title>
   <meta name="description" content="Face's World维基 - 保留页">
-    <script src="/theme-init.js"></script>
-
+  <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/common.css">
+
+  <style>
+    /* ===== trimmed-hub.html 独有样式 ===== */
+    .trimmed-hub-empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 0.95rem;
+    }
+
+    .trimmed-page-list {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .trimmed-page-item {
+      padding: 14px 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    }
+    .trimmed-page-item:hover {
+      border-color: var(--border-hover);
+      background: var(--nav-hover-bg);
+      transform: translateX(3px);
+    }
+
+    .trimmed-page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .trimmed-page-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+    .trimmed-page-title a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .trimmed-page-title a:hover { color: var(--text-link-hover); }
+
+    .trimmed-page-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: right;
+      flex-shrink: 0;
+      line-height: 1.6;
+    }
+
+    .trimmed-page-path {
+      display: inline-block;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--bg-wrapper);
+      padding: 1px 8px;
+      border-radius: 2px;
+      border: 1px solid var(--border-dashed);
+      margin-top: 6px;
+    }
+
+    .trimmed-page-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .trimmed-page-tags span {
+      background: var(--bg-wrapper);
+      padding: 1px 10px;
+      border-radius: 2px;
+      border: 1px solid var(--border-dashed);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .trimmed-page-tags span.trimmed {
+      background: rgba(120, 160, 220, 0.12);
+      color: #78a0dc;
+      border-color: rgba(120, 160, 220, 0.4);
+    }
+
+    @media (max-width: 768px) {
+      .trimmed-page-head { flex-direction: column; }
+      .trimmed-page-meta { text-align: left; }
+    }
+  </style>
 </head>
 <body>
 
@@ -27,7 +124,10 @@
     <div class="page-container">
       <div class="region-content">
         <div class="h3-title">保留页</div>
-        <p id="randomStatus">占位页面，我们正在等待过时条目</p>
+        <p>这里列出了所有被标记为"保留"的页面。保留页仍可正常访问，但不参与主站导航和新页面推荐。</p>
+
+        <div id="trimmedHubStats" style="color:var(--text-muted);font-size:0.85rem;margin:16px 0 12px;"></div>
+        <ul class="trimmed-page-list" id="trimmedHubList"></ul>
       </div>
     </div>
 
@@ -35,5 +135,102 @@
   </div>
 
   <script src="/common.js"></script>
+  <script>
+    (function() {
+      'use strict';
+
+      var statsEl = document.getElementById('trimmedHubStats');
+      var listEl  = document.getElementById('trimmedHubList');
+
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+          return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+        });
+      }
+
+      function stripHtml(html) {
+        var tmp = document.createElement('div');
+        tmp.innerHTML = html || '';
+        return (tmp.textContent || tmp.innerText || '').trim();
+      }
+
+      // 显示原始路径：trimmed-start.html → start.html
+      function displayPath(path) {
+        var p = String(path || '').replace(/^\//, '');
+        var slashIdx = p.lastIndexOf('/');
+        var dir  = slashIdx >= 0 ? p.slice(0, slashIdx + 1) : '';
+        var name = slashIdx >= 0 ? p.slice(slashIdx + 1) : p;
+
+        var m = name.match(/^trimmed-(.+)\.(html?)$/i);
+        if (m) {
+          return dir + m[1] + '.' + m[2];
+        }
+        return p;
+      }
+
+      statsEl.textContent = '正在加载…';
+
+      fetch('/pages.json?t=' + Date.now())
+        .then(function(r) { return r.json(); })
+        .then(function(pages) {
+          if (!Array.isArray(pages)) throw new Error('格式错误');
+
+          var trimmed = pages.filter(function(p) {
+            return Array.isArray(p.tags) && p.tags.indexOf('保留页') !== -1;
+          });
+
+          if (!trimmed.length) {
+            statsEl.textContent = '共 0 个保留页';
+            listEl.innerHTML = '<div class="trimmed-hub-empty">暂无保留页面</div>';
+            return;
+          }
+
+          trimmed.sort(function(a, b) {
+            return (b.date || '').localeCompare(a.date || '');
+          });
+
+          statsEl.textContent = '共 ' + trimmed.length + ' 个保留页';
+
+          listEl.innerHTML = trimmed.map(function(p) {
+            var path = String(p.path || '').replace(/^\//, '');
+            var title = stripHtml(p.title || path);
+            var date = p.date || '';
+            var originalPath = displayPath(path);
+
+            var tagsHtml = '';
+            if (Array.isArray(p.tags) && p.tags.length) {
+              tagsHtml = '<div class="trimmed-page-tags">' +
+                p.tags.map(function(t) {
+                  var cls = t === '保留页' ? 'trimmed' : '';
+                  return '<span class="' + cls + '">' + esc(t) + '</span>';
+                }).join('') +
+              '</div>';
+            }
+
+            var authorLine = p.author ? 'by ' + esc(p.author) : '';
+
+            return '<li class="trimmed-page-item">' +
+              '<div class="trimmed-page-head">' +
+                '<div>' +
+                  '<div class="trimmed-page-title">' +
+                    '<a href="/' + esc(path) + '">' + esc(title) + '</a>' +
+                  '</div>' +
+                  '<div class="trimmed-page-path">原路径：/' + esc(originalPath) + '</div>' +
+                '</div>' +
+                '<div class="trimmed-page-meta">' +
+                  (authorLine ? authorLine + '<br>' : '') +
+                  (date ? esc(date) : '') +
+                '</div>' +
+              '</div>' +
+              tagsHtml +
+            '</li>';
+          }).join('');
+        })
+        .catch(function(e) {
+          statsEl.textContent = '⚠️ 加载失败：' + e.message;
+          listEl.innerHTML = '<div class="trimmed-hub-empty">无法读取保留页列表</div>';
+        });
+    })();
+  </script>
 </body>
 </html>
