@@ -537,26 +537,10 @@
 
         var html =
           '<div class="page-action-cards">' +
-            '<button type="button" class="page-action-card" id="paEdit">' +
-              '<div class="card-icon">✎</div>' +
-              '<div class="card-title">编辑</div>' +
-              '<div class="card-desc">创建副本并更新</div>' +
-            '</button>' +
-            '<a href="' + esc(forumUrl) + '" class="page-action-card">' +
-              '<div class="card-icon">💬</div>' +
-              '<div class="card-title">讨论</div>' +
-              '<div class="card-desc">进入讨论区</div>' +
-            '</a>' +
-            '<a href="' + esc(authorUrl) + '" class="page-action-card">' +
-              '<div class="card-icon">👤</div>' +
-              '<div class="card-title">作者</div>' +
-              '<div class="card-desc">' + esc(record.author || '未知') + '</div>' +
-            '</a>' +
-            '<button type="button" class="page-action-card" id="paSource">' +
-              '<div class="card-icon">&lt;/&gt;</div>' +
-              '<div class="card-title">展示源代码</div>' +
-              '<div class="card-desc">查看完整 HTML</div>' +
-            '</button>' +
+            '<button type="button" class="page-action-card" id="paEdit">编辑</button>' +
+            '<a href="' + esc(forumUrl) + '" class="page-action-card">讨论</a>' +
+            '<a href="' + esc(authorUrl) + '" class="page-action-card">作者</a>' +
+            '<button type="button" class="page-action-card" id="paSource">展示源代码</button>' +
           '</div>' +
           '<div class="page-source-block" id="paSourceBlock" hidden>' +
             '<div class="page-source-header">' +
@@ -584,9 +568,8 @@
           }
 
           editBtn.disabled = true;
-          var descEl = editBtn.querySelector('.card-desc');
-          var oldDesc = descEl.textContent;
-          descEl.textContent = '创建中…';
+          var oldText = editBtn.textContent;
+          editBtn.textContent = '创建中…';
 
           fetch('/api/edit-copy', {
             method: 'POST',
@@ -617,7 +600,7 @@
           })
           .finally(function() {
             editBtn.disabled = false;
-            descEl.textContent = oldDesc;
+            editBtn.textContent = oldText;
           });
         });
 
