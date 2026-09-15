@@ -1395,3 +1395,110 @@ html.sidebar-collapsed .sidebar-toggle {
   .page-action-card .card-icon { font-size: 1.2rem; }
   .page-action-card .card-title { font-size: 0.82rem; }
 }
+
+/* ================================================================
+   ★ 页面底部作者信息块
+   ================================================================ */
+.page-author-block {
+  margin-top: 16px;
+  padding: 16px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+}
+.page-author-block[hidden] { display: none; }
+
+.page-author-header {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-dotted);
+}
+
+.page-author-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.page-author-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 6px;
+  background: var(--bg-content);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.2s, background 0.2s;
+}
+.page-author-item:hover {
+  border-color: var(--border-hover);
+  background: var(--nav-hover-bg);
+}
+
+.page-author-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: bold;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+  text-transform: uppercase;
+}
+
+.page-author-name {
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  font-weight: bold;
+}
+
+.page-author-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 2px;
+  font-size: 0.68rem;
+  letter-spacing: 1px;
+}
+.page-author-badge.primary {
+  background: rgba(240, 160, 48, 0.15);
+  color: #f0a030;
+  border: 1px solid rgba(240, 160, 48, 0.4);
+}
+.page-author-badge.co {
+  background: rgba(120, 160, 220, 0.15);
+  color: #78a0dc;
+  border: 1px solid rgba(120, 160, 220, 0.4);
+}
+
+.page-author-add {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-content);
+  border: 1px dashed var(--border-hover);
+  color: var(--text-link);
+  font-size: 1.2rem;
+  line-height: 1;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.page-author-add:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+  border-style: solid;
+}

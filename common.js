@@ -501,6 +501,8 @@
   (function initPageActions() {
     var pagePath = location.pathname;
     if (pagePath === '/' || pagePath === '') pagePath = '/start.html';
+    // ★ 统一补 .html 后缀，防止 /start 这类无后缀路径传给 API 被拒
+    if (!/\.html?$/i.test(pagePath)) pagePath = pagePath + '.html';
 
     function esc(s) {
       return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
@@ -539,18 +541,153 @@
           '<div class="page-action-cards">' +
             '<button type="button" class="page-action-card" id="paEdit">编辑</button>' +
             '<a href="' + esc(forumUrl) + '" class="page-action-card">讨论</a>' +
-            '<a href="' + esc(authorUrl) + '" class="page-action-card">作者</a>' +
+            '<button type="button" class="page-action-card" id="paAuthor">作者</button>' +
             '<button type="button" class="page-action-card" id="paSource">展示源代码</button>' +
           '</div>' +
+          '<div class="page-author-block" id="paAuthorBlock" hidden></div>' +
           '<div class="page-source-block" id="paSourceBlock" hidden>' +
             '<div class="page-source-header">' +
               '<span>页面源代码 · ' + esc(pagePath) + '</span>' +
               '<button type="button" class="page-source-close" id="paSourceClose">✕</button>' +
             '</div>' +
             '<pre class="page-source-pre" id="paSourcePre">正在加载…</pre>' +
+          '</div>' +
+          '<div class="auth-modal" id="paCoauthorModal" hidden>' +
+            '<div class="auth-box">' +
+              '<h3>添加共同创作者</h3>' +
+              '<div class="auth-row">' +
+                '<input type="text" id="paCoauthorInput" placeholder="输入用户名" autocomplete="off">' +
+              '</div>' +
+              '<div class="auth-error" id="paCoauthorError"></div>' +
+              '<div class="auth-actions">' +
+                '<button type="button" class="acc-btn" id="paCoauthorCancel">取消</button>' +
+                '<button type="button" class="acc-btn primary" id="paCoauthorSubmit">添加</button>' +
+              '</div>' +
+            '</div>' +
           '</div>';
 
         container.insertAdjacentHTML('beforeend', html);
+        // ---------- 作者按钮 ----------
+        var authorBtn = document.getElementById('paAuthor');
+        var authorBlock = document.getElementById('paAuthorBlock');
+
+        function avatarHue(name) {
+          var hue = 0;
+          for (var i = 0; i < name.length; i++) {
+            hue = (hue * 31 + name.charCodeAt(i)) % 360;
+          }
+          return hue;
+        }
+
+        function renderAuthorBlock() {
+          var authors = [];
+          if (record.author) authors.push({ name: record.author, primary: true });
+          if (Array.isArray(record.coAuthors)) {
+            record.coAuthors.forEach(function(ca) {
+              if (ca && ca !== record.author) authors.push({ name: ca, primary: false });
+            });
+          }
+
+          var cu = window.getCurrentUser && window.getCurrentUser();
+          var isOwner = cu && (
+            (record.authorId != null && record.authorId === cu.id) ||
+            record.author === cu.username
+          );
+
+          var html = '<div class="page-author-header">本页作者</div><div class="page-author-list">';
+
+          authors.forEach(function(a) {
+            var initial = a.name.charAt(0).toUpperCase();
+            var hue = avatarHue(a.name);
+            html +=
+              '<a class="page-author-item" href="/users/' + encodeURIComponent(a.name) + '">' +
+                '<div class="page-author-avatar" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>' +
+                '<span class="page-author-name">' + esc(a.name) + '</span>' +
+                '<span class="page-author-badge ' + (a.primary ? 'primary' : 'co') + '">' +
+                  (a.primary ? '原作者' : '共同创作者') +
+                '</span>' +
+              '</a>';
+            if (a.primary && isOwner) {
+              html += '<button type="button" class="page-author-add" id="paAddCoauthor" title="添加共同创作者">+</button>';
+            }
+          });
+
+          html += '</div>';
+          authorBlock.innerHTML = html;
+
+          var addBtn = document.getElementById('paAddCoauthor');
+          if (addBtn) {
+            addBtn.addEventListener('click', function(e) {
+              e.preventDefault();
+              openCoauthorModal();
+            });
+          }
+        }
+
+        authorBtn.addEventListener('click', function() {
+          if (!authorBlock.hidden) {
+            authorBlock.hidden = true;
+            return;
+          }
+          authorBlock.hidden = false;
+          renderAuthorBlock();
+        });
+
+        // ---------- 添加共同创作者弹窗 ----------
+        var coauthorModal  = document.getElementById('paCoauthorModal');
+        var coauthorInput  = document.getElementById('paCoauthorInput');
+        var coauthorError  = document.getElementById('paCoauthorError');
+        var coauthorCancel = document.getElementById('paCoauthorCancel');
+        var coauthorSubmit = document.getElementById('paCoauthorSubmit');
+
+        function openCoauthorModal() {
+          coauthorInput.value = '';
+          coauthorError.textContent = '';
+          coauthorModal.hidden = false;
+          coauthorInput.focus();
+        }
+        function closeCoauthorModal() { coauthorModal.hidden = true; }
+
+        coauthorCancel.addEventListener('click', closeCoauthorModal);
+        coauthorModal.addEventListener('click', function(e) {
+          if (e.target === coauthorModal) closeCoauthorModal();
+        });
+
+        coauthorSubmit.addEventListener('click', function() {
+          var name = coauthorInput.value.trim();
+          if (!name) { coauthorError.textContent = '请输入用户名'; return; }
+
+          coauthorSubmit.disabled = true;
+          coauthorSubmit.textContent = '添加中…';
+          coauthorError.textContent = '';
+
+          fetch('/api/add-coauthor', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath, username: name })
+          })
+          .then(function(r) {
+            return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+          })
+          .then(function(res) {
+            if (res.ok) {
+              if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
+              if (record.coAuthors.indexOf(name) === -1) record.coAuthors.push(name);
+              closeCoauthorModal();
+              renderAuthorBlock();
+            } else {
+              coauthorError.textContent = (res.data && res.data.error) || '添加失败';
+            }
+          })
+          .catch(function(e) {
+            coauthorError.textContent = '网络错误：' + e.message;
+          })
+          .finally(function() {
+            coauthorSubmit.disabled = false;
+            coauthorSubmit.textContent = '添加';
+          });
+        });
 
         var editBtn = document.getElementById('paEdit');
         editBtn.addEventListener('click', function() {
