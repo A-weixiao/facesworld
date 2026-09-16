@@ -1652,7 +1652,7 @@ html.sidebar-collapsed .sidebar-toggle {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  padding: 8px;
+  padding: 10px;
   position: sticky;
   top: 20px;
 }
@@ -1664,13 +1664,17 @@ html.sidebar-collapsed .sidebar-toggle {
 }
 
 .user-tab {
-  padding: 10px 14px;
+  padding: 12px 18px;
+  margin-bottom: 4px;
   font-size: 0.92rem;
   color: var(--text-link);
   cursor: pointer;
   border-radius: 3px;
   transition: background 0.2s, color 0.2s;
   user-select: none;
+}
+.user-tab:last-child {
+  margin-bottom: 0;
 }
 .user-tab:hover {
   background: var(--nav-hover-bg);
@@ -1686,7 +1690,7 @@ html.sidebar-collapsed .sidebar-toggle {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  padding: 20px 24px;
+  padding: 20px 16px;
   min-height: 200px;
 }
 
@@ -1698,8 +1702,8 @@ html.sidebar-collapsed .sidebar-toggle {
   color: var(--text-primary);
   letter-spacing: 2px;
   border-bottom: 1px solid var(--border-dashed);
-  padding-bottom: 8px;
-  margin-bottom: 16px;
+  padding-bottom: 10px;
+  margin-bottom: 18px;
 }
 
 .user-bio {
@@ -1726,7 +1730,7 @@ html.sidebar-collapsed .sidebar-toggle {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 10px 14px;
+  padding: 12px 18px;
   background: var(--bg-content);
   border: 1px solid var(--border-light);
   border-radius: 4px;
