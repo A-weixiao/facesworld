@@ -1659,52 +1659,64 @@ html.sidebar-collapsed .sidebar-toggle {
   align-items: start;
 }
 
+/* 左侧导航容器 */
 .user-nav {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  padding: 8px;
+  padding: 10px;              /* ← 灰块到外框的距离，左右一致 */
   position: sticky;
   top: 20px;
-  width: fit-content;
-  overflow: hidden;
+  width: fit-content;         /* 外框宽度由最宽的 tab 决定 */
 }
 
+/* tab 列表 */
 .user-tab-list {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
+/* 单个 tab —— 所有 tab 同宽，撑满内容区 */
 .user-nav .user-tab-list > .user-tab {
   display: block;
-  padding: 12px 20px;
+  width: 100%;                /* ← 关键：所有灰块宽度一致 */
+  padding: 10px 16px;
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.5;
   color: var(--text-muted);
   cursor: pointer;
+  border-radius: 3px;
   border: none;
   background: transparent;
   transition: background 0.15s, color 0.15s;
   user-select: none;
   box-sizing: border-box;
-  width: 100%;
   text-align: left;
   white-space: nowrap;
 }
 
+/* 悬停 */
 .user-nav .user-tab-list > .user-tab:hover {
   background: var(--nav-hover-bg);
   color: var(--text-link-hover);
 }
 
+/* 激活：暗色模式 */
 .user-nav .user-tab-list > .user-tab.active {
-  background: var(--nav-active-bg);
+  background: #232323;
   color: var(--text-primary);
+  font-weight: bold;
+}
+
+/* 激活：亮色模式 */
+[data-theme="light"] .user-nav .user-tab-list > .user-tab.active {
+  background: #c2c2c2;
+  color: #111111;
   font-weight: bold;
 }
 
