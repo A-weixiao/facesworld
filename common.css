@@ -1654,7 +1654,7 @@ html.sidebar-collapsed .sidebar-toggle {
 /* 左右分栏 */
 .user-layout {
   display: grid;
-  grid-template-columns: 160px 1fr;
+  grid-template-columns: auto 1fr;
   gap: 20px;
   align-items: start;
 }
@@ -1666,6 +1666,7 @@ html.sidebar-collapsed .sidebar-toggle {
   padding: 8px;
   position: sticky;
   top: 20px;
+  width: fit-content;
 }
 
 .user-tab-list {
@@ -1679,8 +1680,8 @@ html.sidebar-collapsed .sidebar-toggle {
 
 /* ★ 高优先级：覆盖 .region-content li 的 padding */
 .user-nav .user-tab-list > .user-tab {
-  display: block;
-  padding: 12px 14px;
+  display: inline-block;
+  padding: 12px 20px;
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.5;
@@ -1692,11 +1693,10 @@ html.sidebar-collapsed .sidebar-toggle {
   transition: background 0.15s, color 0.15s;
   user-select: none;
   box-sizing: border-box;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   text-align: left;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .user-nav .user-tab-list > .user-tab:hover {
