@@ -1677,15 +1677,13 @@ html.sidebar-collapsed .sidebar-toggle {
   gap: 4px;
 }
 
-/* ★ 用 .user-nav 前缀提高优先级，覆盖 .region-content li 的 padding */
+/* ★ 高优先级：覆盖 .region-content li 的 padding */
 .user-nav .user-tab-list > .user-tab {
-  display: flex;
-  align-items: center;
-  padding: 0 24px;
-  min-height: 60px;
+  display: block;
+  padding: 12px 18px;
   margin: 0;
   font-size: 0.92rem;
-  line-height: 1.4;
+  line-height: 1.5;
   color: var(--text-muted);
   cursor: pointer;
   border-radius: 3px;
@@ -1737,8 +1735,8 @@ html.sidebar-collapsed .sidebar-toggle {
   word-break: break-word;
 }
 
-/* 页面列表：无边框，改用底色区分 */
-.user-page-list {
+/* ★ 关键修复：用高优先级覆盖 .region-content ul 的 padding-left: 24px */
+:is(.region-content, .showcase-content) .user-page-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -1747,23 +1745,24 @@ html.sidebar-collapsed .sidebar-toggle {
   gap: 6px;
 }
 
-/* ★ 同样用高优先级选择器，覆盖 .region-content li 的 padding */
-.region-content .user-page-list > .user-page-item {
+/* ★ 每条卡片：宽度 100%，去掉 li 默认的 padding */
+:is(.region-content, .showcase-content) .user-page-list > .user-page-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 0 26px;
-  min-height: 60px;
+  padding: 12px 18px;
   margin: 0;
+  width: 100%;
+  box-sizing: border-box;
   background: var(--bg-content);
   border: 1px solid var(--border-light);
   border-radius: 4px;
   transition: border-color 0.15s, background 0.15s;
 }
 
-.region-content .user-page-list > .user-page-item:hover {
+:is(.region-content, .showcase-content) .user-page-list > .user-page-item:hover {
   border-color: var(--border-hover);
   background: var(--nav-hover-bg);
 }
@@ -1773,7 +1772,7 @@ html.sidebar-collapsed .sidebar-toggle {
   text-decoration: none;
   font-size: 0.92rem;
   flex: 1;
-  min-width: 120px;
+  min-width: 0;
   word-break: break-word;
 }
 .user-page-item a:hover { color: var(--text-link-hover); }
@@ -1795,18 +1794,21 @@ html.sidebar-collapsed .sidebar-toggle {
   font-size: 0.9rem;
 }
 
-/* 设置 / 管理 面板按钮 */
-.user-settings-actions,
-.user-admin-actions {
+/* 设置 / 管理 按钮：铺满整行 */
+:is(.region-content, .showcase-content) .user-settings-actions,
+:is(.region-content, .showcase-content) .user-admin-actions {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-width: 320px;
+  width: 100%;
 }
 
-.user-setting-btn,
-.user-admin-btn {
-  padding: 11px 18px;
+:is(.region-content, .showcase-content) .user-setting-btn,
+:is(.region-content, .showcase-content) .user-admin-btn {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 18px;
   background: var(--bg-content);
   border: 1px solid var(--border-light);
   color: var(--text-link);
@@ -1817,19 +1819,19 @@ html.sidebar-collapsed .sidebar-toggle {
   text-align: left;
   transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
-.user-setting-btn:hover,
-.user-admin-btn:hover {
+:is(.region-content, .showcase-content) .user-setting-btn:hover,
+:is(.region-content, .showcase-content) .user-admin-btn:hover {
   background: var(--nav-hover-bg);
   color: var(--text-link-hover);
   border-color: var(--border-hover);
 }
-.user-setting-btn.danger,
-.user-admin-btn.danger {
+:is(.region-content, .showcase-content) .user-setting-btn.danger,
+:is(.region-content, .showcase-content) .user-admin-btn.danger {
   color: #e05050;
   border-color: rgba(224, 80, 80, 0.35);
 }
-.user-setting-btn.danger:hover,
-.user-admin-btn.danger:hover {
+:is(.region-content, .showcase-content) .user-setting-btn.danger:hover,
+:is(.region-content, .showcase-content) .user-admin-btn.danger:hover {
   background: rgba(224, 80, 80, 0.08);
   color: #ff6060;
   border-color: rgba(224, 80, 80, 0.6);
