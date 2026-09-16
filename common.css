@@ -1593,7 +1593,7 @@ html.sidebar-collapsed .sidebar-toggle {
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: 20px 24px;
+  padding: 22px 26px;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 4px;
@@ -1601,8 +1601,8 @@ html.sidebar-collapsed .sidebar-toggle {
 }
 
 .user-avatar-big {
-  width: 84px;
-  height: 84px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   object-fit: cover;
   display: flex;
@@ -1610,7 +1610,7 @@ html.sidebar-collapsed .sidebar-toggle {
   justify-content: center;
   color: #fff;
   font-weight: bold;
-  font-size: 2.2rem;
+  font-size: 2rem;
   text-transform: uppercase;
   flex-shrink: 0;
 }
@@ -1618,32 +1618,43 @@ html.sidebar-collapsed .sidebar-toggle {
 .user-header-info { flex: 1; min-width: 0; }
 
 .user-header-name {
-  font-size: 1.7rem;
+  font-size: 1.55rem;
   color: var(--text-primary);
   font-weight: bold;
-  letter-spacing: 2px;
-  margin-bottom: 4px;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
   word-break: break-all;
+  line-height: 1.2;
+}
+
+.user-header-name .role-tag {
+  font-size: 0.68rem;
+  margin-left: 10px;
+  vertical-align: 2px;
 }
 
 .user-header-id {
-  font-size: 0.8rem;
+  display: inline-block;
+  font-size: 0.72rem;
   color: var(--text-muted);
   font-family: 'Courier New', Courier, monospace;
-  letter-spacing: 1px;
-  margin-bottom: 4px;
+  padding: 1px 8px;
+  background: var(--bg-content);
+  border: 1px solid var(--border-light);
+  border-radius: 3px;
+  margin-bottom: 8px;
 }
 
 .user-header-meta {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
 /* 左右分栏 */
 .user-layout {
   display: grid;
-  grid-template-columns: 180px 1fr;
+  grid-template-columns: 220px 1fr;
   gap: 20px;
   align-items: start;
 }
@@ -1652,7 +1663,7 @@ html.sidebar-collapsed .sidebar-toggle {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  padding: 12px;
+  padding: 10px;
   position: sticky;
   top: 20px;
 }
@@ -1661,96 +1672,103 @@ html.sidebar-collapsed .sidebar-toggle {
   list-style: none;
   padding: 0;
   margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.user-tab {
-  display: block !important;
-  padding: 16px 24px !important;
-  margin: 0 !important;
-  font-size: 0.95rem !important;
-  line-height: 1.5 !important;
-  color: var(--text-muted) !important;
+/* ★ 用 .user-nav 前缀提高优先级，覆盖 .region-content li 的 padding */
+.user-nav .user-tab-list > .user-tab {
+  display: block;
+  padding: 14px 20px;
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: var(--text-muted);
   cursor: pointer;
   border-radius: 3px;
-  border-left: 2px solid transparent;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  border: none;
+  background: transparent;
+  transition: background 0.15s, color 0.15s;
   user-select: none;
   box-sizing: border-box;
+  width: 100%;
+  text-align: left;
 }
-.user-tab:last-child {
-  margin-bottom: 0;
-}
-.user-tab:hover {
+
+.user-nav .user-tab-list > .user-tab:hover {
   background: var(--nav-hover-bg);
   color: var(--text-link-hover);
 }
-.user-tab.active {
-  background: var(--nav-active-bg) !important;
-  color: var(--text-primary) !important;
-  font-weight: bold !important;
-  border-left-color: #f0a030 !important;
-}
-.user-tab:focus {
-  outline: none;
+
+.user-nav .user-tab-list > .user-tab.active {
+  background: var(--nav-active-bg);
+  color: var(--text-primary);
+  font-weight: bold;
 }
 
 .user-content {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  padding: 20px 16px;
+  padding: 20px 24px;
   min-height: 200px;
 }
 
 .user-pane[hidden] { display: none; }
 
 .user-pane-title {
-  font-size: 1.1rem;
+  font-size: 1rem;
   font-weight: bold;
   color: var(--text-primary);
   letter-spacing: 2px;
   border-bottom: 1px solid var(--border-dashed);
   padding-bottom: 10px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .user-bio {
   color: var(--text-secondary);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   line-height: 1.9;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-/* 页面列表 */
+/* 页面列表：无边框，改用底色区分 */
 .user-page-list {
   list-style: none;
   padding: 0;
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
-.user-page-item {
+
+/* ★ 同样用高优先级选择器，覆盖 .region-content li 的 padding */
+.region-content .user-page-list > .user-page-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
-  padding: 16px 24px;
+  padding: 14px 20px;
+  margin: 0;
   background: var(--bg-content);
   border: 1px solid var(--border-light);
   border-radius: 4px;
   transition: border-color 0.15s, background 0.15s;
 }
-.user-page-item:hover {
+
+.region-content .user-page-list > .user-page-item:hover {
   border-color: var(--border-hover);
   background: var(--nav-hover-bg);
 }
+
 .user-page-item a {
   color: var(--text-link);
   text-decoration: none;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   flex: 1;
   min-width: 120px;
   word-break: break-word;
@@ -1763,7 +1781,7 @@ html.sidebar-collapsed .sidebar-toggle {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .user-page-empty {
@@ -1779,17 +1797,18 @@ html.sidebar-collapsed .sidebar-toggle {
 .user-admin-actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  max-width: 320px;
 }
 
 .user-setting-btn,
 .user-admin-btn {
-  padding: 10px 16px;
+  padding: 11px 18px;
   background: var(--bg-content);
   border: 1px solid var(--border-light);
   color: var(--text-link);
   font-family: inherit;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   border-radius: 4px;
   cursor: pointer;
   text-align: left;
@@ -1813,7 +1832,7 @@ html.sidebar-collapsed .sidebar-toggle {
   border-color: rgba(224, 80, 80, 0.6);
 }
 
-/* 用户页面的状态徽章 */
+/* 状态徽章 */
 .sb-badge {
   display: inline-block;
   padding: 1px 8px;
@@ -1834,11 +1853,11 @@ html.sidebar-collapsed .sidebar-toggle {
     position: static;
   }
   .user-tab-list {
-    display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
     gap: 4px;
   }
-  .user-tab {
+  .user-nav .user-tab-list > .user-tab {
     flex: 1;
     min-width: 100px;
     text-align: center;
@@ -1848,11 +1867,11 @@ html.sidebar-collapsed .sidebar-toggle {
     gap: 14px;
   }
   .user-avatar-big {
-    width: 64px;
-    height: 64px;
-    font-size: 1.7rem;
+    width: 60px;
+    height: 60px;
+    font-size: 1.6rem;
   }
   .user-header-name {
-    font-size: 1.3rem;
+    font-size: 1.25rem;
   }
 }
