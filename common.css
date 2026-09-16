@@ -1671,9 +1671,9 @@ html.sidebar-collapsed .sidebar-toggle {
 }
 
 /* tab 列表 */
-.user-tab-list {
+.user-nav .user-tab-list {
   list-style: none;
-  padding: 0;
+  padding: 0 !important;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -1751,7 +1751,7 @@ html.sidebar-collapsed .sidebar-toggle {
 /* ★ 关键修复：用高优先级覆盖 .region-content ul 的 padding-left: 24px */
 :is(.region-content, .showcase-content) .user-page-list {
   list-style: none;
-  padding: 0;
+  padding: 0 !important;
   margin: 0;
   display: flex;
   flex-direction: column;
