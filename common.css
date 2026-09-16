@@ -1652,7 +1652,7 @@ html.sidebar-collapsed .sidebar-toggle {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  padding: 10px;
+  padding: 12px;
   position: sticky;
   top: 20px;
 }
@@ -1664,7 +1664,8 @@ html.sidebar-collapsed .sidebar-toggle {
 }
 
 .user-tab {
-  padding: 12px 18px;
+  display: block;
+  padding: 14px 22px;
   margin-bottom: 4px;
   font-size: 0.92rem;
   color: var(--text-link);
@@ -1721,23 +1722,19 @@ html.sidebar-collapsed .sidebar-toggle {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 .user-page-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   flex-wrap: wrap;
-  padding: 14px 20px;
+  padding: 16px 24px;
   background: var(--bg-content);
   border: 1px solid var(--border-light);
   border-radius: 4px;
   transition: border-color 0.15s, background 0.15s;
-}
-.user-page-item:hover {
-  border-color: var(--border-hover);
-  background: var(--nav-hover-bg);
 }
 .user-page-item:hover {
   border-color: var(--border-hover);
