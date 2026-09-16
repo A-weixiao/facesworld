@@ -1723,18 +1723,21 @@ html.sidebar-collapsed .sidebar-toggle {
   flex-direction: column;
   gap: 8px;
 }
-
 .user-page-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
-  padding: 12px 18px;
+  padding: 14px 20px;
   background: var(--bg-content);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color 0.15s, background 0.15s;
+}
+.user-page-item:hover {
+  border-color: var(--border-hover);
+  background: var(--nav-hover-bg);
 }
 .user-page-item:hover {
   border-color: var(--border-hover);
