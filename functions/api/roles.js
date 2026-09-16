@@ -14,10 +14,10 @@ export async function onRequestGet(context) {
       'SELECT username FROM users WHERE is_owner = 1'
     ).all();
     const admins = await env.DB.prepare(
-      'SELECT username FROM users WHERE is_admin = 1 AND is_owner = 0'
+      'SELECT username FROM users WHERE is_admin = 1 AND is_owner = 0 AND former_owner = 0'
     ).all();
     const formerOwners = await env.DB.prepare(
-      'SELECT username FROM users WHERE former_owner = 1'
+      'SELECT username FROM users WHERE former_owner = 1 AND is_owner = 0'
     ).all();
 
     return json({

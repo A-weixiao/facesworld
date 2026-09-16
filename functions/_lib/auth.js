@@ -96,6 +96,13 @@ export async function createSession(env, userId) {
 }
 
 export async function getUserFromRequest(request, env) {
+  // ★ 约 1% 概率触发一次过期 session 清理（异步、非阻塞）
+  if (Math.random() < 0.01) {
+    env.DB.prepare(
+      "DELETE FROM sessions WHERE expires_at < ?"
+    ).bind(new Date().toISOString()).run().catch(function() {});
+  }
+
   const token = getCookie(request, 'sid');
   if (!token) return null;
   const row = await env.DB.prepare(

@@ -13,17 +13,15 @@
     if (stored) html.setAttribute('data-theme', stored);
   }
 
-  var isMobile = window.innerWidth <= 768;
+  // ★ 用 matchMedia 代替 innerWidth
+  var isMobile = window.matchMedia('(max-width: 768px)').matches;
   var forceExpand = html.hasAttribute('data-force-expand-sidebar');
 
   if (isMobile) {
-    // 移动端一律收起侧栏
     html.classList.add('sidebar-collapsed');
   } else if (forceExpand) {
-    // PC 端 + 强制展开页面
     html.classList.remove('sidebar-collapsed');
   } else {
-    // PC 端普通页面：跟随 localStorage
     var sc = localStorage.getItem('sidebarCollapsed');
     if (sc === null) sc = 'true';
     if (sc === 'true') html.classList.add('sidebar-collapsed');

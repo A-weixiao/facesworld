@@ -138,34 +138,30 @@
   var html = document.documentElement;
   var sidebarToggle = document.getElementById('sidebarToggle');
 
-  // ===== 5. 主题切换 =====
-  var sun = document.getElementById('themeSun');
-  var moon = document.getElementById('themeMoon');
+  // ===== 5. 主题切换（事件委托） =====
   var isSpecialTheme = currentTheme && currentTheme !== 'dark' && currentTheme !== 'light';
 
-  if (!isSpecialTheme && sun && moon) {
-    sun.addEventListener('click', function(e) {
-      e.preventDefault();
-      html.setAttribute('data-theme', 'light');
-      localStorage.setItem('theme', 'light');
-      sun.classList.add('active');
-      moon.classList.remove('active');
+  function updateThemeSwitchUI() {
+    var current = html.getAttribute('data-theme');
+    document.querySelectorAll('.theme-switch .option').forEach(function(opt) {
+      opt.classList.toggle('active', opt.getAttribute('data-theme') === current);
     });
-    moon.addEventListener('click', function(e) {
+  }
+
+  if (!isSpecialTheme) {
+    document.addEventListener('click', function(e) {
+      var opt = e.target.closest && e.target.closest('.theme-switch .option');
+      if (!opt) return;
+      var theme = opt.getAttribute('data-theme');
+      if (theme !== 'light' && theme !== 'dark') return;
       e.preventDefault();
-      html.setAttribute('data-theme', 'dark');
-      localStorage.setItem('theme', 'dark');
-      moon.classList.add('active');
-      sun.classList.remove('active');
+      html.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      updateThemeSwitchUI();
     });
 
-    if (currentTheme === 'light') {
-      sun.classList.add('active');
-      moon.classList.remove('active');
-    } else {
-      moon.classList.add('active');
-      sun.classList.remove('active');
-    }
+    // 首次同步一次 UI
+    setTimeout(updateThemeSwitchUI, 0);
   }
 
   // ===== 6. 侧栏折叠 =====
@@ -779,11 +775,13 @@
 
         function randomCode(len) {
           var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-          var s = '';
+          var buf = new Uint8Array(len);
+          crypto.getRandomValues(buf);
+          var out = '';
           for (var i = 0; i < len; i++) {
-            s += chars[Math.floor(Math.random() * chars.length)];
+            out += chars[buf[i] % chars.length];
           }
-          return s;
+          return out;
         }
 
         deletePageBtn.addEventListener('click', function() {

@@ -46,6 +46,7 @@
 /* ===== 背景（固定模糊背景图 + 深色底） ===== */
 [data-theme="moonlight"] body {
   background: #080c1a;
+  isolation: isolate;
 }
 [data-theme="moonlight"] body::before {
   content: '';

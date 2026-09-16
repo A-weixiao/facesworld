@@ -69,13 +69,9 @@
       });
   }
 
-  function render(drafts) {
-    if (!drafts.length) {
-      statsEl.textContent = '共 0 个草稿';
-      listEl.innerHTML = '<div class="sb-empty">暂无草稿</div>';
-      return;
-    }
-
+  // ============================================================
+  // 发布按钮点击处理
+  // ============================================================
   function onPublishClick(e) {
     var btn = e.currentTarget;
     var path = btn.getAttribute('data-path');
@@ -109,6 +105,16 @@
       btn.textContent = '发布上线';
     });
   }
+
+  // ============================================================
+  // 加载并渲染草稿列表
+  // ============================================================
+  function render(drafts) {
+    if (!drafts.length) {
+      statsEl.textContent = '共 0 个草稿';
+      listEl.innerHTML = '<div class="sb-empty">暂无草稿</div>';
+      return;
+    }
 
     drafts.sort(function(a, b) {
       return (b.date || '').localeCompare(a.date || '');
