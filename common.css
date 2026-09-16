@@ -1891,3 +1891,19 @@ html.sidebar-collapsed .sidebar-toggle {
     font-size: 1.25rem;
   }
 }
+
+/* ================================================================
+   ★ 用户页面：设置相关补充
+   ================================================================ */
+.user-settings-actions .user-setting-btn:disabled,
+.user-admin-actions .user-admin-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 让 user-avatar-big 在显示 <img> 时也圆润 */
+img.user-avatar-big {
+  object-fit: cover;
+  border-radius: 50%;
+  background: var(--bg-content);
+}

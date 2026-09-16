@@ -187,28 +187,15 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing)
 '    <footer class="site-footer"></footer>\n' +
 '  </div>\n' +
 '  <script src="/common.js"></script>\n' +
-'  <script>\n' +
-'    (function(){\n' +
-'      var tabs = document.querySelectorAll(".user-tab");\n' +
-'      var panes = document.querySelectorAll(".user-pane");\n' +
-'      tabs.forEach(function(tab){\n' +
-'        tab.addEventListener("click", function(){\n' +
-'          var key = this.getAttribute("data-tab");\n' +
-'          tabs.forEach(function(t){ t.classList.remove("active"); });\n' +
-'          this.classList.add("active");\n' +
-'          panes.forEach(function(p){\n' +
-'            if (p.getAttribute("data-pane") === key) {\n' +
-'              p.hidden = false;\n' +
-'              p.classList.add("active");\n' +
-'            } else {\n' +
-'              p.hidden = true;\n' +
-'              p.classList.remove("active");\n' +
-'            }\n' +
-'          });\n' +
-'        });\n' +
-'      });\n' +
-'    })();\n' +
-'  </script>\n' +
+'  <script>window.__userPageData = ' +
+    JSON.stringify({
+      username: user.username,
+      userId: user.id,
+      isSelf: isSelf,
+      isOwnerViewing: isOwnerViewing
+    }).replace(/</g, '\\u003c') +
+  ';</script>\n' +
+'  <script src="/user-page.js"></script>\n' +
 '</body>\n' +
 '</html>';
 }

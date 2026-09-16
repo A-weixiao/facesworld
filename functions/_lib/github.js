@@ -171,3 +171,34 @@ export async function deleteFile(token, path, message, sha) {
   }
   return res.json();
 }
+
+// ==============================================================
+// 写二进制文件（内容已经是 base64 字符串，不经过 UTF-8 编码）
+// GitHub Contents API 的 content 字段本身就要求 base64，所以直接用
+// ==============================================================
+export async function putBinaryFile(token, path, base64Content, message, sha) {
+  const body = {
+    message: message,
+    content: base64Content,
+    branch: BRANCH
+  };
+  if (sha) body.sha = sha;
+  const res = await fetch(
+    'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path,
+    {
+      method: 'PUT',
+      headers: {
+        'Authorization': 'token ' + token,
+        'Accept': 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json',
+        'User-Agent': 'facesworld-site'
+      },
+      body: JSON.stringify(body)
+    }
+  );
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error('写入 ' + path + ' 失败：' + res.status + ' ' + text);
+  }
+  return res.json();
+}
