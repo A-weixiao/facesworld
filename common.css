@@ -1663,38 +1663,36 @@ html.sidebar-collapsed .sidebar-toggle {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  padding: 8px;
+  padding: 0;
   position: sticky;
   top: 20px;
   width: fit-content;
+  overflow: hidden;
 }
 
 .user-tab-list {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
 }
 
-/* ★ 高优先级：覆盖 .region-content li 的 padding */
 .user-nav .user-tab-list > .user-tab {
-  display: inline-block;
+  display: block;
   padding: 12px 20px;
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.5;
   color: var(--text-muted);
   cursor: pointer;
-  border-radius: 3px;
   border: none;
   background: transparent;
   transition: background 0.15s, color 0.15s;
   user-select: none;
   box-sizing: border-box;
-  width: auto;
-  max-width: 100%;
+  width: 100%;
   text-align: left;
   white-space: nowrap;
 }
