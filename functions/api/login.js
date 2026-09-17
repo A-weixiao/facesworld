@@ -29,8 +29,24 @@ export async function onRequestPost(context) {
 
   const token = await createSession(env, user.id);
 
+  // ★ 返回完整字段，避免登录后前端状态不完整
+  const full = await env.DB.prepare(
+    'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE id = ?'
+  ).bind(user.id).first();
+
   return json(
-    { user: { id: user.id, username: user.username } },
+    {
+      user: {
+        id: full.id,
+        username: full.username,
+        bio: full.bio || '啥也木有',
+        avatar_url: full.avatar_url,
+        is_admin: !!full.is_admin,
+        is_owner: !!full.is_owner,
+        former_owner: !!full.former_owner,
+        created_at: full.created_at
+      }
+    },
     200,
     { 'Set-Cookie': makeSetCookie('sid', token, SESSION_DAYS * 24 * 3600) }
   );

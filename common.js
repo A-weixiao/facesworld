@@ -495,7 +495,9 @@
       activeUserIds: [], activeUsernames: [], avatars: {},
       owners: [], admins: [], formerOwners: []
     };
-    fetch('/api/roles')
+    window.__rolesLoaded = false;
+    window.__rolesLoadFailed = false;
+    window.__rolesReady = fetch('/api/roles')
       .then(function(r) { return r.json(); })
       .then(function(d) {
         window.__roles = {
@@ -506,8 +508,12 @@
           admins: d.admins || [],
           formerOwners: d.formerOwners || []
         };
+        window.__rolesLoaded = true;
       })
-      .catch(function() {});
+      .catch(function() {
+        window.__rolesLoaded = true;
+        window.__rolesLoadFailed = true;
+      });
 
     // 判断一条页面/草稿记录的作者是否还存在
     // 优先用 authorId 判断；没有 authorId 的老记录退回用 username
@@ -674,19 +680,24 @@
 
           var html = '<div class="page-author-header">本页作者</div><div class="page-author-list">';
 
+          var rolesLoadFailed = window.__rolesLoadFailed === true;
+
           authors.forEach(function(a) {
-            // 用 authorId 或 username 判断作者是否还存在
-            var isAlive;
-            if (a.primary) {
-              isAlive = window.authorIsAlive({
-                authorId: record.authorId,
-                author: a.name
-              });
-            } else {
-              var rr = window.__roles || { activeUsernames: [] };
-              isAlive = rr.activeUsernames.indexOf(a.name) !== -1;
+            // ★ 角色列表加载失败时保守处理：不标 de-registered
+            var isDeleted = false;
+            if (!rolesLoadFailed) {
+              var isAlive;
+              if (a.primary) {
+                isAlive = window.authorIsAlive({
+                  authorId: record.authorId,
+                  author: a.name
+                });
+              } else {
+                var rr = window.__roles || { activeUsernames: [] };
+                isAlive = rr.activeUsernames.indexOf(a.name) !== -1;
+              }
+              isDeleted = !isAlive;
             }
-            var isDeleted = !isAlive;
 
             var displayName = isDeleted ? 'de-registered' : a.name;
             var avatarHtml = window.renderAvatar(a.name, 'page-author-avatar', isDeleted);
@@ -722,7 +733,13 @@
             return;
           }
           authorBlock.hidden = false;
-          renderAuthorBlock();
+
+          // ★ 等角色列表加载完成再渲染，避免把活着的作者误判为已注销
+          if (window.__rolesReady) {
+            window.__rolesReady.then(renderAuthorBlock).catch(renderAuthorBlock);
+          } else {
+            renderAuthorBlock();
+          }
         });
 
         // ---------- 添加共同创作者弹窗 ----------

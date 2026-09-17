@@ -52,10 +52,6 @@ export async function onRequestPost(context) {
   const isOwner = !!caller.is_owner;
   const isAdmin = !!caller.is_admin;
 
-  if (!isOwner && !isAdmin) {
-    return json({ error: '只有管理员或站长可以操作' }, 403);
-  }
-
   let body;
   try { body = await request.json(); }
   catch (e) { return json({ error: '请求格式错误' }, 400); }
@@ -90,6 +86,18 @@ export async function onRequestPost(context) {
 
     var record = pages[idx];
 
+    // ★ 判断是否页面作者
+    var isAuthor =
+      (record.authorId != null && record.authorId === user.id) ||
+      (record.author === user.username);
+
+    // ★ 作者本人：直接执行，不需要投票
+    if (isAuthor) {
+      return await performMove(token, pages, idx, record, pagePath, target, user);
+    }
+
+    // 以下都是"非作者"的情况
+
     // 检查是否站长的页面
     if (record.author) {
       var targetUser = await env.DB.prepare(
@@ -97,21 +105,25 @@ export async function onRequestPost(context) {
       ).bind(record.author).first();
 
       if (targetUser && targetUser.is_owner) {
-        // 站长的页面，需要先授权
+        // 站长的页面，管理员需要先获得授权
         if (!record.allowMoveByAdmin) {
           return json({
-            error: '这是站长的页面。管理员移动前需要站长先点击「允许移动」。'
+            error: '这是站长的页面，在站长同意之前你没有权限更改。'
           }, 403);
         }
       }
     }
 
-    // 站长直接执行
+    // 站长（非作者）：直接执行
     if (isOwner) {
       return await performMove(token, pages, idx, record, pagePath, target, user);
     }
 
-    // 管理员投票
+    // 管理员（非作者）：投票
+    if (!isAdmin) {
+      return json({ error: '只有页面作者、管理员或站长可以操作' }, 403);
+    }
+
     if (!Array.isArray(record.moveVotes)) record.moveVotes = [];
 
     // 如果之前的投票目标不同，重置投票
