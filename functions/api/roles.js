@@ -12,7 +12,7 @@ export async function onRequestGet(context) {
 
   try {
     const allUsers = await env.DB.prepare(
-      'SELECT id, username FROM users'
+      'SELECT id, username, avatar_url FROM users'
     ).all();
 
     const owners = await env.DB.prepare(
@@ -25,11 +25,18 @@ export async function onRequestGet(context) {
       'SELECT username FROM users WHERE former_owner = 1 AND is_owner = 0'
     ).all();
 
-    const activeUsers = allUsers.results || [];
+    const users = allUsers.results || [];
+
+    // 用户名 → 头像 URL 映射（没头像的值为 null）
+    var avatars = {};
+    users.forEach(function(u) {
+      if (u.avatar_url) avatars[u.username] = u.avatar_url;
+    });
 
     return json({
-      activeUserIds: activeUsers.map(function(u) { return u.id; }),
-      activeUsernames: activeUsers.map(function(u) { return u.username; }),
+      activeUserIds: users.map(function(u) { return u.id; }),
+      activeUsernames: users.map(function(u) { return u.username; }),
+      avatars: avatars,
       owners: (owners.results || []).map(function(r) { return r.username; }),
       admins: (admins.results || []).map(function(r) { return r.username; }),
       formerOwners: (formerOwners.results || []).map(function(r) { return r.username; })
@@ -38,6 +45,7 @@ export async function onRequestGet(context) {
     return json({
       activeUserIds: [],
       activeUsernames: [],
+      avatars: {},
       owners: [],
       admins: [],
       formerOwners: []

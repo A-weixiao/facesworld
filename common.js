@@ -389,12 +389,7 @@
         if (currentUser.avatar_url) {
           avatarHtml = '<img class="acc-avatar" src="' + esc(currentUser.avatar_url) + '" alt="">';
         } else {
-          var initial = (currentUser.username || '?').charAt(0).toUpperCase();
-          var hue = 0;
-          for (var i = 0; i < currentUser.username.length; i++) {
-            hue = (hue * 31 + currentUser.username.charCodeAt(i)) % 360;
-          }
-          avatarHtml = '<div class="acc-avatar" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>';
+          avatarHtml = window.renderAvatar(currentUser.username, 'acc-avatar', false);
         }
         accountArea.innerHTML =
           '<a href="/users/' + encodeURIComponent(currentUser.username) + '" class="acc-user" style="text-decoration:none;color:inherit;">' +
@@ -497,7 +492,7 @@
       });
     // ---- 全局角色缓存 ----
     window.__roles = {
-      activeUserIds: [], activeUsernames: [],
+      activeUserIds: [], activeUsernames: [], avatars: {},
       owners: [], admins: [], formerOwners: []
     };
     fetch('/api/roles')
@@ -506,6 +501,7 @@
         window.__roles = {
           activeUserIds: d.activeUserIds || [],
           activeUsernames: d.activeUsernames || [],
+          avatars: d.avatars || {},
           owners: d.owners || [],
           admins: d.admins || [],
           formerOwners: d.formerOwners || []
@@ -525,6 +521,37 @@
         return r.activeUsernames.indexOf(record.author) !== -1;
       }
       return false;
+    };
+
+    // ================================================================
+    // 全局头像 HTML 生成器
+    //   有自定义头像 → <img>
+    //   没有 → 首字母色块
+    //   已注销 → ×号 + 灰色
+    // 参数：
+    //   name     — 用户名
+    //   cssClass — 头像元素的 class（如 "page-author-avatar" / "acc-avatar"）
+    //   isDeleted— 是否已注销（可选，外部判断传进来）
+    // 返回：可插入的 HTML 字符串
+    // ================================================================
+    window.renderAvatar = function(name, cssClass, isDeleted) {
+      var r = window.__roles || { avatars: {} };
+      var avatarUrl = r.avatars && r.avatars[name];
+
+      if (isDeleted) {
+        return '<div class="' + cssClass + ' is-deleted" style="background:#333;color:#666;">×</div>';
+      }
+
+      if (avatarUrl) {
+        return '<img class="' + cssClass + '" src="' + esc(avatarUrl) + '" alt="">';
+      }
+
+      var initial = (name || '?').charAt(0).toUpperCase();
+      var hue = 0;
+      for (var i = 0; i < name.length; i++) {
+        hue = (hue * 31 + name.charCodeAt(i)) % 360;
+      }
+      return '<div class="' + cssClass + '" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>';
     };
 
     // ---- 全局：把用户名转成带标签的 HTML ----
@@ -623,14 +650,6 @@
         var authorBtn = document.getElementById('paAuthor');
         var authorBlock = document.getElementById('paAuthorBlock');
 
-        function avatarHue(name) {
-          var hue = 0;
-          for (var i = 0; i < name.length; i++) {
-            hue = (hue * 31 + name.charCodeAt(i)) % 360;
-          }
-          return hue;
-        }
-
         function renderAuthorBlock() {
           var authors = [];
           if (record.author) authors.push({ name: record.author, primary: true });
@@ -650,28 +669,24 @@
 
           authors.forEach(function(a) {
             // 用 authorId 或 username 判断作者是否还存在
-            // 优先 authorId（原作者有；共同创作者没有，退回 username）
             var isAlive;
             if (a.primary) {
-              // 原作者：有 authorId，用 authorId 判断
               isAlive = window.authorIsAlive({
                 authorId: record.authorId,
                 author: a.name
               });
             } else {
-              // 共同创作者：只有名字，用活跃用户名列表判断
               var rr = window.__roles || { activeUsernames: [] };
               isAlive = rr.activeUsernames.indexOf(a.name) !== -1;
             }
             var isDeleted = !isAlive;
 
-            var initial = isDeleted ? '×' : a.name.charAt(0).toUpperCase();
-            var hue = avatarHue(a.name);
             var displayName = isDeleted ? 'de-registered' : a.name;
+            var avatarHtml = window.renderAvatar(a.name, 'page-author-avatar', isDeleted);
 
             html +=
               '<a class="page-author-item' + (isDeleted ? ' is-deleted' : '') + '" href="/users/' + encodeURIComponent(a.name) + '">' +
-                '<div class="page-author-avatar" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>' +
+                avatarHtml +
                 '<span class="page-author-name' + (isDeleted ? ' deleted-user' : '') + '">' + esc(displayName) + '</span>' +
                 '<span class="page-author-badge ' + (a.primary ? 'primary' : 'co') + '">' +
                   (a.primary ? '原作者' : '共同创作者') +

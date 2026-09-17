@@ -1927,3 +1927,34 @@ img.acc-avatar {
   object-fit: cover;
   display: block;
 }
+
+/* ================================================================
+   ★ 头像统一（img 和 div 都能渲染）
+   ================================================================ */
+.page-author-avatar {
+  object-fit: cover;
+  overflow: hidden;
+}
+
+img.page-author-avatar {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+img.acc-avatar {
+  object-fit: cover;
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+
+.page-author-avatar.is-deleted {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 1rem;
+}
