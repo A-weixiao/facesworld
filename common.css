@@ -1958,3 +1958,53 @@ img.acc-avatar {
   font-weight: bold;
   font-size: 1rem;
 }
+
+/* ================================================================
+   ★ 管理员选项面板
+   ================================================================ */
+.page-admin-panel {
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--bg-content);
+  border: 1px dashed var(--border-hover);
+  border-radius: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.page-admin-panel[hidden] { display: none; }
+
+.page-admin-action {
+  flex: 1;
+  min-width: 140px;
+  padding: 10px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-link);
+  font-family: inherit;
+  font-size: 0.9rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.page-admin-action:hover:not(:disabled) {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+}
+.page-admin-action:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.page-admin-action.danger {
+  color: #e05050;
+  border-color: rgba(224, 80, 80, 0.35);
+}
+.page-admin-action.danger:hover:not(:disabled) {
+  background: rgba(224, 80, 80, 0.08);
+  color: #ff6060;
+  border-color: rgba(224, 80, 80, 0.6);
+}
+
+@media (max-width: 768px) {
+  .page-admin-panel { flex-direction: column; }
+  .page-admin-action { width: 100%; }
+}

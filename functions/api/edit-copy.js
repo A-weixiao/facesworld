@@ -50,7 +50,18 @@ export async function onRequestPost(context) {
       (record.authorId != null && record.authorId === user.id) ||
       (record.author === user.username);
 
-    if (!isAuthor) return json({ error: '只有页面作者本人可以编辑' }, 403);
+    // 站长可以编辑任何页面
+    var isOwner = false;
+    if (!isAuthor) {
+      var ownerRow = await env.DB.prepare(
+        'SELECT is_owner FROM users WHERE id = ?'
+      ).bind(user.id).first();
+      isOwner = !!(ownerRow && ownerRow.is_owner);
+    }
+
+    if (!isAuthor && !isOwner) {
+      return json({ error: '只有页面作者本人可编辑' }, 403);
+    }
 
     // 读源文件
     const srcContent = await getFileRaw(token, srcPath);

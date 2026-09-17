@@ -1,0 +1,214 @@
+// ==============================================================
+// functions/api/move-page.js
+// POST /api/move-page   body: { path, target: 'trimmed' | 'old' }
+// 管理员投票制：满 2 票执行；站长直接执行
+// 站长的页面需 allowMoveByAdmin = true 才允许管理员操作
+// ==============================================================
+
+import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
+import {
+  getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile
+} from '../_lib/github.js';
+
+const PAGES_FILE = 'pages.json';
+const REQUIRED_VOTES = 2;
+
+function computeNewPath(srcPath, target) {
+  if (srcPath.indexOf('drafts/') === 0) return null;
+
+  var slashIdx = srcPath.lastIndexOf('/');
+  var dir  = slashIdx >= 0 ? srcPath.slice(0, slashIdx + 1) : '';
+  var name = slashIdx >= 0 ? srcPath.slice(slashIdx + 1) : srcPath;
+
+  var m = name.match(/^(.+)\.(html?)$/i);
+  if (!m) return null;
+  var base = m[1];
+  var ext  = '.' + m[2];
+
+  var currentPrefix = '';
+  if (/^old-/.test(base)) currentPrefix = 'old-';
+  else if (/^trimmed-/.test(base)) currentPrefix = 'trimmed-';
+
+  var wantedPrefix = target === 'trimmed' ? 'trimmed-' : 'old-';
+  if (currentPrefix === wantedPrefix) return null;
+
+  // 去掉所有已知前缀
+  base = base.replace(/^(old-|trimmed-)+/, '');
+
+  return dir + wantedPrefix + base + ext;
+}
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+
+  const user = await getUserFromRequest(request, env);
+  if (!user) return json({ error: '请先登录' }, 401);
+
+  const caller = await env.DB.prepare(
+    'SELECT is_owner, is_admin FROM users WHERE id = ?'
+  ).bind(user.id).first();
+  if (!caller) return json({ error: '用户不存在' }, 404);
+
+  const isOwner = !!caller.is_owner;
+  const isAdmin = !!caller.is_admin;
+
+  if (!isOwner && !isAdmin) {
+    return json({ error: '只有管理员或站长可以操作' }, 403);
+  }
+
+  let body;
+  try { body = await request.json(); }
+  catch (e) { return json({ error: '请求格式错误' }, 400); }
+
+  const pagePath = (body.path || '').trim().replace(/^\//, '');
+  const target = body.target;
+
+  if (!pagePath || !/^[a-zA-Z0-9_\-%:\.]+\.html?$/.test(pagePath)) {
+    return json({ error: '路径不合法' }, 400);
+  }
+  if (target !== 'trimmed' && target !== 'old') {
+    return json({ error: 'target 必须是 trimmed 或 old' }, 400);
+  }
+
+  try {
+    const token = await getInstallationToken(env);
+
+    const pagesRaw = await getFileRaw(token, PAGES_FILE);
+    if (!pagesRaw) return json({ error: 'pages.json 不存在' }, 500);
+    let pages;
+    try { pages = JSON.parse(pagesRaw); }
+    catch (e) { return json({ error: 'pages.json 格式错误' }, 500); }
+    if (!Array.isArray(pages)) return json({ error: 'pages.json 格式错误' }, 500);
+
+    var idx = -1;
+    for (var i = 0; i < pages.length; i++) {
+      if (String(pages[i].path || '').replace(/^\//, '') === pagePath) {
+        idx = i; break;
+      }
+    }
+    if (idx === -1) return json({ error: '找不到该页面记录' }, 404);
+
+    var record = pages[idx];
+
+    // 检查是否站长的页面
+    if (record.author) {
+      var targetUser = await env.DB.prepare(
+        'SELECT is_owner FROM users WHERE username = ?'
+      ).bind(record.author).first();
+
+      if (targetUser && targetUser.is_owner) {
+        // 站长的页面，需要先授权
+        if (!record.allowMoveByAdmin) {
+          return json({
+            error: '这是站长的页面。管理员移动前需要站长先点击「允许移动」。'
+          }, 403);
+        }
+      }
+    }
+
+    // 站长直接执行
+    if (isOwner) {
+      return await performMove(token, pages, idx, record, pagePath, target, user);
+    }
+
+    // 管理员投票
+    if (!Array.isArray(record.moveVotes)) record.moveVotes = [];
+
+    // 如果之前的投票目标不同，重置投票
+    if (record.moveVotes.length > 0 && record.moveVoteTarget !== target) {
+      record.moveVotes = [];
+    }
+    record.moveVoteTarget = target;
+
+    if (record.moveVotes.indexOf(user.username) !== -1) {
+      return json({
+        error: '你已经投过票了',
+        currentVotes: record.moveVotes,
+        required: REQUIRED_VOTES
+      }, 400);
+    }
+
+    record.moveVotes.push(user.username);
+
+    if (record.moveVotes.length >= REQUIRED_VOTES) {
+      return await performMove(token, pages, idx, record, pagePath, target, user);
+    }
+
+    // 保存投票
+    const pagesMeta = await getFileMeta(token, PAGES_FILE);
+    await putFile(
+      token,
+      PAGES_FILE,
+      formatJsonArray(pages),
+      'Vote move: ' + pagePath + ' (' + record.moveVotes.length + '/' + REQUIRED_VOTES + ')',
+      pagesMeta ? pagesMeta.sha : null
+    );
+
+    return json({
+      success: false,
+      voted: true,
+      currentVotes: record.moveVotes,
+      required: REQUIRED_VOTES,
+      message: '已记录你的同意，还需 ' + (REQUIRED_VOTES - record.moveVotes.length) + ' 位管理员同意'
+    });
+
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
+  }
+}
+
+async function performMove(token, pages, idx, record, pagePath, target, user) {
+  var newPath = computeNewPath(pagePath, target);
+  if (!newPath) {
+    return json({ error: '无法计算目标路径（可能已在目标状态）' }, 400);
+  }
+
+  const targetMeta = await getFileMeta(token, newPath);
+  if (targetMeta) {
+    return json({ error: '目标文件 ' + newPath + ' 已存在' }, 409);
+  }
+
+  const srcMeta = await getFileMeta(token, pagePath);
+  if (!srcMeta) return json({ error: '源文件不存在' }, 404);
+  const srcContent = await getFileRaw(token, pagePath);
+
+  await putFile(
+    token,
+    newPath,
+    srcContent,
+    'Move: ' + pagePath + ' → ' + newPath + ' (by ' + user.username + ')'
+  );
+
+  await deleteFile(token, pagePath, 'Move: remove ' + pagePath, srcMeta.sha);
+
+  record.path = '/' + newPath;
+  if (!Array.isArray(record.tags)) record.tags = [];
+  record.tags = record.tags.filter(function(t) {
+    return t !== '保留页' && t !== '旧页面';
+  });
+  if (target === 'trimmed') {
+    record.tags.push('保留页');
+  } else {
+    record.tags.push('旧页面');
+  }
+
+  delete record.moveVotes;
+  delete record.moveVoteTarget;
+  delete record.allowMoveByAdmin;
+
+  const pagesMeta = await getFileMeta(token, PAGES_FILE);
+  await putFile(
+    token,
+    PAGES_FILE,
+    formatJsonArray(pages),
+    'Move entry: ' + pagePath + ' → ' + newPath,
+    pagesMeta ? pagesMeta.sha : null
+  );
+
+  return json({
+    success: true,
+    from: pagePath,
+    to: newPath,
+    target: target
+  });
+}

@@ -621,7 +621,14 @@
           '</div>' +
           '<div class="page-edit-panel" id="paEditPanel" hidden>' +
             '<button type="button" class="page-edit-action" id="paEditInSandbox">在沙盒站内编辑</button>' +
-            '<button type="button" class="page-edit-action danger" id="paDeletePage">移至旧页面</button>' +
+            '<button type="button" class="page-edit-action" id="paAdminOptions">管理员选项</button>' +
+            '<button type="button" class="page-edit-action danger" id="paAuthorArchive">移至旧页面</button>' +
+          '</div>' +
+          '<div class="page-admin-panel" id="paAdminPanel" hidden>' +
+            '<button type="button" class="page-admin-action" id="paMoveToTrimmed">移至保留页面</button>' +
+            '<button type="button" class="page-admin-action" id="paMoveToOld">移至旧页面</button>' +
+            '<button type="button" class="page-admin-action danger" id="paDeleteForever">删除页面</button>' +
+            '<button type="button" class="page-admin-action" id="paAllowMove">允许移动</button>' +
           '</div>' +
           '<div class="page-author-block" id="paAuthorBlock" hidden></div>' +
           '<div class="page-source-block" id="paSourceBlock" hidden>' +
@@ -787,8 +794,9 @@
           var isAuthor =
             (record.authorId != null && record.authorId === cu.id) ||
             (record.author === cu.username);
-          if (!isAuthor) {
-            alert('只有页面作者本人可以编辑此页面。');
+          var isOwner = cu.is_owner === true;
+          if (!isAuthor && !isOwner) {
+            alert('只有页面作者本人或站长可以编辑此页面。');
             return;
           }
           editPanel.hidden = !editPanel.hidden;
@@ -829,59 +837,142 @@
         });
 
         // ---------- 移至旧页面：双重确认 ----------
-        var deletePageBtn = document.getElementById('paDeletePage');
+        // ---------- 原作者：移至旧页面 ----------
+        var authorArchiveBtn = document.getElementById('paAuthorArchive');
 
-        function randomCode(len) {
-          var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-          var buf = new Uint8Array(len);
-          crypto.getRandomValues(buf);
-          var out = '';
-          for (var i = 0; i < len; i++) {
-            out += chars[buf[i] % chars.length];
-          }
-          return out;
-        }
-
-        deletePageBtn.addEventListener('click', function() {
+        authorArchiveBtn.addEventListener('click', function() {
           var cu = window.getCurrentUser && window.getCurrentUser();
-          if (!cu) {
-            if (window.openAuth) window.openAuth('login');
-            return;
-          }
+          if (!cu) { if (window.openAuth) window.openAuth('login'); return; }
           var isAuthor =
             (record.authorId != null && record.authorId === cu.id) ||
             (record.author === cu.username);
-          if (!isAuthor) {
-            alert('只有页面作者本人可以修改此页面。');
+          var isOwner = cu.is_owner === true;
+          if (!isAuthor && !isOwner) {
+            alert('只有页面作者本人或站长可以操作。');
             return;
           }
 
-          // 第一次确认
-          var first = confirm(
-            '⚠️ 移至旧页面\n\n' +
+          if (!confirm('⚠️ 移至旧页面\n\n页面：' + pagePath + '\n\n确定继续？')) return;
+
+          authorArchiveBtn.disabled = true;
+          var oldText = authorArchiveBtn.textContent;
+          authorArchiveBtn.textContent = '处理中…';
+
+          fetch('/api/move-page', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath, target: 'old' })
+          })
+          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+          .then(function(res) {
+            if (res.ok && res.data.success) {
+              alert('✅ 已移至旧页面：' + res.data.to + '\n\n2 秒后返回主页。');
+              setTimeout(function() { location.href = '/start.html'; }, 2000);
+            } else {
+              alert('❌ 失败：' + ((res.data && res.data.error) || '未知错误'));
+              authorArchiveBtn.disabled = false;
+              authorArchiveBtn.textContent = oldText;
+            }
+          })
+          .catch(function(e) {
+            alert('❌ 网络错误：' + e.message);
+            authorArchiveBtn.disabled = false;
+            authorArchiveBtn.textContent = oldText;
+          });
+        });
+
+        // ---------- 管理员选项：展开/收起 ----------
+        var adminOptionsBtn = document.getElementById('paAdminOptions');
+        var adminPanel = document.getElementById('paAdminPanel');
+
+        function refreshAdminPanel() {
+          var cu = window.getCurrentUser && window.getCurrentUser();
+          if (!cu) return;
+
+          var isOwner = cu.is_owner === true;
+          var isAdmin = cu.is_admin === true;
+          var isAuthor =
+            (record.authorId != null && record.authorId === cu.id) ||
+            (record.author === cu.username);
+
+          // 默认全部隐藏
+          document.getElementById('paMoveToTrimmed').hidden = !(isOwner || isAdmin);
+          document.getElementById('paMoveToOld').hidden = !(isOwner || isAdmin);
+          document.getElementById('paDeleteForever').hidden = !isOwner;
+
+          // "允许移动"按钮：只有站长看自己的页面时显示，且尚未授权
+          var allowMoveBtn = document.getElementById('paAllowMove');
+          if (isOwner && isAuthor && !record.allowMoveByAdmin) {
+            allowMoveBtn.hidden = false;
+          } else {
+            allowMoveBtn.hidden = true;
+          }
+        }
+
+        adminOptionsBtn.addEventListener('click', function() {
+          var cu = window.getCurrentUser && window.getCurrentUser();
+          if (!cu) { if (window.openAuth) window.openAuth('login'); return; }
+
+          var isOwner = cu.is_owner === true;
+          var isAdmin = cu.is_admin === true;
+          if (!isOwner && !isAdmin) {
+            alert('只有管理员或站长可以使用管理员选项。');
+            return;
+          }
+
+          adminPanel.hidden = !adminPanel.hidden;
+          if (!adminPanel.hidden) refreshAdminPanel();
+        });
+
+        // ---------- 管理员：移至保留页面 / 移至旧页面（投票制） ----------
+        function doMove(target) {
+          var cu = window.getCurrentUser && window.getCurrentUser();
+          if (!cu) return;
+
+          var label = target === 'trimmed' ? '保留页面' : '旧页面';
+
+          if (!confirm('⚠️ 移至' + label + '\n\n页面：' + pagePath + '\n\n' +
+                       '管理员操作需要 2 位管理员同意才能执行。\n' +
+                       '\n\n确定继续？')) return;
+
+          fetch('/api/move-page', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath, target: target })
+          })
+          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+          .then(function(res) {
+            if (res.ok && res.data.success) {
+              alert('✅ 已移至' + label + '：' + res.data.to + '\n\n2 秒后返回主页。');
+              setTimeout(function() { location.href = '/start.html'; }, 2000);
+            } else if (res.ok && res.data.voted) {
+              alert('📝 ' + res.data.message + '\n\n当前同意：' + res.data.currentVotes.join('、'));
+            } else {
+              alert('❌ 失败：' + ((res.data && res.data.error) || '未知错误'));
+            }
+          })
+          .catch(function(e) { alert('❌ 网络错误：' + e.message); });
+        }
+
+        document.getElementById('paMoveToTrimmed').addEventListener('click', function() { doMove('trimmed'); });
+        document.getElementById('paMoveToOld').addEventListener('click', function() { doMove('old'); });
+
+        // ---------- 站长：删除页面 ----------
+        document.getElementById('paDeleteForever').addEventListener('click', function() {
+          if (!confirm(
+            '⚠️ 删除页面\n\n' +
             '页面：' + pagePath + '\n\n' +
-            '此操作不可逆，确定继续吗？'
-          );
-          if (!first) return;
+            '此操作不可撤销，HTML 文件和 pages.json 记录都会被永久删除。\n\n' +
+            '确定继续？'
+          )) return;
 
-          // 第二次确认：输入随机文本
-          var code = randomCode(8);
-          var input = prompt(
-            '⚠️ 最终确认\n\n' +
-            '请输入下面的文本以确认更改（区分大小写）：\n\n' +
-            '    ' + code + '\n\n' +
-            '输入不匹配将取消更改。'
-          );
-          if (input === null) return;
-          if (input.trim() !== code) {
-            alert('❌ 输入的文本不匹配，已取消更改。');
-            return;
-          }
+          if (!confirm('⚠️ 最终确认\n\n真的要删除这个页面吗？')) return;
 
-          // 发送更改请求
-          deletePageBtn.disabled = true;
-          var oldDelText = deletePageBtn.textContent;
-          deletePageBtn.textContent = '更改中…';
+          var btn = this;
+          btn.disabled = true;
+          btn.textContent = '删除中…';
 
           fetch('/api/delete-page', {
             method: 'POST',
@@ -889,25 +980,54 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ path: pagePath })
           })
-          .then(function(r) {
-            return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-          })
+          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
           .then(function(res) {
             if (res.ok && res.data.success) {
-              alert('✅ 页面移动至旧页面。\n\n将在 2 秒后返回主页。');
-              setTimeout(function() {
-                location.href = '/start.html';
-              }, 2000);
+              alert('✅ 页面已删除。\n\n2 秒后返回主页。');
+              setTimeout(function() { location.href = '/start.html'; }, 2000);
             } else {
-              alert('❌ 更改失败：' + ((res.data && res.data.error) || '未知错误'));
-              deletePageBtn.disabled = false;
-              deletePageBtn.textContent = oldDelText;
+              alert('❌ 删除失败：' + ((res.data && res.data.error) || '未知错误'));
+              btn.disabled = false;
+              btn.textContent = '删除页面';
             }
           })
           .catch(function(e) {
             alert('❌ 网络错误：' + e.message);
-            deletePageBtn.disabled = false;
-            deletePageBtn.textContent = oldDelText;
+            btn.disabled = false;
+            btn.textContent = '删除页面';
+          });
+        });
+
+        // ---------- 站长：允许移动 ----------
+        document.getElementById('paAllowMove').addEventListener('click', function() {
+          if (!confirm('确定允许管理员移动这个页面？\n\n授权后管理员凑够 2 票即可移动。')) return;
+
+          var btn = this;
+          btn.disabled = true;
+          btn.textContent = '授权中…';
+
+          fetch('/api/owner-allow-move', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath })
+          })
+          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+          .then(function(res) {
+            if (res.ok) {
+              alert('✅ 已授权。管理员现在可以移动此页面。');
+              record.allowMoveByAdmin = true;
+              refreshAdminPanel();
+            } else {
+              alert('❌ 失败：' + ((res.data && res.data.error) || '未知错误'));
+              btn.disabled = false;
+              btn.textContent = '允许移动';
+            }
+          })
+          .catch(function(e) {
+            alert('❌ 网络错误：' + e.message);
+            btn.disabled = false;
+            btn.textContent = '允许移动';
           });
         });
 
