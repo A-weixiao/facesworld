@@ -175,27 +175,42 @@
 
   // ===== 7. 移动端点击外部自动收起 =====
   document.addEventListener('click', function(e) {
-    if (window.innerWidth <= 768 && sidebarEl && sidebarToggle) {
+    var isMobile = window.matchMedia('(max-width: 768px)').matches;
+    if (isMobile && sidebarEl && sidebarToggle) {
       var isCollapsed = html.classList.contains('sidebar-collapsed');
       if (!isCollapsed) {
         var target = e.target;
         if (!sidebarEl.contains(target) && target !== sidebarToggle && !sidebarToggle.contains(target)) {
           html.classList.add('sidebar-collapsed');
-          localStorage.setItem('sidebarCollapsed', 'true');
+          // 移动端收起是临时行为，不写 localStorage
         }
       }
     }
   });
 
-  // ===== 8. 窗口大小变化 =====
+  // ===== 8. 窗口大小变化：跨设备类型时切换侧栏状态 =====
   var resizeTimer;
+  var wasMobile = window.matchMedia('(max-width: 768px)').matches;
+
   window.addEventListener('resize', function() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function() {
-      if (window.innerWidth <= 768) {
-        if (!html.classList.contains('sidebar-collapsed')) {
+      var isMobile = window.matchMedia('(max-width: 768px)').matches;
+
+      // 同一设备类型内 resize，不动侧栏
+      if (isMobile === wasMobile) return;
+      wasMobile = isMobile;
+
+      if (isMobile) {
+        // 变窄到移动端：临时收起，不写 localStorage（保留用户偏好）
+        html.classList.add('sidebar-collapsed');
+      } else {
+        // 从移动端变宽到 PC：恢复用户偏好
+        var sc = localStorage.getItem('sidebarCollapsed');
+        if (sc === 'false') {
+          html.classList.remove('sidebar-collapsed');
+        } else {
           html.classList.add('sidebar-collapsed');
-          localStorage.setItem('sidebarCollapsed', 'true');
         }
       }
     }, 200);
