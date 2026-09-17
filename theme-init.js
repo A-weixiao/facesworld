@@ -13,11 +13,22 @@
     if (stored) html.setAttribute('data-theme', stored);
   }
 
-  // ★ 用 matchMedia 代替 innerWidth
-  var isMobile = window.matchMedia('(max-width: 768px)').matches;
+  // ★ 统一判定：是否算"窄屏"（决定侧栏要不要收起）
+  //   - max-width: 768px → 是
+  //   - 触摸设备 + max-width: 1024px → 是（覆盖手机横屏 / 平板）
+  function isNarrowViewport() {
+    if (window.matchMedia('(max-width: 768px)').matches) return true;
+    var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    if (isTouch && window.matchMedia('(max-width: 1024px)').matches) return true;
+    return false;
+  }
+  // 挂到 window，让 common.js 也能用
+  window.__isNarrowViewport = isNarrowViewport;
+
+  var narrow = isNarrowViewport();
   var forceExpand = html.hasAttribute('data-force-expand-sidebar');
 
-  if (isMobile) {
+  if (narrow) {
     html.classList.add('sidebar-collapsed');
   } else if (forceExpand) {
     html.classList.remove('sidebar-collapsed');

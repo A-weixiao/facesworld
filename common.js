@@ -175,8 +175,8 @@
 
   // ===== 7. 移动端点击外部自动收起 =====
   document.addEventListener('click', function(e) {
-    var isMobile = window.matchMedia('(max-width: 768px)').matches;
-    if (isMobile && sidebarEl && sidebarToggle) {
+    var isNarrow = window.__isNarrowViewport ? window.__isNarrowViewport() : false;
+    if (isNarrow && sidebarEl && sidebarToggle) {
       var isCollapsed = html.classList.contains('sidebar-collapsed');
       if (!isCollapsed) {
         var target = e.target;
@@ -188,24 +188,24 @@
     }
   });
 
-  // ===== 8. 窗口大小变化：跨设备类型时切换侧栏状态 =====
+  // ===== 8. 窗口大小变化：跨"宽/窄"边界时切换侧栏状态 =====
   var resizeTimer;
-  var wasMobile = window.matchMedia('(max-width: 768px)').matches;
+  var wasNarrow = window.__isNarrowViewport ? window.__isNarrowViewport() : false;
 
   window.addEventListener('resize', function() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function() {
-      var isMobile = window.matchMedia('(max-width: 768px)').matches;
+      var isNarrow = window.__isNarrowViewport ? window.__isNarrowViewport() : false;
 
-      // 同一设备类型内 resize，不动侧栏
-      if (isMobile === wasMobile) return;
-      wasMobile = isMobile;
+      // 同一"宽/窄"类别内 resize，不动侧栏
+      if (isNarrow === wasNarrow) return;
+      wasNarrow = isNarrow;
 
-      if (isMobile) {
-        // 变窄到移动端：临时收起，不写 localStorage（保留用户偏好）
+      if (isNarrow) {
+        // 变窄：临时收起，不写 localStorage（保留用户偏好）
         html.classList.add('sidebar-collapsed');
       } else {
-        // 从移动端变宽到 PC：恢复用户偏好
+        // 变宽：恢复用户偏好
         var sc = localStorage.getItem('sidebarCollapsed');
         if (sc === 'false') {
           html.classList.remove('sidebar-collapsed');
@@ -305,8 +305,9 @@
 
   // ===== 9.7 移动端提示 =====
   (function initMobileWarning() {
-    var isMobile = window.matchMedia('(max-width: 768px)').matches;
-    if (!isMobile) return;
+    // 提示只在真正的窄屏弹，横屏访问电脑版时不弹
+    var isReallyMobile = window.matchMedia('(max-width: 768px)').matches;
+    if (!isReallyMobile) return;
 
     try {
       if (sessionStorage.getItem('mobileWarnShown') === '1') return;
