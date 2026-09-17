@@ -496,27 +496,41 @@
         renderAccountArea();
       });
     // ---- 全局角色缓存 ----
-    window.__roles = { owners: [], admins: [], formerOwners: [], deletedUsers: [] };
+    window.__roles = {
+      activeUserIds: [], activeUsernames: [],
+      owners: [], admins: [], formerOwners: []
+    };
     fetch('/api/roles')
       .then(function(r) { return r.json(); })
       .then(function(d) {
         window.__roles = {
+          activeUserIds: d.activeUserIds || [],
+          activeUsernames: d.activeUsernames || [],
           owners: d.owners || [],
           admins: d.admins || [],
-          formerOwners: d.formerOwners || [],
-          deletedUsers: d.deletedUsers || []
+          formerOwners: d.formerOwners || []
         };
       })
       .catch(function() {});
 
+    // 判断一条页面/草稿记录的作者是否还存在
+    // 优先用 authorId 判断；没有 authorId 的老记录退回用 username
+    window.authorIsAlive = function(record) {
+      if (!record) return false;
+      var r = window.__roles || { activeUserIds: [], activeUsernames: [] };
+      if (record.authorId != null) {
+        return r.activeUserIds.indexOf(record.authorId) !== -1;
+      }
+      if (record.author) {
+        return r.activeUsernames.indexOf(record.author) !== -1;
+      }
+      return false;
+    };
+
     // ---- 全局：把用户名转成带标签的 HTML ----
     window.displayName = function(name) {
       if (!name) return '';
-      var r = window.__roles || { owners: [], admins: [], formerOwners: [], deletedUsers: [] };
-      // 已注销优先
-      if (r.deletedUsers.indexOf(name) !== -1) {
-        return '<span class="deleted-user">de-registered</span>';
-      }
+      var r = window.__roles || { owners: [], admins: [], formerOwners: [] };
       var tag = '';
       if (r.owners.indexOf(name) !== -1) {
         tag = '<span class="role-tag owner">站长</span>';
@@ -634,12 +648,27 @@
 
           var html = '<div class="page-author-header">本页作者</div><div class="page-author-list">';
 
-          var roles = window.__roles || { deletedUsers: [] };
           authors.forEach(function(a) {
-            var isDeleted = Array.isArray(roles.deletedUsers) && roles.deletedUsers.indexOf(a.name) !== -1;
+            // 用 authorId 或 username 判断作者是否还存在
+            // 优先 authorId（原作者有；共同创作者没有，退回 username）
+            var isAlive;
+            if (a.primary) {
+              // 原作者：有 authorId，用 authorId 判断
+              isAlive = window.authorIsAlive({
+                authorId: record.authorId,
+                author: a.name
+              });
+            } else {
+              // 共同创作者：只有名字，用活跃用户名列表判断
+              var rr = window.__roles || { activeUsernames: [] };
+              isAlive = rr.activeUsernames.indexOf(a.name) !== -1;
+            }
+            var isDeleted = !isAlive;
+
             var initial = isDeleted ? '×' : a.name.charAt(0).toUpperCase();
             var hue = avatarHue(a.name);
             var displayName = isDeleted ? 'de-registered' : a.name;
+
             html +=
               '<a class="page-author-item' + (isDeleted ? ' is-deleted' : '') + '" href="/users/' + encodeURIComponent(a.name) + '">' +
                 '<div class="page-author-avatar" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>' +

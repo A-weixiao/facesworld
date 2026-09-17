@@ -106,7 +106,7 @@ export async function getUserFromRequest(request, env) {
   const token = getCookie(request, 'sid');
   if (!token) return null;
   const row = await env.DB.prepare(
-    'SELECT s.token, s.expires_at, u.id, u.username FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND u.is_deleted = 0'
+    'SELECT s.token, s.expires_at, u.id, u.username FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?'
   ).bind(token).first();
   if (!row) return null;
   if (new Date(row.expires_at) < new Date()) {

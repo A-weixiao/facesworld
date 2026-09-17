@@ -17,7 +17,7 @@ export async function onRequestPost(context) {
   }
 
   const user = await env.DB.prepare(
-    'SELECT id, username, password_hash, password_salt FROM users WHERE username = ? AND is_deleted = 0'
+    'SELECT id, username, password_hash, password_salt FROM users WHERE username = ?'
   ).bind(username).first();
 
   if (!user) return json({ error: '用户名或密码错误' }, 401);
