@@ -44,9 +44,11 @@
 }
 
 /* ===== 背景（固定模糊背景图 + 深色底） ===== */
+[data-theme="moonlight"] html {
+  isolation: isolate;
+}
 [data-theme="moonlight"] body {
   background: #080c1a;
-  isolation: isolate;
 }
 [data-theme="moonlight"] body::before {
   content: '';
@@ -354,4 +356,14 @@
   [data-theme="moonlight"] :is(strong, b) {
     color: #c8dcf0;
   }
+}
+
+/* ================================================================
+   ★ 右上角账号区适配
+   月光主题下 .site-header 用负 margin 撑到 wiki-wrapper 边缘，
+   绝对定位的账号区会贴到主栏边框上，需要补回 padding 距离
+   ================================================================ */
+[data-theme="moonlight"] .account-area {
+  top: 14px;
+  right: 27px;  /* 25px padding + 2px border */
 }

@@ -66,8 +66,16 @@
     });
   }
 
+  // 顶层 esc（供整个文件内部使用 + 暴露给外部脚本）
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+    });
+  }
+
   window.sanitizeHtml = sanitizeHtml;
   window.escapeAttr = escapeAttr;
+  window.esc = esc;
 
   // ===== 侧栏 =====
   var sidebarHTML = `
@@ -362,12 +370,6 @@
     var currentUser = null;
     var authMode = 'login';
 
-    function esc(s) {
-      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
-        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
-      });
-    }
-
     var accountArea = document.createElement('div');
     accountArea.className = 'account-area';
     accountArea.id = 'accountArea';
@@ -600,12 +602,6 @@
     if (pagePath === '/' || pagePath === '') pagePath = '/start.html';
     // ★ 统一补 .html 后缀，防止 /start 这类无后缀路径传给 API 被拒
     if (!/\.html?$/i.test(pagePath)) pagePath = pagePath + '.html';
-
-    function esc(s) {
-      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
-        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
-      });
-    }
 
     function normalizePath(p) {
       return String(p || '')

@@ -364,7 +364,6 @@ html.sidebar-collapsed .sidebar-toggle {
   background-repeat: no-repeat;
   z-index: 0;
   pointer-events: none;
-  padding-bottom: 15%;
 }
 
 .site-header h1 {

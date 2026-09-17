@@ -9,20 +9,12 @@ import { getUserFromRequest } from '../_lib/auth.js';
 import {
   getInstallationToken, getFileRaw
 } from '../_lib/github.js';
+import { esc, stripHtml } from '../_lib/util.js';
 
 const DRAFTS_FILE = 'drafts.json';
 const PAGES_FILE  = 'pages.json';
 
 // ---------- 工具 ----------
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
-    return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
-  });
-}
-
-function stripHtml(html) {
-  return String(html || '').replace(/<[^>]*>/g, '');
-}
 
 function avatarColor(username) {
   var hue = 0;
