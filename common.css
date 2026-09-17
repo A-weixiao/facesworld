@@ -1907,3 +1907,23 @@ img.user-avatar-big {
   border-radius: 50%;
   background: var(--bg-content);
 }
+
+/* ================================================================
+   ★ 已注销用户样式
+   ================================================================ */
+.deleted-user {
+  color: var(--text-muted);
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.page-author-item.is-deleted {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* 右上角账号区的小头像支持图片 */
+img.acc-avatar {
+  object-fit: cover;
+  display: block;
+}

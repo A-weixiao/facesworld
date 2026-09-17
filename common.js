@@ -385,14 +385,20 @@
 
     function renderAccountArea() {
       if (currentUser) {
-        var initial = (currentUser.username || '?').charAt(0).toUpperCase();
-        var hue = 0;
-        for (var i = 0; i < currentUser.username.length; i++) {
-          hue = (hue * 31 + currentUser.username.charCodeAt(i)) % 360;
+        var avatarHtml;
+        if (currentUser.avatar_url) {
+          avatarHtml = '<img class="acc-avatar" src="' + esc(currentUser.avatar_url) + '" alt="">';
+        } else {
+          var initial = (currentUser.username || '?').charAt(0).toUpperCase();
+          var hue = 0;
+          for (var i = 0; i < currentUser.username.length; i++) {
+            hue = (hue * 31 + currentUser.username.charCodeAt(i)) % 360;
+          }
+          avatarHtml = '<div class="acc-avatar" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>';
         }
         accountArea.innerHTML =
           '<a href="/users/' + encodeURIComponent(currentUser.username) + '" class="acc-user" style="text-decoration:none;color:inherit;">' +
-            '<div class="acc-avatar" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>' +
+            avatarHtml +
             '<span class="acc-name">' + esc(currentUser.username) + '</span>' +
           '</a>' +
           '<button type="button" class="acc-btn" id="accLogout">退出</button>';
@@ -490,14 +496,15 @@
         renderAccountArea();
       });
     // ---- 全局角色缓存 ----
-    window.__roles = { owners: [], admins: [], formerOwners: [] };
+    window.__roles = { owners: [], admins: [], formerOwners: [], deletedUsers: [] };
     fetch('/api/roles')
       .then(function(r) { return r.json(); })
       .then(function(d) {
         window.__roles = {
           owners: d.owners || [],
           admins: d.admins || [],
-          formerOwners: d.formerOwners || []
+          formerOwners: d.formerOwners || [],
+          deletedUsers: d.deletedUsers || []
         };
       })
       .catch(function() {});
@@ -505,7 +512,11 @@
     // ---- 全局：把用户名转成带标签的 HTML ----
     window.displayName = function(name) {
       if (!name) return '';
-      var r = window.__roles || { owners: [], admins: [], formerOwners: [] };
+      var r = window.__roles || { owners: [], admins: [], formerOwners: [], deletedUsers: [] };
+      // 已注销优先
+      if (r.deletedUsers.indexOf(name) !== -1) {
+        return '<span class="deleted-user">de-registered</span>';
+      }
       var tag = '';
       if (r.owners.indexOf(name) !== -1) {
         tag = '<span class="role-tag owner">站长</span>';
@@ -623,18 +634,21 @@
 
           var html = '<div class="page-author-header">本页作者</div><div class="page-author-list">';
 
+          var roles = window.__roles || { deletedUsers: [] };
           authors.forEach(function(a) {
-            var initial = a.name.charAt(0).toUpperCase();
+            var isDeleted = Array.isArray(roles.deletedUsers) && roles.deletedUsers.indexOf(a.name) !== -1;
+            var initial = isDeleted ? '×' : a.name.charAt(0).toUpperCase();
             var hue = avatarHue(a.name);
+            var displayName = isDeleted ? 'de-registered' : a.name;
             html +=
-              '<a class="page-author-item" href="/users/' + encodeURIComponent(a.name) + '">' +
+              '<a class="page-author-item' + (isDeleted ? ' is-deleted' : '') + '" href="/users/' + encodeURIComponent(a.name) + '">' +
                 '<div class="page-author-avatar" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>' +
-                '<span class="page-author-name">' + esc(a.name) + '</span>' +
+                '<span class="page-author-name' + (isDeleted ? ' deleted-user' : '') + '">' + esc(displayName) + '</span>' +
                 '<span class="page-author-badge ' + (a.primary ? 'primary' : 'co') + '">' +
                   (a.primary ? '原作者' : '共同创作者') +
                 '</span>' +
               '</a>';
-            if (a.primary && isOwner) {
+            if (a.primary && isOwner && !isDeleted) {
               html += '<button type="button" class="page-author-add" id="paAddCoauthor" title="添加共同创作者">+</button>';
             }
           });

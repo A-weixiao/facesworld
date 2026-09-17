@@ -227,6 +227,35 @@ function renderNotFound(username) {
 '</html>';
 }
 
+function renderDeletedPage(username) {
+  return '<!DOCTYPE html>\n' +
+'<html lang="zh-CN" data-theme="dark">\n' +
+'<head>\n' +
+'  <meta charset="UTF-8">\n' +
+'  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">\n' +
+'  <title>账号已注销 · Face\'s World维基</title>\n' +
+'  <script src="/theme-init.js"></script>\n' +
+'  <link rel="stylesheet" href="/common.css">\n' +
+'</head>\n' +
+'<body>\n' +
+'  <aside class="left-sidebar" id="leftSidebar"></aside>\n' +
+'  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">\n' +
+'    <span class="hamburger-box"><span class="hamburger-line"></span><span class="hamburger-line"></span><span class="hamburger-line"></span></span>\n' +
+'  </button>\n' +
+'  <div class="wiki-wrapper">\n' +
+'    <header class="site-header"></header>\n' +
+'    <div class="page-container"><div class="region-content">\n' +
+'      <div class="h3-title">账号已注销</div>\n' +
+'      <p>用户 <strong class="deleted-user">de-registered</strong> 的账号已被注销。</p>\n' +
+'      <p style="color:var(--text-muted);font-size:0.9rem;">该用户名已被占用，不再用于任何新账号。TA 创建的页面和草稿仍然保留。</p>\n' +
+'    </div></div>\n' +
+'    <footer class="site-footer"></footer>\n' +
+'  </div>\n' +
+'  <script src="/common.js"></script>\n' +
+'</body>\n' +
+'</html>';
+}
+
 // ---------- 主入口 ----------
 export async function onRequestGet(context) {
   const { params, env, request } = context;
@@ -241,12 +270,19 @@ export async function onRequestGet(context) {
 
   try {
     const user = await env.DB.prepare(
-      'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE username = ?'
+      'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, is_deleted, created_at FROM users WHERE username = ?'
     ).bind(username).first();
 
     if (!user) {
       return new Response(renderNotFound(username), {
         status: 404,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' }
+      });
+    }
+
+    if (user.is_deleted) {
+      return new Response(renderDeletedPage(user.username), {
+        status: 200,
         headers: { 'Content-Type': 'text/html; charset=utf-8' }
       });
     }
