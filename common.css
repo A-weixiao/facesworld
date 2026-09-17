@@ -176,7 +176,7 @@ body {
   position: fixed;
   left: 0;
   top: 0;
-  width: var(--sidebar-width);
+  width: 280px;            /* ★ 固定物理宽度，不再随变量动画 */
   height: 100vh;
   background: var(--bg-sidebar);
   border-right-width: 2px;
@@ -187,35 +187,25 @@ body {
   z-index: 100;
   white-space: nowrap;
   backface-visibility: hidden;
-  transform: translateZ(0);
-  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+  transform: translateX(0);
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
               border-color 0.3s ease,
               background 0.3s;
 }
 
 html.sidebar-collapsed .left-sidebar {
-  width: 0px;
-  border-right-width: 0;
+  transform: translateX(-100%);   /* ★ 整体滑出去 */
   border-right-color: transparent;
 }
 
+/* 侧栏内部区块：不做动画 */
 .left-sidebar .sidebar-section {
   margin-top: 25px;
   margin-bottom: 25px;
   padding: 0 15px;
-  transform: translateX(-250px);
-  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: transform;
 }
 .left-sidebar .sidebar-section:first-child { margin-top: 25px; }
 .left-sidebar .sidebar-section:last-child { margin-bottom: 25px; }
-
-html:not(.sidebar-collapsed) .left-sidebar .sidebar-section {
-  transform: translateX(0);
-}
-html.sidebar-collapsed .left-sidebar .sidebar-section {
-  transform: translateX(-250px);
-}
 
 .left-sidebar .section-title {
   font-size: 1.1rem;
