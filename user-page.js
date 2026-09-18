@@ -118,6 +118,7 @@
     // ---- 更改个人简介（页面内编辑） ----
     var bioBtn = el('usEditBio');
     var bioEditor = el('bioEditor');
+    var bioSimple = el('bioSimple');
     var bioTextarea = el('bioTextarea');
     var bioAdvanced = el('bioAdvanced');
     var bioCss = el('bioCss');
@@ -142,7 +143,6 @@
     }
 
     function htmlToText(html) {
-      // 把 <p>xxx</p> 拆成一行一行（简单版）
       return String(html || '')
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
@@ -155,13 +155,15 @@
         var rawBio = data.bio || '';
         var rawCss = data.bio_css || '';
 
-        // 默认填 HTML textarea；简单模式填纯文本
         bioHtml.value = rawBio;
         bioCss.value = rawCss;
         bioTextarea.value = htmlToText(rawBio);
 
+        // 默认显示基础模式
+        bioSimple.hidden = false;
         bioAdvanced.hidden = true;
         bioAdvancedToggle.textContent = '高级设置';
+
         bioEditor.hidden = false;
         bioBtn.disabled = true;
         bioBtn.textContent = '编辑中…';
@@ -171,14 +173,19 @@
 
       bioAdvancedToggle.addEventListener('click', function() {
         if (bioAdvanced.hidden) {
-          bioAdvanced.hidden = false;
-          bioAdvancedToggle.textContent = '简单设置';
-          // 从简单模式同步到 HTML（如果 html 还是旧的）
+          // 基础 → 高级
           bioHtml.value = textToHtml(bioTextarea.value);
+          bioSimple.hidden = true;
+          bioAdvanced.hidden = false;
+          bioAdvancedToggle.textContent = '基础设置';
+          setTimeout(function() { bioCss.focus(); }, 50);
         } else {
-          bioAdvanced.hidden = true;
-          bioAdvancedToggle.textContent = '高级设置';
+          // 高级 → 基础
           bioTextarea.value = htmlToText(bioHtml.value);
+          bioAdvanced.hidden = true;
+          bioSimple.hidden = false;
+          bioAdvancedToggle.textContent = '高级设置';
+          setTimeout(function() { bioTextarea.focus(); }, 50);
         }
       });
 
@@ -192,9 +199,11 @@
         var bioValue, cssValue;
 
         if (bioAdvanced.hidden) {
+          // 基础模式
           bioValue = textToHtml(bioTextarea.value);
           cssValue = '';
         } else {
+          // 高级模式
           bioValue = bioHtml.value.trim();
           cssValue = bioCss.value.trim();
         }

@@ -125,24 +125,26 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing)
         '<div class="user-settings-actions">' +
           '<button type="button" class="user-setting-btn" id="usEditAvatar">更改头像</button>' +
           '<button type="button" class="user-setting-btn" id="usEditBio">更改个人简介</button>' +
-          '<button type="button" class="user-setting-btn" id="usLogout">退出登录</button>' +
-          '<button type="button" class="user-setting-btn danger" id="usDeleteAccount">注销账号</button>' +
-        '</div>' +
-        '<div class="bio-editor" id="bioEditor" hidden>' +
-          '<textarea id="bioTextarea" placeholder="在此输入个人简介，换行会自动分段"></textarea>' +
-          '<div class="bio-editor-advanced" id="bioAdvanced" hidden>' +
-            '<label class="bio-editor-label">CSS</label>' +
-            '<textarea id="bioCss" placeholder=".user-bio { color: ... }"></textarea>' +
-            '<label class="bio-editor-label">HTML</label>' +
-            '<textarea id="bioHtml" placeholder="&lt;p&gt;正文&lt;/p&gt;"></textarea>' +
-          '</div>' +
-          '<div class="bio-editor-actions">' +
-            '<button type="button" class="bio-editor-btn" id="bioAdvancedToggle">高级设置</button>' +
-            '<div class="bio-editor-actions-right">' +
-              '<button type="button" class="bio-editor-btn" id="bioCancel">取消</button>' +
-              '<button type="button" class="bio-editor-btn primary" id="bioSave">保存</button>' +
+          '<div class="bio-editor" id="bioEditor" hidden>' +
+            '<div class="bio-editor-simple" id="bioSimple">' +
+              '<textarea id="bioTextarea" placeholder="在此输入个人简介，换行会自动分段"></textarea>' +
+            '</div>' +
+            '<div class="bio-editor-advanced" id="bioAdvanced" hidden>' +
+              '<label class="bio-editor-label">CSS</label>' +
+              '<textarea id="bioCss" placeholder=".user-bio { color: ... }"></textarea>' +
+              '<label class="bio-editor-label">HTML</label>' +
+              '<textarea id="bioHtml" placeholder="&lt;p&gt;正文&lt;/p&gt;"></textarea>' +
+            '</div>' +
+            '<div class="bio-editor-actions">' +
+              '<button type="button" class="bio-editor-btn" id="bioAdvancedToggle">高级设置</button>' +
+              '<div class="bio-editor-actions-right">' +
+                '<button type="button" class="bio-editor-btn" id="bioCancel">取消</button>' +
+                '<button type="button" class="bio-editor-btn primary" id="bioSave">保存</button>' +
+              '</div>' +
             '</div>' +
           '</div>' +
+          '<button type="button" class="user-setting-btn" id="usLogout">退出登录</button>' +
+          '<button type="button" class="user-setting-btn danger" id="usDeleteAccount">注销账号</button>' +
         '</div>' +
       '</div>';
   }

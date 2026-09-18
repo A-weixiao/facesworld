@@ -2028,6 +2028,7 @@ img.acc-avatar {
 }
 .bio-editor textarea:focus { border-color: var(--border-hover); }
 
+.bio-editor-simple[hidden] { display: none; }
 .bio-editor-advanced[hidden] { display: none; }
 
 .bio-editor-label {
