@@ -22,8 +22,9 @@
     if (isTouch && window.matchMedia('(max-width: 1024px)').matches) return true;
     return false;
   }
-  // 挂到 window，让 common.js 也能用
-  window.__isNarrowViewport = isNarrowViewport;
+  // 挂到 window.fw，供 common.js 使用
+  window.fw = window.fw || {};
+  window.fw.isNarrowViewport = isNarrowViewport;
 
   var narrow = isNarrowViewport();
   var forceExpand = html.hasAttribute('data-force-expand-sidebar');

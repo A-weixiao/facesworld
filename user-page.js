@@ -5,11 +5,13 @@
 (function() {
   'use strict';
 
-  var data = window.__userPageData || {};
+  var fw = window.fw || {};
+  var data = fw.userPageData || {};
   var isSelf = !!data.isSelf;
   var isOwnerViewing = !!data.isOwnerViewing;
   var username = data.username || '';
-  var esc = window.esc;
+
+  var esc = fw.esc;
 
   function el(id) { return document.getElementById(id); }
 

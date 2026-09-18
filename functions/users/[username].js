@@ -179,7 +179,7 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing)
 '    <footer class="site-footer"></footer>\n' +
 '  </div>\n' +
 '  <script src="/common.js"></script>\n' +
-'  <script>window.__userPageData = ' +
+'  <script>window.fw = window.fw || {}; window.fw.userPageData = ' +
     JSON.stringify({
       username: user.username,
       userId: user.id,

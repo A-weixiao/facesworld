@@ -5,6 +5,9 @@
 (function() {
   'use strict';
 
+  // ★ 全局命名空间（theme-init.js 可能已经创建了）
+  window.fw = window.fw || {};
+
   var currentTheme = document.documentElement.getAttribute('data-theme');
 
   // ===== 1. 动态注入 Header =====
@@ -73,9 +76,9 @@
     });
   }
 
-  window.sanitizeHtml = sanitizeHtml;
-  window.escapeAttr = escapeAttr;
-  window.esc = esc;
+  window.fw.sanitizeHtml = sanitizeHtml;
+  window.fw.escapeAttr = escapeAttr;
+  window.fw.esc = esc;
 
   // ===== 侧栏 =====
   var sidebarHTML = `
@@ -183,7 +186,7 @@
 
   // ===== 7. 移动端点击外部自动收起 =====
   document.addEventListener('click', function(e) {
-    var isNarrow = window.__isNarrowViewport ? window.__isNarrowViewport() : false;
+    var isNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
     if (isNarrow && sidebarEl && sidebarToggle) {
       var isCollapsed = html.classList.contains('sidebar-collapsed');
       if (!isCollapsed) {
@@ -198,12 +201,12 @@
 
   // ===== 8. 窗口大小变化：跨"宽/窄"边界时切换侧栏状态 =====
   var resizeTimer;
-  var wasNarrow = window.__isNarrowViewport ? window.__isNarrowViewport() : false;
+  var wasNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
 
   window.addEventListener('resize', function() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function() {
-      var isNarrow = window.__isNarrowViewport ? window.__isNarrowViewport() : false;
+      var isNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
 
       // 同一"宽/窄"类别内 resize，不动侧栏
       if (isNarrow === wasNarrow) return;
@@ -225,13 +228,13 @@
   });
 
   // ===== 9. 弹窗控制 =====
-  window.showModal = function(message) {
+  window.fw.showModal = function(message) {
     if (!overlay || !document.getElementById('modalMessage')) return;
     document.getElementById('modalMessage').textContent = message || '此内容不存在';
     overlay.classList.add('show');
     overlay.style.display = 'flex';
   };
-  window.hideModal = function() {
+  window.fw.hideModal = function() {
     if (!overlay) return;
     overlay.classList.remove('show');
     overlay.style.display = 'none';
@@ -242,12 +245,12 @@
   }
   if (overlay) {
     overlay.addEventListener('click', function(e) {
-      if (e.target === overlay) window.hideModal();
+      if (e.target === overlay) window.fw.hideModal();
     });
   }
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape' && overlay && overlay.classList.contains('show')) {
-      window.hideModal();
+      window.fw.hideModal();
     }
   });
 
@@ -495,19 +498,19 @@
         .catch(function() { currentUser = null; renderAccountArea(); });
     }
 
-    window.openAuth = openAuth;
-    window.getCurrentUser = function() { return currentUser; };
+    window.fw.openAuth = openAuth;
+    window.fw.getCurrentUser = function() { return currentUser; };
 
     // ---- 全局状态 ----
-    window.__roles = {
+    window.fw.roles = {
       activeUserIds: [], activeUsernames: [], avatars: {},
       owners: [], admins: [], formerOwners: []
     };
-    window.__rolesLoaded = false;
-    window.__rolesLoadFailed = false;
+    window.fw.rolesLoaded = false;
+    window.fw.rolesLoadFailed = false;
 
     // ---- 一次拉取用户信息 + 角色信息 ----
-    window.__rolesReady = fetch('/api/bootstrap', { credentials: 'same-origin' })
+    window.fw.rolesReady = fetch('/api/bootstrap', { credentials: 'same-origin' })
       .then(function(r) { return r.json(); })
       .then(function(data) {
         // 用户
@@ -516,7 +519,7 @@
 
         // 角色
         var r = (data && data.roles) || {};
-        window.__roles = {
+        window.fw.roles = {
           activeUserIds: r.activeUserIds || [],
           activeUsernames: r.activeUsernames || [],
           avatars: r.avatars || {},
@@ -524,20 +527,20 @@
           admins: r.admins || [],
           formerOwners: r.formerOwners || []
         };
-        window.__rolesLoaded = true;
+        window.fw.rolesLoaded = true;
       })
       .catch(function() {
         currentUser = null;
         renderAccountArea();
-        window.__rolesLoaded = true;
-        window.__rolesLoadFailed = true;
+        window.fw.rolesLoaded = true;
+        window.fw.rolesLoadFailed = true;
       });
 
     // 判断一条页面/草稿记录的作者是否还存在
     // 优先用 authorId 判断；没有 authorId 的老记录退回用 username
-    window.authorIsAlive = function(record) {
+    window.fw.authorIsAlive = function(record) {
       if (!record) return false;
-      var r = window.__roles || { activeUserIds: [], activeUsernames: [] };
+      var r = window.fw.roles || { activeUserIds: [], activeUsernames: [] };
       if (record.authorId != null) {
         return r.activeUserIds.indexOf(record.authorId) !== -1;
       }
@@ -558,8 +561,8 @@
     //   isDeleted— 是否已注销（可选，外部判断传进来）
     // 返回：可插入的 HTML 字符串
     // ================================================================
-    window.renderAvatar = function(name, cssClass, isDeleted) {
-      var r = window.__roles || { avatars: {} };
+    window.fw.renderAvatar = function(name, cssClass, isDeleted) {
+      var r = window.fw.roles || { avatars: {} };
       var avatarUrl = r.avatars && r.avatars[name];
 
       if (isDeleted) {
@@ -579,9 +582,9 @@
     };
 
     // ---- 全局：把用户名转成带标签的 HTML ----
-    window.displayName = function(name) {
+    window.fw.displayName = function(name) {
       if (!name) return '';
-      var r = window.__roles || { owners: [], admins: [], formerOwners: [] };
+      var r = window.fw.roles || { owners: [], admins: [], formerOwners: [] };
       var tag = '';
       if (r.owners.indexOf(name) !== -1) {
         tag = '<span class="role-tag owner">站长</span>';
@@ -684,7 +687,7 @@
             });
           }
 
-          var cu = window.getCurrentUser && window.getCurrentUser();
+          var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
           var isOwner = cu && (
             (record.authorId != null && record.authorId === cu.id) ||
             record.author === cu.username
@@ -692,7 +695,7 @@
 
           var html = '<div class="page-author-header">本页作者</div><div class="page-author-list">';
 
-          var rolesLoadFailed = window.__rolesLoadFailed === true;
+          var rolesLoadFailed = window.fw.rolesLoadFailed === true;
 
           authors.forEach(function(a) {
             // ★ 角色列表加载失败时保守处理：不标 de-registered
@@ -700,19 +703,19 @@
             if (!rolesLoadFailed) {
               var isAlive;
               if (a.primary) {
-                isAlive = window.authorIsAlive({
+                isAlive = window.fw.authorIsAlive({
                   authorId: record.authorId,
                   author: a.name
                 });
               } else {
-                var rr = window.__roles || { activeUsernames: [] };
+                var rr = window.fw.roles || { activeUsernames: [] };
                 isAlive = rr.activeUsernames.indexOf(a.name) !== -1;
               }
               isDeleted = !isAlive;
             }
 
             var displayName = isDeleted ? 'de-registered' : a.name;
-            var avatarHtml = window.renderAvatar(a.name, 'page-author-avatar', isDeleted);
+            var avatarHtml = window.fw.renderAvatar(a.name, 'page-author-avatar', isDeleted);
 
             html +=
               '<a class="page-author-item' + (isDeleted ? ' is-deleted' : '') + '" href="/users/' + encodeURIComponent(a.name) + '">' +
@@ -747,8 +750,8 @@
           authorBlock.hidden = false;
 
           // ★ 等角色列表加载完成再渲染，避免把活着的作者误判为已注销
-          if (window.__rolesReady) {
-            window.__rolesReady.then(renderAuthorBlock).catch(renderAuthorBlock);
+          if (window.fw.rolesReady) {
+            window.fw.rolesReady.then(renderAuthorBlock).catch(renderAuthorBlock);
           } else {
             renderAuthorBlock();
           }
@@ -815,9 +818,9 @@
         var editPanel = document.getElementById('paEditPanel');
 
         editBtn.addEventListener('click', function() {
-          var cu = window.getCurrentUser && window.getCurrentUser();
+          var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
           if (!cu) {
-            if (window.openAuth) window.openAuth('login');
+            if (window.fw.openAuth) window.fw.openAuth('login');
             return;
           }
           var isAuthor =
@@ -870,8 +873,8 @@
         var authorArchiveBtn = document.getElementById('paAuthorArchive');
 
         authorArchiveBtn.addEventListener('click', function() {
-          var cu = window.getCurrentUser && window.getCurrentUser();
-          if (!cu) { if (window.openAuth) window.openAuth('login'); return; }
+          var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+          if (!cu) { if (fw.openAuth) fw.openAuth('login'); return; }
           var isAuthor =
             (record.authorId != null && record.authorId === cu.id) ||
             (record.author === cu.username);
@@ -916,7 +919,7 @@
         var adminPanel = document.getElementById('paAdminPanel');
 
         function refreshAdminPanel() {
-          var cu = window.getCurrentUser && window.getCurrentUser();
+          var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
           if (!cu) return;
 
           var isOwner = cu.is_owner === true;
@@ -940,8 +943,8 @@
         }
 
         adminOptionsBtn.addEventListener('click', function() {
-          var cu = window.getCurrentUser && window.getCurrentUser();
-          if (!cu) { if (window.openAuth) window.openAuth('login'); return; }
+          var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+          if (!cu) { if (fw.openAuth) fw.openAuth('login'); return; }
 
           var isOwner = cu.is_owner === true;
           var isAdmin = cu.is_admin === true;
@@ -956,7 +959,7 @@
 
         // ---------- 管理员：移至保留页面 / 移至旧页面（投票制） ----------
         function doMove(target) {
-          var cu = window.getCurrentUser && window.getCurrentUser();
+          var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
           if (!cu) return;
 
           var label = target === 'trimmed' ? '保留页面' : '旧页面';
@@ -1128,7 +1131,7 @@
         history.pushState(null, '', id === 'explore' ? '#' : '#' + id);
         return;
       }
-      if (window.showModal) window.showModal('此内容不存在');
+      if (window.showModal) window.fw.showModal('此内容不存在');
     }
 
     links.forEach(function(l) {
@@ -1206,7 +1209,7 @@
         e.preventDefault();
         this.style.display = 'none';
         stopAnim();
-        if (window.showModal) window.showModal('此内容不存在');
+        if (window.showModal) window.fw.showModal('此内容不存在');
       });
     }
 

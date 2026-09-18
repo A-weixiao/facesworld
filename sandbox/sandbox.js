@@ -6,8 +6,18 @@
 
 (function() {
   'use strict';
-
-  var esc = window.esc;
+  var fw = window.fw || {};
+  var statsEl        = document.getElementById('sbStats');
+  var listEl         = document.getElementById('sbList');
+  var toggleBtn      = document.getElementById('sbToggleForm');
+  var formEl         = document.getElementById('sbForm');
+  var cancelBtn      = document.getElementById('sbCancel');
+  var submitBtn      = document.getElementById('sbSubmit');
+  var resultEl       = document.getElementById('sbResult');
+  var fileNameInput  = document.getElementById('sbFileName');
+  var fileNameErr    = document.getElementById('sbFileNameError');
+  var titleInput     = document.getElementById('sbTitle');
+  var tagsInput      = document.getElementById('sbTags');
 
   var STATUS_LABEL = {
     pending:  '待审',
@@ -124,10 +134,10 @@
       // 同源，草稿链接用绝对路径
       var draftUrl = '/' + String(d.path).replace(/^\//, '');
 
-      var canPublish = window.getCurrentUser &&
-                       window.getCurrentUser() &&
-                       (d.authorId === window.getCurrentUser().id ||
-                        (d.authorId == null && d.author === window.getCurrentUser().username));
+      var canPublish = fw.getCurrentUser &&
+                       fw.getCurrentUser() &&
+                       (d.authorId === fw.getCurrentUser().id ||
+                        (d.authorId == null && d.author === fw.getCurrentUser().username));
 
       var publishBtn = '';
       if (canPublish && d.status !== 'ready') {
@@ -154,8 +164,8 @@
   // 表单展开 / 收起
   // ============================================================
   toggleBtn.addEventListener('click', function() {
-    if (!window.getCurrentUser || !window.getCurrentUser()) {
-      if (window.openAuth) window.openAuth('login');
+    if (!fw.getCurrentUser || !fw.getCurrentUser()) {
+      if (fw.openAuth) fw.openAuth('login');
       return;
     }
     formEl.hidden = !formEl.hidden;
@@ -185,8 +195,8 @@
   // 提交新草稿
   // ============================================================
   submitBtn.addEventListener('click', function() {
-    if (!window.getCurrentUser || !window.getCurrentUser()) {
-      if (window.openAuth) window.openAuth('login');
+    if (!fw.getCurrentUser || !fw.getCurrentUser()) {
+      if (fw.openAuth) fw.openAuth('login');
       return;
     }
 
