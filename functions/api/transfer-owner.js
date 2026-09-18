@@ -53,9 +53,9 @@ export async function onRequestPost(context) {
       'UPDATE users SET is_owner = 1, former_owner = 0, is_admin = 0 WHERE id = ?'
     ).bind(target.id).run();
 
-    // 原站长降为旧站长
+    // 原站长降为旧站长 + 管理员
     await env.DB.prepare(
-      'UPDATE users SET is_owner = 0, former_owner = 1, is_admin = 0 WHERE id = ?'
+      'UPDATE users SET is_owner = 0, former_owner = 1, is_admin = 1 WHERE id = ?'
     ).bind(user.id).run();
   } catch (e) {
     return json({ error: '接替失败：' + e.message }, 500);

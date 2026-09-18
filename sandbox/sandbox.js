@@ -123,7 +123,9 @@
       var metaParts = [
         '<span class="sb-badge ' + esc(sk) + '">' + esc(STATUS_LABEL[sk] || sk) + '</span>'
       ];
-      if (d.author) metaParts.push('by ' + esc(d.author));
+      if (d.author) {
+        metaParts.push('by ' + (window.fw.displayName ? window.fw.displayName(d.author) : esc(d.author)));
+      }
       if (d.date)   metaParts.push(esc(d.date));
 
       var tagsHtml = (d.tags && d.tags.length)

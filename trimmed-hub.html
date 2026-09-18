@@ -205,7 +205,9 @@
               '</div>';
             }
 
-            var authorLine = p.author ? 'by ' + esc(p.author) : '';
+            var authorLine = p.author
+              ? 'by ' + (window.fw.displayName ? window.fw.displayName(p.author) : esc(p.author))
+              : '';
 
             return '<li class="trimmed-page-item">' +
               '<div class="trimmed-page-head">' +

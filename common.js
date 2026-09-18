@@ -416,9 +416,8 @@
           '<a href="/users/' + encodeURIComponent(currentUser.username) + '" class="acc-user" style="text-decoration:none;color:inherit;">' +
             avatarHtml +
             '<span class="acc-name">' + esc(currentUser.username) + '</span>' +
-          '</a>' +
-          '<button type="button" class="acc-btn" id="accLogout">退出</button>';
-        document.getElementById('accLogout').addEventListener('click', doLogout);
+          '</a>';
+        // 不再显示退出按钮，退出功能在个人页面的“设置”里
       } else {
         accountArea.innerHTML =
           '<button type="button" class="acc-btn primary" id="accLogin">登录</button>';
@@ -722,7 +721,9 @@
               isDeleted = !isAlive;
             }
 
-            var displayName = isDeleted ? 'de-registered' : a.name;
+            var nameHtml = isDeleted
+              ? 'de-registered'
+              : (window.fw.displayName ? window.fw.displayName(a.name) : esc(a.name));
             var avatarHtml = window.fw.renderAvatar(a.name, 'page-author-avatar', isDeleted);
 
             html +=
