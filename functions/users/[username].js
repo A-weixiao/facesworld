@@ -45,7 +45,16 @@ function roleTag(user) {
 function renderBio(bio) {
   var b = String(bio || '').trim();
   if (!b) return '<p>啥也木有</p>';
+
+  // 如果看起来像被多次转义的 HTML（含 &lt; 或 &amp;lt;），先解一次
+  if (/&lt;[a-z]/i.test(b) || /&amp;lt;/i.test(b)) {
+    b = b.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  }
+
+  // 现在含 HTML 标签吗？
   if (/<[a-z][^>]*>/i.test(b)) return b;
+
+  // 仍不像 HTML，就当纯文本
   return '<p>' + esc(b) + '</p>';
 }
 

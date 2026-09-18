@@ -127,6 +127,7 @@
     var bioCancel = el('bioCancel');
     var bioSave = el('bioSave');
 
+    // 纯文本 → <p> 分段
     function textToHtml(text) {
       var lines = String(text || '').split(/\r?\n/);
       var out = [];
@@ -142,12 +143,32 @@
       return out.join('\n');
     }
 
+    // HTML → 纯文本（用于切换时同步，不保留标签）
     function htmlToText(html) {
-      return String(html || '')
+      var tmp = document.createElement('div');
+      tmp.innerHTML = String(html || '')
         .replace(/<br\s*\/?>/gi, '\n')
-        .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
-        .replace(/^<p[^>]*>/i, '')
-        .replace(/<\/p>\s*$/i, '');
+        .replace(/<\/p>/gi, '\n')
+        .replace(/<\/div>/gi, '\n')
+        .replace(/<\/li>/gi, '\n');
+      return (tmp.textContent || tmp.innerText || '')
+        .replace(/\n{2,}/g, '\n')
+        .trim();
+    }
+
+    // 切换模式时统一同步
+    function setMode(mode) {
+      if (mode === 'advanced') {
+        bioHtml.value = textToHtml(bioTextarea.value);
+        bioSimple.hidden = true;
+        bioAdvanced.hidden = false;
+        bioAdvancedToggle.textContent = '基础设置';
+      } else {
+        bioTextarea.value = htmlToText(bioHtml.value);
+        bioAdvanced.hidden = true;
+        bioSimple.hidden = false;
+        bioAdvancedToggle.textContent = '高级设置';
+      }
     }
 
     if (bioBtn && bioEditor) {
@@ -155,38 +176,37 @@
         var rawBio = data.bio || '';
         var rawCss = data.bio_css || '';
 
+        // 检测 bio 是否含 HTML 标签
+        var hasHtml = /<[a-z][^>]*>/i.test(rawBio);
+
         bioHtml.value = rawBio;
         bioCss.value = rawCss;
-        bioTextarea.value = htmlToText(rawBio);
 
-        // 默认显示基础模式
-        bioSimple.hidden = false;
-        bioAdvanced.hidden = true;
-        bioAdvancedToggle.textContent = '高级设置';
+        if (hasHtml) {
+          // 默认高级模式
+          bioTextarea.value = '';
+          bioSimple.hidden = true;
+          bioAdvanced.hidden = false;
+          bioAdvancedToggle.textContent = '基础设置';
+        } else {
+          // 默认基础模式
+          bioTextarea.value = rawBio;
+          bioSimple.hidden = false;
+          bioAdvanced.hidden = true;
+          bioAdvancedToggle.textContent = '高级设置';
+        }
 
         bioEditor.hidden = false;
         bioBtn.disabled = true;
         bioBtn.textContent = '编辑中…';
 
-        setTimeout(function() { bioTextarea.focus(); }, 50);
+        setTimeout(function() {
+          (hasHtml ? bioHtml : bioTextarea).focus();
+        }, 50);
       });
 
       bioAdvancedToggle.addEventListener('click', function() {
-        if (bioAdvanced.hidden) {
-          // 基础 → 高级
-          bioHtml.value = textToHtml(bioTextarea.value);
-          bioSimple.hidden = true;
-          bioAdvanced.hidden = false;
-          bioAdvancedToggle.textContent = '基础设置';
-          setTimeout(function() { bioCss.focus(); }, 50);
-        } else {
-          // 高级 → 基础
-          bioTextarea.value = htmlToText(bioHtml.value);
-          bioAdvanced.hidden = true;
-          bioSimple.hidden = false;
-          bioAdvancedToggle.textContent = '高级设置';
-          setTimeout(function() { bioTextarea.focus(); }, 50);
-        }
+        setMode(bioAdvanced.hidden ? 'advanced' : 'basic');
       });
 
       bioCancel.addEventListener('click', function() {
@@ -199,11 +219,9 @@
         var bioValue, cssValue;
 
         if (bioAdvanced.hidden) {
-          // 基础模式
           bioValue = textToHtml(bioTextarea.value);
           cssValue = '';
         } else {
-          // 高级模式
           bioValue = bioHtml.value.trim();
           cssValue = bioCss.value.trim();
         }
