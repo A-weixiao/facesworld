@@ -191,7 +191,7 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing)
 '          <section class="user-content">\n' +
 '            <div class="user-pane active" data-pane="bio">\n' +
 '              <div class="user-pane-title">个人简介</div>\n' +
-'              ' + (user.bio_css ? '<style>.user-bio {' + user.bio_css + '}</style>' : '') + '\n' +
+'              ' + (user.bio_css ? '<style>' + user.bio_css + '</style>' : '') + '\n' +
 '              <div class="user-bio">' + renderBio(user.bio) + '</div>\n' +
 '            </div>\n' +
 '            <div class="user-pane" data-pane="pages" hidden>\n' +
