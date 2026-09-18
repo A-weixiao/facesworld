@@ -410,7 +410,7 @@
         if (currentUser.avatar_url) {
           avatarHtml = '<img class="acc-avatar" src="' + esc(currentUser.avatar_url) + '" alt="">';
         } else {
-          avatarHtml = window.renderAvatar(currentUser.username, 'acc-avatar', false);
+          avatarHtml = window.fw.renderAvatar(currentUser.username, 'acc-avatar', false);
         }
         accountArea.innerHTML =
           '<a href="/users/' + encodeURIComponent(currentUser.username) + '" class="acc-user" style="text-decoration:none;color:inherit;">' +
@@ -874,7 +874,7 @@
 
         authorArchiveBtn.addEventListener('click', function() {
           var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-          if (!cu) { if (fw.openAuth) fw.openAuth('login'); return; }
+          if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
           var isAuthor =
             (record.authorId != null && record.authorId === cu.id) ||
             (record.author === cu.username);
@@ -944,7 +944,7 @@
 
         adminOptionsBtn.addEventListener('click', function() {
           var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-          if (!cu) { if (fw.openAuth) fw.openAuth('login'); return; }
+          if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
 
           var isOwner = cu.is_owner === true;
           var isAdmin = cu.is_admin === true;
@@ -1131,7 +1131,7 @@
         history.pushState(null, '', id === 'explore' ? '#' : '#' + id);
         return;
       }
-      if (window.showModal) window.fw.showModal('此内容不存在');
+      if (window.fw.showModal) window.fw.showModal('此内容不存在');
     }
 
     links.forEach(function(l) {
@@ -1209,7 +1209,7 @@
         e.preventDefault();
         this.style.display = 'none';
         stopAnim();
-        if (window.showModal) window.fw.showModal('此内容不存在');
+        if (window.fw.showModal) window.fw.showModal('此内容不存在');
       });
     }
 

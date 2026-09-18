@@ -7,6 +7,7 @@
 (function() {
   'use strict';
   var fw = window.fw || {};
+  var esc = fw.esc;
   var statsEl        = document.getElementById('sbStats');
   var listEl         = document.getElementById('sbList');
   var toggleBtn      = document.getElementById('sbToggleForm');
@@ -165,7 +166,7 @@
   // ============================================================
   toggleBtn.addEventListener('click', function() {
     if (!fw.getCurrentUser || !fw.getCurrentUser()) {
-      if (fw.openAuth) fw.openAuth('login');
+      if (window.fw.openAuth) window.fw.openAuth('login');
       return;
     }
     formEl.hidden = !formEl.hidden;
@@ -196,7 +197,7 @@
   // ============================================================
   submitBtn.addEventListener('click', function() {
     if (!fw.getCurrentUser || !fw.getCurrentUser()) {
-      if (fw.openAuth) fw.openAuth('login');
+      if (window.fw.openAuth) window.fw.openAuth('login');
       return;
     }
 
