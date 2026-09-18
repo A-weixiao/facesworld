@@ -7,17 +7,7 @@
 (function() {
   'use strict';
 
-  var statsEl        = document.getElementById('sbStats');
-  var listEl         = document.getElementById('sbList');
-  var toggleBtn      = document.getElementById('sbToggleForm');
-  var formEl         = document.getElementById('sbForm');
-  var cancelBtn      = document.getElementById('sbCancel');
-  var submitBtn      = document.getElementById('sbSubmit');
-  var resultEl       = document.getElementById('sbResult');
-  var fileNameInput  = document.getElementById('sbFileName');
-  var fileNameErr    = document.getElementById('sbFileNameError');
-  var titleInput     = document.getElementById('sbTitle');
-  var tagsInput      = document.getElementById('sbTags');
+  var esc = window.esc;
 
   var STATUS_LABEL = {
     pending:  '待审',
@@ -28,11 +18,6 @@
   // ============================================================
   // 工具函数
   // ============================================================
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
-      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
-    });
-  }
 
   function stripHtml(html) {
     var tmp = document.createElement('div');

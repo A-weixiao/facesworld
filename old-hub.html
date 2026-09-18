@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>旧页面 · Face's World维基</title>
   <meta name="description" content="Face's World维基 - 旧页面归档">
-  <script src="/theme-init.js"></script>
+  <script src="/theme-init.js">
+      var esc = window.esc;
+  </script>
   <link rel="stylesheet" href="/common.css">
 
   <style>
@@ -141,12 +143,6 @@
 
       var statsEl = document.getElementById('oldHubStats');
       var listEl  = document.getElementById('oldHubList');
-
-      function esc(s) {
-        return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
-          return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
-        });
-      }
 
       function stripHtml(html) {
         var tmp = document.createElement('div');

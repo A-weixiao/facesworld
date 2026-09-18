@@ -498,37 +498,37 @@
     window.openAuth = openAuth;
     window.getCurrentUser = function() { return currentUser; };
 
-    fetch('/api/me', { credentials: 'same-origin' })
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        currentUser = (data && data.user) || null;
-        renderAccountArea();
-      })
-      .catch(function() {
-        currentUser = null;
-        renderAccountArea();
-      });
-    // ---- 全局角色缓存 ----
+    // ---- 全局状态 ----
     window.__roles = {
       activeUserIds: [], activeUsernames: [], avatars: {},
       owners: [], admins: [], formerOwners: []
     };
     window.__rolesLoaded = false;
     window.__rolesLoadFailed = false;
-    window.__rolesReady = fetch('/api/roles')
+
+    // ---- 一次拉取用户信息 + 角色信息 ----
+    window.__rolesReady = fetch('/api/bootstrap', { credentials: 'same-origin' })
       .then(function(r) { return r.json(); })
-      .then(function(d) {
+      .then(function(data) {
+        // 用户
+        currentUser = (data && data.user) || null;
+        renderAccountArea();
+
+        // 角色
+        var r = (data && data.roles) || {};
         window.__roles = {
-          activeUserIds: d.activeUserIds || [],
-          activeUsernames: d.activeUsernames || [],
-          avatars: d.avatars || {},
-          owners: d.owners || [],
-          admins: d.admins || [],
-          formerOwners: d.formerOwners || []
+          activeUserIds: r.activeUserIds || [],
+          activeUsernames: r.activeUsernames || [],
+          avatars: r.avatars || {},
+          owners: r.owners || [],
+          admins: r.admins || [],
+          formerOwners: r.formerOwners || []
         };
         window.__rolesLoaded = true;
       })
       .catch(function() {
+        currentUser = null;
+        renderAccountArea();
         window.__rolesLoaded = true;
         window.__rolesLoadFailed = true;
       });

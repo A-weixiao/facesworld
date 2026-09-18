@@ -9,6 +9,7 @@
   var isSelf = !!data.isSelf;
   var isOwnerViewing = !!data.isOwnerViewing;
   var username = data.username || '';
+  var esc = window.esc;
 
   function el(id) { return document.getElementById(id); }
 
