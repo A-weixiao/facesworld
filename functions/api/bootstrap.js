@@ -16,13 +16,14 @@ export async function onRequestGet(context) {
     const user = await getUserFromRequest(request, env);
     if (user) {
       const row = await env.DB.prepare(
-        'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE id = ?'
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE id = ?'
       ).bind(user.id).first();
       if (row) {
         userInfo = {
           id: row.id,
           username: row.username,
           bio: row.bio || '啥也木有',
+          bio_css: row.bio_css || '',
           avatar_url: row.avatar_url,
           is_admin: !!row.is_admin,
           is_owner: !!row.is_owner,

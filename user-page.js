@@ -115,27 +115,107 @@
       });
     }
 
-    // ---- 更改个人简介 ----
+    // ---- 更改个人简介（页面内编辑） ----
     var bioBtn = el('usEditBio');
-    if (bioBtn) {
+    var bioEditor = el('bioEditor');
+    var bioTextarea = el('bioTextarea');
+    var bioAdvanced = el('bioAdvanced');
+    var bioCss = el('bioCss');
+    var bioHtml = el('bioHtml');
+    var bioAdvancedToggle = el('bioAdvancedToggle');
+    var bioCancel = el('bioCancel');
+    var bioSave = el('bioSave');
+
+    function textToHtml(text) {
+      var lines = String(text || '').split(/\r?\n/);
+      var out = [];
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        if (line.trim() === '') continue;
+        var escaped = line
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        out.push('<p>' + escaped + '</p>');
+      }
+      return out.join('\n');
+    }
+
+    function htmlToText(html) {
+      // 把 <p>xxx</p> 拆成一行一行（简单版）
+      return String(html || '')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
+        .replace(/^<p[^>]*>/i, '')
+        .replace(/<\/p>\s*$/i, '');
+    }
+
+    if (bioBtn && bioEditor) {
       bioBtn.addEventListener('click', function() {
-        var current = document.querySelector('.user-bio');
-        var currentText = current ? current.textContent.trim() : '';
-        var newBio = prompt('请输入新的个人简介（最长 500 字，留空取消）：', currentText);
-        if (newBio === null) return;
-        newBio = newBio.trim();
-        if (!newBio) { alert('个人简介不能为空'); return; }
-        if (newBio.length > 500) {
-          alert('个人简介不能超过 500 字（当前 ' + newBio.length + ' 字）');
+        var rawBio = data.bio || '';
+        var rawCss = data.bio_css || '';
+
+        // 默认填 HTML textarea；简单模式填纯文本
+        bioHtml.value = rawBio;
+        bioCss.value = rawCss;
+        bioTextarea.value = htmlToText(rawBio);
+
+        bioAdvanced.hidden = true;
+        bioAdvancedToggle.textContent = '高级设置';
+        bioEditor.hidden = false;
+        bioBtn.disabled = true;
+        bioBtn.textContent = '编辑中…';
+
+        setTimeout(function() { bioTextarea.focus(); }, 50);
+      });
+
+      bioAdvancedToggle.addEventListener('click', function() {
+        if (bioAdvanced.hidden) {
+          bioAdvanced.hidden = false;
+          bioAdvancedToggle.textContent = '简单设置';
+          // 从简单模式同步到 HTML（如果 html 还是旧的）
+          bioHtml.value = textToHtml(bioTextarea.value);
+        } else {
+          bioAdvanced.hidden = true;
+          bioAdvancedToggle.textContent = '高级设置';
+          bioTextarea.value = htmlToText(bioHtml.value);
+        }
+      });
+
+      bioCancel.addEventListener('click', function() {
+        bioEditor.hidden = true;
+        bioBtn.disabled = false;
+        bioBtn.textContent = '更改个人简介';
+      });
+
+      bioSave.addEventListener('click', function() {
+        var bioValue, cssValue;
+
+        if (bioAdvanced.hidden) {
+          bioValue = textToHtml(bioTextarea.value);
+          cssValue = '';
+        } else {
+          bioValue = bioHtml.value.trim();
+          cssValue = bioCss.value.trim();
+        }
+
+        if (bioValue.length > 5000) {
+          alert('个人简介过长（超过 5000 字符）');
           return;
         }
-        bioBtn.disabled = true;
-        bioBtn.textContent = '保存中…';
+        if (cssValue.length > 5000) {
+          alert('CSS 过长（超过 5000 字符）');
+          return;
+        }
+
+        bioSave.disabled = true;
+        bioSave.textContent = '保存中…';
+
         fetch('/api/update-profile', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ bio: newBio })
+          body: JSON.stringify({ bio: bioValue, bio_css: cssValue })
         })
         .then(function(r) {
           return r.json().then(function(d) { return { ok: r.ok, data: d }; });
@@ -144,14 +224,14 @@
           if (res.ok) { location.reload(); }
           else {
             alert('❌ 保存失败：' + ((res.data && res.data.error) || '未知错误'));
-            bioBtn.disabled = false;
-            bioBtn.textContent = '更改个人简介';
+            bioSave.disabled = false;
+            bioSave.textContent = '保存';
           }
         })
         .catch(function(e) {
           alert('❌ 网络错误：' + e.message);
-          bioBtn.disabled = false;
-          bioBtn.textContent = '更改个人简介';
+          bioSave.disabled = false;
+          bioSave.textContent = '保存';
         });
       });
     }
@@ -178,14 +258,8 @@
           '确定继续？'
         )) return;
 
-        if (!confirm(
-          '⚠️ 再次确认\n\n' +
-          '真的要注销吗？\n\n' +
-          '注意：注销只删除账号，你的页面和草稿会保留，作者名会显示为 de-registered。'
-        )) return;
-
         var usernameInput = prompt(
-          '⚠️ 第三次确认\n\n' +
+          '⚠️ 第二次确认\n\n' +
           '请输入你的用户名以确认：\n\n' +
           '    ' + username + '\n\n' +
           '（区分大小写）'
@@ -201,7 +275,7 @@
           '请输入你的账号密码：'
         );
         if (password === null) return;
-        if (!password) { alert('❌ 密码不能为空，已取消。'); return; }
+        if (!password) { alert('❌ 密码错误，已取消。'); return; }
 
         deleteAccountBtn.disabled = true;
         deleteAccountBtn.textContent = '注销中…';

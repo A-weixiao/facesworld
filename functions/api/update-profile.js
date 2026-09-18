@@ -1,8 +1,9 @@
 // ==============================================================
 // functions/api/update-profile.js
-// POST /api/update-profile   body: { bio?, avatar? }
-//   bio    — 纯文本，最长 500 字
-//   avatar — data:image/png;base64,...（前端已裁剪压缩）
+// POST /api/update-profile   body: { bio?, bio_css?, avatar? }
+//   bio     — 已转成 HTML（<p>…</p>）的简介正文
+//   bio_css — 用户自定义 CSS（只作用于 .user-bio 内）
+//   avatar  — data:image/png;base64,...
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
@@ -11,7 +12,38 @@ import {
 } from '../_lib/github.js';
 
 const ALLOWED_EXT = { png: 'png', jpeg: 'jpg', jpg: 'jpg', gif: 'gif', webp: 'webp' };
-const MAX_AVATAR_BYTES = 200 * 1024; // 200 KB
+const MAX_AVATAR_BYTES = 200 * 1024;
+const MAX_BIO_LENGTH = 5000;
+const MAX_CSS_LENGTH = 5000;
+
+// ---------- HTML 过滤（黑名单） ----------
+function sanitizeBioHtml(html) {
+  // 删危险标签（含闭合）
+  html = html.replace(
+    /<\/?(script|style|iframe|object|embed|link|meta|form|input|textarea|select|button|base|svg|math)[^>]*>/gi,
+    ''
+  );
+  // 删 on* 事件属性
+  html = html.replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  // 删 javascript: 协议
+  html = html.replace(
+    /(href|src)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi,
+    ''
+  );
+  // 删 srcdoc / formaction
+  html = html.replace(/\s(srcdoc|formaction)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  return html;
+}
+
+// ---------- CSS 过滤 ----------
+function sanitizeBioCss(css) {
+  css = css.replace(/<\/style/gi, '');
+  css = css.replace(/@import/gi, '');
+  css = css.replace(/url\s*\(\s*['"]?\s*javascript:/gi, '');
+  css = css.replace(/expression\s*\(/gi, '');
+  css = css.replace(/behavior\s*:/gi, '');
+  return css;
+}
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -24,22 +56,34 @@ export async function onRequestPost(context) {
   catch (e) { return json({ error: '请求格式错误' }, 400); }
 
   const hasBio    = typeof body.bio === 'string';
+  const hasCss    = typeof body.bio_css === 'string';
   const hasAvatar = typeof body.avatar === 'string';
 
-  if (!hasBio && !hasAvatar) {
+  if (!hasBio && !hasCss && !hasAvatar) {
     return json({ error: '没有任何要更新的内容' }, 400);
   }
 
-  // ---- 校验 bio ----
+  // ---- bio ----
   let newBio = null;
   if (hasBio) {
     newBio = body.bio.trim();
-    if (newBio.length > 500) {
-      return json({ error: '个人简介不能超过 500 字' }, 400);
+    if (newBio.length > MAX_BIO_LENGTH) {
+      return json({ error: '个人简介不能超过 ' + MAX_BIO_LENGTH + ' 字符' }, 400);
     }
+    newBio = sanitizeBioHtml(newBio);
   }
 
-  // ---- 校验 avatar ----
+  // ---- bio_css ----
+  let newCss = null;
+  if (hasCss) {
+    newCss = body.bio_css.trim();
+    if (newCss.length > MAX_CSS_LENGTH) {
+      return json({ error: 'CSS 不能超过 ' + MAX_CSS_LENGTH + ' 字符' }, 400);
+    }
+    newCss = sanitizeBioCss(newCss);
+  }
+
+  // ---- avatar ----
   let avatarExt = null;
   let avatarBase64 = null;
   if (hasAvatar) {
@@ -57,7 +101,6 @@ export async function onRequestPost(context) {
   try {
     let newAvatarUrl = null;
 
-    // ---- 保存头像文件到仓库 ----
     if (avatarBase64) {
       const filePath = 'avatars/' + user.username + '.' + avatarExt;
       const token = await getInstallationToken(env);
@@ -72,23 +115,21 @@ export async function onRequestPost(context) {
         sha
       );
 
-      // 加时间戳，强制浏览器刷新缓存
       newAvatarUrl = '/' + filePath + '?t=' + Date.now();
     }
 
     // ---- 更新数据库 ----
-    if (newBio !== null && newAvatarUrl !== null) {
-      await env.DB.prepare('UPDATE users SET bio = ?, avatar_url = ? WHERE id = ?')
-        .bind(newBio, newAvatarUrl, user.id).run();
-    } else if (newBio !== null) {
-      await env.DB.prepare('UPDATE users SET bio = ? WHERE id = ?')
-        .bind(newBio, user.id).run();
-    } else if (newAvatarUrl !== null) {
-      await env.DB.prepare('UPDATE users SET avatar_url = ? WHERE id = ?')
-        .bind(newAvatarUrl, user.id).run();
-    }
+    const sets = [];
+    const vals = [];
+    if (newBio !== null) { sets.push('bio = ?');     vals.push(newBio); }
+    if (newCss !== null) { sets.push('bio_css = ?'); vals.push(newCss); }
+    if (newAvatarUrl !== null) { sets.push('avatar_url = ?'); vals.push(newAvatarUrl); }
+    vals.push(user.id);
 
-    return json({ success: true, bio: newBio, avatar_url: newAvatarUrl });
+    const stmt = env.DB.prepare('UPDATE users SET ' + sets.join(', ') + ' WHERE id = ?');
+    await stmt.bind(...vals).run();
+
+    return json({ success: true, bio: newBio, bio_css: newCss, avatar_url: newAvatarUrl });
 
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

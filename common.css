@@ -1998,3 +1998,81 @@ img.acc-avatar {
   .page-admin-panel { flex-direction: column; }
   .page-admin-action { width: 100%; }
 }
+
+/* ================================================================
+   ★ 个人简介编辑框
+   ================================================================ */
+.bio-editor {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--bg-content);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+}
+.bio-editor[hidden] { display: none; }
+
+.bio-editor textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  border-radius: 4px;
+  outline: none;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.bio-editor textarea:focus { border-color: var(--border-hover); }
+
+.bio-editor-advanced[hidden] { display: none; }
+
+.bio-editor-label {
+  display: block;
+  margin: 12px 0 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.bio-editor-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dotted var(--border-dotted);
+  flex-wrap: wrap;
+}
+.bio-editor-actions-right {
+  display: flex;
+  gap: 8px;
+}
+
+.bio-editor-btn {
+  padding: 6px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-link);
+  font-family: inherit;
+  font-size: 0.85rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.bio-editor-btn:hover:not(:disabled) {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+}
+.bio-editor-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.bio-editor-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
+
+/* user-bio 里 <p> 的间距 */
+.user-bio p { margin-bottom: 10px; }
+.user-bio p:last-child { margin-bottom: 0; }

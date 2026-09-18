@@ -40,6 +40,15 @@ function roleTag(user) {
 }
 
 // ---------- 页面 HTML ----------
+
+// 渲染个人简介：如果已经是 HTML 就直接用，否则包一层 <p>
+function renderBio(bio) {
+  var b = String(bio || '').trim();
+  if (!b) return '<p>啥也木有</p>';
+  if (/<[a-z][^>]*>/i.test(b)) return b;
+  return '<p>' + esc(b) + '</p>';
+}
+
 function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing) {
   var initial = (user.username || '?').charAt(0).toUpperCase();
   var color = avatarColor(user.username);
@@ -119,6 +128,22 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing)
           '<button type="button" class="user-setting-btn" id="usLogout">退出登录</button>' +
           '<button type="button" class="user-setting-btn danger" id="usDeleteAccount">注销账号</button>' +
         '</div>' +
+        '<div class="bio-editor" id="bioEditor" hidden>' +
+          '<textarea id="bioTextarea" placeholder="在此输入个人简介，换行会自动分段"></textarea>' +
+          '<div class="bio-editor-advanced" id="bioAdvanced" hidden>' +
+            '<label class="bio-editor-label">CSS</label>' +
+            '<textarea id="bioCss" placeholder=".user-bio { color: ... }"></textarea>' +
+            '<label class="bio-editor-label">HTML</label>' +
+            '<textarea id="bioHtml" placeholder="&lt;p&gt;正文&lt;/p&gt;"></textarea>' +
+          '</div>' +
+          '<div class="bio-editor-actions">' +
+            '<button type="button" class="bio-editor-btn" id="bioAdvancedToggle">高级设置</button>' +
+            '<div class="bio-editor-actions-right">' +
+              '<button type="button" class="bio-editor-btn" id="bioCancel">取消</button>' +
+              '<button type="button" class="bio-editor-btn primary" id="bioSave">保存</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
       '</div>';
   }
 
@@ -164,7 +189,8 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing)
 '          <section class="user-content">\n' +
 '            <div class="user-pane active" data-pane="bio">\n' +
 '              <div class="user-pane-title">个人简介</div>\n' +
-'              <div class="user-bio">' + esc(user.bio || '啥也木有') + '</div>\n' +
+'              ' + (user.bio_css ? '<style>.user-bio {' + user.bio_css + '}</style>' : '') + '\n' +
+'              <div class="user-bio">' + renderBio(user.bio) + '</div>\n' +
 '            </div>\n' +
 '            <div class="user-pane" data-pane="pages" hidden>\n' +
 '              <div class="user-pane-title">创建的页面</div>\n' +
@@ -184,7 +210,9 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing)
       username: user.username,
       userId: user.id,
       isSelf: isSelf,
-      isOwnerViewing: isOwnerViewing
+      isOwnerViewing: isOwnerViewing,
+      bio: user.bio || '',
+      bio_css: user.bio_css || ''
     }).replace(/</g, '\\u003c') +
   ';</script>\n' +
 '  <script src="/user-page.js"></script>\n' +
@@ -233,7 +261,7 @@ export async function onRequestGet(context) {
 
   try {
     const user = await env.DB.prepare(
-      'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE username = ?'
+      'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE username = ?'
     ).bind(username).first();
 
     if (!user) {
