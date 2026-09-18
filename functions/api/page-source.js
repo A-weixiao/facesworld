@@ -9,10 +9,28 @@ import {
 } from '../_lib/github.js';
 
 function stripComments(text) {
+  // --- HTML 注释 ---
+  // 独占一行：整行删掉（含换行）
+  text = text.replace(/^[ \t]*<!--[^\n]*-->[ \t]*\r?\n/gm, '');
+  // 跨行：前后各一个换行 → 合并成一个
+  text = text.replace(/\r?\n[ \t]*<!--[\s\S]*?-->[ \t]*\r?\n/g, '\n');
+  // 残留（行内）：只删注释本体
   text = text.replace(/<!--[\s\S]*?-->/g, '');
+
+  // --- CSS / JS 块注释 ---
+  text = text.replace(/^[ \t]*\/\*[^\n]*\*\/[ \t]*\r?\n/gm, '');
+  text = text.replace(/\r?\n[ \t]*\/\*[\s\S]*?\*\/[ \t]*\r?\n/g, '\n');
   text = text.replace(/\/\*[\s\S]*?\*\//g, '');
-  text = text.replace(/^[ \t]*\/\/.*$/gm, '');
+
+  // --- JS 行注释（行首）---
+  text = text.replace(/^[ \t]*\/\/[^\n]*\r?\n/gm, '');
+
+  // --- 清理行尾残留空白 ---
+  text = text.replace(/[ \t]+\r?\n/g, '\n');
+
+  // --- 兜底：3 个以上连续换行合并为 2 个 ---
   text = text.replace(/\n{3,}/g, '\n\n');
+
   return text;
 }
 
