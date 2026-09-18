@@ -61,14 +61,22 @@ export async function onRequestPost(context) {
       );
     }
 
-    pages.splice(idx, 1);
-    const pagesMeta = await getFileMeta(token, PAGES_FILE);
-    await putFile(
+    // ★ safeUpdate 删除记录（自动重试）
+    await safeUpdate(
       token,
       PAGES_FILE,
-      formatJsonArray(pages),
-      'Delete entry: ' + pagePath,
-      pagesMeta ? pagesMeta.sha : null
+      function(pagesList) {
+        var i = -1;
+        for (var k = 0; k < pagesList.length; k++) {
+          if (String(pagesList[k].path || '').replace(/^\//, '') === pagePath) {
+            i = k; break;
+          }
+        }
+        if (i === -1) throw new Error('页面记录已被他人删除');
+        pagesList.splice(i, 1);
+        return formatJsonArray(pagesList);
+      },
+      'Delete entry: ' + pagePath
     );
 
     return json({ success: true, deleted: pagePath });

@@ -91,44 +91,35 @@ export async function onRequestPost(context) {
       await deleteFile(token, draftPath, 'Remove draft: ' + draftPath, draftMeta.sha);
     }
 
-    // 8) 更新 pages.json（保持一行一条）
-    const pagesRaw = await getFileRaw(token, PAGES_FILE);
-    let pages = [];
-    if (pagesRaw) {
-      try {
-        const parsed = JSON.parse(pagesRaw);
-        if (Array.isArray(parsed)) pages = parsed;
-      } catch (e) { pages = []; }
-    }
-    const pagesMeta = await getFileMeta(token, PAGES_FILE);
-
-    const newEntry = {
-      path: '/' + targetPath,
-      title: record.title,
-      tags: record.tags || [],
-      author: record.author,
-      authorId: record.authorId,
-      date: record.date || formatDate(new Date())
-    };
-    pages.push(newEntry);
-
-    await putFile(
+    // 8) 更新 pages.json（safeUpdate 自动重试）
+    await safeUpdate(
       token,
       PAGES_FILE,
-      formatJsonArray(pages),
-      'Add page: ' + targetPath,
-      pagesMeta ? pagesMeta.sha : null
+      function(pages) {
+        var newEntry = {
+          path: '/' + targetPath,
+          title: record.title,
+          tags: record.tags || [],
+          author: record.author,
+          authorId: record.authorId,
+          date: record.date || formatDate(new Date())
+        };
+        pages.push(newEntry);
+        return formatJsonArray(pages);
+      },
+      'Add page: ' + targetPath
     );
 
-    // 9) 更新 drafts.json（移除该记录）
-    drafts.splice(idx, 1);
-    const draftsMeta = await getFileMeta(token, DRAFTS_FILE);
-    await putFile(
+    // 9) 更新 drafts.json（safeUpdate 自动重试）
+    await safeUpdate(
       token,
       DRAFTS_FILE,
-      formatJsonArray(drafts),
-      'Remove draft entry: ' + draftPath,
-      draftsMeta ? draftsMeta.sha : null
+      function(drafts) {
+        var i = drafts.findIndex(function(d) { return d.path === draftPath; });
+        if (i !== -1) drafts.splice(i, 1);
+        return formatJsonArray(drafts);
+      },
+      'Remove draft entry: ' + draftPath
     );
 
     return json({ success: true, path: '/' + targetPath });

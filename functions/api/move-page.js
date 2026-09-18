@@ -146,14 +146,26 @@ export async function onRequestPost(context) {
       return await performMove(token, pages, idx, record, pagePath, target, user);
     }
 
-    // 保存投票
-    const pagesMeta = await getFileMeta(token, PAGES_FILE);
-    await putFile(
+    // 保存投票（safeUpdate 自动重试）
+    await safeUpdate(
       token,
       PAGES_FILE,
-      formatJsonArray(pages),
-      'Vote move: ' + pagePath + ' (' + record.moveVotes.length + '/' + REQUIRED_VOTES + ')',
-      pagesMeta ? pagesMeta.sha : null
+      function(pages) {
+        var rec = null;
+        for (var i = 0; i < pages.length; i++) {
+          if (String(pages[i].path || '').replace(/^\//, '') === pagePath) {
+            rec = pages[i];
+            break;
+          }
+        }
+        if (!rec) throw new Error('页面记录消失');
+        if (!Array.isArray(rec.moveVotes)) rec.moveVotes = [];
+        if (rec.moveVotes.indexOf(user.username) === -1) {
+          rec.moveVotes.push(user.username);
+        }
+        return formatJsonArray(pages);
+      },
+      'Vote move: ' + pagePath
     );
 
     return json({
@@ -193,28 +205,35 @@ async function performMove(token, pages, idx, record, pagePath, target, user) {
 
   await deleteFile(token, pagePath, 'Move: remove ' + pagePath, srcMeta.sha);
 
-  record.path = '/' + newPath;
-  if (!Array.isArray(record.tags)) record.tags = [];
-  record.tags = record.tags.filter(function(t) {
-    return t !== '保留页' && t !== '旧页面';
-  });
-  if (target === 'trimmed') {
-    record.tags.push('保留页');
-  } else {
-    record.tags.push('旧页面');
-  }
-
-  delete record.moveVotes;
-  delete record.moveVoteTarget;
-  delete record.allowMoveByAdmin;
-
-  const pagesMeta = await getFileMeta(token, PAGES_FILE);
-  await putFile(
+  // ★ 用 safeUpdate 更新 pages.json（自动重试）
+  await safeUpdate(
     token,
     PAGES_FILE,
-    formatJsonArray(pages),
-    'Move entry: ' + pagePath + ' → ' + newPath,
-    pagesMeta ? pagesMeta.sha : null
+    function(pagesList) {
+      var rec = null;
+      for (var i = 0; i < pagesList.length; i++) {
+        if (String(pagesList[i].path || '').replace(/^\//, '') === pagePath) {
+          rec = pagesList[i];
+          break;
+        }
+      }
+      if (!rec) throw new Error('页面记录消失');
+      rec.path = '/' + newPath;
+      if (!Array.isArray(rec.tags)) rec.tags = [];
+      rec.tags = rec.tags.filter(function(t) {
+        return t !== '保留页' && t !== '旧页面';
+      });
+      if (target === 'trimmed') {
+        rec.tags.push('保留页');
+      } else {
+        rec.tags.push('旧页面');
+      }
+      delete rec.moveVotes;
+      delete rec.moveVoteTarget;
+      delete rec.allowMoveByAdmin;
+      return formatJsonArray(pagesList);
+    },
+    'Move entry: ' + pagePath + ' → ' + newPath
   );
 
   return json({

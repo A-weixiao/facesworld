@@ -78,18 +78,31 @@ export async function onRequestPost(context) {
       return json({ error: '该用户已是共同创作者' }, 409);
     }
 
-    record.coAuthors.push(coUsername);
-
-    var meta = await getFileMeta(token, PAGES_FILE);
-    await putFile(
+    // ★ safeUpdate 写回（自动重试）
+    var finalCoAuthors = null;
+    await safeUpdate(
       token,
       PAGES_FILE,
-      formatJsonArray(pages),
-      'Add co-author ' + coUsername + ' to ' + pagePath,
-      meta ? meta.sha : null
+      function(pagesList) {
+        var rec = null;
+        for (var i = 0; i < pagesList.length; i++) {
+          if (String(pagesList[i].path || '').replace(/^\//, '') === pagePath) {
+            rec = pagesList[i];
+            break;
+          }
+        }
+        if (!rec) throw new Error('页面记录消失');
+        if (!Array.isArray(rec.coAuthors)) rec.coAuthors = [];
+        if (rec.coAuthors.indexOf(coUsername) === -1) {
+          rec.coAuthors.push(coUsername);
+        }
+        finalCoAuthors = rec.coAuthors;
+        return formatJsonArray(pagesList);
+      },
+      'Add co-author ' + coUsername + ' to ' + pagePath
     );
 
-    return json({ success: true, coAuthors: record.coAuthors });
+    return json({ success: true, coAuthors: finalCoAuthors });
 
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

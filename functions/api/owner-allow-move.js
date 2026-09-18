@@ -54,17 +54,25 @@ export async function onRequestPost(context) {
       return json({ error: '只能授权自己创建的页面' }, 403);
     }
 
-    record.allowMoveByAdmin = true;
-    delete record.moveVotes;
-    delete record.moveVoteTarget;
-
-    const pagesMeta = await getFileMeta(token, PAGES_FILE);
-    await putFile(
+    // ★ safeUpdate 写回（自动重试）
+    await safeUpdate(
       token,
       PAGES_FILE,
-      formatJsonArray(pages),
-      'Owner allow move: ' + pagePath,
-      pagesMeta ? pagesMeta.sha : null
+      function(pagesList) {
+        var rec = null;
+        for (var i = 0; i < pagesList.length; i++) {
+          if (String(pagesList[i].path || '').replace(/^\//, '') === pagePath) {
+            rec = pagesList[i];
+            break;
+          }
+        }
+        if (!rec) throw new Error('页面记录消失');
+        rec.allowMoveByAdmin = true;
+        delete rec.moveVotes;
+        delete rec.moveVoteTarget;
+        return formatJsonArray(pagesList);
+      },
+      'Owner allow move: ' + pagePath
     );
 
     return json({ success: true });

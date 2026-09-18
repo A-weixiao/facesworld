@@ -1,13 +1,27 @@
 // ==============================================================
 // functions/_lib/github.js
-// GitHub App 认证 + Contents API 封装（7 个 API 文件共用）
+// GitHub App 认证 + Contents API 封装
+// ★ 新增：ConflictError + safeUpdate（乐观锁重试）
 // ==============================================================
 
 const OWNER  = 'A-weixiao';
 const REPO   = 'facesworld';
 const BRANCH = 'main';
 
-// ★ 内存缓存 installation token（55 分钟，留 5 分钟余量）
+// ============================================================
+// 冲突异常：GitHub 返回 409 时抛出
+// ============================================================
+export class ConflictError extends Error {
+  constructor(path) {
+    super('文件已被他人修改：' + path);
+    this.name = 'ConflictError';
+    this.path = path;
+  }
+}
+
+// ============================================================
+// GitHub App 认证
+// ============================================================
 let _cachedToken = null;
 let _cachedExpiry = 0;
 
@@ -85,6 +99,9 @@ export async function getInstallationToken(env) {
   return _cachedToken;
 }
 
+// ============================================================
+// 基础 API
+// ============================================================
 export function b64EncodeUnicode(str) {
   const bytes = new TextEncoder().encode(str);
   let binary = '';
@@ -124,6 +141,7 @@ export async function getFileMeta(token, path) {
   return res.json();
 }
 
+// ★ 关键改动：检测 409 抛 ConflictError
 export async function putFile(token, path, content, message, sha) {
   const body = {
     message: message,
@@ -144,6 +162,9 @@ export async function putFile(token, path, content, message, sha) {
       body: JSON.stringify(body)
     }
   );
+  if (res.status === 409) {
+    throw new ConflictError(path);
+  }
   if (!res.ok) {
     const text = await res.text();
     throw new Error('写入 ' + path + ' 失败：' + res.status + ' ' + text);
@@ -165,6 +186,9 @@ export async function deleteFile(token, path, message, sha) {
       body: JSON.stringify({ message: message, sha: sha, branch: BRANCH })
     }
   );
+  if (res.status === 409) {
+    throw new ConflictError(path);
+  }
   if (!res.ok) {
     const text = await res.text();
     throw new Error('删除 ' + path + ' 失败：' + res.status + ' ' + text);
@@ -172,10 +196,6 @@ export async function deleteFile(token, path, message, sha) {
   return res.json();
 }
 
-// ==============================================================
-// 写二进制文件（内容已经是 base64 字符串，不经过 UTF-8 编码）
-// GitHub Contents API 的 content 字段本身就要求 base64，所以直接用
-// ==============================================================
 export async function putBinaryFile(token, path, base64Content, message, sha) {
   const body = {
     message: message,
@@ -196,9 +216,78 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
       body: JSON.stringify(body)
     }
   );
+  if (res.status === 409) {
+    throw new ConflictError(path);
+  }
   if (!res.ok) {
     const text = await res.text();
     throw new Error('写入 ' + path + ' 失败：' + res.status + ' ' + text);
   }
   return res.json();
+}
+
+// ============================================================
+// ★ safeUpdate：自动重试的读-改-写
+//
+//   用法：
+//     await safeUpdate(token, 'drafts.json', function(list) {
+//       list.push(newItem);
+//       return formatJsonArray(list);   // 返回序列化后的字符串
+//     }, 'commit message');
+//
+//   mutator 参数：
+//     - 收到的是解析后的 JSON（数组或对象）
+//     - 返回序列化后的字符串 → 写回
+//     - 返回 null 或 undefined → 视为"无需更新"，跳过
+//
+//   options：
+//     - maxRetries：最大重试次数（默认 3）
+//     - defaultEmpty：文件不存在时的默认值（默认 []）
+// ============================================================
+export async function safeUpdate(token, path, mutator, message, options) {
+  options = options || {};
+  var maxRetries = options.maxRetries || 3;
+  var defaultEmpty = options.defaultEmpty;
+  if (defaultEmpty === undefined) defaultEmpty = [];
+
+  for (var attempt = 0; attempt < maxRetries; attempt++) {
+    // 1. 读最新内容 + sha
+    var meta = await getFileMeta(token, path);
+    var raw = await getFileRaw(token, path);
+
+    var current;
+    if (raw === null) {
+      current = defaultEmpty;
+    } else {
+      try {
+        current = JSON.parse(raw);
+      } catch (e) {
+        throw new Error('解析 ' + path + ' 失败：' + e.message);
+      }
+    }
+
+    // 2. 调用 mutator 得到新内容
+    var next = await mutator(current);
+    if (next === null || next === undefined) {
+      return { success: true, skipped: true, value: current };
+    }
+
+    // 3. 写回（mutator 返回的应该是序列化后的字符串）
+    var content = typeof next === 'string' ? next : JSON.stringify(next, null, 2) + '\n';
+
+    try {
+      await putFile(token, path, content, message, meta ? meta.sha : null);
+      return { success: true, value: current, retries: attempt };
+    } catch (e) {
+      if (e.name === 'ConflictError' && attempt < maxRetries - 1) {
+        // 冲突：随机延迟后重试
+        await new Promise(function(r) {
+          setTimeout(r, 80 + Math.random() * 250);
+        });
+        continue;
+      }
+      throw e;
+    }
+  }
+  throw new Error('并发冲突重试 ' + maxRetries + ' 次后仍失败，请稍后重试');
 }

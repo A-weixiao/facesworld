@@ -9,7 +9,7 @@
 
 import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileRaw, getFileMeta, putFile
+  getInstallationToken, getFileRaw, getFileMeta, putFile, safeUpdate
 } from '../_lib/github.js';
 
 const DRAFTS_DIR  = 'drafts';
@@ -150,23 +150,7 @@ export async function onRequest(context) {
         'Add draft: ' + finalName + ' (by ' + user.username + ')'
       );
 
-      // 读现有 drafts.json
-      const indexRaw = await getFileRaw(token, DRAFTS_FILE);
-      let index = [];
-      if (indexRaw) {
-        try {
-          const parsed = JSON.parse(indexRaw);
-          if (Array.isArray(parsed)) index = parsed;
-        } catch (e) {
-          index = [];
-        }
-      }
-      const indexMeta = await getFileMeta(token, DRAFTS_FILE);
-      const indexSha = indexMeta ? indexMeta.sha : null;
-
       const now = formatDate(new Date());
-
-      // ★ 作者从登录 session 拿，不信任前端 ★
       const entry = {
         id: 'draft-' + baseName,
         path: draftPath,
@@ -178,17 +162,18 @@ export async function onRequest(context) {
         authorId: user.id
       };
 
-      if (index.some(function(d) { return d.path === draftPath; })) {
-        return json({ error: '同名草稿已在索引中' }, 409, cors);
-      }
-      index.push(entry);
-
-      await putFile(
+      // ★ 用 safeUpdate 写 drafts.json（自动重试冲突）
+      var result = await safeUpdate(
         token,
         DRAFTS_FILE,
-        formatJsonArray(index),
-        'Add draft entry: ' + baseName,
-        indexSha
+        function(index) {
+          if (index.some(function(d) { return d.path === draftPath; })) {
+            throw new Error('同名草稿已在索引中');
+          }
+          index.push(entry);
+          return formatJsonArray(index);
+        },
+        'Add draft entry: ' + baseName
       );
 
       return json({ success: true, entry: entry }, 200, cors);
