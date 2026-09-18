@@ -208,12 +208,12 @@
           cssValue = bioCss.value.trim();
         }
 
-        if (bioValue.length > 5000) {
-          alert('个人简介过长（超过 5000 字符）');
+        if (bioValue.length > 20000) {
+          alert('个人简介过长（超过 20000 字符）');
           return;
         }
-        if (cssValue.length > 5000) {
-          alert('CSS 过长（超过 5000 字符）');
+        if (cssValue.length > 20000) {
+          alert('CSS 过长（超过 20000 字符）');
           return;
         }
 

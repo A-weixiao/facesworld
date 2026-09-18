@@ -13,8 +13,8 @@ import {
 
 const ALLOWED_EXT = { png: 'png', jpeg: 'jpg', jpg: 'jpg', gif: 'gif', webp: 'webp' };
 const MAX_AVATAR_BYTES = 200 * 1024;
-const MAX_BIO_LENGTH = 5000;
-const MAX_CSS_LENGTH = 5000;
+const MAX_BIO_LENGTH = 20000;
+const MAX_CSS_LENGTH = 20000;
 
 // ---------- HTML 过滤（黑名单） ----------
 function sanitizeBioHtml(html) {
