@@ -1453,14 +1453,14 @@ html.sidebar-collapsed .sidebar-toggle {
   letter-spacing: 1px;
 }
 .page-author-badge.primary {
-  background: rgba(240, 160, 48, 0.15);
-  color: #f0a030;
-  border: 1px solid rgba(240, 160, 48, 0.4);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-dashed);
 }
 .page-author-badge.co {
-  background: rgba(120, 160, 220, 0.15);
-  color: #78a0dc;
-  border: 1px solid rgba(120, 160, 220, 0.4);
+  background: var(--bg-content);
+  color: var(--text-muted);
+  border: 1px solid var(--border-light);
 }
 
 .page-author-add {

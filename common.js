@@ -674,6 +674,14 @@
           '</div>';
 
         container.insertAdjacentHTML('beforeend', html);
+        // ★ 关闭所有可展开块（用于互斥）
+        function closeAllBlocks(exceptId) {
+          ['paEditPanel', 'paAuthorBlock', 'paSourceBlock'].forEach(function(id) {
+            if (id === exceptId) return;
+            var el = document.getElementById(id);
+            if (el) el.hidden = true;
+          });
+        }
         // ---------- 作者按钮 ----------
         var authorBtn = document.getElementById('paAuthor');
         var authorBlock = document.getElementById('paAuthorBlock');
@@ -743,13 +751,15 @@
         }
 
         authorBtn.addEventListener('click', function() {
-          if (!authorBlock.hidden) {
+          var willOpen = authorBlock.hidden;
+          closeAllBlocks('paAuthorBlock');
+          if (!willOpen) {
             authorBlock.hidden = true;
             return;
           }
           authorBlock.hidden = false;
 
-          // ★ 等角色列表加载完成再渲染，避免把活着的作者误判为已注销
+          // ★ 等角色列表加载完成再渲染
           if (window.fw.rolesReady) {
             window.fw.rolesReady.then(renderAuthorBlock).catch(renderAuthorBlock);
           } else {
@@ -831,7 +841,9 @@
             alert('只有页面作者本人或站长可以编辑此页面。');
             return;
           }
-          editPanel.hidden = !editPanel.hidden;
+          var willOpen = editPanel.hidden;
+          closeAllBlocks('paEditPanel');
+          editPanel.hidden = !willOpen;
         });
 
         // ---------- 在沙盒站内编辑：创建副本 + 跳转 ----------
@@ -1070,7 +1082,9 @@
         var sourceLoaded = false;
 
         sourceBtn.addEventListener('click', function() {
-          if (!sourceBlock.hidden) {
+          var willOpen = sourceBlock.hidden;
+          closeAllBlocks('paSourceBlock');
+          if (!willOpen) {
             sourceBlock.hidden = true;
             return;
           }

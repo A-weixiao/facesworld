@@ -8,6 +8,14 @@ import {
   getInstallationToken, getFileRaw
 } from '../_lib/github.js';
 
+function stripComments(text) {
+  text = text.replace(/<!--[\s\S]*?-->/g, '');
+  text = text.replace(/\/\*[\s\S]*?\*\//g, '');
+  text = text.replace(/^[ \t]*\/\/.*$/gm, '');
+  text = text.replace(/\n{3,}/g, '\n\n');
+  return text;
+}
+
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -23,13 +31,14 @@ export async function onRequestGet(context) {
 
   try {
     const token = await getInstallationToken(env);
-    const content = await getFileRaw(token, pagePath);
+    let content = await getFileRaw(token, pagePath);
     if (content === null) {
       return new Response('页面不存在', {
         status: 404,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' }
       });
     }
+    content = stripComments(content);
     return new Response(content, {
       headers: { 'Content-Type': 'text/plain; charset=utf-8' }
     });
