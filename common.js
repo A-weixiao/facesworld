@@ -708,8 +708,8 @@
         '<div class="page-admin-panel" id="paAdminPanel" hidden>' +
           '<button type="button" class="page-admin-action" id="paMoveToTrimmed">移至保留页面</button>' +
           '<button type="button" class="page-admin-action" id="paMoveToOld">移至旧页面</button>' +
-          '<button type="button" class="page-admin-action danger" id="paDeleteForever">删除页面</button>' +
           '<button type="button" class="page-admin-action" id="paAllowMove">允许移动</button>' +
+          '<button type="button" class="page-admin-action danger" id="paDeleteForever">删除页面</button>' +
         '</div>' +
         '<div class="page-author-block" id="paAuthorBlock" hidden></div>' +
         '<div class="page-source-block" id="paSourceBlock" hidden>' +
@@ -741,6 +741,11 @@
         if (!Array.isArray(extra) || !extra.length) return;
         var panel = document.getElementById('paEditPanel');
         if (!panel) return;
+
+        // ★ 插到第一个 .danger 按钮（"移至旧页面"）之前；没有就 append
+        var dangerBtn = panel.querySelector('.page-edit-action.danger');
+        var insertBefore = dangerBtn || null;
+
         extra.forEach(function(action) {
           if (!action || !action.id || !action.label) return;
           if (document.getElementById(action.id)) return;
@@ -749,12 +754,12 @@
           btn.className = 'page-edit-action' + (action.danger ? ' danger' : '');
           btn.id = action.id;
           btn.textContent = action.label;
-          panel.appendChild(btn);
+          panel.insertBefore(btn, insertBefore);
         });
       })();
 
       function closeAllBlocks(exceptId) {
-        ['paEditPanel', 'paAuthorBlock', 'paSourceBlock'].forEach(function(id) {
+        ['paEditPanel', 'paAdminPanel', 'paAuthorBlock', 'paSourceBlock'].forEach(function(id) {
           if (id === exceptId) return;
           var el = document.getElementById(id);
           if (el) el.hidden = true;
