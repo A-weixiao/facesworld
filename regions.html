@@ -402,9 +402,9 @@
     function applyNames() {
       document.querySelectorAll('.region-name[data-path]').forEach(function(el) {
         var path = normalizePath(el.getAttribute('data-path'));
-        if (Object.prototype.hasOwnProperty.call(NAMES, path)) {
-          el.textContent = NAMES[path];
-        }
+        var name = NAMES[path];
+        // ★ 有名字就写名字，没有就显式恢复成 [No Data]
+        el.textContent = (name && String(name).length) ? name : '[No Data]';
       });
     }
 
@@ -500,11 +500,6 @@
         pathInput.focus();
         return;
       }
-      if (!name) {
-        showError('请填写区域名称', 'name');
-        nameInput.focus();
-        return;
-      }
       if (name.length > 100) {
         showError('名称不能超过 100 个字符', 'name');
         nameInput.focus();
@@ -528,7 +523,12 @@
       })
       .then(function(res) {
         if (res.ok && res.data.success) {
-          NAMES[normalizePath(fullPath)] = name;
+          var np = normalizePath(fullPath);
+          if (name) {
+            NAMES[np] = name;
+          } else {
+            delete NAMES[np];
+          }
           applyNames();
           closeModal();
         } else {

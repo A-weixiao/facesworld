@@ -53,7 +53,8 @@ export async function onRequestPost(context) {
   const barePath = rawPath + '.html';
 
   // ---- 校验 name ----
-  if (!name) return json({ error: '请填写名称' }, 400);
+  // name 为空 → 删除该条记录（恢复 [No Data]）
+  // name 非空 → 新建/覆盖
   if (name.length > MAX_NAME_LENGTH) {
     return json({ error: '名称不能超过 ' + MAX_NAME_LENGTH + ' 个字符' }, 400);
   }
@@ -85,6 +86,15 @@ export async function onRequestPost(context) {
       NAMES_FILE,
       function(arr) {
         if (!Array.isArray(arr)) arr = [];
+
+        // 空 name → 删除该条
+        if (!name) {
+          return formatJsonArray(arr.filter(function(item) {
+            return !(item && item.list === list && item.path === fullPath);
+          }));
+        }
+
+        // 非空 → 更新或新建
         var found = null;
         for (var j = 0; j < arr.length; j++) {
           if (arr[j].list === list && arr[j].path === fullPath) {
