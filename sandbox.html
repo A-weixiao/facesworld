@@ -48,6 +48,31 @@
     .sb-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .sb-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
 
+    .sb-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sb-search {
+      padding: 6px 12px;
+      background: var(--bg-content);
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      outline: none;
+      width: 260px;
+      max-width: 100%;
+      transition: border-color 0.2s;
+    }
+    .sb-search:focus { border-color: var(--border-hover); }
+    .sb-search::placeholder { color: var(--text-placeholder); }
+    @media (max-width: 768px) {
+      .sb-search { width: 100%; }
+    }
+
     /* 新建表单 */
     .sb-form {
       background: var(--bg-card);
@@ -275,7 +300,10 @@
 
       <div class="sb-bar">
         <span id="sbStats">正在加载…</span>
-        <button id="sbToggleForm" class="sb-btn" type="button">+ 新建页面</button>
+        <div class="sb-bar-right">
+          <input type="text" id="sbSearch" class="sb-search" placeholder="搜索草稿（文件名 / 标题 / 作者 / 标签）" autocomplete="off">
+          <button id="sbToggleForm" class="sb-btn" type="button">+ 新建页面</button>
+        </div>
       </div>
 
       <div id="sbForm" class="sb-form" hidden>

@@ -127,13 +127,27 @@
         return { include, exclude };
       }
 
+      // ★ 英文（a-z）优先，非英文（中文等）在后。
+      //   组内再用 localeCompare 排。
+      function langGroup(s) {
+        var ch = String(s || '').charAt(0);
+        return /[a-zA-Z]/.test(ch) ? 0 : 1;
+      }
+
+      function compareTitle(a, b) {
+        var ga = langGroup(a.textTitle);
+        var gb = langGroup(b.textTitle);
+        if (ga !== gb) return ga - gb;
+        return a.textTitle.localeCompare(b.textTitle);
+      }
+
       function sortPages(pages, key) {
         const copy = [...pages];
         switch(key) {
-          case 'title-asc': copy.sort((a,b) => a.textTitle.localeCompare(b.textTitle)); break;
-          case 'title-desc': copy.sort((a,b) => b.textTitle.localeCompare(a.textTitle)); break;
-          case 'date-desc': copy.sort((a,b) => (b.date||'1970').localeCompare(a.date||'1970')); break;
-          case 'date-asc': copy.sort((a,b) => (a.date||'1970').localeCompare(b.date||'1970')); break;
+          case 'title-asc':  copy.sort(compareTitle); break;
+          case 'title-desc': copy.sort(function(a, b) { return compareTitle(b, a); }); break;
+          case 'date-desc':  copy.sort(function(a, b) { return (b.date||'1970').localeCompare(a.date||'1970'); }); break;
+          case 'date-asc':   copy.sort(function(a, b) { return (a.date||'1970').localeCompare(b.date||'1970'); }); break;
         }
         return copy;
       }

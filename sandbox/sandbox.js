@@ -19,6 +19,7 @@
   var fileNameErr    = document.getElementById('sbFileNameError');
   var titleInput     = document.getElementById('sbTitle');
   var tagsInput      = document.getElementById('sbTags');
+  var searchInput    = document.getElementById('sbSearch');
 
   var STATUS_LABEL = {
     pending:  '待审',
@@ -55,6 +56,7 @@
       })
       .then(function(data) {
         if (!Array.isArray(data)) throw new Error('返回格式错误');
+        window._sbAllDrafts = data;   // ★ 缓存原始数据，供搜索重绘
         render(data);
       })
       .catch(function(e) {
@@ -106,26 +108,45 @@
   // 加载并渲染草稿列表
   // ============================================================
   function render(drafts) {
-    if (!drafts.length) {
-      statsEl.textContent = '共 0 个草稿';
-      listEl.innerHTML = '<div class="sb-empty">暂无草稿</div>';
+    // ★ 搜索过滤
+    var kw = (searchInput && searchInput.value || '').trim().toLowerCase();
+    var filtered = drafts;
+    if (kw) {
+      filtered = drafts.filter(function(d) {
+        var hay = [
+          d.title || '',
+          d.path || '',
+          d.author || '',
+          (Array.isArray(d.tags) ? d.tags.join(' ') : '')
+        ].join(' ').toLowerCase();
+        return hay.indexOf(kw) !== -1;
+      });
+    }
+
+    if (!filtered.length) {
+      statsEl.textContent = kw
+        ? '匹配 ' + filtered.length + ' / ' + drafts.length + ' 个草稿'
+        : '共 0 个草稿';
+      listEl.innerHTML = '<div class="sb-empty">' +
+        (kw ? '没有匹配的草稿' : '暂无草稿') +
+        '</div>';
       return;
     }
 
-    drafts.sort(function(a, b) {
+    filtered.sort(function(a, b) {
       return (b.date || '').localeCompare(a.date || '');
     });
 
-    statsEl.textContent = '共 ' + drafts.length + ' 个草稿';
+    statsEl.textContent = kw
+      ? '匹配 ' + filtered.length + ' / ' + drafts.length + ' 个草稿'
+      : '共 ' + drafts.length + ' 个草稿';
 
-    listEl.innerHTML = drafts.map(function(d) {
+    listEl.innerHTML = filtered.map(function(d) {
       var sk = d.status || 'pending';
       var metaParts = [
         '<span class="sb-badge ' + esc(sk) + '">' + esc(STATUS_LABEL[sk] || sk) + '</span>'
       ];
-      if (d.author) {
-        metaParts.push('by ' + (window.fw.displayName ? window.fw.displayName(d.author) : esc(d.author)));
-      }
+      if (d.author) metaParts.push('by ' + esc(d.author));
       if (d.date)   metaParts.push(esc(d.date));
 
       var tagsHtml = (d.tags && d.tags.length)
@@ -166,6 +187,19 @@
   // ============================================================
   // 表单展开 / 收起
   // ============================================================
+
+  // ★ 搜索框实时过滤（防抖 200ms）
+  if (searchInput) {
+    var searchTimer = null;
+    searchInput.addEventListener('input', function() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function() {
+        // 从缓存重绘
+        if (window._sbAllDrafts) render(window._sbAllDrafts);
+      }, 200);
+    });
+  }
+
   toggleBtn.addEventListener('click', function() {
     if (!fw.getCurrentUser || !fw.getCurrentUser()) {
       if (window.fw.openAuth) window.fw.openAuth('login');
