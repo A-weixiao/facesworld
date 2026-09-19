@@ -160,15 +160,30 @@
   }
 
   if (!isSpecialTheme) {
+    var themeTransitionTimer = null;
+
     document.addEventListener('click', function(e) {
       var opt = e.target.closest && e.target.closest('.theme-switch .option');
       if (!opt) return;
       var theme = opt.getAttribute('data-theme');
       if (theme !== 'light' && theme !== 'dark') return;
       e.preventDefault();
+
+      var current = html.getAttribute('data-theme');
+      if (current === theme) return;  // 同主题重复点击，不折腾
+
+      // ★ 加临时类：切换期间让全站元素都带过渡
+      html.classList.add('theme-transitioning');
+
       html.setAttribute('data-theme', theme);
       localStorage.setItem('theme', theme);
       updateThemeSwitchUI();
+
+      // ★ 过渡结束后移除，恢复元素自身的 transition（如侧栏 transform 动画）
+      clearTimeout(themeTransitionTimer);
+      themeTransitionTimer = setTimeout(function() {
+        html.classList.remove('theme-transitioning');
+      }, 400);
     });
 
     // 首次同步一次 UI

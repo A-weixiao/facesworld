@@ -2084,3 +2084,32 @@ img.acc-avatar {
 /* user-bio 里 <p> 的间距 */
 .user-bio p { margin-bottom: 10px; }
 .user-bio p:last-child { margin-bottom: 0; }
+
+/* ================================================================
+   ★ 主题切换：全站平滑过渡
+   仅在切换主题时由 common.js 临时给 <html> 加上 .theme-transitioning，
+   让所有元素（包括没写 transition 的那些）在这 350ms 内平滑变色，
+   避免暗↔亮切换时背景/文字/边框"啪"一下瞬变。
+   ================================================================ */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition-property: background-color, color, border-color,
+                       border-top-color, border-right-color,
+                       border-bottom-color, border-left-color,
+                       box-shadow, fill, stroke !important;
+  transition-duration: 0.35s !important;
+  transition-timing-function: ease !important;
+  transition-delay: 0s !important;
+}
+
+/* 尊重「减少动画」偏好 */
+@media (prefers-reduced-motion: reduce) {
+  html.theme-transitioning,
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after {
+    transition-duration: 0s !important;
+  }
+}
