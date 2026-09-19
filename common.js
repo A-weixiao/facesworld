@@ -120,7 +120,7 @@
   if (footerEl && !footerEl.innerHTML.trim()) {
     footerEl.innerHTML = `
       <div class="footer-notice">
-        <p>如本页无特殊声明，未经著作权人书面许可，任何单位或个人不得以任何方式使用本作品。</p>
+        <p>未经著作权人书面许可，任何单位或个人不得以任何方式使用本作品。</p>
       </div>
       <div>© Face's World维基</div>
     `;
