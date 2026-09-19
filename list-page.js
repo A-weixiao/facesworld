@@ -52,7 +52,7 @@
         var path = '/' + prefix + '-' + i + '.html';
         buf.push(
           '<li><a href="' + path + '">' +
-            itemLabel + ' -' + i + ' - ' +
+            prefix + '-' + i + ' - ' +
             '<span class="list-item-name" data-path="' + path + '">[No Data]</span>' +
           '</a></li>'
         );
