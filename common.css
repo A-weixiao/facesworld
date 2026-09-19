@@ -1552,15 +1552,19 @@ html.sidebar-collapsed .sidebar-toggle {
    ★ 站长 / 管理员 / 旧站长 标签
    ================================================================ */
 .role-tag {
-  display: inline-block;
-  padding: 1px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
   margin-left: 8px;
   border-radius: 2px;
   font-size: 0.7rem;
+  line-height: 1;
   font-weight: bold;
   letter-spacing: 1px;
   vertical-align: middle;
   white-space: nowrap;
+  box-sizing: border-box;
 }
 /* 站长：最亮，边框最实，走主题变量 */
 .role-tag.owner {
