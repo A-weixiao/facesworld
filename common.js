@@ -515,12 +515,13 @@
               'data-error-callback="onTurnstileError">' +
             '</div>' +
           '</div>' +
+          '<div class="auth-row auth-agree-row" id="authAgreeRow" hidden>' +
             '<label class="auth-agree-label">' +
               '<input type="checkbox" id="authAgreeCheck">' +
               '<span>我已阅读并同意 ' +
                 '<a href="/terms.html" target="_blank" rel="noopener">《用户服务协议》</a>' +
                 ' 和 ' +
-                '<a href="/privacy.html" target="_blank" rel="noopener">《隐私政策》</a>'
+                '<a href="/privacy.html" target="_blank" rel="noopener">《隐私政策》</a>' +
               '</span>' +
             '</label>' +
           '</div>' +
