@@ -16,7 +16,8 @@ import {
 
 const FORUM_FILE = 'forums.json';
 const GRACE_MS = 24 * 60 * 60 * 1000;      // 24 小时
-const MAX_DELETE_PER_RUN = 50;              // 单次上限，防超时
+const MAX_DELETE_PER_RUN = 200;             // 单次上限，防超时
+const DELETE_CONCURRENCY = 8;               // 并发数
 
 function extractForumImageUrls(text) {
   var re = /\/forum-images\/[a-zA-Z0-9_\-\.]+\.(?:png|jpe?g|gif|webp)/gi;
@@ -46,6 +47,11 @@ export async function onRequestPost(context) {
     try {
       const raw = await getFileRaw(token, FORUM_FILE);
       if (raw) {
+        // ★ 大小告警
+        if (raw.length > 500 * 1024) {
+          console.warn('[cleanup] forums.json 已达 ' +
+            Math.round(raw.length / 1024) + 'KB，需要迁移到 D1');
+        }
         var data = JSON.parse(raw);
         if (data && typeof data === 'object') {
           Object.keys(data).forEach(function(key) {
@@ -91,20 +97,29 @@ export async function onRequestPost(context) {
     }
 
     // ---- 4. 执行删除 ----
+    var slice = toDelete.slice(0, MAX_DELETE_PER_RUN);
     var deleted = 0;
     var failed = [];
-    for (var j = 0; j < toDelete.length && deleted < MAX_DELETE_PER_RUN; j++) {
-      var rec = toDelete[j];
-      try {
-        var meta = await getFileMeta(token, rec.path);
-        if (meta) {
-          await deleteFile(token, rec.path, 'Cleanup orphan: ' + rec.path, meta.sha);
+
+    // 分批并发删除
+    for (var start = 0; start < slice.length; start += DELETE_CONCURRENCY) {
+      var batch = slice.slice(start, start + DELETE_CONCURRENCY);
+      var results = await Promise.all(batch.map(async function(rec) {
+        try {
+          var meta = await getFileMeta(token, rec.path);
+          if (meta) {
+            await deleteFile(token, rec.path, 'Cleanup orphan: ' + rec.path, meta.sha);
+          }
+          await env.DB.prepare('DELETE FROM upload_log WHERE id = ?').bind(rec.id).run();
+          return { ok: true };
+        } catch (e) {
+          return { ok: false, path: rec.path, error: e.message };
         }
-        await env.DB.prepare('DELETE FROM upload_log WHERE id = ?').bind(rec.id).run();
-        deleted++;
-      } catch (e) {
-        failed.push({ path: rec.path, error: e.message });
-      }
+      }));
+      results.forEach(function(r) {
+        if (r.ok) deleted++;
+        else failed.push({ path: r.path, error: r.error });
+      });
     }
 
     return json({

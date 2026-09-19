@@ -19,8 +19,9 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   // ★ content-length 预检：图片 2MB → base64 约 2.7MB，留些冗余
-  const contentLength = parseInt(request.headers.get('content-length') || '0', 10);
-  if (contentLength > 3 * 1024 * 1024) {
+  // 有 content-length 才检查；无 header 的请求交给后续 base64 长度兜底
+  var cl = request.headers.get('content-length');
+  if (cl && parseInt(cl, 10) > 3 * 1024 * 1024) {
     return json({ error: '请求过大（超过 3MB）' }, 413);
   }
 

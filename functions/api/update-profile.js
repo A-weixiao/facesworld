@@ -121,7 +121,9 @@ function sanitizeBioHtml(html) {
 }
 
 // ---------- CSS 白名单过滤 ----------
-// 只允许：color / font-* / text-* / line-height / letter-spacing
+// 只允许单层选择器 .user-bio { ... }。
+// 不支持后代选择器（如 .user-bio a { ... }），会整段丢弃。
+// 只允许：color / font-* / text-* / line-height / letter-spacing 等，
 // 属性名 + 值都必须在白名单内，否则该声明整体丢弃。
 // 用无原型对象，从根上杜绝 constructor / __proto__ / toString 等键
 var ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {

@@ -16,17 +16,6 @@ const MAX_LENGTH = 2000;
 const RATE_WINDOW_MS = 30 * 1000;   // 30 秒
 const RATE_MAX = 3;                  // 每 30 秒最多 3 条
 
-function extractForumImageUrls(text) {
-  var re = /\/forum-images\/[a-zA-Z0-9_\-\.]+\.(?:png|jpe?g|gif|webp)/gi;
-  var seen = {};
-  var out = [];
-  var m;
-  while ((m = re.exec(text)) !== null) {
-    if (!seen[m[0]]) { seen[m[0]] = 1; out.push(m[0]); }
-  }
-  return out;
-}
-
 function formatDate(d) {
   var pad = function(n) { return String(n).padStart(2, '0'); };
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
@@ -73,6 +62,12 @@ export async function onRequestGet(context) {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
+  // ★ content-length 预检：评论 JSON 正常 < 10KB，超出 100KB 拒
+  var cl = request.headers.get('content-length');
+  if (cl && parseInt(cl, 10) > 100 * 1024) {
+    return json({ error: '请求过大' }, 413);
+  }
+
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
@@ -90,54 +85,49 @@ export async function onRequestPost(context) {
   }
 
   // ★ 频率限制：同一用户 30 秒内最多 3 条
-  try {
-    const token = await getInstallationToken(env);
-    const raw = await getFileRaw(token, FORUM_FILE);
-    var data = {};
-    if (raw) {
-      try { data = JSON.parse(raw) || {}; } catch (e) { data = {}; }
-    }
-    var key = '/' + path;
-    var list = Array.isArray(data[key]) ? data[key] : [];
-    // 频率限制为 best-effort：read-check-write 之间存在竞态窗口，
-    // 依赖前端按钮 disable + 用户礼貌。攻击者可绕过。
-    // 若需硬保证，请改用 D1 + INSERT ... WHERE (SELECT COUNT(*) ...) < N。
-    var cutoff = Date.now() - RATE_WINDOW_MS;
-    var recentCount = list.filter(function(c) {
-      if (!c || c.authorId !== user.id) return false;
-      var t = (typeof c.ts === 'number') ? c.ts : Date.parse((c.date || '').replace(' ', 'T'));
-      return !isNaN(t) && t > cutoff;
-    }).length;
-    if (recentCount >= RATE_MAX) {
-      return json({ error: '发言过快，请稍后再试' }, 429);
-    }
-  } catch (e) {
-    // 读取失败不阻塞发言
-  }
-
+  // ★ 频率限制：在 safeUpdate 的 mutator 内做 check，
+  //   拿到的是最新的文件内容，天然规避 read-check-write 竞态
+  var rateLimited = false;
   var comment = {
     id: genId(),
     authorId: user.id,
     author: user.username,
     content: content,
     date: formatDate(new Date()),
-    ts: Date.now()   // 精确时间戳，rate limit 用（date 只到分钟，不够）
+    ts: Date.now()
   };
 
   try {
     const token = await getInstallationToken(env);
-    var key2 = '/' + path;
+    var key = '/' + path;
+
     await safeUpdate(
       token,
       FORUM_FILE,
       function(data) {
         if (!data || typeof data !== 'object' || Array.isArray(data)) data = {};
-        if (!Array.isArray(data[key2])) data[key2] = [];
-        data[key2].push(comment);
+        if (!Array.isArray(data[key])) data[key] = [];
+        var list = data[key];
+
+        // ★ 频率限制（原子保证：和写入在同一个 safeUpdate 里）
+        var cutoff = Date.now() - RATE_WINDOW_MS;
+        var recentCount = list.filter(function(c) {
+          if (!c || c.authorId !== user.id) return false;
+          var t = (typeof c.ts === 'number') ? c.ts : Date.parse((c.date || '').replace(' ', 'T'));
+          return !isNaN(t) && t > cutoff;
+        }).length;
+        if (recentCount >= RATE_MAX) {
+          rateLimited = true;
+          return null;   // 不写
+        }
+
+        list.push(comment);
         return JSON.stringify(data, null, 2) + '\n';
       },
-      'Add comment to ' + key2 + ' (by ' + user.username + ')'
+      'Add comment to ' + key + ' (by ' + user.username + ')'
     );
+
+    if (rateLimited) return json({ error: '发言过快，请稍后再试' }, 429);
     return json({ success: true, comment: comment });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
