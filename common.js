@@ -777,6 +777,14 @@
         };
       }
       window.fw.rolesLoaded = true;
+
+      // ★ 沙盒站暂时只对站长开放：登录用户是站长时才显示侧栏链接
+      (function toggleSandboxNav() {
+        var item = document.getElementById('navSandboxItem');
+        if (!item) return;
+        var isOwner = currentUser && currentUser.is_owner === true;
+        item.hidden = !isOwner;
+      })();
     })
     .catch(function() {
       currentUser = null;

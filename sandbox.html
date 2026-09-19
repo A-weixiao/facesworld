@@ -312,6 +312,45 @@
   </div>
 
   <script src="/common.js"></script>
+  <script>
+    // ★ 沙盒站暂未开放：非站长访问时直接拦截，不加载 sandbox.js
+    (function guardSandbox() {
+      function block(msg) {
+        var container = document.querySelector('.page-container');
+        if (!container) return;
+        container.innerHTML =
+          '<div style="text-align:center;padding:60px 20px;">' +
+            '<div style="font-size:1.4rem;color:var(--text-primary);letter-spacing:4px;margin-bottom:16px;">' +
+              '沙盒站暂未开放' +
+            '</div>' +
+            '<div style="color:var(--text-muted);font-size:0.95rem;line-height:1.8;">' +
+              msg +
+            '</div>' +
+            '<div style="margin-top:24px;">' +
+              '<a href="/start.html" class="acc-btn primary" style="text-decoration:none;">返回主页</a>' +
+            '</div>' +
+          '</div>';
+      }
+
+      // 等 rolesReady
+      var ready = window.fw.rolesReady || Promise.resolve();
+      ready.then(function() {
+        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        if (!cu) {
+          block('请先登录。');
+          return;
+        }
+        if (cu.is_owner !== true) {
+          block('该功能尚未完成，目前仅对站长开放。');
+          return;
+        }
+        // 站长 → 正常加载 sandbox.js
+        var s = document.createElement('script');
+        s.src = '/sandbox.js';
+        document.body.appendChild(s);
+      });
+    })();
+  </script>
   <script src="/sandbox.js"></script>
 </body>
 </html>
