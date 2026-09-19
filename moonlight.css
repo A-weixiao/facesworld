@@ -81,7 +81,7 @@
 [data-theme="moonlight"] .site-header {
   position: relative;
   overflow: hidden;
-  min-height: 250px;
+  min-height: clamp(160px, 22vw, 250px);
   margin: -30px -25px 25px;
   padding: 0;
   border-bottom-color: rgba(26, 42, 80, 0.4);
@@ -105,7 +105,7 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  min-height: 250px;
+  min-height: clamp(160px, 22vw, 250px);
   padding: 20px 0;
   background: transparent;
 }
@@ -335,12 +335,9 @@
 /* ===== 响应式 ===== */
 @media (max-width: 768px) {
   [data-theme="moonlight"] .site-header {
-    min-height: 180px;
+    /* min-height 已由 clamp 处理，这里只留 margin */
     margin: -15px -12px 20px;
     padding: 0;
-  }
-  [data-theme="moonlight"] .site-header .header-center {
-    min-height: 180px;
   }
   [data-theme="moonlight"] .site-header h1 a {
     font-size: 2.2rem;

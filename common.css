@@ -806,7 +806,7 @@ html.sidebar-collapsed .sidebar-toggle {
    ★ 区域页面主标题（Region =) -1 这类） ★
    ================================================================ */
 .level-title {
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 3.5vw + 0.8rem, 2rem);
   font-weight: bold;
   color: var(--text-primary);
   letter-spacing: 4px;
@@ -839,10 +839,6 @@ html.sidebar-collapsed .sidebar-toggle {
   transform-origin: center center;
   line-height: 1;
   margin-top: -0.25em;
-}
-
-@media (max-width: 768px) {
-  .level-title { font-size: 1.5rem; }
 }
 
 /* ================================================================
@@ -1085,6 +1081,11 @@ html.sidebar-collapsed .sidebar-toggle {
     float: none;
     clear: both;
     margin: 12px 0;
+    max-width: 100%;        /* ← 新增：手机上撑满内容区 */
+  }
+  .scp-image-block .image-wrap img {
+    width: 100%;            /* ← 确保图片填满 */
+    height: auto;
   }
 }
 
@@ -1774,8 +1775,8 @@ html.sidebar-collapsed .sidebar-toggle {
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  height: 46px;
-  padding: 0 18px;
+  min-height: 46px;
+  padding: 8px 18px;
   margin: 0;
   width: 100%;
   box-sizing: border-box;

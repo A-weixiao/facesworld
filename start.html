@@ -53,7 +53,7 @@
     @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 
     .home-welcome { text-align:center; margin-bottom:32px; padding-bottom:24px; border-bottom:1px solid var(--border-dashed); }
-    .home-welcome h2 { font-size:2.4rem; font-weight:normal; letter-spacing:6px; color:var(--text-primary); }
+    .home-welcome h2 { font-size: clamp(1.8rem, 4.5vw + 1rem, 2.4rem); font-weight:normal; letter-spacing:6px; color:var(--text-primary); }
     .home-welcome p { font-size:1.05rem; color:var(--text-secondary); max-width:680px; margin:0 auto 6px; }
 
     .home-section { margin-bottom:28px; padding-bottom:20px; border-bottom:1px solid var(--border-dashed); }
@@ -107,7 +107,6 @@
       .main-nav a { font-size:1rem; padding:6px 12px; flex:0 0 auto; border:1px solid var(--border-light); background:var(--bg-nav); }
       .main-nav a::before, .main-nav a::after { display:none; }
       .sub-grid { grid-template-columns:1fr; }
-      .home-welcome h2 { font-size:1.8rem; }
     }
   </style>
 </head>
