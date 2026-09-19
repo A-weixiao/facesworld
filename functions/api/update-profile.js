@@ -16,105 +16,148 @@ const MAX_AVATAR_BYTES = 200 * 1024;
 const MAX_BIO_LENGTH = 20000;
 const MAX_CSS_LENGTH = 20000;
 
-// ---------- HTML 白名单过滤 ----------
-var ALLOWED_TAGS = {
-  P: 1, BR: 1, B: 1, I: 1, EM: 1, STRONG: 1, S: 1, DEL: 1, U: 1,
-  UL: 1, OL: 1, LI: 1, BLOCKQUOTE: 1, CODE: 1, PRE: 1,
-  H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1,
-  A: 1, SPAN: 1, DIV: 1
-};
-var ALLOWED_ATTRS = {
-  A: { href: 1, title: 1 },
-  SPAN: { class: 1 },
-  DIV: { class: 1 }
-};
+// ---------- HTML 白名单过滤（极简版） ----------
+// 白名单：p / br / b / i / u / s / strong / em，全部不允许属性。
+// 白名单外的标签：整体转义为字面文本，用户能看到自己写了什么。
+// 扫描器：逐字符状态机，不依赖正则回溯，不接受任何嵌套猜测。
+var ALLOWED_BIO_TAGS = { p: 1, br: 1, b: 1, i: 1, u: 1, s: 1, strong: 1, em: 1 };
+var VOID_BIO_TAGS = { br: 1 };
+
+function escBioText(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 
 function sanitizeBioHtml(html) {
-  // 用正则做"结构树"不可靠，但 Workers 没有 DOM，只能自己解析。
-  // 这里的策略：逐标签扫描，白名单内的保留，白名单外的整段剥掉（含内容）。
-  // 属性只保留白名单内的，其余全部丢弃。
+  var src = String(html == null ? '' : html);
   var out = '';
   var i = 0;
-  var len = html.length;
+  var len = src.length;
 
   while (i < len) {
-    var lt = html.indexOf('<', i);
-    if (lt === -1) { out += html.slice(i); break; }
-    out += html.slice(i, lt);
+    var lt = src.indexOf('<', i);
 
-    // 注释
-    if (html.slice(lt, lt + 4) === '<!--') {
-      var end = html.indexOf('-->', lt + 4);
-      i = end === -1 ? len : end + 3;
-      continue;
+    // 没有更多 < 了：剩余文本转义
+    if (lt === -1) {
+      out += escBioText(src.slice(i));
+      break;
     }
 
-    var gt = html.indexOf('>', lt);
-    if (gt === -1) { out += html.slice(lt); break; }
+    // < 之前的文本转义
+    out += escBioText(src.slice(i, lt));
 
-    var rawTag = html.slice(lt + 1, gt);
-    var isClosing = rawTag.charAt(0) === '/';
-    var selfClose = rawTag.charAt(rawTag.length - 1) === '/';
-    var nameMatch = rawTag.replace(/^\//, '').match(/^([a-zA-Z][a-zA-Z0-9]*)/);
-
-    if (!nameMatch) { out += '&lt;' + rawTag + '&gt;'; i = gt + 1; continue; }
-
-    var tagName = nameMatch[1].toUpperCase();
-
-    if (!ALLOWED_TAGS[tagName]) {
-      // 白名单外：起始标签 + 其内容 + 结束标签一起丢掉
-      if (!isClosing && !selfClose) {
-        var closeRe = new RegExp('</' + tagName + '\\s*>', 'i');
-        var closeMatch = closeRe.exec(html.slice(gt + 1));
-        if (closeMatch) {
-          i = gt + 1 + closeMatch.index + closeMatch[0].length;
-        } else {
-          i = gt + 1; // 没有闭合标签，只丢起始标签
-        }
-      } else {
-        i = gt + 1;
+    // HTML 注释：整段丢弃
+    if (src.slice(lt, lt + 4) === '<!--') {
+      var commentEnd = src.indexOf('-->', lt + 4);
+      if (commentEnd === -1) {
+        // 没闭合，剩下全部转义
+        out += escBioText(src.slice(lt));
+        break;
       }
+      i = commentEnd + 3;
       continue;
     }
 
-    // 白名单内标签：只保留白名单属性
-    if (isClosing) {
-      out += '</' + tagName.toLowerCase() + '>';
+    // 找 > 
+    var gt = src.indexOf('>', lt);
+    if (gt === -1) {
+      // 没有闭合的 <，把剩下的都当文本
+      out += escBioText(src.slice(lt));
+      break;
+    }
+
+    // 解析 <...> 里的内容
+    var raw = src.slice(lt + 1, gt);
+    var isClose = raw.charAt(0) === '/';
+    var body = isClose ? raw.slice(1) : raw;
+    // 去掉尾部空格和可选的 /
+    body = body.replace(/\/\s*$/, '').trim();
+
+    // 标签名：只取开头的字母数字
+    var nameMatch = body.match(/^([a-zA-Z][a-zA-Z0-9]*)/);
+    if (!nameMatch) {
+      // 不是合法标签名 —— 当纯文本
+      out += escBioText(src.slice(lt, gt + 1));
       i = gt + 1;
       continue;
     }
 
-    var attrsAllowed = ALLOWED_ATTRS[tagName] || {};
-    var attrPart = rawTag.slice(nameMatch[1].length);
-    var keptAttrs = [];
-
-    // 用简单的 attr 正则逐个提取
-    var attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
-    var m;
-    while ((m = attrRe.exec(attrPart)) !== null) {
-      var attrName = m[1].toLowerCase();
-      var attrVal = (m[2] != null ? m[2] : (m[3] != null ? m[3] : (m[4] || '')));
-      if (!attrsAllowed[attrName]) continue;
-      // href 只允许 http/https/相对路径
-      if (attrName === 'href' && !/^(https?:|\/|#|\.)/i.test(attrVal)) continue;
-      keptAttrs.push(attrName + '="' + attrVal.replace(/"/g, '&quot;') + '"');
+    // body 里标签名之后还有内容，说明有属性 → 只要属性存在就整段转义
+    // （我们不允许任何属性）
+    var rest = body.slice(nameMatch[1].length);
+    if (rest.length > 0) {
+      out += escBioText(src.slice(lt, gt + 1));
+      i = gt + 1;
+      continue;
     }
 
-    out += '<' + tagName.toLowerCase() + (keptAttrs.length ? ' ' + keptAttrs.join(' ') : '') + '>';
+    var lower = nameMatch[1].toLowerCase();
+
+    if (!ALLOWED_BIO_TAGS[lower]) {
+      // 白名单外 —— 整体转义
+      out += escBioText(src.slice(lt, gt + 1));
+      i = gt + 1;
+      continue;
+    }
+
+    // 白名单内 —— 规范化输出
+    if (isClose) {
+      // <br> 没有闭合标签，用户写 </br> 就当普通文本
+      if (VOID_BIO_TAGS[lower]) {
+        out += escBioText(src.slice(lt, gt + 1));
+      } else {
+        out += '</' + lower + '>';
+      }
+    } else {
+      if (VOID_BIO_TAGS[lower]) {
+        out += '<' + lower + ' />';
+      } else {
+        out += '<' + lower + '>';
+      }
+    }
     i = gt + 1;
   }
 
   return out;
 }
 
-// ---------- CSS 过滤 ----------
+// ---------- CSS 白名单过滤 ----------
+// 只允许：color / font-* / text-* / line-height / letter-spacing
+// 属性名 + 值都必须在白名单内，否则该声明整体丢弃。
+var ALLOWED_CSS_PROPS = {
+  'color': /^#[0-9a-f]{3,8}$|^rgb\(|^rgba\(|^hsl\(|^[a-z]+$/i,
+  'font-size': /^[\d.]+(px|em|rem|%|pt)$|^[a-z]+$/i,
+  'font-weight': /^(normal|bold|bolder|lighter|[1-9]00)$/i,
+  'font-style': /^(normal|italic|oblique)$/i,
+  'font-family': /^[a-z0-9\s,"'\-]+$/i,
+  'line-height': /^[\d.]+(px|em|rem|%)?$|^(normal)$/i,
+  'letter-spacing': /^-?[\d.]+(px|em|rem)$|^(normal)$/i,
+  'text-align': /^(left|right|center|justify)$/i,
+  'text-decoration': /^(none|underline|line-through|overline)$/i,
+  'text-transform': /^(none|uppercase|lowercase|capitalize)$/i,
+  'background-color': /^#[0-9a-f]{3,8}$|^rgb\(|^rgba\(|^hsl\(|^[a-z]+$/i
+};
+
 function sanitizeBioCss(css) {
-  css = css.replace(/<\/style/gi, '');
-  css = css.replace(/@import/gi, '');
-  css = css.replace(/url\s*\(\s*['"]?\s*javascript:/gi, '');
-  css = css.replace(/expression\s*\(/gi, '');
-  css = css.replace(/behavior\s*:/gi, '');
-  return css;
+  var src = String(css == null ? '' : css);
+  // 先切块（.user-bio { ... }），只保留 .user-bio 选择器下的声明
+  var out = [];
+  var re = /\.user-bio\s*\{([^}]*)\}/g;
+  var m;
+  while ((m = re.exec(src)) !== null) {
+    var decls = m[1].split(';');
+    decls.forEach(function(d) {
+      var idx = d.indexOf(':');
+      if (idx === -1) return;
+      var prop = d.slice(0, idx).trim().toLowerCase();
+      var val  = d.slice(idx + 1).trim();
+      if (!ALLOWED_CSS_PROPS[prop]) return;
+      if (!ALLOWED_CSS_PROPS[prop].test(val)) return;
+      // 值里不允许出现 ( ) ; { } 等能逃逸的字符
+      if (/[(){}\\]/.test(val)) return;
+      out.push(prop + ': ' + val);
+    });
+  }
+  return out.length ? '.user-bio { ' + out.join('; ') + '; }' : '';
 }
 
 export async function onRequestPost(context) {

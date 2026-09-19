@@ -566,22 +566,37 @@
   window.fw.rolesLoaded = false;
   window.fw.rolesLoadFailed = false;
 
-  // ---- 一次拉取用户信息 + 角色信息 ----
-  window.fw.rolesReady = fetch('/api/bootstrap', { credentials: 'same-origin' })
-    .then(function(r) { return r.json(); })
-    .then(function(data) {
-      currentUser = (data && data.user) || null;
+  // ---- 并行拉取：用户信息 + 全站角色（角色接口带 60 秒 CDN 缓存） ----
+  window.fw.rolesReady = Promise.all([
+    fetch('/api/bootstrap', { credentials: 'same-origin' })
+      .then(function(r) { return r.json(); })
+      .catch(function() { return { user: null }; }),
+    fetch('/api/roles', { credentials: 'same-origin' })
+      .then(function(r) { return r.json(); })
+      .catch(function() { return { roles: null }; })
+  ])
+    .then(function(results) {
+      var bootstrapData = results[0] || {};
+      var rolesData     = results[1] || {};
+
+      // ---- user ----
+      currentUser = bootstrapData.user || null;
       renderAccountArea();
 
-      var r = (data && data.roles) || {};
-      window.fw.roles = {
-        activeUserIds: r.activeUserIds || [],
-        activeUsernames: r.activeUsernames || [],
-        avatars: r.avatars || {},
-        owners: r.owners || [],
-        admins: r.admins || [],
-        formerOwners: r.formerOwners || []
-      };
+      // ---- roles ----
+      var r = rolesData.roles;
+      if (!r) {
+        window.fw.rolesLoadFailed = true;
+      } else {
+        window.fw.roles = {
+          activeUserIds:   r.activeUserIds || [],
+          activeUsernames: r.activeUsernames || [],
+          avatars:         r.avatars || {},
+          owners:          r.owners || [],
+          admins:          r.admins || [],
+          formerOwners:    r.formerOwners || []
+        };
+      }
       window.fw.rolesLoaded = true;
     })
     .catch(function() {

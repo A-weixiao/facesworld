@@ -142,7 +142,7 @@
 
           <div class="sorry-actions">
             <a href="/start.html" class="sorry-btn primary">返回主页</a>
-            <a href="javascript:history.length > 1 ? history.back() : location.href='/start.html'" class="sorry-btn">返回上一页</a>
+            <button type="button" id="sorryBack" class="sorry-btn">返回上一页</button>
           </div>
 
           <div class="sorry-face">=)</div>
@@ -155,11 +155,25 @@
   </div>
 
   <script src="/common.js"></script>
+<script src="/common.js"></script>
   <script>
     (function() {
+      // 显示当前路径
       var el = document.getElementById('sorryPath');
       if (el) {
         el.textContent = location.pathname + location.search;
+      }
+
+      // 返回上一页
+      var backBtn = document.getElementById('sorryBack');
+      if (backBtn) {
+        backBtn.addEventListener('click', function() {
+          if (history.length > 1) {
+            history.back();
+          } else {
+            location.href = '/start.html';
+          }
+        });
       }
     })();
   </script>

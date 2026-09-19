@@ -1,7 +1,12 @@
 // ==============================================================
 // functions/_lib/github.js
 // GitHub App 认证 + Contents API 封装
-// ★ 新增：ConflictError + safeUpdate（乐观锁重试）
+//
+// ★ 已包含：
+//   · ConflictError + safeUpdate（乐观锁重试）
+//   · 409 / 422 分开处理（422 只有明确提到 sha 冲突才算冲突）
+//   · safeUpdate 单次读取（用 meta.content，不再重复调 getFileRaw）
+//   · b64DecodeUnicode 辅助函数
 // ==============================================================
 
 const OWNER  = 'A-weixiao';
@@ -9,7 +14,7 @@ const REPO   = 'facesworld';
 const BRANCH = 'main';
 
 // ============================================================
-// 冲突异常：GitHub 返回 409 时抛出
+// 冲突异常
 // ============================================================
 export class ConflictError extends Error {
   constructor(path) {
@@ -100,7 +105,7 @@ export async function getInstallationToken(env) {
 }
 
 // ============================================================
-// 基础 API
+// 编码工具
 // ============================================================
 export function b64EncodeUnicode(str) {
   const bytes = new TextEncoder().encode(str);
@@ -110,13 +115,16 @@ export function b64EncodeUnicode(str) {
 }
 
 export function b64DecodeUnicode(b64) {
-  var cleaned = String(b64).replace(/\n/g, '');
-  var binary = atob(cleaned);
-  var bytes = new Uint8Array(binary.length);
-  for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const cleaned = String(b64).replace(/\n/g, '');
+  const binary = atob(cleaned);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return new TextDecoder().decode(bytes);
 }
 
+// ============================================================
+// 读取
+// ============================================================
 export async function getFileRaw(token, path) {
   const res = await fetch(
     'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH,
@@ -149,7 +157,21 @@ export async function getFileMeta(token, path) {
   return res.json();
 }
 
-// ★ 关键改动：检测 409 抛 ConflictError
+// ============================================================
+// 判断 422 是不是真的 sha 冲突
+// （GitHub Contents API 的 422 语义很多：路径非法、branch 不存在、
+//   内容过大、sha 冲突…… 只有明确和 sha 相关的才是冲突）
+// ============================================================
+async function isShaConflict422(res) {
+  let bodyText = '';
+  try { bodyText = await res.text(); } catch (e) { return false; }
+  return /sha/i.test(bodyText) &&
+         /(wasn'?t supplied|is at|does not match|conflict|already exists)/i.test(bodyText);
+}
+
+// ============================================================
+// 写入（文本）
+// ============================================================
 export async function putFile(token, path, content, message, sha) {
   const body = {
     message: message,
@@ -157,6 +179,7 @@ export async function putFile(token, path, content, message, sha) {
     branch: BRANCH
   };
   if (sha) body.sha = sha;
+
   const res = await fetch(
     'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path,
     {
@@ -170,9 +193,16 @@ export async function putFile(token, path, content, message, sha) {
       body: JSON.stringify(body)
     }
   );
-  // ★ 409 = sha 不匹配（官方），422 = 部分代理/缓存下也会出现
-  if (res.status === 409 || res.status === 422) {
+
+  if (res.status === 409) {
     throw new ConflictError(path);
+  }
+  if (res.status === 422) {
+    if (await isShaConflict422(res)) {
+      throw new ConflictError(path);
+    }
+    // body 已被 isShaConflict422 读掉，构造固定的 422 错误信息
+    throw new Error('写入 ' + path + ' 失败：422（非 sha 冲突，可能是路径非法 / 内容过大 / branch 不存在）');
   }
   if (!res.ok) {
     const text = await res.text();
@@ -181,6 +211,9 @@ export async function putFile(token, path, content, message, sha) {
   return res.json();
 }
 
+// ============================================================
+// 删除
+// ============================================================
 export async function deleteFile(token, path, message, sha) {
   const res = await fetch(
     'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path,
@@ -195,9 +228,15 @@ export async function deleteFile(token, path, message, sha) {
       body: JSON.stringify({ message: message, sha: sha, branch: BRANCH })
     }
   );
-  // ★ 409 = sha 不匹配（官方），422 = 部分代理/缓存下也会出现
-  if (res.status === 409 || res.status === 422) {
+
+  if (res.status === 409) {
     throw new ConflictError(path);
+  }
+  if (res.status === 422) {
+    if (await isShaConflict422(res)) {
+      throw new ConflictError(path);
+    }
+    throw new Error('删除 ' + path + ' 失败：422（非 sha 冲突）');
   }
   if (!res.ok) {
     const text = await res.text();
@@ -206,6 +245,9 @@ export async function deleteFile(token, path, message, sha) {
   return res.json();
 }
 
+// ============================================================
+// 写入（二进制，用于头像等）
+// ============================================================
 export async function putBinaryFile(token, path, base64Content, message, sha) {
   const body = {
     message: message,
@@ -213,6 +255,7 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
     branch: BRANCH
   };
   if (sha) body.sha = sha;
+
   const res = await fetch(
     'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path,
     {
@@ -226,9 +269,15 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
       body: JSON.stringify(body)
     }
   );
-  // ★ 409 = sha 不匹配（官方），422 = 部分代理/缓存下也会出现
-  if (res.status === 409 || res.status === 422) {
+
+  if (res.status === 409) {
     throw new ConflictError(path);
+  }
+  if (res.status === 422) {
+    if (await isShaConflict422(res)) {
+      throw new ConflictError(path);
+    }
+    throw new Error('写入 ' + path + ' 失败：422（非 sha 冲突）');
   }
   if (!res.ok) {
     const text = await res.text();
@@ -254,6 +303,9 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
 //   options：
 //     - maxRetries：最大重试次数（默认 3）
 //     - defaultEmpty：文件不存在时的默认值（默认 []）
+//
+//   ★ 只读一次 meta（含 base64 content），避免双倍 API 配额
+//   ★ 只有在文件过大时（meta.content 为空）才 fallback 到 getFileRaw
 // ============================================================
 export async function safeUpdate(token, path, mutator, message, options) {
   options = options || {};
@@ -267,13 +319,15 @@ export async function safeUpdate(token, path, mutator, message, options) {
 
     var current;
     if (!meta) {
+      // 文件不存在：用默认值
       current = defaultEmpty;
     } else {
       var raw = null;
-      // GitHub 对大文件（>1MB）不返回 content，需要 fallback
+      // 优先用 meta.content（base64）
       if (typeof meta.content === 'string' && meta.content.length > 0) {
         try { raw = b64DecodeUnicode(meta.content); } catch (e) { raw = null; }
       }
+      // GitHub 对大文件（>1MB）不返回 content —— fallback
       if (raw === null) {
         raw = await getFileRaw(token, path);
       }
@@ -288,7 +342,7 @@ export async function safeUpdate(token, path, mutator, message, options) {
       }
     }
 
-    // 2. mutator
+    // 2. mutator 处理
     var next = await mutator(current);
     if (next === null || next === undefined) {
       return { success: true, skipped: true, value: current };
@@ -302,7 +356,10 @@ export async function safeUpdate(token, path, mutator, message, options) {
       return { success: true, value: current, retries: attempt };
     } catch (e) {
       if (e.name === 'ConflictError' && attempt < maxRetries - 1) {
-        await new Promise(function(r) { setTimeout(r, 80 + Math.random() * 250); });
+        // 冲突：随机延迟后重试
+        await new Promise(function(r) {
+          setTimeout(r, 80 + Math.random() * 250);
+        });
         continue;
       }
       throw e;
