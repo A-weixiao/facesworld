@@ -123,7 +123,8 @@ function sanitizeBioHtml(html) {
 // ---------- CSS 白名单过滤 ----------
 // 只允许：color / font-* / text-* / line-height / letter-spacing
 // 属性名 + 值都必须在白名单内，否则该声明整体丢弃。
-var ALLOWED_CSS_PROPS = {
+// 用无原型对象，从根上杜绝 constructor / __proto__ / toString 等键
+var ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
   'color': /^#[0-9a-f]{3,8}$|^rgb\(|^rgba\(|^hsl\(|^[a-z]+$/i,
   'font-size': /^[\d.]+(px|em|rem|%|pt)$|^[a-z]+$/i,
   'font-weight': /^(normal|bold|bolder|lighter|[1-9]00)$/i,
@@ -135,7 +136,7 @@ var ALLOWED_CSS_PROPS = {
   'text-decoration': /^(none|underline|line-through|overline)$/i,
   'text-transform': /^(none|uppercase|lowercase|capitalize)$/i,
   'background-color': /^#[0-9a-f]{3,8}$|^rgb\(|^rgba\(|^hsl\(|^[a-z]+$/i
-};
+})
 
 function sanitizeBioCss(css) {
   var src = String(css == null ? '' : css);
@@ -150,8 +151,13 @@ function sanitizeBioCss(css) {
       if (idx === -1) return;
       var prop = d.slice(0, idx).trim().toLowerCase();
       var val  = d.slice(idx + 1).trim();
-      if (!ALLOWED_CSS_PROPS[prop]) return;
-      if (!ALLOWED_CSS_PROPS[prop].test(val)) return;
+
+      // ★ 防原型链击穿：只查自有属性
+      if (!Object.prototype.hasOwnProperty.call(ALLOWED_CSS_PROPS, prop)) return;
+
+      var re = ALLOWED_CSS_PROPS[prop];
+      if (!(re instanceof RegExp)) return;
+      if (!re.test(val)) return;
       // 值里不允许出现 ( ) ; { } 等能逃逸的字符
       if (/[(){}\\]/.test(val)) return;
       out.push(prop + ': ' + val);

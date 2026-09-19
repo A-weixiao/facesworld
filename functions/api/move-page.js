@@ -200,13 +200,20 @@ async function performMove(token, pagePath, target, user) {
   // ★ 顺序：写新文件 → 改索引 → 删旧文件
   //   这样任何一步失败，用户都不会落到"索引指向不存在的文件"的状态。
 
-  // 1) 写新文件
-  await putFile(
-    token,
-    newPath,
-    srcContent,
-    'Move: ' + pagePath + ' → ' + newPath + ' (by ' + user.username + ')'
-  );
+  // 1) 写新文件（并发下可能已被他人抢建 → 明确返回 409）
+  try {
+    await putFile(
+      token,
+      newPath,
+      srcContent,
+      'Move: ' + pagePath + ' → ' + newPath + ' (by ' + user.username + ')'
+    );
+  } catch (e) {
+    if (e && e.name === 'ConflictError') {
+      return json({ error: '目标文件已被他人创建：' + newPath }, 409);
+    }
+    throw e;
+  }
 
   // 2) 改索引（safeUpdate 内部已带重试；若三次都失败，抛异常 → 前端收到 500，
   //    此时新文件已存在但索引未变，用户仍可访问旧路径，不会 404）

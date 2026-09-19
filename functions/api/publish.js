@@ -85,13 +85,29 @@ export async function onRequestPost(context) {
       'Publish: ' + targetPath + ' (by ' + user.username + ')'
     );
 
-    // 7) 删草稿文件
-    const draftMeta = await getFileMeta(token, draftPath);
-    if (draftMeta) {
-      await deleteFile(token, draftPath, 'Remove draft: ' + draftPath, draftMeta.sha);
+    // 7) 删草稿文件（失败不致命）
+    try {
+      const draftMeta = await getFileMeta(token, draftPath);
+      if (draftMeta) {
+        await deleteFile(token, draftPath, 'Remove draft: ' + draftPath, draftMeta.sha);
+      }
+    } catch (e) {
+      console.warn('[publish] 删草稿文件失败:', draftPath, e.message);
     }
 
-    // 8) 更新 pages.json（safeUpdate 自动重试）
+    // 8) 先删 drafts.json 记录（保证草稿列表干净）
+    await safeUpdate(
+      token,
+      DRAFTS_FILE,
+      function(drafts) {
+        var i = drafts.findIndex(function(d) { return d.path === draftPath; });
+        if (i !== -1) drafts.splice(i, 1);
+        return formatJsonArray(drafts);
+      },
+      'Remove draft entry: ' + draftPath
+    );
+
+    // 9) 最后追加 pages.json 记录
     await safeUpdate(
       token,
       PAGES_FILE,
@@ -108,18 +124,6 @@ export async function onRequestPost(context) {
         return formatJsonArray(pages);
       },
       'Add page: ' + targetPath
-    );
-
-    // 9) 更新 drafts.json（safeUpdate 自动重试）
-    await safeUpdate(
-      token,
-      DRAFTS_FILE,
-      function(drafts) {
-        var i = drafts.findIndex(function(d) { return d.path === draftPath; });
-        if (i !== -1) drafts.splice(i, 1);
-        return formatJsonArray(drafts);
-      },
-      'Remove draft entry: ' + draftPath
     );
 
     return json({ success: true, path: '/' + targetPath });

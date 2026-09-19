@@ -52,8 +52,13 @@ function renderBio(bio) {
   var b = String(bio || '').trim();
   if (!b) return '<p>啥也木有</p>';
 
-  // 含白名单标签：服务端已转义，直接作为 HTML 输出
   if (BIO_TAG_RE.test(b)) {
+    if (window.FW_DEBUG_BIO) {
+      var bad = /<(?!\/?(p|br|b|i|u|s|strong|em)(\s|\/|>))/i.test(b);
+      if (bad) {
+        console.error('[renderBio] bio 含非白名单标签，可能被绕过:', b);
+      }
+    }
     return b;
   }
 

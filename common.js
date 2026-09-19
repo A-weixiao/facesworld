@@ -1164,8 +1164,13 @@
 
         var label = target === 'trimmed' ? '保留页面' : '旧页面';
 
+        var isOwner = cu.is_owner === true;
+        var note = isOwner
+          ? '站长操作将直接执行，无需投票。'
+          : '管理员操作需要 2 位管理员同意才能执行。';
+
         if (!confirm('⚠️ 移至' + label + '\n\n页面：' + pagePath + '\n\n' +
-                     '管理员操作需要 2 位管理员同意才能执行。\n' +
+                     note + '\n' +
                      '\n\n确定继续？')) return;
 
         fetch('/api/move-page', {
