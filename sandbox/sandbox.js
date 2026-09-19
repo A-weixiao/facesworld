@@ -43,6 +43,13 @@
     return fetch(path, opts);
   }
 
+  // ★ 事件委托：发布按钮点击
+  listEl.addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
+    if (!btn) return;
+    onPublishClick({ currentTarget: btn });
+  });
+
   // ============================================================
   // 加载并渲染草稿列表
   // ============================================================
@@ -146,7 +153,7 @@
       var metaParts = [
         '<span class="sb-badge ' + esc(sk) + '">' + esc(STATUS_LABEL[sk] || sk) + '</span>'
       ];
-      if (d.author) metaParts.push('by'+window.fw.displayName(d.author, d.authorId));
+      if (d.author) metaParts.push('by '+window.fw.displayName(d.author, d.authorId));
       if (d.date)   metaParts.push(esc(d.date));
 
       var tagsHtml = (d.tags && d.tags.length)
@@ -319,12 +326,6 @@
       listEl.innerHTML = '<div class="sb-empty">请先登录</div>';
     }
   });
-
-    // 绑定发布按钮
-    var pubBtns = listEl.querySelectorAll('.sb-publish-btn');
-    for (var i = 0; i < pubBtns.length; i++) {
-      pubBtns[i].addEventListener('click', onPublishClick);
-    }
 
   // 初始加载
   loadDrafts();

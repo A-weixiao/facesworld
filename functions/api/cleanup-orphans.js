@@ -74,7 +74,9 @@ export async function onRequestPost(context) {
     // ---- 3. 判断每条记录 ----
     var now = Date.now();
     var toDelete = [];
-    var markedReferenced = 0;
+    var deleted = 0;          // ★ 提前声明
+    var draftsDeleted = 0;    // ★ 提前声明
+    var failed = [];          // ★ 提前声明
 
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
@@ -138,7 +140,6 @@ export async function onRequestPost(context) {
     }
 
     // 删除孤立草稿
-    var draftsDeleted = 0;
     for (var di = 0; di < orphanDrafts.length; di++) {
       try {
         await deleteFile(
@@ -155,8 +156,6 @@ export async function onRequestPost(context) {
 
     // ---- 4. 执行删除 ----
     var slice = toDelete.slice(0, MAX_DELETE_PER_RUN);
-    var deleted = 0;
-    var failed = [];
 
     // 分批并发删除
     for (var start = 0; start < slice.length; start += DELETE_CONCURRENCY) {

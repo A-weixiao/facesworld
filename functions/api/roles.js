@@ -2,17 +2,18 @@
 // functions/api/roles.js
 // GET /api/roles
 // 返回全站角色映射（用户 id、用户名、头像、站长/管理员/旧站长列表）
-// 用 Cache API 缓存 60 秒，避免每次请求都全表扫描
+// 用 Cache API 缓存 60 秒
 // ==============================================================
 
 import { json } from '../_lib/auth.js';
 
-const CACHE_TTL = 60;  // 秒
+const CACHE_TTL = 60;
+// ⚠️ 角色变更后最长 60 秒才全站生效（Cache API TTL）。
+//    这是有意为之——避免每次请求都扫全表。
 
 export async function onRequestGet(context) {
   const { request, env } = context;
 
-  // ---- 尝试从缓存读 ----
   const cache = caches.default;
   const cacheKey = new Request(new URL('/api/roles', request.url).toString(), {
     method: 'GET'
@@ -29,18 +30,20 @@ export async function onRequestGet(context) {
         }
       });
     }
-  } catch (e) {
-    // 缓存读失败 —— 忽略，走 DB
-  }
+  } catch (e) {}
 
-  // ---- 全表查询 ----
+  // ---- 默认空结构 ----
   var roles = {
-    activeUserIds: [],
-    activeUsernames: [],
-    avatars: {},
-    owners: [],
-    admins: [],
-    formerOwners: []
+    activeUserIds:    [],
+    activeUsernames:  [],
+    avatars:          {},
+    owners:           [],
+    admins:           [],
+    formerOwners:     [],
+    avatarsById:      {},
+    ownersById:       [],
+    adminsById:       [],
+    formerOwnersById: []
   };
 
   try {
@@ -49,45 +52,54 @@ export async function onRequestGet(context) {
     ).all();
 
     const users = all.results || [];
-    var avatarsById = {};
-    var ownersById = [];
-    var adminsById = [];
+
+    // ★ 局部变量（不是对象属性）——必须重新声明
+    var activeUserIds    = [];
+    var activeUsernames  = [];
+    var avatars          = {};
+    var avatarsById      = {};
+    var owners           = [];
+    var ownersById       = [];
+    var admins           = [];
+    var adminsById       = [];
+    var formerOwners     = [];
     var formerOwnersById = [];
 
     users.forEach(function(u) {
       activeUserIds.push(u.id);
       activeUsernames.push(u.username);
+
       if (u.avatar_url) {
         avatars[u.username] = u.avatar_url;
-        avatarsById[u.id] = u.avatar_url;    // ★
+        avatarsById[u.id]   = u.avatar_url;
       }
+
       if (u.is_owner) {
         owners.push(u.username);
-        ownersById.push(u.id);                // ★
+        ownersById.push(u.id);
       } else if (u.former_owner) {
-        formerOwnersById.push(u.username);
-        formerOwnersById.push(u.id);          // ★
+        formerOwners.push(u.username);
+        formerOwnersById.push(u.id);       // ★ 只 push id，不 push username
       } else if (u.is_admin) {
         admins.push(u.username);
-        adminsById.push(u.id);                // ★
+        adminsById.push(u.id);
       }
     });
 
     roles = {
-      activeUserIds: activeUserIds,
-      activeUsernames: activeUsernames,
-      avatars: avatars,
-      owners: owners,
-      admins: admins,
-      formerOwners: formerOwners,
-      // ★ 按 ID 索引的版本，用于评论渲染
-      avatarsById:  avatarsById,
-      ownersById:   ownersById,
-      adminsById:   adminsById,
+      activeUserIds:    activeUserIds,
+      activeUsernames:  activeUsernames,
+      avatars:          avatars,
+      owners:           owners,
+      admins:           admins,
+      formerOwners:     formerOwners,
+      avatarsById:      avatarsById,
+      ownersById:       ownersById,
+      adminsById:       adminsById,
       formerOwnersById: formerOwnersById
     };
   } catch (e) {
-    // 保持空值
+    // 保持默认空结构
   }
 
   const body = JSON.stringify({ roles: roles });
@@ -99,12 +111,9 @@ export async function onRequestGet(context) {
     }
   });
 
-  // ---- 写入缓存（异步，不阻塞响应）----
   try {
     context.waitUntil(cache.put(cacheKey, response.clone()));
-  } catch (e) {
-    // 缓存写失败 —— 忽略
-  }
+  } catch (e) {}
 
   return response;
 }
