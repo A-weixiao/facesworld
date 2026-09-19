@@ -1052,10 +1052,15 @@
 
         var isOwner = cu.is_owner === true;
         var isAdmin = cu.is_admin === true;
-        if (!isOwner && !isAdmin) {
-          alert('只有管理员或站长可以使用管理员选项。');
-          return;
-        }
+          if (!isOwner && !isAdmin) {
+            alert(
+              '只有管理员或站长可以使用管理员选项。\n\n' +
+              '当前账号：' + (cu.username || '(未知)') + '\n' +
+              'is_owner = ' + cu.is_owner + '\n' +
+              'is_admin = ' + cu.is_admin
+            );
+            return;
+          }
 
         adminPanel.hidden = !adminPanel.hidden;
         if (!adminPanel.hidden) refreshAdminPanel();
