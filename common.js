@@ -563,8 +563,10 @@
       // 退出按钮已移除，退出功能在个人页面的“设置”里
     } else {
       accountArea.innerHTML =
-        '<button type="button" class="acc-btn primary" id="accLogin">登录</button>';
+        '<button type="button" class="acc-btn" id="accLogin">登录</button>' +
+        '<button type="button" class="acc-btn primary" id="accRegister">注册</button>';
       document.getElementById('accLogin').addEventListener('click', function() { openAuth('login'); });
+      document.getElementById('accRegister').addEventListener('click', function() { openAuth('register'); });
     }
     window.dispatchEvent(new CustomEvent('authchange', { detail: { user: currentUser } }));
   }
