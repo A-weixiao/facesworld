@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="/common.css">
 
   <script>
-    // ★ 告诉 common.js：本页编辑面板需要额外加一个按钮
     window.fw = window.fw || {};
     window.fw.pageExtraEditActions = [
       { id: 'rnedToggle', label: '添加区域名称' }
@@ -19,6 +18,7 @@
   <style>
     /* ===== regions.html 独有样式 ===== */
 
+    /* 快速跳转表 */
     .region-content .jump-table {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -182,13 +182,9 @@
       border: none;
       position: relative;
     }
-    .region-content .level-list li:not(.sub):not(:first-child) {
+    .region-content .level-list li:not(:first-child) {
       border-top: 1px dotted var(--border-dotted);
       padding-top: 8px;
-    }
-    .region-content .level-list li.sub {
-      padding-left: 48px;
-      border: none;
     }
     .region-content .level-section { margin-top: 12px; }
     .region-content .level-section .level-head {
@@ -216,7 +212,6 @@
     @media (max-width: 768px) {
       .region-content .jump-table { grid-template-columns: repeat(2, 1fr); }
       .region-content .jump-table .jump-cell { font-size: 0.75rem; padding: 6px 4px; }
-      .region-content .level-list li.sub { padding-left: 32px; }
     }
     @media (max-width: 480px) {
       .region-content .jump-table { grid-template-columns: repeat(2, 1fr); }
@@ -304,249 +299,58 @@
   </div>
 
   <script src="/common.js"></script>
-
-  <!-- ===== 生成 4 个分类的列表 ===== -->
+  <script src="/list-page.js"></script>
   <script>
-  (function generateRegionLists() {
-    'use strict';
-
-    var GROUPS = [
-      {
-        ulId: 'region-smile-list',
-        prefix: 'region-smile',
-        faceClass: 'inline-smile',
-        faceParts: [['eq', '='], ['paren', ')']]
-      },
-      {
-        ulId: 'region-cry-list',
-        prefix: 'region-cry',
-        faceClass: 'inline-cry',
-        faceParts: [['eq', '='], ['paren', '(']]
-      },
-      {
-        ulId: 'region-plain-list',
-        prefix: 'region-plain',
-        faceClass: 'inline-flat',
-        faceParts: [['eq', '='], ['pipe', '|']]
-      },
-      {
-        ulId: 'region-smilecry-list',
-        prefix: 'region-smilecry',
-        faceClass: 'inline-joycry',
-        faceParts: [['eq', '='], ['mouth-char', '∫']]
-      }
-    ];
-
-    var MAX_NUM = 99;
-
-    GROUPS.forEach(function(g) {
-      var ul = document.getElementById(g.ulId);
-      if (!ul) return;
-
-      var faceHtml = '<span class="' + g.faceClass + '">';
-      g.faceParts.forEach(function(p) {
-        faceHtml += '<span class="' + p[0] + '">' + p[1] + '</span>';
-      });
-      faceHtml += '</span>';
-
-      var buf = [];
-      for (var i = 1; i <= MAX_NUM; i++) {
-        var path = '/' + g.prefix + '-' + i + '.html';
-        buf.push(
-          '<li>' +
-            '<a href="' + path + '" class="level-name">' +
-              'Region ' + faceHtml + ' -' + i + ' - ' +
-              '<span class="region-name" data-path="' + path + '">[No Data]</span>' +
-            '</a>' +
-          '</li>'
-        );
-      }
-      ul.innerHTML = buf.join('');
-    });
-  })();
-  </script>
-
-  <!-- ===== 添加区域名称 弹窗 ===== -->
-  <div class="auth-modal" id="rnedModal" hidden>
-    <div class="auth-box">
-      <h3>添加区域名称</h3>
-      <div class="auth-row">
-        <input type="text" id="rnedPath" placeholder="文件名（不含 .html）" autocomplete="off" spellcheck="false">
-      </div>
-      <div class="auth-row">
-        <input type="text" id="rnedName" placeholder="区域名称" autocomplete="off">
-      </div>
-      <div class="auth-error" id="rnedError"></div>
-      <div class="auth-actions">
-        <button type="button" class="acc-btn" id="rnedCancel">取消</button>
-        <button type="button" class="acc-btn primary" id="rnedSubmit">保存</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===== 区域名称逻辑 ===== -->
-  <script>
-  (function() {
-    'use strict';
-
-    var NAMES_URL = '/list-names.json';
-    var LIST_KEY  = 'regions';
-    var NAMES = {};   // { '/region-smile-1.html': '微笑之城' }
-
-    function normalizePath(p) {
-      p = String(p || '').replace(/^\//, '').replace(/\.html?$/i, '');
-      return '/' + p + '.html';
-    }
-
-    // ★ 只改 textContent，不动 innerHTML，也不重建 DOM
-    function applyNames() {
-      document.querySelectorAll('.region-name[data-path]').forEach(function(el) {
-        var path = normalizePath(el.getAttribute('data-path'));
-        var name = NAMES[path];
-        // ★ 有名字就写名字，没有就显式恢复成 [No Data]
-        el.textContent = (name && String(name).length) ? name : '[No Data]';
-      });
-    }
-
-    function loadNames() {
-      fetch(NAMES_URL + '?t=' + Date.now())
-        .then(function(r) { return r.ok ? r.json() : []; })
-        .then(function(arr) {
-          if (!Array.isArray(arr)) return;
-          arr.forEach(function(item) {
-            if (item && item.list === LIST_KEY && item.path) {
-              NAMES[normalizePath(item.path)] = item.name || '';
-            }
-          });
-          applyNames();
-        })
-        .catch(function() {});
-    }
-
-    // ---------- 弹窗 ----------
-    var modalEl   = document.getElementById('rnedModal');
-    var pathInput = document.getElementById('rnedPath');
-    var nameInput = document.getElementById('rnedName');
-    var errEl     = document.getElementById('rnedError');
-    var cancelBtn = document.getElementById('rnedCancel');
-    var submitBtn = document.getElementById('rnedSubmit');
-
-    function openModal() {
-      pathInput.value = '';
-      nameInput.value = '';
-      errEl.textContent = '';
-      pathInput.classList.remove('error');
-      nameInput.classList.remove('error');
-      modalEl.hidden = false;
-      pathInput.focus();
-    }
-    function closeModal() {
-      modalEl.hidden = true;
-    }
-    function showError(msg, which) {
-      errEl.textContent = msg;
-      if (which === 'path') pathInput.classList.add('error');
-      if (which === 'name') nameInput.classList.add('error');
-    }
-
-    // ★ 事件委托：按钮由 common.js 动态创建
-    document.addEventListener('click', function(e) {
-      var btn = e.target && e.target.closest && e.target.closest('#rnedToggle');
-      if (!btn) return;
-      e.preventDefault();
-
-      var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-      if (!cu) {
-        if (window.fw.openAuth) window.fw.openAuth('login');
-        return;
-      }
-      openModal();
-    });
-
-    cancelBtn.addEventListener('click', closeModal);
-    modalEl.addEventListener('click', function(e) {
-      if (e.target === modalEl) closeModal();
-    });
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape' && !modalEl.hidden) closeModal();
-    });
-
-    pathInput.addEventListener('input', function() {
-      pathInput.classList.remove('error');
-      errEl.textContent = '';
-    });
-    nameInput.addEventListener('input', function() {
-      nameInput.classList.remove('error');
-      errEl.textContent = '';
-    });
-
-    submitBtn.addEventListener('click', function() {
-      var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-      if (!cu) {
-        if (window.fw.openAuth) window.fw.openAuth('login');
-        return;
-      }
-
-      var rawPath = pathInput.value.trim().replace(/\.html?$/i, '');
-      var name    = nameInput.value.trim();
-
-      if (!rawPath) {
-        showError('请填写文件名', 'path');
-        pathInput.focus();
-        return;
-      }
-      if (!/^[a-zA-Z0-9_\-%:\.]+$/.test(rawPath)) {
-        showError('文件名只能包含字母、数字、下划线、连字符、点、冒号和百分号', 'path');
-        pathInput.focus();
-        return;
-      }
-      if (name.length > 100) {
-        showError('名称不能超过 100 个字符', 'name');
-        nameInput.focus();
-        return;
-      }
-
-      var fullPath = '/' + rawPath + '.html';
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = '保存中…';
-      errEl.textContent = '';
-
-      fetch('/api/set-list-name', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ list: LIST_KEY, path: fullPath, name: name })
-      })
-      .then(function(r) {
-        return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-      })
-      .then(function(res) {
-        if (res.ok && res.data.success) {
-          var np = normalizePath(fullPath);
-          if (name) {
-            NAMES[np] = name;
-          } else {
-            delete NAMES[np];
-          }
-          applyNames();
-          closeModal();
-        } else {
-          showError((res.data && res.data.error) || '保存失败');
+    window.fw.initListPage({
+      listKey: 'regions',
+      itemLabel: '区域',
+      groups: [
+        {
+          prefix: 'region-smile',
+          listContainerId: 'region-smile-list',
+          labelPrefix: 'Region ',
+          faceClass: 'inline-smile',
+          faceParts: [['eq','='],['paren',')']],
+          linkClass: 'level-name'
+        },
+        {
+          prefix: 'region-cry',
+          listContainerId: 'region-cry-list',
+          labelPrefix: 'Region ',
+          faceClass: 'inline-cry',
+          faceParts: [['eq','='],['paren','(']],
+          linkClass: 'level-name'
+        },
+        {
+          prefix: 'region-plain',
+          listContainerId: 'region-plain-list',
+          labelPrefix: 'Region ',
+          faceClass: 'inline-flat',
+          faceParts: [['eq','='],['pipe','|']],
+          linkClass: 'level-name'
+        },
+        {
+          prefix: 'region-smilecry',
+          listContainerId: 'region-smilecry-list',
+          labelPrefix: 'Region ',
+          faceClass: 'inline-joycry',
+          faceParts: [['eq','='],['mouth-char','∫']],
+          linkClass: 'level-name'
         }
-      })
-      .catch(function(e) {
-        showError('网络错误：' + e.message);
-      })
-      .finally(function() {
-        submitBtn.disabled = false;
-        submitBtn.textContent = '保存';
-      });
+      ],
+      toggleId: 'rnedToggle',
+      modalId:  'rnedModal',
+      pathId:   'rnedPath',
+      nameId:   'rnedName',
+      errId:    'rnedError',
+      cancelId: 'rnedCancel',
+      submitId: 'rnedSubmit',
+      modalTitle: '添加区域名称',
+      placeholders: {
+        path: '文件名（不含 .html），如 region-smile-1',
+        name: '区域名称'
+      }
     });
-
-    loadNames();
-
-  })();
   </script>
 </body>
 </html>

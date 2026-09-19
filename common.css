@@ -2125,17 +2125,20 @@ html.theme-transitioning *::after {
 }
 
 /* ================================================================
-   ★ 简单编号列表（生物 / 物品 / 故事 等总览页共用）
+   ★ 简单编号列表（生物 / 物品 / 事件 总览页共用）
+   视觉与 regions.html 的 .level-list 对齐：
+   无项目符号、左边距、点状分隔线、灰色链接、悬停变亮
    ================================================================ */
 .simple-list {
   list-style: none;
-  padding: 0;
+  padding: 0 !important;      /* 覆盖 .region-content ul 的 padding-left: 24px */
   margin: 12px 0;
 }
 .simple-list li {
   padding: 4px 0 4px 20px;
   font-size: 0.92rem;
   color: var(--text-secondary);
+  border: none;
   position: relative;
 }
 .simple-list li:not(:first-child) {

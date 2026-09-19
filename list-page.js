@@ -1,23 +1,33 @@
 /* ==============================================================
-   list-page.js — 总览页面的 1-99 编号列表 + 名称编辑
-   用法：页面里调用
+   list-page.js — 总览页面的编号列表 + 名称编辑
+
+   单组用法：
      window.fw.initListPage({
        prefix: 'entity',
        listKey: 'entities',
        itemLabel: '生物',
        listContainerId: 'entity-list',
-       toggleId:  'enedToggle',
-       modalId:   'enedModal',
-       pathId:    'enedPath',
-       nameId:    'enedName',
-       errId:     'enedError',
-       cancelId:  'enedCancel',
-       submitId:  'enedSubmit',
+       toggleId: 'enedToggle',
+       modalId:  'enedModal',
+       pathId:   'enedPath',
+       nameId:   'enedName',
+       errId:    'enedError',
+       cancelId: 'enedCancel',
+       submitId: 'enedSubmit',
        modalTitle: '添加生物名称',
-       placeholders: {
-         path: '文件名（不含 .html）',
-         name: '生物名称'
-       }
+       placeholders: { path: '...', name: '...' }
+     });
+
+   多组用法：
+     window.fw.initListPage({
+       listKey: 'regions',
+       itemLabel: '区域',
+       groups: [
+         { prefix, listContainerId, labelPrefix, faceClass, faceParts, linkClass },
+         ...
+       ],
+       toggleId, modalId, pathId, nameId, errId, cancelId, submitId,
+       modalTitle, placeholders
      });
    ============================================================== */
 (function() {
@@ -27,38 +37,69 @@
   var MAX_NUM = 99;
 
   window.fw.initListPage = function(cfg) {
-    if (!cfg || !cfg.prefix || !cfg.listKey || !cfg.listContainerId) return;
+    if (!cfg || !cfg.listKey) return;
 
-    var prefix          = cfg.prefix;
-    var listKey         = cfg.listKey;
-    var itemLabel       = cfg.itemLabel || '条目';
-    var listContainerId = cfg.listContainerId;
-    var toggleId        = cfg.toggleId;
-    var modalId         = cfg.modalId;
-    var pathId          = cfg.pathId;
-    var nameId          = cfg.nameId;
-    var errId           = cfg.errId;
-    var cancelId        = cfg.cancelId;
-    var submitId        = cfg.submitId;
-    var modalTitle      = cfg.modalTitle || ('添加' + itemLabel + '名称');
-    var placeholders    = cfg.placeholders || {};
+    // ---- 归一化：单组 / 多组 ----
+    var groups = cfg.groups;
+    if (!Array.isArray(groups) || !groups.length) {
+      if (!cfg.prefix || !cfg.listContainerId) return;
+      groups = [{
+        prefix: cfg.prefix,
+        listContainerId: cfg.listContainerId,
+        labelPrefix: '',
+        faceClass: null,
+        faceParts: null,
+        linkClass: null
+      }];
+    }
 
-    // ---------- 1. 生成 1-99 的列表 ----------
-    (function renderList() {
-      var ul = document.getElementById(listContainerId);
+    var listKey   = cfg.listKey;
+    var itemLabel = cfg.itemLabel || '条目';
+    var toggleId  = cfg.toggleId;
+    var modalId   = cfg.modalId;
+    var pathId    = cfg.pathId;
+    var nameId    = cfg.nameId;
+    var errId     = cfg.errId;
+    var cancelId  = cfg.cancelId;
+    var submitId  = cfg.submitId;
+    var modalTitle = cfg.modalTitle || ('添加' + itemLabel + '名称');
+    var placeholders = cfg.placeholders || {};
+
+    // ---------- 1. 生成列表 ----------
+    function renderGroup(g) {
+      var ul = document.getElementById(g.listContainerId);
       if (!ul) return;
+
+      var labelPrefix = g.labelPrefix || '';
+      var faceHtml = '';
+      if (g.faceClass) {
+        faceHtml = '<span class="' + g.faceClass + '">';
+        (g.faceParts || []).forEach(function(p) {
+          faceHtml += '<span class="' + p[0] + '">' + p[1] + '</span>';
+        });
+        faceHtml += '</span>';
+      }
+
       var buf = [];
       for (var i = 1; i <= MAX_NUM; i++) {
-        var path = '/' + prefix + '-' + i + '.html';
+        var path = '/' + g.prefix + '-' + i + '.html';
+        var label;
+        if (g.faceClass) {
+          label = labelPrefix + faceHtml + ' -' + i + ' - ';
+        } else {
+          label = g.prefix + '-' + i + ' - ';
+        }
+        var aClass = g.linkClass ? ' class="' + g.linkClass + '"' : '';
         buf.push(
-          '<li><a href="' + path + '">' +
-            prefix + '-' + i + ' - ' +
+          '<li><a href="' + path + '"' + aClass + '>' +
+            label +
             '<span class="list-item-name" data-path="' + path + '">[No Data]</span>' +
           '</a></li>'
         );
       }
       ul.innerHTML = buf.join('');
-    })();
+    }
+    groups.forEach(renderGroup);
 
     // ---------- 2. 动态插入弹窗 HTML ----------
     (function ensureModal() {
@@ -143,7 +184,6 @@
         if (which === 'name') nameInput.classList.add('error');
       }
 
-      // 事件委托：按钮由 common.js 动态注入
       document.addEventListener('click', function(e) {
         if (!toggleId) return;
         var btn = e.target && e.target.closest && e.target.closest('#' + toggleId);
