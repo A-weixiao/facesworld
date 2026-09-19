@@ -9,6 +9,13 @@ html {
   font-size: 125%;
 }
 
+/* 手机上回到标准基数：正文 15px 左右，可读且不挤 */
+@media (max-width: 768px) {
+  html {
+    font-size: 100%;
+  }
+}
+
 /* ===== 默认主题（深色） ===== */
 :root {
   --tab-active-bg: #232323;
