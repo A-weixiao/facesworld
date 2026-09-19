@@ -131,19 +131,24 @@ export async function onRequestPost(context) {
         var normalized = [];
         rec.coAuthors.forEach(function(ca) {
           if (typeof ca === 'string' && ca) {
-            normalized.push({ name: ca, label: DEFAULT_LABEL });
+            normalized.push({ name: ca, label: DEFAULT_LABEL });   // 无 id 的老记录
           } else if (ca && ca.name) {
-            normalized.push({
+            var entry = {
               name: ca.name,
               label: (ca.label || DEFAULT_LABEL).slice(0, MAX_LABEL)
-            });
+            };
+            if (ca.id != null) entry.id = ca.id;   // 保留已有 id
+            normalized.push(entry);
           }
         });
 
         // 去重
-        var exists = normalized.some(function(c) { return c.name === target.username; });
+        var exists = normalized.some(function(c) {
+          if (c.id != null && target.id != null) return c.id === target.id;
+          return c.name === target.username;
+        });
         if (!exists) {
-          normalized.push({ name: target.username, label: label });
+          normalized.push({ name: target.username, id: target.id, label: label });
         }
         rec.coAuthors = normalized;
         finalCoAuthors = normalized;

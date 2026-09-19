@@ -737,6 +737,8 @@
       var container = document.querySelector('.page-container');
       if (!container) return;
 
+      var forumUrl = pagePath + '/forum';
+
       var html =
         '<div class="page-action-cards">' +
           '<button type="button" class="page-action-card" id="paEdit">编辑</button>' +
@@ -827,18 +829,20 @@
           if (Array.isArray(record.coAuthors)) {
             record.coAuthors.forEach(function(ca) {
               if (!ca) return;
-              var n, l;
+              var n, l, id;
               if (typeof ca === 'string') {
                 n = ca;
                 l = '共同创作者';
+                id = null;
               } else if (ca && ca.name) {
                 n = ca.name;
                 l = ca.label || '共同创作者';
+                id = (ca.id != null) ? ca.id : null;
               } else {
                 return;
               }
               if (n && n !== record.author) {
-                authors.push({ name: n, primary: false, label: l });
+                authors.push({ name: n, primary: false, label: l, id: id });
               }
             });
           }
@@ -851,10 +855,8 @@
           }
 
           var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-          var isAuthor = cu && (
-            (record.authorId != null && record.authorId === cu.id) ||
-            record.author === cu.username
-          );
+          // ★ 只认 authorId；用户名可被重新注册，author 只是历史显示快照
+          var isAuthor = cu && record.authorId != null && record.authorId === cu.id;
 
           var rolesLoadFailed = window.fw.rolesLoadFailed === true;
 
@@ -870,9 +872,14 @@
                   authorId: record.authorId,
                   author: a.name
                 });
+              } else if (a.id != null) {
+                // ★ 有 id 就用 id 判断（新记录）
+                var rr = window.fw.roles || { activeUserIds: [] };
+                isAlive = rr.activeUserIds.indexOf(a.id) !== -1;
               } else {
-                var rr = window.fw.roles || { activeUsernames: [] };
-                isAlive = rr.activeUsernames.indexOf(a.name) !== -1;
+                // 老记录无 id，退回用用户名判断（会有同名风险）
+                var rr2 = window.fw.roles || { activeUsernames: [] };
+                isAlive = rr2.activeUsernames.indexOf(a.name) !== -1;
               }
               isDeleted = !isAlive;
             }
@@ -1102,8 +1109,14 @@
         .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
         .then(function(res) {
           if (res.ok && res.data.success) {
-            alert('✅ 已移至旧页面：' + res.data.to + '\n\n2 秒后返回主页。');
-            setTimeout(function() { location.href = '/start.html'; }, 2000);
+            if (res.data.namesSynced === false) {
+              alert('⚠️ 页面已移动，但名称索引同步失败：' + (res.data.namesSyncError || '未知错误') +
+                    '\n\n请到 GitHub 手动检查 list-names.json。\n\n' +
+                    '（本次不会自动跳转，处理完请手动返回）');
+            } else {
+              alert('✅ 已移至旧页面：' + res.data.to + '\n\n2 秒后返回主页。');
+              setTimeout(function() { location.href = '/start.html'; }, 2000);
+            }
           } else {
             alert('❌ 失败：' + ((res.data && res.data.error) || '未知错误'));
             authorArchiveBtn.disabled = false;
@@ -1179,13 +1192,16 @@
         })
         .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
         .then(function(res) {
+          if (res.ok && res.data.success) {
             if (res.data.namesSynced === false) {
               alert('⚠️ 页面已移动，但名称索引同步失败：' + (res.data.namesSyncError || '未知错误') +
-                    '\n\n请到 GitHub 手动检查 list-names.json。');
+                    '\n\n请到 GitHub 手动检查 list-names.json。\n\n' +
+                    '（本次不会自动跳转，处理完请手动返回）');
+              // 不 setTimeout 跳转 —— 让用户有时间处理
+            } else {
+              alert('✅ 已移至' + label + '：' + res.data.to + '\n\n2 秒后返回主页。');
+              setTimeout(function() { location.href = '/start.html'; }, 2000);
             }
-          if (res.ok && res.data.success) {
-            alert('✅ 已移至' + label + '：' + res.data.to + '\n\n2 秒后返回主页。');
-            setTimeout(function() { location.href = '/start.html'; }, 2000);
           } else if (res.ok && res.data.voted) {
             alert('📝 ' + res.data.message + '\n\n当前同意：' + res.data.currentVotes.join('、'));
           } else {

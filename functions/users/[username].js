@@ -26,9 +26,8 @@ function avatarColor(username) {
 
 function recordBelongsToUser(record, user) {
   if (!record) return false;
-  if (record.authorId != null && record.authorId === user.id) return true;
-  if (typeof record.author === 'string' && record.author === user.username) return true;
-  return false;
+  // ★ 只认 authorId；用户名可被重新注册
+  return record.authorId != null && record.authorId === user.id;
 }
 
 // ---------- 角色标签 ----------
