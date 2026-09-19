@@ -506,7 +506,6 @@
           '<h3 id="authTitle">登录</h3>' +
           '<div class="auth-row"><input type="text" id="authUsername" placeholder="用户名" autocomplete="username"></div>' +
           '<div class="auth-row"><input type="password" id="authPassword" placeholder="密码" autocomplete="current-password"></div>' +
-          '<div class="auth-row auth-agree-row" id="authAgreeRow" hidden>' +
           '<div class="auth-row" id="authTurnstileRow" hidden>' +
             '<div class="cf-turnstile" ' +
               'data-sitekey="0x4AAAAAAE8tJGI6EDjjLnMO" ' +
@@ -585,18 +584,18 @@
       openAuth(mode === 'login' ? 'register' : 'login');
     });
 
-    var agreeRow     = document.getElementById('authAgreeRow');
+    var agreeRow = document.getElementById('authAgreeRow');
     var turnstileRow = document.getElementById('authTurnstileRow');
-    var agreeCheck   = document.getElementById('authAgreeCheck');
+    var agreeCheck = document.getElementById('authAgreeCheck');
 
     if (mode === 'register') {
-      agreeRow.hidden = false;
       turnstileRow.hidden = false;
+      agreeRow.hidden = false;
       agreeCheck.checked = false;
       authSubmit.disabled = true;
     } else {
-      agreeRow.hidden = true;
       turnstileRow.hidden = true;
+      agreeRow.hidden = true;
       agreeCheck.checked = false;
       authSubmit.disabled = false;
     }
@@ -604,7 +603,6 @@
     authError.textContent = '';
     authUser.value = '';
     authPass.value = '';
-    document.getElementById('authHoneypot').value = '';
     authModal.hidden = false;
     authUser.focus();
   }
@@ -656,7 +654,6 @@
     var u = authUser.value.trim();
     var p = authPass.value;
 
-    // ---- 登录 ----
     if (authMode === 'login') {
       if (!u || !p) { authError.textContent = '请填写用户名和密码'; return; }
       authSubmit.disabled = true;
@@ -688,17 +685,10 @@
     if (!p || p.length < 6) { authError.textContent = '密码至少 6 位'; return; }
     if (!document.getElementById('authAgreeCheck').checked) { authError.textContent = '请先同意用户协议和隐私政策'; return; }
     if (!window._turnstileToken) { authError.textContent = '请完成人机验证'; return; }
-
-    if (Date.now() - (window._authOpenedAt || 0) < 1500) {
-      authError.textContent = '操作过快，请稍后再试';
-      return;
-    }
+    if (Date.now() - (window._authOpenedAt || 0) < 1500) { authError.textContent = '操作过快，请稍后再试'; return; }
 
     var honeypot = document.getElementById('authHoneypot').value;
-    if (honeypot) {
-      authError.textContent = '注册失败';
-      return;
-    }
+    if (honeypot) { authError.textContent = '注册失败'; return; }
 
     authSubmit.disabled = true;
     authSubmit.textContent = '注册中…';
