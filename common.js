@@ -165,6 +165,8 @@
         <li><a href="/random-region.html">随机区域</a></li>
         <li><a href="/entities.html">生物</a></li>
         <li><a href="/random-entity.html">随机生物</a></li>
+        <li><a href="/objects.html">物品</a></li>
+        <li><a href="/random-object.html">随机物品</a></li>
         <li><a href="/events.html">事件</a></li>
         <li><a href="/random-event.html">随机事件</a></li>
         <li><a href="/old-hub.html">旧页面</a></li>
@@ -1274,12 +1276,12 @@
   var pages = {
     explore:  document.getElementById('page-explore'),
     world:    document.getElementById('page-world'),
-    entities: document.getElementById('page-entities'),
+    things:   document.getElementById('page-things'),
     story:    document.getElementById('page-story'),
     archives: document.getElementById('page-archives')
   };
   var links = mainNav.querySelectorAll('a');
-  var valid = ['explore', 'world', 'entities', 'story', 'archives'];
+  var valid = ['explore', 'world', 'things', 'story', 'archives'];
 
   function switchPage(id) {
     if (valid.indexOf(id) !== -1 && pages[id]) {
@@ -1385,8 +1387,8 @@
         var cats = [
           { id: 'new-region-list', filter: function(p) { return p.tags.indexOf('区域') !== -1 && p.tags.indexOf('管理') === -1 && p.tags.indexOf('功能') === -1 && p.tags.indexOf('总览') === -1; } },
           { id: 'new-entity-list', filter: function(p) { return p.tags.indexOf('生物') !== -1 && p.tags.indexOf('管理') === -1 && p.tags.indexOf('功能') === -1 && p.tags.indexOf('总览') === -1; } },
-          { id: 'new-story-list',  filter: function(p) { return p.tags.indexOf('故事') !== -1 && p.tags.indexOf('管理') === -1 && p.tags.indexOf('功能') === -1 && p.tags.indexOf('总览') === -1; } },
-          { id: 'new-other-list',  filter: function(p) { return !['区域', '生物', '故事', '管理', '功能', '总览'].some(function(t) { return p.tags.indexOf(t) !== -1; }); } }
+          { id: 'new-object-list', filter: function(p) { return p.tags.indexOf('物品') !== -1 && p.tags.indexOf('管理') === -1 && p.tags.indexOf('功能') === -1 && p.tags.indexOf('总览') === -1; } },
+          { id: 'new-story-list',  filter: function(p) { return p.tags.indexOf('故事') !== -1 && p.tags.indexOf('管理') === -1 && p.tags.indexOf('功能') === -1 && p.tags.indexOf('总览') === -1; } }
         ];
         cats.forEach(function(cat) {
           var ul = document.getElementById(cat.id);
