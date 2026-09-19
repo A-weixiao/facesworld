@@ -195,6 +195,11 @@
       <div class="footer-notice">
         <p>如本页无特殊声明，未经著作权人书面许可，任何单位或个人不得以任何方式使用本作品。</p>
       </div>
+      <div class="footer-links">
+        <a href="/terms.html">用户服务协议</a>
+        <span class="footer-sep">·</span>
+        <a href="/privacy.html">隐私政策</a>
+      </div>
       <div>© Face's World维基</div>
     `;
   }
@@ -490,6 +495,16 @@
           '<h3 id="authTitle">登录</h3>' +
           '<div class="auth-row"><input type="text" id="authUsername" placeholder="用户名" autocomplete="username"></div>' +
           '<div class="auth-row"><input type="password" id="authPassword" placeholder="密码" autocomplete="current-password"></div>' +
+          '<div class="auth-row auth-agree-row" id="authAgreeRow" hidden>' +
+            '<label class="auth-agree-label">' +
+              '<input type="checkbox" id="authAgreeCheck">' +
+              '<span>我已阅读并同意 ' +
+                '<a href="/terms.html" target="_blank" rel="noopener">《用户服务协议》</a>' +
+                ' 和 ' +
+                '<a href="/privacy.html" target="_blank" rel="noopener">《隐私政策》</a>' +
+              '</span>' +
+            '</label>' +
+          '</div>' +
           '<div class="auth-error" id="authError"></div>' +
           '<div class="auth-actions">' +
             '<button type="button" class="acc-btn" id="authCancel">取消</button>' +
@@ -543,12 +558,37 @@
       openAuth(mode === 'login' ? 'register' : 'login');
     });
 
+    // ★ 注册模式显示勾选框；登录模式隐藏并重置
+    var agreeRow   = document.getElementById('authAgreeRow');
+    var agreeCheck = document.getElementById('authAgreeCheck');
+    if (mode === 'register') {
+      agreeRow.hidden = false;
+      agreeCheck.checked = false;
+      authSubmit.disabled = true;   // 初始未勾选，禁用提交
+    } else {
+      agreeRow.hidden = true;
+      agreeCheck.checked = false;
+      authSubmit.disabled = false;
+    }
+
     authError.textContent = '';
     authUser.value = '';
     authPass.value = '';
     authModal.hidden = false;
     authUser.focus();
   }
+
+  // ★ 注册模式下，勾选框控制提交按钮
+  (function bindAgreeCheckbox() {
+    var agreeCheck = document.getElementById('authAgreeCheck');
+    var agreeRow   = document.getElementById('authAgreeRow');
+    if (!agreeCheck) return;
+    agreeCheck.addEventListener('change', function() {
+      if (authMode === 'register') {
+        authSubmit.disabled = !agreeCheck.checked;
+      }
+    });
+  })();
 
   function closeAuth() { authModal.hidden = true; }
 
@@ -572,6 +612,15 @@
     var u = authUser.value.trim();
     var p = authPass.value;
     if (!u || !p) { authError.textContent = '请填写用户名和密码'; return; }
+
+    // ★ 注册模式必须勾选协议
+    if (authMode === 'register') {
+      var agreeCheck = document.getElementById('authAgreeCheck');
+      if (!agreeCheck.checked) {
+        authError.textContent = '请先阅读并同意《用户服务协议》和《隐私政策》';
+        return;
+      }
+    }
 
     authSubmit.disabled = true;
     authSubmit.textContent = '提交中…';
