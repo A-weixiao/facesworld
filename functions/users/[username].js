@@ -42,21 +42,30 @@ function roleTag(user) {
 // ---------- 页面 HTML ----------
 
 // 渲染个人简介：如果已经是 HTML 就直接用，否则包一层 <p>
+// ★ 这个白名单必须与 functions/api/update-profile.js 里的
+//   ALLOWED_BIO_TAGS 保持完全一致。
+//   服务端职责：白名单标签原样保留 + 其余全部 HTML 转义。
+//   前端职责：只判断"含白名单标签"或"纯文本"，不再做任何转义/解码。
+var BIO_TAG_RE = /<\/?(p|br|b|i|u|s|strong|em)(\s|\/|>)/i;
+
 function renderBio(bio) {
   var b = String(bio || '').trim();
   if (!b) return '<p>啥也木有</p>';
 
-  // ★ 只做一件事：判断是否以已白名单化的 HTML 开头。
-  //   不再做任何实体解码 —— 解码会把服务端存的 &lt;script&gt;
-  //   变成真正的 <script>，等于给黑名单开后门。
-  if (/^\s*<(p|h[1-6]|ul|ol|blockquote|div|pre|br)\b/i.test(b)) {
+  // 含白名单标签：服务端已转义，直接作为 HTML 输出
+  if (BIO_TAG_RE.test(b)) {
     return b;
   }
 
-  // 纯文本：转义 + 按行分段
-  return b.split(/\r?\n/).map(function(line) {
-    return line.trim() ? '<p>' + esc(line) + '</p>' : '';
-  }).join('');
+  // 纯文本：服务端已转义，只按行分段（不再 esc，避免二次转义）
+  var lines = b.split(/\r?\n/);
+  var out = [];
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    if (line.trim() === '') continue;
+    out.push('<p>' + line + '</p>');
+  }
+  return out.join('');
 }
 
 function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing) {
