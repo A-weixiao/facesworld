@@ -11,8 +11,6 @@
   var isOwnerViewing = !!data.isOwnerViewing;
   var username = data.username || '';
 
-  var esc = fw.esc;
-
   function el(id) { return document.getElementById(id); }
 
   // ============================================================

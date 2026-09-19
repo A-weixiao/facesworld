@@ -142,13 +142,10 @@ export async function onRequestPost(context) {
       }, 400);
     }
 
-    record.moveVotes.push(user.username);
+    // ★ 从 safeUpdate 内回传真实票数，避免内存快照和磁盘数据不一致
+    var finalVotes = null;
+    var reachedThreshold = false;
 
-    if (record.moveVotes.length >= REQUIRED_VOTES) {
-      return await performMove(token, pagePath, target, user);
-    }
-
-    // 保存投票（safeUpdate 自动重试）
     await safeUpdate(
       token,
       PAGES_FILE,
@@ -162,20 +159,32 @@ export async function onRequestPost(context) {
         }
         if (!rec) throw new Error('页面记录消失');
         if (!Array.isArray(rec.moveVotes)) rec.moveVotes = [];
+        // 目标变了就重置
+        if (rec.moveVotes.length > 0 && rec.moveVoteTarget !== target) {
+          rec.moveVotes = [];
+        }
+        rec.moveVoteTarget = target;
         if (rec.moveVotes.indexOf(user.username) === -1) {
           rec.moveVotes.push(user.username);
         }
+        finalVotes = rec.moveVotes.slice();
+        reachedThreshold = finalVotes.length >= REQUIRED_VOTES;
         return formatJsonArray(pages);
       },
       'Vote move: ' + pagePath
     );
 
+    // 票数够了 → 立即执行移动
+    if (reachedThreshold) {
+      return await performMove(token, pagePath, target, user);
+    }
+
     return json({
       success: false,
       voted: true,
-      currentVotes: record.moveVotes,
+      currentVotes: finalVotes,
       required: REQUIRED_VOTES,
-      message: '已记录你的同意，还需 ' + (REQUIRED_VOTES - record.moveVotes.length) + ' 位管理员同意'
+      message: '已记录你的同意，还需 ' + (REQUIRED_VOTES - finalVotes.length) + ' 位管理员同意'
     });
 
   } catch (e) {

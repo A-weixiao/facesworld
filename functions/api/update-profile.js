@@ -238,7 +238,7 @@ export async function onRequestPost(context) {
         sha
       );
 
-      newAvatarUrl = '/' + filePath + '?t=' + Date.now();
+      newAvatarUrl = '/' + filePath;
     }
 
     // ---- 更新数据库 ----

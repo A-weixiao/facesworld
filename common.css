@@ -912,11 +912,23 @@ html.sidebar-collapsed .sidebar-toggle {
 /* ===== 响应式 ===== */
 @media (max-width: 768px) {
   body { padding: 0; background: var(--bg-wrapper); }
-  .wiki-wrapper { margin: 0; border: 2px solid transparent; box-shadow: none; padding: 60px 12px 15px 12px; border-radius: 0; background: var(--bg-wrapper); }
+  .wiki-wrapper {
+    margin: 0;
+    border: 2px solid transparent;
+    box-shadow: none;
+    /* 顶部留出汉堡按钮的高度 + 间距；汉堡按钮 36px，加 24px 缓冲 */
+    padding: calc(var(--toggle-mobile-h) + var(--toggle-mobile-top) + 12px) 12px 15px 12px;
+    border-radius: 0;
+    background: var(--bg-wrapper);
+  }
   .site-header h1 { font-size: 2rem; letter-spacing: 4px; }
   .site-header { flex-direction: column; align-items: center; min-height: auto; padding-bottom: 15px; }
   .theme-toggle-wrapper { position: static; transform: none; margin-top: 10px; }
-  .sidebar-toggle { top: 12px; width: 36px; height: 36px; padding: 6px; border-radius: 3px; }
+  :root {
+    --toggle-mobile-h: 36px;
+    --toggle-mobile-top: 12px;
+  }
+  .sidebar-toggle { top: var(--toggle-mobile-top); width: var(--toggle-mobile-h); height: var(--toggle-mobile-h); padding: 6px; border-radius: 3px; }
   .hamburger-box { width: 20px; height: 15px; }
   .hamburger-line { width: 20px; height: 2px; }
   html:not(.sidebar-collapsed) .hamburger-line:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }

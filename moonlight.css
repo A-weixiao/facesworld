@@ -44,9 +44,6 @@
 }
 
 /* ===== 背景（固定模糊背景图 + 深色底） ===== */
-[data-theme="moonlight"] html {
-  isolation: isolate;
-}
 [data-theme="moonlight"] body {
   background: #080c1a;
 }
@@ -68,7 +65,7 @@
   background: rgba(8, 12, 26, 0.80);
   border-color: rgba(26, 42, 80, 0.5);
   box-shadow: 0 0 30px rgba(0, 0, 0, 0.4);
-  overflow: hidden;
+  overflow: clip;
 }
 [data-theme="moonlight"] :is(.page-container, .left-sidebar) {
   background: transparent;

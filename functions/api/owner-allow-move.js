@@ -52,7 +52,11 @@ export async function onRequestPost(context) {
 
     var record = pages[idx];
 
-    if (record.author !== user.username) {
+    // ★ 只认 authorId；用户名可被重新注册，author 只是历史显示快照
+    if (record.authorId == null) {
+      return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
+    }
+    if (record.authorId !== user.id) {
       return json({ error: '只能授权自己创建的页面' }, 403);
     }
 
