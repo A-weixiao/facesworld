@@ -86,6 +86,10 @@ export async function onRequestPost(context) {
 
     var record = pages[idx];
 
+    if (record.authorId == null) {
+      return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
+    }
+
     // ★ 判断是否页面作者
     var isAuthor = record.authorId != null && record.authorId === user.id;
 
@@ -263,6 +267,8 @@ async function performMove(token, pagePath, target, user) {
   }
 
   // ★ 同步 list-names.json 里的路径（如果有）
+  var namesSynced = true;
+  var namesSyncError = null;
   try {
     await safeUpdate(
       token,
@@ -278,19 +284,22 @@ async function performMove(token, pagePath, target, user) {
             changed = true;
           }
         }
-        return changed ? formatJsonArray(arr) : null; // null = 不改，跳过写
+        return changed ? formatJsonArray(arr) : null;
       },
       'Rename list-name: ' + pagePath + ' → ' + newPath
     );
   } catch (e) {
-    console.warn('[move-page] list-names.json 同步失败:', e.message);
-    // 不同步也不影响页面移动本身，静默放过
+    namesSynced = false;
+    namesSyncError = e.message || String(e);
+    console.warn('[move-page] list-names.json 同步失败:', namesSyncError);
   }
 
   return json({
     success: true,
     from: pagePath,
     to: newPath,
-    target: target
+    target: target,
+    namesSynced: namesSynced,
+    namesSyncError: namesSyncError
   });
 }

@@ -20,7 +20,13 @@ export async function onRequestPost(context) {
     'SELECT id, username, password_hash, password_salt FROM users WHERE username = ?'
   ).bind(username).first();
 
-  if (!user) return json({ error: '用户名或密码错误' }, 401);
+  // ★ 用户不存在时也跑一次假 PBKDF2，消除时间差（防用户名枚举）
+  const DUMMY_SALT = '00000000000000000000000000000000';  // 32 hex = 16 bytes
+
+  if (!user) {
+    try { await hashPassword(password, DUMMY_SALT); } catch (e) {}
+    return json({ error: '用户名或密码错误' }, 401);
+  }
 
   const hash = await hashPassword(password, user.password_salt);
   if (hash !== user.password_hash) {

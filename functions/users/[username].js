@@ -52,13 +52,9 @@ function renderBio(bio) {
   var b = String(bio || '').trim();
   if (!b) return '<p>啥也木有</p>';
 
+  // 服务端 sanitizeBioHtml 已做白名单过滤。
+  // 如未来新增写入路径（直接改 DB、导入），必须同样过白名单。
   if (BIO_TAG_RE.test(b)) {
-    if (window.FW_DEBUG_BIO) {
-      var bad = /<(?!\/?(p|br|b|i|u|s|strong|em)(\s|\/|>))/i.test(b);
-      if (bad) {
-        console.error('[renderBio] bio 含非白名单标签，可能被绕过:', b);
-      }
-    }
     return b;
   }
 

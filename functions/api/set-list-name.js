@@ -88,11 +88,13 @@ export async function onRequestPost(context) {
       function(arr) {
         if (!Array.isArray(arr)) arr = [];
 
-        // 空 name → 删除该条
+        // 空 name → 删除该条（如果本来就不存在，返回 null 跳过写）
         if (!name) {
-          return formatJsonArray(arr.filter(function(item) {
+          var filtered = arr.filter(function(item) {
             return !(item && item.list === list && item.path === fullPath);
-          }));
+          });
+          if (filtered.length === arr.length) return null;
+          return formatJsonArray(filtered);
         }
 
         // 非空 → 更新或新建
@@ -104,6 +106,7 @@ export async function onRequestPost(context) {
           }
         }
         if (found) {
+          if (found.name === name) return null;   // 名字没变，跳过写
           found.name = name;
         } else {
           arr.push({ list: list, path: fullPath, name: name });

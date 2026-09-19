@@ -143,8 +143,16 @@
           resultsDiv.innerHTML = '<div class="no-result">没有匹配的页面</div>';
           return;
         }
-        var escapeAttr   = (window.fw && window.fw.escapeAttr)   || function(s){ return String(s==null?'':s); };
-        var sanitizeHtml = (window.fw && window.fw.sanitizeHtml) || function(s){ return String(s==null?'':s); };
+        // common.js 是同步加载，M1 一定先跑；不存在就是致命错误，
+        // 不 fallback 到恒等函数——那等于关闭转义。
+        if (!window.fw || typeof window.fw.escapeAttr !== 'function' ||
+            typeof window.fw.sanitizeHtml !== 'function') {
+          console.error('[search] window.fw.escapeAttr / sanitizeHtml 未就绪，取消渲染');
+          resultsDiv.innerHTML = '<div class="no-result">⚠️ 渲染模块未加载，请刷新页面</div>';
+          return;
+        }
+        var escapeAttr   = window.fw.escapeAttr;
+        var sanitizeHtml = window.fw.sanitizeHtml;
 
         resultsDiv.innerHTML = pages.map(function(p) {
           return '<a href="' + escapeAttr(p.path) + '" class="result-item">' +

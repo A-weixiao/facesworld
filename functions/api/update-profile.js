@@ -223,7 +223,9 @@ export async function onRequestPost(context) {
     let newAvatarUrl = null;
 
     if (avatarBase64) {
-      const filePath = 'avatars/' + user.username + '.' + avatarExt;
+      // ★ 用 userId 而不是 username —— 用户名可被重新注册，
+      //   username 命名会串号（A 注销 → B 同名 → B 覆盖 A 的头像）
+      const filePath = 'avatars/user-' + user.id + '.' + avatarExt;
       const token = await getInstallationToken(env);
       const existing = await getFileMeta(token, filePath);
       const sha = existing ? existing.sha : null;

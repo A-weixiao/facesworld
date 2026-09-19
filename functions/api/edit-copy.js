@@ -46,6 +46,10 @@ export async function onRequestPost(context) {
     }
     if (!record) return json({ error: '该页面不在索引中' }, 404);
 
+    if (record.authorId == null) {
+      return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
+    }
+
     var isAuthor = record.authorId != null && record.authorId === user.id;
 
     // 站长可以编辑任何页面

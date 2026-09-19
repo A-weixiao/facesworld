@@ -737,9 +737,6 @@
       var container = document.querySelector('.page-container');
       if (!container) return;
 
-      var forumUrl = pagePath + '/forum';
-      var authorUrl = '/users/' + encodeURIComponent(record.author || '');
-
       var html =
         '<div class="page-action-cards">' +
           '<button type="button" class="page-action-card" id="paEdit">编辑</button>' +
@@ -886,14 +883,19 @@
               ? window.fw.renderAvatar(a.name, 'page-author-avatar', isDeleted)
               : '<div class="page-author-avatar">' + esc((a.name || '?').charAt(0).toUpperCase()) + '</div>';
 
-            html +=
-              '<a class="page-author-item' + (isDeleted ? ' is-deleted' : '') + '" href="/users/' + encodeURIComponent(a.name) + '">' +
-                avatarHtml +
-                '<span class="page-author-name' + (isDeleted ? ' deleted-user' : '') + '">' + nameHtml + '</span>' +
-                '<span class="page-author-badge ' + (a.primary ? 'primary' : 'co') + '">' +
-                  esc(a.primary ? '原作者' : (a.label || '共同创作者')) +
-                '</span>' +
-              '</a>';
+            var inner =
+              avatarHtml +
+              '<span class="page-author-name' + (isDeleted ? ' deleted-user' : '') + '">' + nameHtml + '</span>' +
+              '<span class="page-author-badge ' + (a.primary ? 'primary' : 'co') + '">' +
+                esc(a.primary ? '原作者' : (a.label || '共同创作者')) +
+              '</span>';
+
+            if (isDeleted) {
+              // 已注销：不可点击，避免指向可能存在的同名新用户
+              html += '<span class="page-author-item is-deleted" title="作者已注销">' + inner + '</span>';
+            } else {
+              html += '<a class="page-author-item" href="/users/' + encodeURIComponent(a.name) + '">' + inner + '</a>';
+            }
 
             if (a.primary && isAuthor && !isDeleted) {
               html += '<button type="button" class="page-author-add" id="paAddCoauthor" title="添加共同创作者">+</button>';
@@ -1177,6 +1179,10 @@
         })
         .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
         .then(function(res) {
+            if (res.data.namesSynced === false) {
+              alert('⚠️ 页面已移动，但名称索引同步失败：' + (res.data.namesSyncError || '未知错误') +
+                    '\n\n请到 GitHub 手动检查 list-names.json。');
+            }
           if (res.ok && res.data.success) {
             alert('✅ 已移至' + label + '：' + res.data.to + '\n\n2 秒后返回主页。');
             setTimeout(function() { location.href = '/start.html'; }, 2000);

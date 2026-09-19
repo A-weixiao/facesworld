@@ -66,8 +66,13 @@ export async function onRequestPost(context) {
     var record = pages[idx];
 
     // ★ 只允许原作者操作
+    // ★ 缺 authorId 说明是老数据，显式报错，不要伪装成权限问题
+    if (record.authorId == null) {
+      return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
+    }
+
     // ★ 只认 authorId；author 只是历史显示快照，用户名可被重新注册
-    var isOwner = record.authorId != null && record.authorId === user.id;
+    var isOwner = record.authorId === user.id;
     if (!isOwner) return json({ error: '只有原作者可以添加共同创作者' }, 403);
 
     // ★ 查找目标用户（支持 id 或 username）
