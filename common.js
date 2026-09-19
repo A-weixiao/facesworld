@@ -892,26 +892,6 @@
       // ---------- 添加共同创作者弹窗 ----------
       var coauthorModal  = document.getElementById('paCoauthorModal');
       var coauthorInput  = document.getElementById('paCoauthorInput');
-      var coauthorError  = document.getElementById('paCoauthorError');
-      var coauthorCancel = document.getElementById('paCoauthorCancel');
-      var coauthorSubmit = document.getElementById('paCoauthorSubmit');
-
-      function openCoauthorModal() {
-        coauthorInput.value = '';
-        coauthorError.textContent = '';
-        coauthorModal.hidden = false;
-        coauthorInput.focus();
-      }
-      function closeCoauthorModal() { coauthorModal.hidden = true; }
-
-      coauthorCancel.addEventListener('click', closeCoauthorModal);
-      coauthorModal.addEventListener('click', function(e) {
-        if (e.target === coauthorModal) closeCoauthorModal();
-      });
-
-      // ---------- 添加共同创作者弹窗 ----------
-      var coauthorModal  = document.getElementById('paCoauthorModal');
-      var coauthorInput  = document.getElementById('paCoauthorInput');
       var coauthorLabel  = document.getElementById('paCoauthorLabel');
       var coauthorError  = document.getElementById('paCoauthorError');
       var coauthorCancel = document.getElementById('paCoauthorCancel');
