@@ -2,10 +2,6 @@ import {
   json, makeSetCookie, hashPassword, createSession, SESSION_DAYS
 } from '../_lib/auth.js';
 
-import {
-  json, makeSetCookie, hashPassword, createSession, SESSION_DAYS
-} from '../_lib/auth.js';
-
 // 用户不存在时用的假盐，用来消除时间差（防用户名枚举）
 const DUMMY_SALT = '00000000000000000000000000000000';  // 32 hex = 16 bytes
 
