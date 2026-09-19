@@ -181,7 +181,7 @@ export async function onRequestPost(context) {
   }
 }
 
-async function performMove(token, pages, idx, record, pagePath, target, user) {
+async function performMove(token, pagePath, target, user) {
   var newPath = computeNewPath(pagePath, target);
   if (!newPath) {
     return json({ error: '无法计算目标路径（可能已在目标状态）' }, 400);
@@ -195,7 +195,12 @@ async function performMove(token, pages, idx, record, pagePath, target, user) {
   const srcMeta = await getFileMeta(token, pagePath);
   if (!srcMeta) return json({ error: '源文件不存在' }, 404);
   const srcContent = await getFileRaw(token, pagePath);
+  if (srcContent === null) return json({ error: '源文件读取失败' }, 404);
 
+  // ★ 顺序：写新文件 → 改索引 → 删旧文件
+  //   这样任何一步失败，用户都不会落到"索引指向不存在的文件"的状态。
+
+  // 1) 写新文件
   await putFile(
     token,
     newPath,
@@ -203,38 +208,54 @@ async function performMove(token, pages, idx, record, pagePath, target, user) {
     'Move: ' + pagePath + ' → ' + newPath + ' (by ' + user.username + ')'
   );
 
-  await deleteFile(token, pagePath, 'Move: remove ' + pagePath, srcMeta.sha);
-
-  // ★ 用 safeUpdate 更新 pages.json（自动重试）
-  await safeUpdate(
-    token,
-    PAGES_FILE,
-    function(pagesList) {
-      var rec = null;
-      for (var i = 0; i < pagesList.length; i++) {
-        if (String(pagesList[i].path || '').replace(/^\//, '') === pagePath) {
-          rec = pagesList[i];
-          break;
+  // 2) 改索引（safeUpdate 内部已带重试；若三次都失败，抛异常 → 前端收到 500，
+  //    此时新文件已存在但索引未变，用户仍可访问旧路径，不会 404）
+  try {
+    await safeUpdate(
+      token,
+      PAGES_FILE,
+      function(pagesList) {
+        var rec = null;
+        for (var i = 0; i < pagesList.length; i++) {
+          if (String(pagesList[i].path || '').replace(/^\//, '') === pagePath) {
+            rec = pagesList[i];
+            break;
+          }
         }
-      }
-      if (!rec) throw new Error('页面记录消失');
-      rec.path = '/' + newPath;
-      if (!Array.isArray(rec.tags)) rec.tags = [];
-      rec.tags = rec.tags.filter(function(t) {
-        return t !== '保留页' && t !== '旧页面';
-      });
-      if (target === 'trimmed') {
-        rec.tags.push('保留页');
-      } else {
-        rec.tags.push('旧页面');
-      }
-      delete rec.moveVotes;
-      delete rec.moveVoteTarget;
-      delete rec.allowMoveByAdmin;
-      return formatJsonArray(pagesList);
-    },
-    'Move entry: ' + pagePath + ' → ' + newPath
-  );
+        if (!rec) throw new Error('页面记录消失');
+        rec.path = '/' + newPath;
+        if (!Array.isArray(rec.tags)) rec.tags = [];
+        rec.tags = rec.tags.filter(function(t) {
+          return t !== '保留页' && t !== '旧页面';
+        });
+        if (target === 'trimmed') {
+          rec.tags.push('保留页');
+        } else {
+          rec.tags.push('旧页面');
+        }
+        delete rec.moveVotes;
+        delete rec.moveVoteTarget;
+        delete rec.allowMoveByAdmin;
+        return formatJsonArray(pagesList);
+      },
+      'Move entry: ' + pagePath + ' → ' + newPath
+    );
+  } catch (e) {
+    // 索引更新失败：新文件已写成功，但索引没变。
+    // 此时宁可留一个"幽灵新文件"，也不要留"悬空旧链接"。
+    return json({
+      error: '索引更新失败：' + e.message + '（新文件 ' + newPath + ' 已写入，可手动重试）'
+    }, 500);
+  }
+
+  // 3) 删旧文件（失败也不致命，用户已经能访问新路径）
+  try {
+    await deleteFile(token, pagePath, 'Move: remove ' + pagePath, srcMeta.sha);
+  } catch (e) {
+    // 旧文件删除失败：不影响可用性，最多是站里多一个幽灵文件
+    // 记录一下，但不影响成功返回
+    console.warn('[move-page] 旧文件删除失败:', pagePath, e.message);
+  }
 
   return json({
     success: true,

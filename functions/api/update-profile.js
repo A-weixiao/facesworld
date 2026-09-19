@@ -16,23 +16,95 @@ const MAX_AVATAR_BYTES = 200 * 1024;
 const MAX_BIO_LENGTH = 20000;
 const MAX_CSS_LENGTH = 20000;
 
-// ---------- HTML 过滤（黑名单） ----------
+// ---------- HTML 白名单过滤 ----------
+var ALLOWED_TAGS = {
+  P: 1, BR: 1, B: 1, I: 1, EM: 1, STRONG: 1, S: 1, DEL: 1, U: 1,
+  UL: 1, OL: 1, LI: 1, BLOCKQUOTE: 1, CODE: 1, PRE: 1,
+  H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1,
+  A: 1, SPAN: 1, DIV: 1
+};
+var ALLOWED_ATTRS = {
+  A: { href: 1, title: 1 },
+  SPAN: { class: 1 },
+  DIV: { class: 1 }
+};
+
 function sanitizeBioHtml(html) {
-  // 删危险标签（含闭合）
-  html = html.replace(
-    /<\/?(script|style|iframe|object|embed|link|meta|form|input|textarea|select|button|base|svg|math)[^>]*>/gi,
-    ''
-  );
-  // 删 on* 事件属性
-  html = html.replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-  // 删 javascript: 协议
-  html = html.replace(
-    /(href|src)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi,
-    ''
-  );
-  // 删 srcdoc / formaction
-  html = html.replace(/\s(srcdoc|formaction)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-  return html;
+  // 用正则做"结构树"不可靠，但 Workers 没有 DOM，只能自己解析。
+  // 这里的策略：逐标签扫描，白名单内的保留，白名单外的整段剥掉（含内容）。
+  // 属性只保留白名单内的，其余全部丢弃。
+  var out = '';
+  var i = 0;
+  var len = html.length;
+
+  while (i < len) {
+    var lt = html.indexOf('<', i);
+    if (lt === -1) { out += html.slice(i); break; }
+    out += html.slice(i, lt);
+
+    // 注释
+    if (html.slice(lt, lt + 4) === '<!--') {
+      var end = html.indexOf('-->', lt + 4);
+      i = end === -1 ? len : end + 3;
+      continue;
+    }
+
+    var gt = html.indexOf('>', lt);
+    if (gt === -1) { out += html.slice(lt); break; }
+
+    var rawTag = html.slice(lt + 1, gt);
+    var isClosing = rawTag.charAt(0) === '/';
+    var selfClose = rawTag.charAt(rawTag.length - 1) === '/';
+    var nameMatch = rawTag.replace(/^\//, '').match(/^([a-zA-Z][a-zA-Z0-9]*)/);
+
+    if (!nameMatch) { out += '&lt;' + rawTag + '&gt;'; i = gt + 1; continue; }
+
+    var tagName = nameMatch[1].toUpperCase();
+
+    if (!ALLOWED_TAGS[tagName]) {
+      // 白名单外：起始标签 + 其内容 + 结束标签一起丢掉
+      if (!isClosing && !selfClose) {
+        var closeRe = new RegExp('</' + tagName + '\\s*>', 'i');
+        var closeMatch = closeRe.exec(html.slice(gt + 1));
+        if (closeMatch) {
+          i = gt + 1 + closeMatch.index + closeMatch[0].length;
+        } else {
+          i = gt + 1; // 没有闭合标签，只丢起始标签
+        }
+      } else {
+        i = gt + 1;
+      }
+      continue;
+    }
+
+    // 白名单内标签：只保留白名单属性
+    if (isClosing) {
+      out += '</' + tagName.toLowerCase() + '>';
+      i = gt + 1;
+      continue;
+    }
+
+    var attrsAllowed = ALLOWED_ATTRS[tagName] || {};
+    var attrPart = rawTag.slice(nameMatch[1].length);
+    var keptAttrs = [];
+
+    // 用简单的 attr 正则逐个提取
+    var attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
+    var m;
+    while ((m = attrRe.exec(attrPart)) !== null) {
+      var attrName = m[1].toLowerCase();
+      var attrVal = (m[2] != null ? m[2] : (m[3] != null ? m[3] : (m[4] || '')));
+      if (!attrsAllowed[attrName]) continue;
+      // href 只允许 http/https/相对路径
+      if (attrName === 'href' && !/^(https?:|\/|#|\.)/i.test(attrVal)) continue;
+      keptAttrs.push(attrName + '="' + attrVal.replace(/"/g, '&quot;') + '"');
+    }
+
+    out += '<' + tagName.toLowerCase() + (keptAttrs.length ? ' ' + keptAttrs.join(' ') : '') + '>';
+    i = gt + 1;
+  }
+
+  return out;
 }
 
 // ---------- CSS 过滤 ----------

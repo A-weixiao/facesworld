@@ -109,6 +109,14 @@ export function b64EncodeUnicode(str) {
   return btoa(binary);
 }
 
+export function b64DecodeUnicode(b64) {
+  var cleaned = String(b64).replace(/\n/g, '');
+  var binary = atob(cleaned);
+  var bytes = new Uint8Array(binary.length);
+  for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
 export async function getFileRaw(token, path) {
   const res = await fetch(
     'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH,
@@ -162,7 +170,8 @@ export async function putFile(token, path, content, message, sha) {
       body: JSON.stringify(body)
     }
   );
-  if (res.status === 409) {
+  // ★ 409 = sha 不匹配（官方），422 = 部分代理/缓存下也会出现
+  if (res.status === 409 || res.status === 422) {
     throw new ConflictError(path);
   }
   if (!res.ok) {
@@ -186,7 +195,8 @@ export async function deleteFile(token, path, message, sha) {
       body: JSON.stringify({ message: message, sha: sha, branch: BRANCH })
     }
   );
-  if (res.status === 409) {
+  // ★ 409 = sha 不匹配（官方），422 = 部分代理/缓存下也会出现
+  if (res.status === 409 || res.status === 422) {
     throw new ConflictError(path);
   }
   if (!res.ok) {
@@ -216,7 +226,8 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
       body: JSON.stringify(body)
     }
   );
-  if (res.status === 409) {
+  // ★ 409 = sha 不匹配（官方），422 = 部分代理/缓存下也会出现
+  if (res.status === 409 || res.status === 422) {
     throw new ConflictError(path);
   }
   if (!res.ok) {
@@ -251,39 +262,47 @@ export async function safeUpdate(token, path, mutator, message, options) {
   if (defaultEmpty === undefined) defaultEmpty = [];
 
   for (var attempt = 0; attempt < maxRetries; attempt++) {
-    // 1. 读最新内容 + sha
+    // 1. 一次请求拿 meta（含 sha + content）
     var meta = await getFileMeta(token, path);
-    var raw = await getFileRaw(token, path);
 
     var current;
-    if (raw === null) {
+    if (!meta) {
       current = defaultEmpty;
     } else {
-      try {
-        current = JSON.parse(raw);
-      } catch (e) {
-        throw new Error('解析 ' + path + ' 失败：' + e.message);
+      var raw = null;
+      // GitHub 对大文件（>1MB）不返回 content，需要 fallback
+      if (typeof meta.content === 'string' && meta.content.length > 0) {
+        try { raw = b64DecodeUnicode(meta.content); } catch (e) { raw = null; }
+      }
+      if (raw === null) {
+        raw = await getFileRaw(token, path);
+      }
+      if (raw === null) {
+        current = defaultEmpty;
+      } else {
+        try {
+          current = JSON.parse(raw);
+        } catch (e) {
+          throw new Error('解析 ' + path + ' 失败：' + e.message);
+        }
       }
     }
 
-    // 2. 调用 mutator 得到新内容
+    // 2. mutator
     var next = await mutator(current);
     if (next === null || next === undefined) {
       return { success: true, skipped: true, value: current };
     }
 
-    // 3. 写回（mutator 返回的应该是序列化后的字符串）
     var content = typeof next === 'string' ? next : JSON.stringify(next, null, 2) + '\n';
 
+    // 3. 写回
     try {
       await putFile(token, path, content, message, meta ? meta.sha : null);
       return { success: true, value: current, retries: attempt };
     } catch (e) {
       if (e.name === 'ConflictError' && attempt < maxRetries - 1) {
-        // 冲突：随机延迟后重试
-        await new Promise(function(r) {
-          setTimeout(r, 80 + Math.random() * 250);
-        });
+        await new Promise(function(r) { setTimeout(r, 80 + Math.random() * 250); });
         continue;
       }
       throw e;

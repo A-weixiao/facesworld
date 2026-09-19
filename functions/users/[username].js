@@ -46,16 +46,17 @@ function renderBio(bio) {
   var b = String(bio || '').trim();
   if (!b) return '<p>啥也木有</p>';
 
-  // 如果看起来像被多次转义的 HTML（含 &lt; 或 &amp;lt;），先解一次
-  if (/&lt;[a-z]/i.test(b) || /&amp;lt;/i.test(b)) {
-    b = b.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  // ★ 只做一件事：判断是否以已白名单化的 HTML 开头。
+  //   不再做任何实体解码 —— 解码会把服务端存的 &lt;script&gt;
+  //   变成真正的 <script>，等于给黑名单开后门。
+  if (/^\s*<(p|h[1-6]|ul|ol|blockquote|div|pre|br)\b/i.test(b)) {
+    return b;
   }
 
-  // 现在含 HTML 标签吗？
-  if (/<[a-z][^>]*>/i.test(b)) return b;
-
-  // 仍不像 HTML，就当纯文本
-  return '<p>' + esc(b) + '</p>';
+  // 纯文本：转义 + 按行分段
+  return b.split(/\r?\n/).map(function(line) {
+    return line.trim() ? '<p>' + esc(line) + '</p>' : '';
+  }).join('');
 }
 
 function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing) {
