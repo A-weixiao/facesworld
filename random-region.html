@@ -5,13 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>随机区域 · Face's World维基</title>
   <meta name="description" content="Face's World维基 - 随机区域">
-    <script src="/theme-init.js"></script>
-
+  <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/common.css">
-
-  <style>
-    /* 无页面独有样式，全部依赖 common.css */
-  </style>
 </head>
 <body>
 
@@ -44,26 +39,29 @@
       'use strict';
 
       var randomStatus = document.getElementById('randomStatus');
+      var REQUIRED_TAG = '区域';
+      var EXCLUDED_TAGS = ['管理', '功能', '总览'];
 
-      // ★ 筛选逻辑与主页「新增 · 区域」完全一致 ★
-      function filterRegion(p) {
-        return p.tags.includes('区域')
-          && !p.tags.includes('管理')
-          && !p.tags.includes('功能')
-          && !p.tags.includes('总览');
+      function filterPage(p) {
+        if (!Array.isArray(p.tags)) return false;
+        if (p.tags.indexOf(REQUIRED_TAG) === -1) return false;
+        for (var i = 0; i < EXCLUDED_TAGS.length; i++) {
+          if (p.tags.indexOf(EXCLUDED_TAGS[i]) !== -1) return false;
+        }
+        return true;
       }
 
-      fetch('pages.json')
+      fetch('/pages.json')
         .then(function(r) { return r.json(); })
         .then(function(data) {
-          var regionList = data.filter(filterRegion);
-          if (regionList.length === 0) {
+          if (!Array.isArray(data)) throw new Error('索引格式错误');
+          var list = data.filter(filterPage);
+          if (list.length === 0) {
             randomStatus.textContent = '暂无可用区域。';
             return;
           }
-          // 随机挑选一个并立即跳转
-          var index = Math.floor(Math.random() * regionList.length);
-          window.location.replace(regionList[index].path);
+          var index = Math.floor(Math.random() * list.length);
+          window.location.replace(list[index].path);
         })
         .catch(function() {
           randomStatus.textContent = '⚠️ 索引加载失败。';

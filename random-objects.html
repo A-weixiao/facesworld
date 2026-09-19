@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>随机物品 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - 随机物品">
+  <script src="/theme-init.js"></script>
+  <link rel="stylesheet" href="/common.css">
+</head>
+<body>
+
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+
+    <div class="page-container">
+      <div class="region-content">
+        <div class="h3-title">随机物品</div>
+        <p id="randomStatus">正在跳转…</p>
+      </div>
+    </div>
+
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+    (function() {
+      'use strict';
+
+      var randomStatus = document.getElementById('randomStatus');
+      var REQUIRED_TAG = '物品';
+      var EXCLUDED_TAGS = ['管理', '功能', '总览'];
+
+      function filterPage(p) {
+        if (!Array.isArray(p.tags)) return false;
+        if (p.tags.indexOf(REQUIRED_TAG) === -1) return false;
+        for (var i = 0; i < EXCLUDED_TAGS.length; i++) {
+          if (p.tags.indexOf(EXCLUDED_TAGS[i]) !== -1) return false;
+        }
+        return true;
+      }
+
+      fetch('/pages.json')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!Array.isArray(data)) throw new Error('索引格式错误');
+          var list = data.filter(filterPage);
+          if (list.length === 0) {
+            randomStatus.textContent = '暂无可用物品。';
+            return;
+          }
+          var index = Math.floor(Math.random() * list.length);
+          window.location.replace(list[index].path);
+        })
+        .catch(function() {
+          randomStatus.textContent = '⚠️ 索引加载失败。';
+        });
+    })();
+  </script>
+</body>
+</html>
