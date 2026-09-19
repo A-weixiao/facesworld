@@ -11,7 +11,7 @@
 
 import { json } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileRaw, getFileMeta, deleteFile
+  getInstallationToken, getFileMeta, deleteFile
 } from '../_lib/github.js';
 
 const FORUM_FILE = 'forums.json';
@@ -45,27 +45,17 @@ export async function onRequestPost(context) {
     // ---- 1. 收集所有被引用的图片路径 ----
     var referenced = {};
     try {
-      const raw = await getFileRaw(token, FORUM_FILE);
-      if (raw) {
-        // ★ 大小告警
-        if (raw.length > 500 * 1024) {
-          console.warn('[cleanup] forums.json 已达 ' +
-            Math.round(raw.length / 1024) + 'KB，需要迁移到 D1');
-        }
-        var data = JSON.parse(raw);
-        if (data && typeof data === 'object') {
-          Object.keys(data).forEach(function(key) {
-            var list = data[key];
-            if (!Array.isArray(list)) return;
-            list.forEach(function(c) {
-              if (!c || typeof c.content !== 'string') return;
-              extractForumImageUrls(c.content).forEach(function(p) {
-                referenced[p] = 1;
-              });
-            });
+      // ★ 从 D1 读评论内容
+      const res = await env.DB.prepare(
+        'SELECT content FROM forum_comments'
+      ).all();
+      (res.results || []).forEach(function(r) {
+        if (r && typeof r.content === 'string') {
+          extractForumImageUrls(r.content).forEach(function(p) {
+            referenced[p] = 1;
           });
         }
-      }
+      });
     } catch (e) {
       return json({ error: '读取 forums.json 失败：' + e.message }, 500);
     }
