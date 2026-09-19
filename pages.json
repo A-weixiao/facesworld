@@ -16,5 +16,5 @@
   { "path": "/timeline.html", "title": "时间线", "tags": ["时间线", "故事", "总览"], "author": "A_weixiao", "authorId": 1, "date": "2026-09-05 16:10" },
   { "path": "/theme-otstmib.html", "title": "海上生明月板式", "tags": ["功能", "板式"], "author": "A_weixiao", "authorId": 1, "date": "2026-09-06 19:45" },
   { "path": "/objects.html", "title": "物品", "tags": ["物品", "总览"], "author": "A_weixiao", "authorId": 1, "date": "2026-09-19 10:40" },
-  { "path": "/random-objects.html", "title": "随机物品", "tags": ["物品", "功能"], "author": "A_weixiao", "authorId": 1, "date": "2026-09-19 10:41" }
+  { "path": "/random-object.html", "title": "随机物品", "tags": ["物品", "功能"], "author": "A_weixiao", "authorId": 1, "date": "2026-09-19 10:41" }
 ]
