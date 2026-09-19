@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>区域 · Face's World维基</title>
   <meta name="description" content="Face's World维基 - 区域页面">
-    <script src="/theme-init.js"></script>
-
+  <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/common.css">
 
   <style>
@@ -211,42 +210,10 @@
     }
     .region-content .level-list { list-style: none; padding: 0; margin: 0; }
 
-    /* region =) -1.1 整行：海蓝色 */
-    .level-list li.sub a[href$="region-smile-1-1.html"] {
-      color: #5ba3d9 !important;
-      transition: color 0.3s ease, filter 0.3s ease;
-    }
-    .level-list li.sub a[href$="region-smile-1-1.html"]:hover {
-      color: #7bc0f0 !important;
-    }
-    [data-theme="light"] .level-list li.sub a[href$="region-smile-1-1.html"] {
-      color: #3a7abd !important;
-    }
-    [data-theme="light"] .level-list li.sub a[href$="region-smile-1-1.html"]:hover {
-      color: #5ba3d9 !important;
-    }
-
-    /* “海岸”两个字：模糊 */
-    .coast-blur {
-      filter: blur(2px) !important;
-      transition: filter 0.3s ease;
-      display: inline-block;
-    }
-    .level-list li.sub a[href$="region-smile-1-1.html"]:hover .coast-blur {
-      filter: blur(2px) !important;
-    }
-    [data-theme="light"] .coast-blur {
-      filter: blur(2px) !important;
-    }
-    [data-theme="light"] .level-list li.sub a[href$="region-smile-1-1.html"]:hover .coast-blur {
-      filter: blur(2px) !important;
-    }
-
     @media (max-width: 768px) {
       .region-content .jump-table { grid-template-columns: repeat(2, 1fr); }
       .region-content .jump-table .jump-cell { font-size: 0.75rem; padding: 6px 4px; }
       .region-content .level-list li.sub { padding-left: 32px; }
-      .coast-blur { filter: blur(4px) !important; }
     }
     @media (max-width: 480px) {
       .region-content .jump-table { grid-template-columns: repeat(2, 1fr); }
@@ -271,6 +238,11 @@
     <div class="page-container">
       <div class="region-content">
         <div class="h3-title">区域</div>
+
+        <div style="margin-bottom:14px;">
+          <button type="button" class="acc-btn primary" id="rnedToggle">+ 添加区域名称</button>
+        </div>
+
         <p>
           区域（Region）构成了 Face's World 的基本框架，这些区域往往在范围大小、危险性和可居住性等方面有着显著差异。我们所熟知的物理和自然法则在 Face's World 的深处是不可靠的。不过，一些环境更加适宜且稳定的区域可以作为我们生活的地方，而原住民即使在最危险的区域上也能生存。
         </p>
@@ -301,15 +273,105 @@
             Region<span class="smiling-face-deco"><span class="eq">=</span><span class="paren">)</span></span>
           </div>
           <ul class="level-list">
-            <li><a href="/region-smile-1.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -1 - 微笑之城</a></li>
-            <li class="sub"><a href="/region-smile-1-1.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -1.1 - <span class="coast-blur">海岸</span></a></li>
-            <li class="sub"><a href="/region-smile-1-2.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -1.2 - 首都</a></li>
-          <!-- 区域模板：
-            <li><a href="/region-smile-(数字编号).html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -数字 - 区域名称</a></li>
-            ！！禁止跳过编号！！
-            子区域模板：
-            <li class="sub"><a href="/region-smile-(主编号)-(子编号).html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -主编号.子编号 - 子区域名称</a></li>
-          -->
+            <li><a href="/region-smile-1.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -1 - [No Data]</a></li>
+            <li><a href="/region-smile-2.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -2 - [No Data]</a></li>
+            <li><a href="/region-smile-3.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -3 - [No Data]</a></li>
+            <li><a href="/region-smile-4.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -4 - [No Data]</a></li>
+            <li><a href="/region-smile-5.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -5 - [No Data]</a></li>
+            <li><a href="/region-smile-6.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -6 - [No Data]</a></li>
+            <li><a href="/region-smile-7.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -7 - [No Data]</a></li>
+            <li><a href="/region-smile-8.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -8 - [No Data]</a></li>
+            <li><a href="/region-smile-9.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -9 - [No Data]</a></li>
+            <li><a href="/region-smile-10.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -10 - [No Data]</a></li>
+            <li><a href="/region-smile-11.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -11 - [No Data]</a></li>
+            <li><a href="/region-smile-12.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -12 - [No Data]</a></li>
+            <li><a href="/region-smile-13.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -13 - [No Data]</a></li>
+            <li><a href="/region-smile-14.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -14 - [No Data]</a></li>
+            <li><a href="/region-smile-15.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -15 - [No Data]</a></li>
+            <li><a href="/region-smile-16.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -16 - [No Data]</a></li>
+            <li><a href="/region-smile-17.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -17 - [No Data]</a></li>
+            <li><a href="/region-smile-18.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -18 - [No Data]</a></li>
+            <li><a href="/region-smile-19.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -19 - [No Data]</a></li>
+            <li><a href="/region-smile-20.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -20 - [No Data]</a></li>
+            <li><a href="/region-smile-21.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -21 - [No Data]</a></li>
+            <li><a href="/region-smile-22.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -22 - [No Data]</a></li>
+            <li><a href="/region-smile-23.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -23 - [No Data]</a></li>
+            <li><a href="/region-smile-24.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -24 - [No Data]</a></li>
+            <li><a href="/region-smile-25.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -25 - [No Data]</a></li>
+            <li><a href="/region-smile-26.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -26 - [No Data]</a></li>
+            <li><a href="/region-smile-27.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -27 - [No Data]</a></li>
+            <li><a href="/region-smile-28.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -28 - [No Data]</a></li>
+            <li><a href="/region-smile-29.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -29 - [No Data]</a></li>
+            <li><a href="/region-smile-30.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -30 - [No Data]</a></li>
+            <li><a href="/region-smile-31.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -31 - [No Data]</a></li>
+            <li><a href="/region-smile-32.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -32 - [No Data]</a></li>
+            <li><a href="/region-smile-33.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -33 - [No Data]</a></li>
+            <li><a href="/region-smile-34.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -34 - [No Data]</a></li>
+            <li><a href="/region-smile-35.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -35 - [No Data]</a></li>
+            <li><a href="/region-smile-36.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -36 - [No Data]</a></li>
+            <li><a href="/region-smile-37.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -37 - [No Data]</a></li>
+            <li><a href="/region-smile-38.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -38 - [No Data]</a></li>
+            <li><a href="/region-smile-39.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -39 - [No Data]</a></li>
+            <li><a href="/region-smile-40.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -40 - [No Data]</a></li>
+            <li><a href="/region-smile-41.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -41 - [No Data]</a></li>
+            <li><a href="/region-smile-42.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -42 - [No Data]</a></li>
+            <li><a href="/region-smile-43.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -43 - [No Data]</a></li>
+            <li><a href="/region-smile-44.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -44 - [No Data]</a></li>
+            <li><a href="/region-smile-45.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -45 - [No Data]</a></li>
+            <li><a href="/region-smile-46.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -46 - [No Data]</a></li>
+            <li><a href="/region-smile-47.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -47 - [No Data]</a></li>
+            <li><a href="/region-smile-48.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -48 - [No Data]</a></li>
+            <li><a href="/region-smile-49.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -49 - [No Data]</a></li>
+            <li><a href="/region-smile-50.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -50 - [No Data]</a></li>
+            <li><a href="/region-smile-51.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -51 - [No Data]</a></li>
+            <li><a href="/region-smile-52.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -52 - [No Data]</a></li>
+            <li><a href="/region-smile-53.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -53 - [No Data]</a></li>
+            <li><a href="/region-smile-54.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -54 - [No Data]</a></li>
+            <li><a href="/region-smile-55.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -55 - [No Data]</a></li>
+            <li><a href="/region-smile-56.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -56 - [No Data]</a></li>
+            <li><a href="/region-smile-57.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -57 - [No Data]</a></li>
+            <li><a href="/region-smile-58.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -58 - [No Data]</a></li>
+            <li><a href="/region-smile-59.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -59 - [No Data]</a></li>
+            <li><a href="/region-smile-60.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -60 - [No Data]</a></li>
+            <li><a href="/region-smile-61.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -61 - [No Data]</a></li>
+            <li><a href="/region-smile-62.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -62 - [No Data]</a></li>
+            <li><a href="/region-smile-63.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -63 - [No Data]</a></li>
+            <li><a href="/region-smile-64.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -64 - [No Data]</a></li>
+            <li><a href="/region-smile-65.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -65 - [No Data]</a></li>
+            <li><a href="/region-smile-66.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -66 - [No Data]</a></li>
+            <li><a href="/region-smile-67.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -67 - [No Data]</a></li>
+            <li><a href="/region-smile-68.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -68 - [No Data]</a></li>
+            <li><a href="/region-smile-69.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -69 - [No Data]</a></li>
+            <li><a href="/region-smile-70.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -70 - [No Data]</a></li>
+            <li><a href="/region-smile-71.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -71 - [No Data]</a></li>
+            <li><a href="/region-smile-72.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -72 - [No Data]</a></li>
+            <li><a href="/region-smile-73.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -73 - [No Data]</a></li>
+            <li><a href="/region-smile-74.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -74 - [No Data]</a></li>
+            <li><a href="/region-smile-75.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -75 - [No Data]</a></li>
+            <li><a href="/region-smile-76.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -76 - [No Data]</a></li>
+            <li><a href="/region-smile-77.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -77 - [No Data]</a></li>
+            <li><a href="/region-smile-78.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -78 - [No Data]</a></li>
+            <li><a href="/region-smile-79.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -79 - [No Data]</a></li>
+            <li><a href="/region-smile-80.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -80 - [No Data]</a></li>
+            <li><a href="/region-smile-81.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -81 - [No Data]</a></li>
+            <li><a href="/region-smile-82.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -82 - [No Data]</a></li>
+            <li><a href="/region-smile-83.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -83 - [No Data]</a></li>
+            <li><a href="/region-smile-84.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -84 - [No Data]</a></li>
+            <li><a href="/region-smile-85.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -85 - [No Data]</a></li>
+            <li><a href="/region-smile-86.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -86 - [No Data]</a></li>
+            <li><a href="/region-smile-87.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -87 - [No Data]</a></li>
+            <li><a href="/region-smile-88.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -88 - [No Data]</a></li>
+            <li><a href="/region-smile-89.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -89 - [No Data]</a></li>
+            <li><a href="/region-smile-90.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -90 - [No Data]</a></li>
+            <li><a href="/region-smile-91.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -91 - [No Data]</a></li>
+            <li><a href="/region-smile-92.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -92 - [No Data]</a></li>
+            <li><a href="/region-smile-93.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -93 - [No Data]</a></li>
+            <li><a href="/region-smile-94.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -94 - [No Data]</a></li>
+            <li><a href="/region-smile-95.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -95 - [No Data]</a></li>
+            <li><a href="/region-smile-96.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -96 - [No Data]</a></li>
+            <li><a href="/region-smile-97.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -97 - [No Data]</a></li>
+            <li><a href="/region-smile-98.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -98 - [No Data]</a></li>
+            <li><a href="/region-smile-99.html" class="level-name">Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> -99 - [No Data]</a></li>
           </ul>
         </div>
 
@@ -319,12 +381,105 @@
             Region<span class="crying-face-deco"><span class="eq">=</span><span class="paren">(</span></span>
           </div>
           <ul class="level-list">
-          <!-- 区域模板：
-            <li><a href="/region-cry-(数字编号).html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -数字 - 区域名称</a></li>
-            ！！禁止跳过编号！！
-            子区域模板：
-            <li class="sub"><a href="/region-cry-(主编号)-(子编号).html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -主编号.子编号 - 子区域名称</a></li>
-          -->
+            <li><a href="/region-cry-1.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -1 - [No Data]</a></li>
+            <li><a href="/region-cry-2.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -2 - [No Data]</a></li>
+            <li><a href="/region-cry-3.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -3 - [No Data]</a></li>
+            <li><a href="/region-cry-4.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -4 - [No Data]</a></li>
+            <li><a href="/region-cry-5.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -5 - [No Data]</a></li>
+            <li><a href="/region-cry-6.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -6 - [No Data]</a></li>
+            <li><a href="/region-cry-7.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -7 - [No Data]</a></li>
+            <li><a href="/region-cry-8.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -8 - [No Data]</a></li>
+            <li><a href="/region-cry-9.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -9 - [No Data]</a></li>
+            <li><a href="/region-cry-10.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -10 - [No Data]</a></li>
+            <li><a href="/region-cry-11.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -11 - [No Data]</a></li>
+            <li><a href="/region-cry-12.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -12 - [No Data]</a></li>
+            <li><a href="/region-cry-13.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -13 - [No Data]</a></li>
+            <li><a href="/region-cry-14.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -14 - [No Data]</a></li>
+            <li><a href="/region-cry-15.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -15 - [No Data]</a></li>
+            <li><a href="/region-cry-16.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -16 - [No Data]</a></li>
+            <li><a href="/region-cry-17.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -17 - [No Data]</a></li>
+            <li><a href="/region-cry-18.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -18 - [No Data]</a></li>
+            <li><a href="/region-cry-19.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -19 - [No Data]</a></li>
+            <li><a href="/region-cry-20.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -20 - [No Data]</a></li>
+            <li><a href="/region-cry-21.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -21 - [No Data]</a></li>
+            <li><a href="/region-cry-22.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -22 - [No Data]</a></li>
+            <li><a href="/region-cry-23.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -23 - [No Data]</a></li>
+            <li><a href="/region-cry-24.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -24 - [No Data]</a></li>
+            <li><a href="/region-cry-25.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -25 - [No Data]</a></li>
+            <li><a href="/region-cry-26.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -26 - [No Data]</a></li>
+            <li><a href="/region-cry-27.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -27 - [No Data]</a></li>
+            <li><a href="/region-cry-28.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -28 - [No Data]</a></li>
+            <li><a href="/region-cry-29.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -29 - [No Data]</a></li>
+            <li><a href="/region-cry-30.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -30 - [No Data]</a></li>
+            <li><a href="/region-cry-31.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -31 - [No Data]</a></li>
+            <li><a href="/region-cry-32.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -32 - [No Data]</a></li>
+            <li><a href="/region-cry-33.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -33 - [No Data]</a></li>
+            <li><a href="/region-cry-34.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -34 - [No Data]</a></li>
+            <li><a href="/region-cry-35.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -35 - [No Data]</a></li>
+            <li><a href="/region-cry-36.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -36 - [No Data]</a></li>
+            <li><a href="/region-cry-37.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -37 - [No Data]</a></li>
+            <li><a href="/region-cry-38.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -38 - [No Data]</a></li>
+            <li><a href="/region-cry-39.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -39 - [No Data]</a></li>
+            <li><a href="/region-cry-40.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -40 - [No Data]</a></li>
+            <li><a href="/region-cry-41.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -41 - [No Data]</a></li>
+            <li><a href="/region-cry-42.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -42 - [No Data]</a></li>
+            <li><a href="/region-cry-43.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -43 - [No Data]</a></li>
+            <li><a href="/region-cry-44.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -44 - [No Data]</a></li>
+            <li><a href="/region-cry-45.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -45 - [No Data]</a></li>
+            <li><a href="/region-cry-46.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -46 - [No Data]</a></li>
+            <li><a href="/region-cry-47.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -47 - [No Data]</a></li>
+            <li><a href="/region-cry-48.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -48 - [No Data]</a></li>
+            <li><a href="/region-cry-49.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -49 - [No Data]</a></li>
+            <li><a href="/region-cry-50.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -50 - [No Data]</a></li>
+            <li><a href="/region-cry-51.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -51 - [No Data]</a></li>
+            <li><a href="/region-cry-52.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -52 - [No Data]</a></li>
+            <li><a href="/region-cry-53.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -53 - [No Data]</a></li>
+            <li><a href="/region-cry-54.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -54 - [No Data]</a></li>
+            <li><a href="/region-cry-55.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -55 - [No Data]</a></li>
+            <li><a href="/region-cry-56.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -56 - [No Data]</a></li>
+            <li><a href="/region-cry-57.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -57 - [No Data]</a></li>
+            <li><a href="/region-cry-58.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -58 - [No Data]</a></li>
+            <li><a href="/region-cry-59.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -59 - [No Data]</a></li>
+            <li><a href="/region-cry-60.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -60 - [No Data]</a></li>
+            <li><a href="/region-cry-61.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -61 - [No Data]</a></li>
+            <li><a href="/region-cry-62.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -62 - [No Data]</a></li>
+            <li><a href="/region-cry-63.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -63 - [No Data]</a></li>
+            <li><a href="/region-cry-64.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -64 - [No Data]</a></li>
+            <li><a href="/region-cry-65.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -65 - [No Data]</a></li>
+            <li><a href="/region-cry-66.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -66 - [No Data]</a></li>
+            <li><a href="/region-cry-67.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -67 - [No Data]</a></li>
+            <li><a href="/region-cry-68.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -68 - [No Data]</a></li>
+            <li><a href="/region-cry-69.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -69 - [No Data]</a></li>
+            <li><a href="/region-cry-70.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -70 - [No Data]</a></li>
+            <li><a href="/region-cry-71.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -71 - [No Data]</a></li>
+            <li><a href="/region-cry-72.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -72 - [No Data]</a></li>
+            <li><a href="/region-cry-73.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -73 - [No Data]</a></li>
+            <li><a href="/region-cry-74.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -74 - [No Data]</a></li>
+            <li><a href="/region-cry-75.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -75 - [No Data]</a></li>
+            <li><a href="/region-cry-76.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -76 - [No Data]</a></li>
+            <li><a href="/region-cry-77.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -77 - [No Data]</a></li>
+            <li><a href="/region-cry-78.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -78 - [No Data]</a></li>
+            <li><a href="/region-cry-79.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -79 - [No Data]</a></li>
+            <li><a href="/region-cry-80.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -80 - [No Data]</a></li>
+            <li><a href="/region-cry-81.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -81 - [No Data]</a></li>
+            <li><a href="/region-cry-82.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -82 - [No Data]</a></li>
+            <li><a href="/region-cry-83.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -83 - [No Data]</a></li>
+            <li><a href="/region-cry-84.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -84 - [No Data]</a></li>
+            <li><a href="/region-cry-85.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -85 - [No Data]</a></li>
+            <li><a href="/region-cry-86.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -86 - [No Data]</a></li>
+            <li><a href="/region-cry-87.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -87 - [No Data]</a></li>
+            <li><a href="/region-cry-88.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -88 - [No Data]</a></li>
+            <li><a href="/region-cry-89.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -89 - [No Data]</a></li>
+            <li><a href="/region-cry-90.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -90 - [No Data]</a></li>
+            <li><a href="/region-cry-91.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -91 - [No Data]</a></li>
+            <li><a href="/region-cry-92.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -92 - [No Data]</a></li>
+            <li><a href="/region-cry-93.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -93 - [No Data]</a></li>
+            <li><a href="/region-cry-94.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -94 - [No Data]</a></li>
+            <li><a href="/region-cry-95.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -95 - [No Data]</a></li>
+            <li><a href="/region-cry-96.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -96 - [No Data]</a></li>
+            <li><a href="/region-cry-97.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -97 - [No Data]</a></li>
+            <li><a href="/region-cry-98.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -98 - [No Data]</a></li>
+            <li><a href="/region-cry-99.html" class="level-name">Region <span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span> -99 - [No Data]</a></li>
           </ul>
         </div>
 
@@ -334,12 +489,105 @@
             Region<span class="flat-face-deco"><span class="eq">=</span><span class="pipe">|</span></span>
           </div>
           <ul class="level-list">
-          <!-- 区域模板：
-            <li><a href="/region-plain-(数字编号).html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -数字 - 区域名称</a></li>
-            ！！禁止跳过编号！！
-            子区域模板：
-            <li class="sub"><a href="/region-plain-(主编号)-(子编号).html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -主编号.子编号 - 子区域名称</a></li>
-          -->
+            <li><a href="/region-plain-1.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -1 - [No Data]</a></li>
+            <li><a href="/region-plain-2.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -2 - [No Data]</a></li>
+            <li><a href="/region-plain-3.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -3 - [No Data]</a></li>
+            <li><a href="/region-plain-4.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -4 - [No Data]</a></li>
+            <li><a href="/region-plain-5.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -5 - [No Data]</a></li>
+            <li><a href="/region-plain-6.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -6 - [No Data]</a></li>
+            <li><a href="/region-plain-7.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -7 - [No Data]</a></li>
+            <li><a href="/region-plain-8.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -8 - [No Data]</a></li>
+            <li><a href="/region-plain-9.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -9 - [No Data]</a></li>
+            <li><a href="/region-plain-10.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -10 - [No Data]</a></li>
+            <li><a href="/region-plain-11.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -11 - [No Data]</a></li>
+            <li><a href="/region-plain-12.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -12 - [No Data]</a></li>
+            <li><a href="/region-plain-13.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -13 - [No Data]</a></li>
+            <li><a href="/region-plain-14.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -14 - [No Data]</a></li>
+            <li><a href="/region-plain-15.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -15 - [No Data]</a></li>
+            <li><a href="/region-plain-16.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -16 - [No Data]</a></li>
+            <li><a href="/region-plain-17.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -17 - [No Data]</a></li>
+            <li><a href="/region-plain-18.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -18 - [No Data]</a></li>
+            <li><a href="/region-plain-19.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -19 - [No Data]</a></li>
+            <li><a href="/region-plain-20.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -20 - [No Data]</a></li>
+            <li><a href="/region-plain-21.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -21 - [No Data]</a></li>
+            <li><a href="/region-plain-22.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -22 - [No Data]</a></li>
+            <li><a href="/region-plain-23.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -23 - [No Data]</a></li>
+            <li><a href="/region-plain-24.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -24 - [No Data]</a></li>
+            <li><a href="/region-plain-25.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -25 - [No Data]</a></li>
+            <li><a href="/region-plain-26.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -26 - [No Data]</a></li>
+            <li><a href="/region-plain-27.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -27 - [No Data]</a></li>
+            <li><a href="/region-plain-28.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -28 - [No Data]</a></li>
+            <li><a href="/region-plain-29.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -29 - [No Data]</a></li>
+            <li><a href="/region-plain-30.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -30 - [No Data]</a></li>
+            <li><a href="/region-plain-31.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -31 - [No Data]</a></li>
+            <li><a href="/region-plain-32.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -32 - [No Data]</a></li>
+            <li><a href="/region-plain-33.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -33 - [No Data]</a></li>
+            <li><a href="/region-plain-34.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -34 - [No Data]</a></li>
+            <li><a href="/region-plain-35.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -35 - [No Data]</a></li>
+            <li><a href="/region-plain-36.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -36 - [No Data]</a></li>
+            <li><a href="/region-plain-37.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -37 - [No Data]</a></li>
+            <li><a href="/region-plain-38.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -38 - [No Data]</a></li>
+            <li><a href="/region-plain-39.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -39 - [No Data]</a></li>
+            <li><a href="/region-plain-40.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -40 - [No Data]</a></li>
+            <li><a href="/region-plain-41.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -41 - [No Data]</a></li>
+            <li><a href="/region-plain-42.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -42 - [No Data]</a></li>
+            <li><a href="/region-plain-43.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -43 - [No Data]</a></li>
+            <li><a href="/region-plain-44.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -44 - [No Data]</a></li>
+            <li><a href="/region-plain-45.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -45 - [No Data]</a></li>
+            <li><a href="/region-plain-46.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -46 - [No Data]</a></li>
+            <li><a href="/region-plain-47.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -47 - [No Data]</a></li>
+            <li><a href="/region-plain-48.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -48 - [No Data]</a></li>
+            <li><a href="/region-plain-49.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -49 - [No Data]</a></li>
+            <li><a href="/region-plain-50.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -50 - [No Data]</a></li>
+            <li><a href="/region-plain-51.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -51 - [No Data]</a></li>
+            <li><a href="/region-plain-52.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -52 - [No Data]</a></li>
+            <li><a href="/region-plain-53.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -53 - [No Data]</a></li>
+            <li><a href="/region-plain-54.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -54 - [No Data]</a></li>
+            <li><a href="/region-plain-55.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -55 - [No Data]</a></li>
+            <li><a href="/region-plain-56.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -56 - [No Data]</a></li>
+            <li><a href="/region-plain-57.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -57 - [No Data]</a></li>
+            <li><a href="/region-plain-58.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -58 - [No Data]</a></li>
+            <li><a href="/region-plain-59.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -59 - [No Data]</a></li>
+            <li><a href="/region-plain-60.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -60 - [No Data]</a></li>
+            <li><a href="/region-plain-61.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -61 - [No Data]</a></li>
+            <li><a href="/region-plain-62.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -62 - [No Data]</a></li>
+            <li><a href="/region-plain-63.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -63 - [No Data]</a></li>
+            <li><a href="/region-plain-64.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -64 - [No Data]</a></li>
+            <li><a href="/region-plain-65.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -65 - [No Data]</a></li>
+            <li><a href="/region-plain-66.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -66 - [No Data]</a></li>
+            <li><a href="/region-plain-67.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -67 - [No Data]</a></li>
+            <li><a href="/region-plain-68.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -68 - [No Data]</a></li>
+            <li><a href="/region-plain-69.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -69 - [No Data]</a></li>
+            <li><a href="/region-plain-70.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -70 - [No Data]</a></li>
+            <li><a href="/region-plain-71.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -71 - [No Data]</a></li>
+            <li><a href="/region-plain-72.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -72 - [No Data]</a></li>
+            <li><a href="/region-plain-73.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -73 - [No Data]</a></li>
+            <li><a href="/region-plain-74.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -74 - [No Data]</a></li>
+            <li><a href="/region-plain-75.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -75 - [No Data]</a></li>
+            <li><a href="/region-plain-76.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -76 - [No Data]</a></li>
+            <li><a href="/region-plain-77.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -77 - [No Data]</a></li>
+            <li><a href="/region-plain-78.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -78 - [No Data]</a></li>
+            <li><a href="/region-plain-79.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -79 - [No Data]</a></li>
+            <li><a href="/region-plain-80.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -80 - [No Data]</a></li>
+            <li><a href="/region-plain-81.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -81 - [No Data]</a></li>
+            <li><a href="/region-plain-82.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -82 - [No Data]</a></li>
+            <li><a href="/region-plain-83.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -83 - [No Data]</a></li>
+            <li><a href="/region-plain-84.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -84 - [No Data]</a></li>
+            <li><a href="/region-plain-85.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -85 - [No Data]</a></li>
+            <li><a href="/region-plain-86.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -86 - [No Data]</a></li>
+            <li><a href="/region-plain-87.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -87 - [No Data]</a></li>
+            <li><a href="/region-plain-88.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -88 - [No Data]</a></li>
+            <li><a href="/region-plain-89.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -89 - [No Data]</a></li>
+            <li><a href="/region-plain-90.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -90 - [No Data]</a></li>
+            <li><a href="/region-plain-91.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -91 - [No Data]</a></li>
+            <li><a href="/region-plain-92.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -92 - [No Data]</a></li>
+            <li><a href="/region-plain-93.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -93 - [No Data]</a></li>
+            <li><a href="/region-plain-94.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -94 - [No Data]</a></li>
+            <li><a href="/region-plain-95.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -95 - [No Data]</a></li>
+            <li><a href="/region-plain-96.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -96 - [No Data]</a></li>
+            <li><a href="/region-plain-97.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -97 - [No Data]</a></li>
+            <li><a href="/region-plain-98.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -98 - [No Data]</a></li>
+            <li><a href="/region-plain-99.html" class="level-name">Region <span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span> -99 - [No Data]</a></li>
           </ul>
         </div>
 
@@ -349,12 +597,105 @@
             Region<span class="joycry-face-deco"><span class="eq">=</span><span class="mouth-char">∫</span></span>
           </div>
           <ul class="level-list">
-          <!-- 区域模板：
-            <li><a href="/region-smilecry-(数字编号).html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -数字 - 区域名称</a></li>
-            ！！禁止跳过编号！！
-            子区域模板：
-            <li class="sub"><a href="/region-smilecry-(主编号)-(子编号).html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -主编号.子编号 - 子区域名称</a></li>
-          -->
+            <li><a href="/region-smilecry-1.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -1 - [No Data]</a></li>
+            <li><a href="/region-smilecry-2.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -2 - [No Data]</a></li>
+            <li><a href="/region-smilecry-3.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -3 - [No Data]</a></li>
+            <li><a href="/region-smilecry-4.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -4 - [No Data]</a></li>
+            <li><a href="/region-smilecry-5.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -5 - [No Data]</a></li>
+            <li><a href="/region-smilecry-6.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -6 - [No Data]</a></li>
+            <li><a href="/region-smilecry-7.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -7 - [No Data]</a></li>
+            <li><a href="/region-smilecry-8.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -8 - [No Data]</a></li>
+            <li><a href="/region-smilecry-9.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -9 - [No Data]</a></li>
+            <li><a href="/region-smilecry-10.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -10 - [No Data]</a></li>
+            <li><a href="/region-smilecry-11.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -11 - [No Data]</a></li>
+            <li><a href="/region-smilecry-12.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -12 - [No Data]</a></li>
+            <li><a href="/region-smilecry-13.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -13 - [No Data]</a></li>
+            <li><a href="/region-smilecry-14.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -14 - [No Data]</a></li>
+            <li><a href="/region-smilecry-15.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -15 - [No Data]</a></li>
+            <li><a href="/region-smilecry-16.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -16 - [No Data]</a></li>
+            <li><a href="/region-smilecry-17.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -17 - [No Data]</a></li>
+            <li><a href="/region-smilecry-18.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -18 - [No Data]</a></li>
+            <li><a href="/region-smilecry-19.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -19 - [No Data]</a></li>
+            <li><a href="/region-smilecry-20.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -20 - [No Data]</a></li>
+            <li><a href="/region-smilecry-21.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -21 - [No Data]</a></li>
+            <li><a href="/region-smilecry-22.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -22 - [No Data]</a></li>
+            <li><a href="/region-smilecry-23.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -23 - [No Data]</a></li>
+            <li><a href="/region-smilecry-24.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -24 - [No Data]</a></li>
+            <li><a href="/region-smilecry-25.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -25 - [No Data]</a></li>
+            <li><a href="/region-smilecry-26.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -26 - [No Data]</a></li>
+            <li><a href="/region-smilecry-27.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -27 - [No Data]</a></li>
+            <li><a href="/region-smilecry-28.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -28 - [No Data]</a></li>
+            <li><a href="/region-smilecry-29.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -29 - [No Data]</a></li>
+            <li><a href="/region-smilecry-30.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -30 - [No Data]</a></li>
+            <li><a href="/region-smilecry-31.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -31 - [No Data]</a></li>
+            <li><a href="/region-smilecry-32.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -32 - [No Data]</a></li>
+            <li><a href="/region-smilecry-33.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -33 - [No Data]</a></li>
+            <li><a href="/region-smilecry-34.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -34 - [No Data]</a></li>
+            <li><a href="/region-smilecry-35.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -35 - [No Data]</a></li>
+            <li><a href="/region-smilecry-36.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -36 - [No Data]</a></li>
+            <li><a href="/region-smilecry-37.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -37 - [No Data]</a></li>
+            <li><a href="/region-smilecry-38.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -38 - [No Data]</a></li>
+            <li><a href="/region-smilecry-39.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -39 - [No Data]</a></li>
+            <li><a href="/region-smilecry-40.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -40 - [No Data]</a></li>
+            <li><a href="/region-smilecry-41.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -41 - [No Data]</a></li>
+            <li><a href="/region-smilecry-42.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -42 - [No Data]</a></li>
+            <li><a href="/region-smilecry-43.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -43 - [No Data]</a></li>
+            <li><a href="/region-smilecry-44.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -44 - [No Data]</a></li>
+            <li><a href="/region-smilecry-45.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -45 - [No Data]</a></li>
+            <li><a href="/region-smilecry-46.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -46 - [No Data]</a></li>
+            <li><a href="/region-smilecry-47.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -47 - [No Data]</a></li>
+            <li><a href="/region-smilecry-48.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -48 - [No Data]</a></li>
+            <li><a href="/region-smilecry-49.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -49 - [No Data]</a></li>
+            <li><a href="/region-smilecry-50.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -50 - [No Data]</a></li>
+            <li><a href="/region-smilecry-51.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -51 - [No Data]</a></li>
+            <li><a href="/region-smilecry-52.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -52 - [No Data]</a></li>
+            <li><a href="/region-smilecry-53.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -53 - [No Data]</a></li>
+            <li><a href="/region-smilecry-54.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -54 - [No Data]</a></li>
+            <li><a href="/region-smilecry-55.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -55 - [No Data]</a></li>
+            <li><a href="/region-smilecry-56.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -56 - [No Data]</a></li>
+            <li><a href="/region-smilecry-57.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -57 - [No Data]</a></li>
+            <li><a href="/region-smilecry-58.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -58 - [No Data]</a></li>
+            <li><a href="/region-smilecry-59.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -59 - [No Data]</a></li>
+            <li><a href="/region-smilecry-60.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -60 - [No Data]</a></li>
+            <li><a href="/region-smilecry-61.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -61 - [No Data]</a></li>
+            <li><a href="/region-smilecry-62.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -62 - [No Data]</a></li>
+            <li><a href="/region-smilecry-63.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -63 - [No Data]</a></li>
+            <li><a href="/region-smilecry-64.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -64 - [No Data]</a></li>
+            <li><a href="/region-smilecry-65.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -65 - [No Data]</a></li>
+            <li><a href="/region-smilecry-66.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -66 - [No Data]</a></li>
+            <li><a href="/region-smilecry-67.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -67 - [No Data]</a></li>
+            <li><a href="/region-smilecry-68.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -68 - [No Data]</a></li>
+            <li><a href="/region-smilecry-69.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -69 - [No Data]</a></li>
+            <li><a href="/region-smilecry-70.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -70 - [No Data]</a></li>
+            <li><a href="/region-smilecry-71.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -71 - [No Data]</a></li>
+            <li><a href="/region-smilecry-72.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -72 - [No Data]</a></li>
+            <li><a href="/region-smilecry-73.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -73 - [No Data]</a></li>
+            <li><a href="/region-smilecry-74.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -74 - [No Data]</a></li>
+            <li><a href="/region-smilecry-75.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -75 - [No Data]</a></li>
+            <li><a href="/region-smilecry-76.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -76 - [No Data]</a></li>
+            <li><a href="/region-smilecry-77.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -77 - [No Data]</a></li>
+            <li><a href="/region-smilecry-78.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -78 - [No Data]</a></li>
+            <li><a href="/region-smilecry-79.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -79 - [No Data]</a></li>
+            <li><a href="/region-smilecry-80.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -80 - [No Data]</a></li>
+            <li><a href="/region-smilecry-81.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -81 - [No Data]</a></li>
+            <li><a href="/region-smilecry-82.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -82 - [No Data]</a></li>
+            <li><a href="/region-smilecry-83.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -83 - [No Data]</a></li>
+            <li><a href="/region-smilecry-84.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -84 - [No Data]</a></li>
+            <li><a href="/region-smilecry-85.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -85 - [No Data]</a></li>
+            <li><a href="/region-smilecry-86.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -86 - [No Data]</a></li>
+            <li><a href="/region-smilecry-87.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -87 - [No Data]</a></li>
+            <li><a href="/region-smilecry-88.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -88 - [No Data]</a></li>
+            <li><a href="/region-smilecry-89.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -89 - [No Data]</a></li>
+            <li><a href="/region-smilecry-90.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -90 - [No Data]</a></li>
+            <li><a href="/region-smilecry-91.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -91 - [No Data]</a></li>
+            <li><a href="/region-smilecry-92.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -92 - [No Data]</a></li>
+            <li><a href="/region-smilecry-93.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -93 - [No Data]</a></li>
+            <li><a href="/region-smilecry-94.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -94 - [No Data]</a></li>
+            <li><a href="/region-smilecry-95.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -95 - [No Data]</a></li>
+            <li><a href="/region-smilecry-96.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -96 - [No Data]</a></li>
+            <li><a href="/region-smilecry-97.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -97 - [No Data]</a></li>
+            <li><a href="/region-smilecry-98.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -98 - [No Data]</a></li>
+            <li><a href="/region-smilecry-99.html" class="level-name">Region <span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span> -99 - [No Data]</a></li>
           </ul>
         </div>
 
@@ -365,5 +706,198 @@
   </div>
 
   <script src="/common.js"></script>
+
+  <!-- ===== 添加区域名称 弹窗 ===== -->
+  <div class="auth-modal" id="rnedModal" hidden>
+    <div class="auth-box">
+      <h3>添加区域名称</h3>
+      <div class="auth-row">
+        <input type="text" id="rnedPath" placeholder="文件名（不含 .html），如 region-smile-1" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="auth-row">
+        <input type="text" id="rnedName" placeholder="区域名称，如 微笑之城" autocomplete="off">
+      </div>
+      <div class="auth-error" id="rnedError"></div>
+      <div class="auth-actions">
+        <button type="button" class="acc-btn" id="rnedCancel">取消</button>
+        <button type="button" class="acc-btn primary" id="rnedSubmit">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 区域名称逻辑 ===== -->
+  <script>
+  (function() {
+    'use strict';
+
+    var NAMES_URL = '/list-names.json';
+    var LIST_KEY  = 'regions';
+    var NAMES = {};   // { '/region-smile-1.html': '微笑之城' }
+
+    // ---------- 工具 ----------
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+      });
+    }
+
+    function normalizePath(p) {
+      p = String(p || '').replace(/^\//, '').replace(/\.html?$/i, '');
+      return '/' + p + '.html';
+    }
+
+    // ---------- 应用名字到列表 ----------
+    function applyNames() {
+      document.querySelectorAll('.level-list a.level-name').forEach(function(a) {
+        var href = a.getAttribute('href');
+        if (!href) return;
+        var path = normalizePath(href);
+        var name = NAMES[path];
+        if (name && a.innerHTML.indexOf('[No Data]') !== -1) {
+          a.innerHTML = a.innerHTML.replace('[No Data]', esc(name));
+        }
+      });
+    }
+
+    // ---------- 加载现有数据 ----------
+    function loadNames() {
+      fetch(NAMES_URL + '?t=' + Date.now())
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(arr) {
+          if (!Array.isArray(arr)) return;
+          arr.forEach(function(item) {
+            if (item && item.list === LIST_KEY && item.path) {
+              NAMES[normalizePath(item.path)] = item.name || '';
+            }
+          });
+          applyNames();
+        })
+        .catch(function() {});
+    }
+
+    // ---------- UI ----------
+    var toggleBtn = document.getElementById('rnedToggle');
+    var modalEl   = document.getElementById('rnedModal');
+    var pathInput = document.getElementById('rnedPath');
+    var nameInput = document.getElementById('rnedName');
+    var errEl     = document.getElementById('rnedError');
+    var cancelBtn = document.getElementById('rnedCancel');
+    var submitBtn = document.getElementById('rnedSubmit');
+
+    function openModal() {
+      pathInput.value = '';
+      nameInput.value = '';
+      errEl.textContent = '';
+      pathInput.classList.remove('error');
+      nameInput.classList.remove('error');
+      modalEl.hidden = false;
+      pathInput.focus();
+    }
+
+    function closeModal() {
+      modalEl.hidden = true;
+    }
+
+    function showError(msg, which) {
+      errEl.textContent = msg;
+      if (which === 'path') pathInput.classList.add('error');
+      if (which === 'name') nameInput.classList.add('error');
+    }
+
+    toggleBtn.addEventListener('click', function() {
+      var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+      if (!cu) {
+        if (window.fw.openAuth) window.fw.openAuth('login');
+        return;
+      }
+      openModal();
+    });
+
+    cancelBtn.addEventListener('click', closeModal);
+    modalEl.addEventListener('click', function(e) {
+      if (e.target === modalEl) closeModal();
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && !modalEl.hidden) closeModal();
+    });
+
+    pathInput.addEventListener('input', function() {
+      pathInput.classList.remove('error');
+      errEl.textContent = '';
+    });
+    nameInput.addEventListener('input', function() {
+      nameInput.classList.remove('error');
+      errEl.textContent = '';
+    });
+
+    submitBtn.addEventListener('click', function() {
+      var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+      if (!cu) {
+        if (window.fw.openAuth) window.fw.openAuth('login');
+        return;
+      }
+
+      var rawPath = pathInput.value.trim().replace(/\.html?$/i, '');
+      var name    = nameInput.value.trim();
+
+      if (!rawPath) {
+        showError('请填写文件名', 'path');
+        pathInput.focus();
+        return;
+      }
+      if (!/^[a-zA-Z0-9_\-%:\.]+$/.test(rawPath)) {
+        showError('文件名只能包含字母、数字、下划线、连字符、点、冒号和百分号', 'path');
+        pathInput.focus();
+        return;
+      }
+      if (!name) {
+        showError('请填写区域名称', 'name');
+        nameInput.focus();
+        return;
+      }
+      if (name.length > 100) {
+        showError('名称不能超过 100 个字符', 'name');
+        nameInput.focus();
+        return;
+      }
+
+      var fullPath = '/' + rawPath + '.html';
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = '保存中…';
+      errEl.textContent = '';
+
+      fetch('/api/set-list-name', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ list: LIST_KEY, path: fullPath, name: name })
+      })
+      .then(function(r) {
+        return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+      })
+      .then(function(res) {
+        if (res.ok && res.data.success) {
+          NAMES[normalizePath(fullPath)] = name;
+          applyNames();
+          closeModal();
+        } else {
+          showError((res.data && res.data.error) || '保存失败');
+        }
+      })
+      .catch(function(e) {
+        showError('网络错误：' + e.message);
+      })
+      .finally(function() {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '保存';
+      });
+    });
+
+    // 初始加载
+    loadNames();
+
+  })();
+  </script>
 </body>
 </html>
