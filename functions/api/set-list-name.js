@@ -19,6 +19,7 @@ const NAMES_FILE = 'list-names.json';
 const ALLOWED_LISTS = {
   regions: 1,
   entities: 1,
+  objects: 1,
   events: 1
 };
 

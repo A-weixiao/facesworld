@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>物品 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - 物品">
+  <script src="/theme-init.js"></script>
+  <link rel="stylesheet" href="/common.css">
+
+  <script>
+    window.fw = window.fw || {};
+    window.fw.pageExtraEditActions = [
+      { id: 'obedToggle', label: '添加物品名称' }
+    ];
+  </script>
+</head>
+<body>
+
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+
+    <div class="page-container">
+      <div class="region-content">
+        <div class="h3-title">物品</div>
+        <p>
+          这里收录了 Face's World 中出现的各种物品。有些可以捡起，有些最好不要碰。
+        </p>
+        <hr class="hr-divider">
+
+        <ul class="simple-list" id="object-list"></ul>
+      </div>
+    </div>
+
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/common.js"></script>
+  <script src="/list-page.js"></script>
+  <script>
+    window.fw.initListPage({
+      prefix: 'object',
+      listKey: 'objects',
+      itemLabel: '物品',
+      listContainerId: 'object-list',
+      toggleId: 'obedToggle',
+      modalId:  'obedModal',
+      pathId:   'obedPath',
+      nameId:   'obedName',
+      errId:    'obedError',
+      cancelId: 'obedCancel',
+      submitId: 'obedSubmit',
+      modalTitle: '添加物品名称',
+      placeholders: {
+        path: '文件名（不含 .html）',
+        name: '物品名称'
+      }
+    });
+  </script>
+</body>
+</html>

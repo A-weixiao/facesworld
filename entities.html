@@ -5,14 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>生物 · Face's World维基</title>
   <meta name="description" content="Face's World维基 - 生物">
-    <script src="/theme-init.js"></script>
-
+  <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/common.css">
+
+  <script>
+    window.fw = window.fw || {};
+    window.fw.pageExtraEditActions = [
+      { id: 'enedToggle', label: '添加生物名称' }
+    ];
+  </script>
 </head>
 <body>
 
   <aside class="left-sidebar" id="leftSidebar"></aside>
-
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
     <span class="hamburger-box">
       <span class="hamburger-line"></span>
@@ -27,7 +32,15 @@
     <div class="page-container">
       <div class="region-content">
         <div class="h3-title">生物</div>
-        <p id="randomStatus">占位页面，无功能</p>
+        <p>
+          这里收录了 Face's World 中已知的所有生物。它们或友善、或危险、或难以名状。
+        </p>
+        <p>
+          如果你目击到了任何尚未被记录的生物，请把线索贡献给数据库。
+        </p>
+        <hr class="hr-divider">
+
+        <ul class="simple-list" id="entity-list"></ul>
       </div>
     </div>
 
@@ -35,5 +48,26 @@
   </div>
 
   <script src="/common.js"></script>
+  <script src="/list-page.js"></script>
+  <script>
+    window.fw.initListPage({
+      prefix: 'entity',
+      listKey: 'entities',
+      itemLabel: '生物',
+      listContainerId: 'entity-list',
+      toggleId: 'enedToggle',
+      modalId:  'enedModal',
+      pathId:   'enedPath',
+      nameId:   'enedName',
+      errId:    'enedError',
+      cancelId: 'enedCancel',
+      submitId: 'enedSubmit',
+      modalTitle: '添加生物名称',
+      placeholders: {
+        path: '文件名（不含 .html）',
+        name: '生物名称'
+      }
+    });
+  </script>
 </body>
 </html>

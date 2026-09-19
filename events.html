@@ -5,14 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>事件 · Face's World维基</title>
   <meta name="description" content="Face's World维基 - 事件">
-    <script src="/theme-init.js"></script>
-
+  <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/common.css">
+
+  <script>
+    window.fw = window.fw || {};
+    window.fw.pageExtraEditActions = [
+      { id: 'evedToggle', label: '添加事件名称' }
+    ];
+  </script>
 </head>
 <body>
 
   <aside class="left-sidebar" id="leftSidebar"></aside>
-
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
     <span class="hamburger-box">
       <span class="hamburger-line"></span>
@@ -27,7 +32,15 @@
     <div class="page-container">
       <div class="region-content">
         <div class="h3-title">事件</div>
-        <p id="randomStatus">占位页面，无功能</p>
+        <p>
+          这里收录了 Face's World 中发生过的各类事件。有些只是一瞬，有些改变了一切。
+        </p>
+        <p>
+          按编号排列。尚未被记录的事件，其名称显示为 <code>[No Data]</code>。
+        </p>
+        <hr class="hr-divider">
+
+        <ul class="simple-list" id="event-list"></ul>
       </div>
     </div>
 
@@ -35,5 +48,26 @@
   </div>
 
   <script src="/common.js"></script>
+  <script src="/list-page.js"></script>
+  <script>
+    window.fw.initListPage({
+      prefix: 'event',
+      listKey: 'events',
+      itemLabel: '事件',
+      listContainerId: 'event-list',
+      toggleId: 'evedToggle',
+      modalId:  'evedModal',
+      pathId:   'evedPath',
+      nameId:   'evedName',
+      errId:    'evedError',
+      cancelId: 'evedCancel',
+      submitId: 'evedSubmit',
+      modalTitle: '添加事件名称',
+      placeholders: {
+        path: '文件名（不含 .html）',
+        name: '事件名称'
+      }
+    });
+  </script>
 </body>
 </html>
