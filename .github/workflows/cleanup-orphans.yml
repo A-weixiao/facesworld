@@ -1,0 +1,18 @@
+name: Cleanup orphan forum images
+
+on:
+  schedule:
+    # 每天 UTC 03:00 执行（北京时间 11:00）
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    # 允许在 GitHub 网页手动触发
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call cleanup endpoint
+        run: |
+          curl -sS -X POST "https://facesworld.pages.dev/api/cleanup-orphans" \
+            -H "Authorization: Bearer ${{ secrets.CLEANUP_TOKEN }}" \
+            -w "\nHTTP %{http_code}\n"

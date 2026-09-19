@@ -3,10 +3,7 @@
 // GET    /api/forum?path=/xxx.html   读某页评论
 // POST   /api/forum  { path, content }  发评论（需登录）
 // DELETE /api/forum  { path, id }       删评论（作者本人 / 管理员 / 站长）
-// ⚠️ TODO(forum): 单文件 forums.json 的写入放大在高频评论下不可接受
-//   （每次发评论都读写整个文件，GitHub Contents API 一次 PUT）。
-//   迁移方案：D1 表 forum_comments(id, path, author_id, content, created_at)。
-//   触发条件：forums.json 超过 500KB 或总评论数超过 1000。
+
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
@@ -18,6 +15,17 @@ const FORUM_FILE = 'forums.json';
 const MAX_LENGTH = 2000;
 const RATE_WINDOW_MS = 30 * 1000;   // 30 秒
 const RATE_MAX = 3;                  // 每 30 秒最多 3 条
+
+function extractForumImageUrls(text) {
+  var re = /\/forum-images\/[a-zA-Z0-9_\-\.]+\.(?:png|jpe?g|gif|webp)/gi;
+  var seen = {};
+  var out = [];
+  var m;
+  while ((m = re.exec(text)) !== null) {
+    if (!seen[m[0]]) { seen[m[0]] = 1; out.push(m[0]); }
+  }
+  return out;
+}
 
 function formatDate(d) {
   var pad = function(n) { return String(n).padStart(2, '0'); };

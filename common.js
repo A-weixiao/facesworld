@@ -671,10 +671,11 @@
       return '<img class="' + cssClass + '" src="' + esc(avatarUrl) + '" alt="">';
     }
 
-    var initial = (name || '?').charAt(0).toUpperCase();
+    var safeName = name || '?';
+    var initial = safeName.charAt(0).toUpperCase();
     var hue = 0;
-    for (var i = 0; i < name.length; i++) {
-      hue = (hue * 31 + name.charCodeAt(i)) % 360;
+    for (var i = 0; i < safeName.length; i++) {
+      hue = (hue * 31 + safeName.charCodeAt(i)) % 360;
     }
     return '<div class="' + cssClass + '" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>';
   };
@@ -1445,11 +1446,21 @@
     fetch('pages.json')
       .then(function(r) { return r.json(); })
       .then(function(data) {
+        function makeFilter(tag) {
+          return function(p) {
+            if (!Array.isArray(p.tags)) return false;
+            return p.tags.indexOf(tag) !== -1
+              && p.tags.indexOf('管理') === -1
+              && p.tags.indexOf('功能') === -1
+              && p.tags.indexOf('总览') === -1;
+          };
+        }
+
         var cats = [
-          { id: 'new-region-list', filter: function(p) { return p.tags.indexOf('区域') !== -1 && p.tags.indexOf('管理') === -1 && p.tags.indexOf('功能') === -1 && p.tags.indexOf('总览') === -1; } },
-          { id: 'new-entity-list', filter: function(p) { return p.tags.indexOf('生物') !== -1 && p.tags.indexOf('管理') === -1 && p.tags.indexOf('功能') === -1 && p.tags.indexOf('总览') === -1; } },
-          { id: 'new-object-list', filter: function(p) { return p.tags.indexOf('物品') !== -1 && p.tags.indexOf('管理') === -1 && p.tags.indexOf('功能') === -1 && p.tags.indexOf('总览') === -1; } },
-          { id: 'new-story-list',  filter: function(p) { return p.tags.indexOf('故事') !== -1 && p.tags.indexOf('管理') === -1 && p.tags.indexOf('功能') === -1 && p.tags.indexOf('总览') === -1; } }
+          { id: 'new-region-list', filter: makeFilter('区域') },
+          { id: 'new-entity-list', filter: makeFilter('生物') },
+          { id: 'new-object-list', filter: makeFilter('物品') },
+          { id: 'new-story-list',  filter: makeFilter('故事') }
         ];
         cats.forEach(function(cat) {
           var ul = document.getElementById(cat.id);

@@ -330,6 +330,13 @@
 
     var TARGET = getQueryPath();
 
+    // 评论统一排序：date 倒序，同分钟用 id 里的时间戳做二级排序
+    function compareComments(a, b) {
+      var d = String(b.date || '').localeCompare(String(a.date || ''));
+      if (d !== 0) return d;
+      return String(b.id || '').localeCompare(String(a.id || ''));
+    }
+
     var errEl        = document.getElementById('forumError');
     var formEl       = document.getElementById('forumForm');
     var inputEl      = document.getElementById('forumInput');
@@ -358,19 +365,20 @@
     // URL 只接受 http(s)://... 或 /forum-images/... 或 /local--files/... 
     function renderContent(text) {
       var escaped = esc(text);
-      // 匹配两类 URL：
-      //   1. 绝对：http:// 或 https://
-      //   2. 本站：/forum-images/... 或 /local--files/...
       var urlRe = /(https?:\/\/[^\s<>"']+|\/(?:forum-images|local--files)\/[^\s<>"']+)/g;
 
       return escaped.replace(urlRe, function(url) {
-        // 图片扩展名？渲染为 <img>
+        // ★ 显式协议白名单（urlRe 已经限制，这里是纵深防御）
+        var isExternal = /^https?:\/\//i.test(url);
+        var isInternal = /^\/(?:forum-images|local--files)\//.test(url);
+        if (!isExternal && !isInternal) return url;
+
+        // 图片扩展名 → 渲染为 <img>
         if (/\.(png|jpe?g|gif|webp)(\?[^\s<>"']*)?$/i.test(url)) {
           return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' +
-                   '<img src="' + url + '" alt="" loading="lazy">' +
+                   '<img src="' + url + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
                  '</a>';
         }
-        // 普通链接
         return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>';
       });
     }
@@ -426,9 +434,7 @@
           if (!res.ok) throw new Error((res.data && res.data.error) || 'HTTP');
           comments = Array.isArray(res.data.comments) ? res.data.comments : [];
           // 按时间倒序（新的在上）
-          comments.sort(function(a, b) {
-            return String(b.date || '').localeCompare(String(a.date || ''));
-          });
+          comments.sort(compareComments);
           render();
         })
         .catch(function(e) {
@@ -510,11 +516,7 @@
         if (res.ok && res.data.success) {
           comments.push(res.data.comment);
           // 统一排序：按 date 倒序，同分钟用 id 里的时间戳做次排序
-          comments.sort(function(a, b) {
-            var d = String(b.date || '').localeCompare(String(a.date || ''));
-            if (d !== 0) return d;
-            return String(b.id || '').localeCompare(String(a.id || ''));
-          });
+          comments.sort(compareComments);
           inputEl.value = '';
           charCountEl.textContent = '0';
           render();
@@ -608,12 +610,16 @@
         })
         .then(function(res) {
           if (res.ok && res.data.success) {
-            // 插入 URL 到文本框（如果光标在末尾就直接追加）
             var insertion = (inputEl.value.length > 0 && !/\s$/.test(inputEl.value) ? ' ' : '') +
                             res.data.url + ' ';
-            inputEl.value += insertion;
-            charCountEl.textContent = inputEl.value.length;
-            inputEl.focus();
+            if (inputEl.value.length + insertion.length > 2000) {
+              // 超字数：不插入，但提醒用户图片已上传成功，URL 可以自己保存
+              showError('图片已上传，但插入后会超过 2000 字符限制。URL：' + res.data.url);
+            } else {
+              inputEl.value += insertion;
+              charCountEl.textContent = inputEl.value.length;
+              inputEl.focus();
+            }
           } else {
             showError((res.data && res.data.error) || '上传失败');
           }
