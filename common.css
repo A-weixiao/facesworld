@@ -2231,3 +2231,31 @@ html.theme-transitioning *::after {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* ================================================================
+   ★ 注册弹窗：邮箱 + 验证码步骤
+   ================================================================ */
+#authStep2 p {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+#authStep2 strong {
+  color: var(--text-primary);
+}
+
+#authCode {
+  text-align: center;
+  font-size: 1.2rem;
+  letter-spacing: 6px;
+  font-weight: bold;
+}
+
+/* Turnstile 容器 */
+#authTurnstileRow {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0;
+}
+#authTurnstileRow[hidden] { display: none; }

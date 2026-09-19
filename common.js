@@ -16,6 +16,17 @@
 
   window.fw = window.fw || {};
 
+  // ★ 动态加载 Turnstile 脚本（只在需要时加载）
+  (function loadTurnstile() {
+    if (document.getElementById('cf-turnstile-script')) return;
+    var s = document.createElement('script');
+    s.id = 'cf-turnstile-script';
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+    s.async = true;
+    s.defer = true;
+    document.head.appendChild(s);
+  })();
+
   function sanitizeHtml(html) {
     var parser = new DOMParser();
     var doc = parser.parseFromString('<div>' + html + '</div>', 'text/html');
@@ -502,8 +513,20 @@
                 '<a href="/terms.html" target="_blank" rel="noopener">《用户服务协议》</a>' +
                 ' 和 ' +
                 '<a href="/privacy.html" target="_blank" rel="noopener">《隐私政策》</a>' +
+                '；若我未满 14 周岁，我已取得监护人同意' +
               '</span>' +
             '</label>' +
+          '</div>' +
+          '<div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true">' +
+            '<input type="text" id="authHoneypot" name="website" tabindex="-1" autocomplete="off">' +
+          '</div>' +
+          '<div class="auth-row" id="authTurnstileRow" hidden>' +
+            '<div class="cf-turnstile" ' +
+              'data-sitekey="0x4AAAAAAE8tJGI6EDjjLnMO" ' +
+              'data-callback="onTurnstileSuccess" ' +
+              'data-expired-callback="onTurnstileExpire" ' +
+              'data-error-callback="onTurnstileError">' +
+            '</div>' +
           '</div>' +
           '<div class="auth-error" id="authError"></div>' +
           '<div class="auth-actions">' +
@@ -547,6 +570,8 @@
   }
 
   function openAuth(mode) {
+    window._authOpenedAt = Date.now();
+    window._turnstileToken = null;
     authMode = mode;
     authTitle.textContent = mode === 'login' ? '登录' : '注册';
     authSubmit.textContent = mode === 'login' ? '登录' : '注册';
@@ -558,15 +583,18 @@
       openAuth(mode === 'login' ? 'register' : 'login');
     });
 
-    // ★ 注册模式显示勾选框；登录模式隐藏并重置
-    var agreeRow   = document.getElementById('authAgreeRow');
-    var agreeCheck = document.getElementById('authAgreeCheck');
+    var agreeRow     = document.getElementById('authAgreeRow');
+    var turnstileRow = document.getElementById('authTurnstileRow');
+    var agreeCheck   = document.getElementById('authAgreeCheck');
+
     if (mode === 'register') {
       agreeRow.hidden = false;
+      turnstileRow.hidden = false;
       agreeCheck.checked = false;
-      authSubmit.disabled = true;   // 初始未勾选，禁用提交
+      authSubmit.disabled = true;
     } else {
       agreeRow.hidden = true;
+      turnstileRow.hidden = true;
       agreeCheck.checked = false;
       authSubmit.disabled = false;
     }
@@ -574,20 +602,34 @@
     authError.textContent = '';
     authUser.value = '';
     authPass.value = '';
+    document.getElementById('authHoneypot').value = '';
     authModal.hidden = false;
     authUser.focus();
   }
 
-  // ★ 注册模式下，勾选框控制提交按钮
-  (function bindAgreeCheckbox() {
+  // ★ 注册时，勾选 + Turnstile 状态控制提交按钮
+  (function bindRegisterControls() {
     var agreeCheck = document.getElementById('authAgreeCheck');
-    var agreeRow   = document.getElementById('authAgreeRow');
-    if (!agreeCheck) return;
-    agreeCheck.addEventListener('change', function() {
-      if (authMode === 'register') {
-        authSubmit.disabled = !agreeCheck.checked;
-      }
-    });
+
+    function updateSubmitState() {
+      if (authMode !== 'register') return;
+      authSubmit.disabled = !agreeCheck.checked || !window._turnstileToken;
+    }
+
+    agreeCheck.addEventListener('change', updateSubmitState);
+
+    window.onTurnstileSuccess = function(token) {
+      window._turnstileToken = token;
+      updateSubmitState();
+    };
+    window.onTurnstileExpire = function() {
+      window._turnstileToken = null;
+      updateSubmitState();
+    };
+    window.onTurnstileError = function() {
+      window._turnstileToken = null;
+      updateSubmitState();
+    };
   })();
 
   function closeAuth() { authModal.hidden = true; }
@@ -611,38 +653,79 @@
   authSubmit.addEventListener('click', function() {
     var u = authUser.value.trim();
     var p = authPass.value;
-    if (!u || !p) { authError.textContent = '请填写用户名和密码'; return; }
 
-    // ★ 注册模式必须勾选协议
-    if (authMode === 'register') {
-      var agreeCheck = document.getElementById('authAgreeCheck');
-      if (!agreeCheck.checked) {
-        authError.textContent = '请先阅读并同意《用户服务协议》和《隐私政策》';
-        return;
-      }
+    // ---- 登录 ----
+    if (authMode === 'login') {
+      if (!u || !p) { authError.textContent = '请填写用户名和密码'; return; }
+      authSubmit.disabled = true;
+      authSubmit.textContent = '提交中…';
+      authError.textContent = '';
+
+      apiPost('/api/login', { username: u, password: p })
+        .then(function(res) {
+          if (res.ok && res.data.user) {
+            currentUser = res.data.user;
+            renderAccountArea();
+            closeAuth();
+          } else {
+            authError.textContent = (res.data && res.data.error) || '操作失败';
+          }
+        })
+        .catch(function(e) { authError.textContent = '网络错误：' + e.message; })
+        .finally(function() {
+          authSubmit.disabled = false;
+          authSubmit.textContent = '登录';
+        });
+      return;
+    }
+
+    // ---- 注册 ----
+    if (!u || u.length < 3 || u.length > 20) { authError.textContent = '用户名需 3-20 个字符'; return; }
+    if (!/^[a-zA-Z0-9_]+$/.test(u)) { authError.textContent = '用户名只能包含字母、数字、下划线'; return; }
+    if (/^\d+$/.test(u)) { authError.textContent = '用户名不能全是数字'; return; }
+    if (!p || p.length < 6) { authError.textContent = '密码至少 6 位'; return; }
+    if (!document.getElementById('authAgreeCheck').checked) { authError.textContent = '请先同意用户协议和隐私政策'; return; }
+    if (!window._turnstileToken) { authError.textContent = '请完成人机验证'; return; }
+
+    if (Date.now() - (window._authOpenedAt || 0) < 1500) {
+      authError.textContent = '操作过快，请稍后再试';
+      return;
+    }
+
+    var honeypot = document.getElementById('authHoneypot').value;
+    if (honeypot) {
+      authError.textContent = '注册失败';
+      return;
     }
 
     authSubmit.disabled = true;
-    authSubmit.textContent = '提交中…';
+    authSubmit.textContent = '注册中…';
     authError.textContent = '';
 
-    apiPost('/api/' + authMode, { username: u, password: p })
-      .then(function(res) {
-        if (res.ok && res.data.user) {
-          currentUser = res.data.user;
-          renderAccountArea();
-          closeAuth();
-        } else {
-          authError.textContent = (res.data && res.data.error) || '操作失败';
-        }
-      })
-      .catch(function(e) {
-        authError.textContent = '网络错误：' + e.message;
-      })
-      .finally(function() {
+    apiPost('/api/register', {
+      username: u,
+      password: p,
+      website: honeypot,
+      turnstileToken: window._turnstileToken
+    })
+    .then(function(res) {
+      if (res.ok && res.data.user) {
+        currentUser = res.data.user;
+        renderAccountArea();
+        closeAuth();
+      } else {
+        authError.textContent = (res.data && res.data.error) || '注册失败';
         authSubmit.disabled = false;
-        authSubmit.textContent = authMode === 'login' ? '登录' : '注册';
-      });
+        authSubmit.textContent = '注册';
+        window._turnstileToken = null;
+        if (window.turnstile) window.turnstile.reset();
+      }
+    })
+    .catch(function(e) {
+      authError.textContent = '网络错误：' + e.message;
+      authSubmit.disabled = false;
+      authSubmit.textContent = '注册';
+    });
   });
 
   window.fw.openAuth = openAuth;
