@@ -506,14 +506,6 @@
           '<h3 id="authTitle">登录</h3>' +
           '<div class="auth-row"><input type="text" id="authUsername" placeholder="用户名" autocomplete="username"></div>' +
           '<div class="auth-row"><input type="password" id="authPassword" placeholder="密码" autocomplete="current-password"></div>' +
-          '<div class="auth-row" id="authTurnstileRow" hidden>' +
-            '<div class="cf-turnstile" ' +
-              'data-sitekey="0x4AAAAAAE8tJGI6EDjjLnMO" ' +
-              'data-callback="onTurnstileSuccess" ' +
-              'data-expired-callback="onTurnstileExpire" ' +
-              'data-error-callback="onTurnstileError">' +
-            '</div>' +
-          '</div>' +
           '<div class="auth-row auth-agree-row" id="authAgreeRow" hidden>' +
             '<label class="auth-agree-label">' +
               '<input type="checkbox" id="authAgreeCheck">' +
@@ -584,17 +576,39 @@
       openAuth(mode === 'login' ? 'register' : 'login');
     });
 
-    var agreeRow = document.getElementById('authAgreeRow');
-    var turnstileRow = document.getElementById('authTurnstileRow');
+    var agreeRow   = document.getElementById('authAgreeRow');
     var agreeCheck = document.getElementById('authAgreeCheck');
 
+    // ★ 先清掉旧的 Turnstile 容器
+    var oldTS = document.getElementById('authTurnstileRow');
+    if (oldTS) oldTS.remove();
+
     if (mode === 'register') {
-      turnstileRow.hidden = false;
+      // ★ 动态插入 Turnstile 容器
+      var tsRow = document.createElement('div');
+      tsRow.className = 'auth-row';
+      tsRow.id = 'authTurnstileRow';
+      tsRow.innerHTML =
+        '<div class="cf-turnstile" ' +
+          'data-sitekey="0x4AAAAAAE8tJGI6EDjjLnMO" ' +
+          'data-callback="onTurnstileSuccess" ' +
+          'data-expired-callback="onTurnstileExpire" ' +
+          'data-error-callback="onTurnstileError">' +
+        '</div>';
+
+      // 插在密码行之后、勾选行之前
+      var passRow = authPass.parentNode;
+      passRow.parentNode.insertBefore(tsRow, passRow.nextSibling);
+
+      // ★ 通知 Turnstile 脚本渲染新容器
+      if (window.turnstile && typeof window.turnstile.render === 'function') {
+        try { window.turnstile.render(tsRow.querySelector('.cf-turnstile')); } catch (e) {}
+      }
+
       agreeRow.hidden = false;
       agreeCheck.checked = false;
       authSubmit.disabled = true;
     } else {
-      turnstileRow.hidden = true;
       agreeRow.hidden = true;
       agreeCheck.checked = false;
       authSubmit.disabled = false;
