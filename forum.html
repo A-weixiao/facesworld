@@ -213,6 +213,47 @@
       .forum-avatar { width: 32px; height: 32px; font-size: 0.9rem; }
       img.forum-avatar { width: 32px; height: 32px; }
     }
+    /* 上传图片按钮 */
+    .forum-upload-btn {
+      background: transparent;
+      border: 1px solid var(--border-light);
+      color: var(--text-link);
+      font-family: inherit;
+      font-size: 0.78rem;
+      padding: 2px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .forum-upload-btn:hover:not(:disabled) {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+      border-color: var(--border-hover);
+    }
+    .forum-upload-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .forum-form-sep { margin: 0 4px; }
+
+    /* 评论内容里的链接 / 图片 */
+    .forum-content a {
+      color: var(--text-link);
+      text-decoration: none;
+      border-bottom: 1px dotted var(--border-dotted);
+      word-break: break-all;
+    }
+    .forum-content a:hover {
+      color: var(--text-link-hover);
+      border-bottom-color: var(--border-hover);
+    }
+    .forum-content img {
+      display: block;
+      max-width: 100%;
+      max-height: 400px;
+      width: auto;
+      height: auto;
+      margin: 8px 0;
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+    }
   </style>
 </head>
 <body>
@@ -239,9 +280,14 @@
 
         <!-- 发评论区 -->
         <div class="forum-form" id="forumForm" hidden>
-          <textarea id="forumInput" placeholder="写下你的想法…" maxlength="2000"></textarea>
+          <textarea id="forumInput" placeholder="写下你的想法…"></textarea>
+          <input type="file" id="forumImageInput" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
           <div class="forum-form-actions">
-            <div class="forum-form-hint"><span id="forumCharCount">0</span> / 2000</div>
+            <div class="forum-form-hint">
+              <button type="button" class="forum-upload-btn" id="forumUploadBtn">+ 上传图片</button>
+              <span class="forum-form-sep">·</span>
+              <span id="forumCharCount">0</span> / 2000
+            </div>
             <div class="forum-form-actions-right">
               <button type="button" class="acc-btn" id="forumCancel">清空</button>
               <button type="button" class="acc-btn primary" id="forumSubmit">发表</button>
@@ -273,10 +319,13 @@
 
     // ---------- 读取 URL 里的 path ----------
     function getQueryPath() {
-      var m = location.search.match(/[?&]path=([^&]+)/);
-      if (!m) return '';
-      var p = decodeURIComponent(m[1]);
-      return p.replace(/^\//, '');
+      try {
+        var sp = new URLSearchParams(location.search);
+        var p = sp.get('path') || '';
+        return p.replace(/^\//, '');
+      } catch (e) {
+        return '';
+      }
     }
 
     var TARGET = getQueryPath();
@@ -304,6 +353,28 @@
       errEl.hidden = false;
     }
 
+    // ---------- 把纯文本内容渲染成带链接 / 图片的 HTML ----------
+    // 安全前提：先用 esc 转义全文，再识别已转义文本里的 URL。
+    // URL 只接受 http(s)://... 或 /forum-images/... 或 /local--files/... 
+    function renderContent(text) {
+      var escaped = esc(text);
+      // 匹配两类 URL：
+      //   1. 绝对：http:// 或 https://
+      //   2. 本站：/forum-images/... 或 /local--files/...
+      var urlRe = /(https?:\/\/[^\s<>"']+|\/(?:forum-images|local--files)\/[^\s<>"']+)/g;
+
+      return escaped.replace(urlRe, function(url) {
+        // 图片扩展名？渲染为 <img>
+        if (/\.(png|jpe?g|gif|webp)(\?[^\s<>"']*)?$/i.test(url)) {
+          return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' +
+                   '<img src="' + url + '" alt="" loading="lazy">' +
+                 '</a>';
+        }
+        // 普通链接
+        return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>';
+      });
+    }
+
     // ---------- 渲染一条评论 ----------
     function renderComment(c) {
       var isAuthor = currentUser && c.authorId === currentUser.id;
@@ -326,7 +397,7 @@
             '<div class="forum-author">' + authorHtml + '</div>' +
             '<div class="forum-date">' + esc(c.date || '') + '</div>' +
           '</div>' +
-          '<div class="forum-content">' + esc(c.content) + '</div>' +
+          '<div class="forum-content">' + renderContent(c.content) + '</div>' +
           (canDelete
             ? '<div class="forum-actions"><button type="button" class="forum-delete-btn" data-id="' + esc(c.id) + '">删除</button></div>'
             : '') +
@@ -437,7 +508,13 @@
       })
       .then(function(res) {
         if (res.ok && res.data.success) {
-          comments.unshift(res.data.comment);
+          comments.push(res.data.comment);
+          // 统一排序：按 date 倒序，同分钟用 id 里的时间戳做次排序
+          comments.sort(function(a, b) {
+            var d = String(b.date || '').localeCompare(String(a.date || ''));
+            if (d !== 0) return d;
+            return String(b.id || '').localeCompare(String(a.id || ''));
+          });
           inputEl.value = '';
           charCountEl.textContent = '0';
           render();
@@ -488,6 +565,84 @@
         btn.textContent = '删除';
       });
     });
+
+    // ---------- 上传图片 ----------
+    var uploadBtn   = document.getElementById('forumUploadBtn');
+    var uploadInput = document.getElementById('forumImageInput');
+
+    uploadBtn.addEventListener('click', function() {
+      var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+      if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
+      uploadInput.click();
+    });
+
+    uploadInput.addEventListener('change', function() {
+      var file = uploadInput.files && uploadInput.files[0];
+      if (!file) return;
+      uploadInput.value = '';
+
+      if (file.size > 2 * 1024 * 1024) {
+        showError('图片不能超过 2MB');
+        return;
+      }
+      if (!/^image\/(png|jpeg|jpg|gif|webp)$/i.test(file.type)) {
+        showError('只支持 png / jpg / gif / webp 格式');
+        return;
+      }
+
+      uploadBtn.disabled = true;
+      var oldText = uploadBtn.textContent;
+      uploadBtn.textContent = '上传中…';
+      showError('');
+
+      var reader = new FileReader();
+      reader.onload = function() {
+        fetch('/api/upload-forum-image', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: reader.result })
+        })
+        .then(function(r) {
+          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+        })
+        .then(function(res) {
+          if (res.ok && res.data.success) {
+            // 插入 URL 到文本框（如果光标在末尾就直接追加）
+            var insertion = (inputEl.value.length > 0 && !/\s$/.test(inputEl.value) ? ' ' : '') +
+                            res.data.url + ' ';
+            inputEl.value += insertion;
+            charCountEl.textContent = inputEl.value.length;
+            inputEl.focus();
+          } else {
+            showError((res.data && res.data.error) || '上传失败');
+          }
+        })
+        .catch(function(e) { showError('网络错误：' + e.message); })
+        .finally(function() {
+          uploadBtn.disabled = false;
+          uploadBtn.textContent = oldText;
+        });
+      };
+      reader.onerror = function() { showError('读取图片失败'); uploadBtn.disabled = false; uploadBtn.textContent = oldText; };
+      reader.readAsDataURL(file);
+    });
+
+    // ---------- 路径非法 / 缺参数 ----------
+    if (!TARGET) {
+      countEl.textContent = '';
+      listEl.innerHTML = '<div class="forum-empty">请从页面底部的「讨论」按钮进入</div>';
+      formEl.hidden = true;
+      loginHint.hidden = true;
+      return;
+    }
+    if (!/^[a-zA-Z0-9_\-\.]+\.html?$/i.test(TARGET)) {
+      countEl.textContent = '';
+      listEl.innerHTML = '<div class="forum-empty">非法路径参数</div>';
+      formEl.hidden = true;
+      loginHint.hidden = true;
+      return;
+    }
 
     // ---------- 初始加载 ----------
     loadComments();

@@ -3,6 +3,10 @@
 // GET    /api/forum?path=/xxx.html   读某页评论
 // POST   /api/forum  { path, content }  发评论（需登录）
 // DELETE /api/forum  { path, id }       删评论（作者本人 / 管理员 / 站长）
+// ⚠️ TODO(forum): 单文件 forums.json 的写入放大在高频评论下不可接受
+//   （每次发评论都读写整个文件，GitHub Contents API 一次 PUT）。
+//   迁移方案：D1 表 forum_comments(id, path, author_id, content, created_at)。
+//   触发条件：forums.json 超过 500KB 或总评论数超过 1000。
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
@@ -87,10 +91,13 @@ export async function onRequestPost(context) {
     }
     var key = '/' + path;
     var list = Array.isArray(data[key]) ? data[key] : [];
+    // 频率限制为 best-effort：read-check-write 之间存在竞态窗口，
+    // 依赖前端按钮 disable + 用户礼貌。攻击者可绕过。
+    // 若需硬保证，请改用 D1 + INSERT ... WHERE (SELECT COUNT(*) ...) < N。
     var cutoff = Date.now() - RATE_WINDOW_MS;
     var recentCount = list.filter(function(c) {
       if (!c || c.authorId !== user.id) return false;
-      var t = Date.parse((c.date || '').replace(' ', 'T'));
+      var t = (typeof c.ts === 'number') ? c.ts : Date.parse((c.date || '').replace(' ', 'T'));
       return !isNaN(t) && t > cutoff;
     }).length;
     if (recentCount >= RATE_MAX) {
@@ -105,7 +112,8 @@ export async function onRequestPost(context) {
     authorId: user.id,
     author: user.username,
     content: content,
-    date: formatDate(new Date())
+    date: formatDate(new Date()),
+    ts: Date.now()   // 精确时间戳，rate limit 用（date 只到分钟，不够）
   };
 
   try {

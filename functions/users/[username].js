@@ -56,7 +56,9 @@ function renderBio(bio) {
   if (BIO_TAG_RE.test(b)) {
     // 契约：b 来自 sanitizeBioHtml 白名单过滤。
     // 若测试到非法标签，仍走纯文本路径兜底。
-    if (/<(?!\/?(p|br|b|i|u|s|strong|em)(\s|\/|>))/i.test(b)) {
+      // \s*\/?> 允许"标签名 + 可选空白 + 可选 / + >"；
+      // <p onclick> 因为 p 后面是空格+属性，不匹配，正确地被当作非法
+      if (/<(?!\/?(p|br|b|i|u|s|strong|em)(\s*\/?>|$))/i.test(b)) {
       // 含非白名单标签 → 走纯文本渲染
       b = b
         .replace(/&/g, '&amp;')
