@@ -93,7 +93,7 @@ export async function onRequestPost(context) {
 
     // ★ 作者本人：直接执行，不需要投票
     if (isAuthor) {
-      return await performMove(token, pages, idx, record, pagePath, target, user);
+      return await performMove(token, pagePath, target, user);
     }
 
     // 以下都是"非作者"的情况
@@ -116,7 +116,7 @@ export async function onRequestPost(context) {
 
     // 站长（非作者）：直接执行
     if (isOwner) {
-      return await performMove(token, pages, idx, record, pagePath, target, user);
+      return await performMove(token, pagePath, target, user);
     }
 
     // 管理员（非作者）：投票
@@ -143,7 +143,7 @@ export async function onRequestPost(context) {
     record.moveVotes.push(user.username);
 
     if (record.moveVotes.length >= REQUIRED_VOTES) {
-      return await performMove(token, pages, idx, record, pagePath, target, user);
+      return await performMove(token, pagePath, target, user);
     }
 
     // 保存投票（safeUpdate 自动重试）
