@@ -141,10 +141,6 @@ export async function onRequestDelete(context) {
   try {
     // DELETE 频率限制
     const now = Date.now();
-    const recentDel = await env.DB.prepare(
-      'SELECT COUNT(*) as c FROM forum_comments WHERE author_id = ? AND created_at > ?'
-    ).bind(user.id, now - DELETE_WINDOW_MS).first();
-    // 注意：这个限制统计的是"发评论"不是"删评论"，简化处理。
     // 真要严格的删评论限流，另建 delete_log 表。
 
     // 查评论

@@ -26,6 +26,7 @@ export async function onRequestGet(context) {
       return new Response(body, {
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'public, max-age=' + CACHE_TTL,
           'X-Cache': 'HIT'
         }
       });

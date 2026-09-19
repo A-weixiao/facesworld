@@ -163,7 +163,7 @@ export async function onRequest(context) {
       };
 
       // ★ 用 safeUpdate 写 drafts.json（自动重试冲突）
-      var result = await safeUpdate(
+      await safeUpdate(
         token,
         DRAFTS_FILE,
         function(index) {

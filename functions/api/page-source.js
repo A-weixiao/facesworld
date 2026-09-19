@@ -8,6 +8,10 @@ import {
   getInstallationToken, getFileRaw
 } from '../_lib/github.js';
 
+// ⚠️ 已知局限：用正则剥离 HTML 注释会误伤字符串里的 <!-- --> 和 /* */。
+//    例如 <script>var s = "<!-- x -->";</script> 里的 <!-- x --> 会被误删。
+//    对"展示源代码"的用途足够，不引入 DOM 解析器换取简单性。
+//    如果要精确处理，改用 DOMParser + TreeWalker 遍历注释节点。
 function stripComments(text) {
   // --- HTML 注释 ---
   // 独占一行：整行删掉（含换行）

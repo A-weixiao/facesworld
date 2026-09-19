@@ -182,7 +182,6 @@ export async function onRequestPost(context) {
       success: true,
       totalRecords: rows.length,
       referencedCount: Object.keys(referenced).length,
-      markedReferenced: markedReferenced,
       orphansFound: toDelete.length,
       deletedThisRun: deleted,
       remaining: Math.max(0, toDelete.length - deleted),
