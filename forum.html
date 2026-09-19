@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>讨论 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - 页面讨论">
+  <script src="/theme-init.js"></script>
+  <link rel="stylesheet" href="/common.css">
+
+  <style>
+    /* ===== forum.html 独有样式 ===== */
+
+    .forum-target {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+    }
+    .forum-target .label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+    .forum-target .target-link {
+      font-size: 1rem;
+      color: var(--text-link);
+      text-decoration: none;
+      font-weight: bold;
+      word-break: break-all;
+    }
+    .forum-target .target-link:hover { color: var(--text-link-hover); }
+
+    /* 编辑器 */
+    .forum-form {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+    }
+    .forum-form[hidden] { display: none; }
+
+    .forum-form textarea {
+      width: 100%;
+      min-height: 90px;
+      padding: 10px 12px;
+      background: var(--bg-content);
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      border-radius: 4px;
+      outline: none;
+      resize: vertical;
+      box-sizing: border-box;
+    }
+    .forum-form textarea:focus { border-color: var(--border-hover); }
+
+    .forum-form-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .forum-form-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .forum-form-actions-right {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* 登录提示 */
+    .forum-login-hint {
+      text-align: center;
+      padding: 20px;
+      margin-bottom: 22px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-hover);
+      border-radius: 4px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+    .forum-login-hint button {
+      background: transparent;
+      border: none;
+      color: var(--text-link);
+      text-decoration: underline;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: inherit;
+      padding: 0;
+    }
+    .forum-login-hint button:hover { color: var(--text-link-hover); }
+
+    /* 评论列表 */
+    .forum-count {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+
+    .forum-list {
+      list-style: none;
+      padding: 0 !important;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .forum-item {
+      display: grid;
+      grid-template-columns: 40px 1fr;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      transition: border-color 0.2s;
+    }
+    .forum-item:hover { border-color: var(--border-hover); }
+
+    .forum-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: bold;
+      font-size: 1rem;
+      text-transform: uppercase;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    img.forum-avatar {
+      display: block;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+    }
+
+    .forum-body { min-width: 0; }
+
+    .forum-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .forum-author {
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+    .forum-author a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .forum-author a:hover { color: var(--text-link-hover); }
+
+    .forum-date {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .forum-content {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .forum-actions {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .forum-delete-btn {
+      background: transparent;
+      border: 1px solid rgba(224, 80, 80, 0.4);
+      color: #e05050;
+      font-family: inherit;
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .forum-delete-btn:hover:not(:disabled) {
+      background: rgba(224, 80, 80, 0.1);
+      color: #ff6060;
+      border-color: rgba(224, 80, 80, 0.7);
+    }
+    .forum-delete-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .forum-empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 0.9rem;
+    }
+
+    .forum-error {
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      background: rgba(224, 80, 80, 0.08);
+      border: 1px solid rgba(224, 80, 80, 0.4);
+      border-radius: 4px;
+      color: #e05050;
+      font-size: 0.88rem;
+    }
+    .forum-error[hidden] { display: none; }
+
+    @media (max-width: 768px) {
+      .forum-item { grid-template-columns: 32px 1fr; gap: 10px; padding: 12px; }
+      .forum-avatar { width: 32px; height: 32px; font-size: 0.9rem; }
+      img.forum-avatar { width: 32px; height: 32px; }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+
+    <div class="page-container">
+      <div class="region-content">
+
+        <div class="h3-title">讨论</div>
+
+        <!-- 目标页面信息 -->
+        <div class="forum-target">
+          <div>
+            <div class="label">正在讨论的页面</div>
+            <a id="forumTargetLink" class="target-link" href="#">…</a>
+          </div>
+        </div>
+
+        <div class="forum-error" id="forumError" hidden></div>
+
+        <!-- 发评论区 -->
+        <div class="forum-form" id="forumForm" hidden>
+          <textarea id="forumInput" placeholder="写下你的想法…" maxlength="2000"></textarea>
+          <div class="forum-form-actions">
+            <div class="forum-form-hint"><span id="forumCharCount">0</span> / 2000</div>
+            <div class="forum-form-actions-right">
+              <button type="button" class="acc-btn" id="forumCancel">清空</button>
+              <button type="button" class="acc-btn primary" id="forumSubmit">发表</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 未登录提示 -->
+        <div class="forum-login-hint" id="forumLoginHint" hidden>
+          请先<button type="button" id="forumLoginBtn">登录</button>后参与讨论。
+        </div>
+
+        <!-- 评论列表 -->
+        <div class="forum-count" id="forumCount">正在加载…</div>
+        <ul class="forum-list" id="forumList"></ul>
+
+      </div>
+    </div>
+
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+  (function() {
+    'use strict';
+
+    var esc = window.fw.esc;
+
+    // ---------- 读取 URL 里的 path ----------
+    function getQueryPath() {
+      var m = location.search.match(/[?&]path=([^&]+)/);
+      if (!m) return '';
+      var p = decodeURIComponent(m[1]);
+      return p.replace(/^\//, '');
+    }
+
+    var TARGET = getQueryPath();
+
+    var errEl        = document.getElementById('forumError');
+    var formEl       = document.getElementById('forumForm');
+    var inputEl      = document.getElementById('forumInput');
+    var charCountEl  = document.getElementById('forumCharCount');
+    var cancelBtn    = document.getElementById('forumCancel');
+    var submitBtn    = document.getElementById('forumSubmit');
+    var loginHint    = document.getElementById('forumLoginHint');
+    var loginBtn     = document.getElementById('forumLoginBtn');
+    var countEl      = document.getElementById('forumCount');
+    var listEl       = document.getElementById('forumList');
+    var targetLink   = document.getElementById('forumTargetLink');
+
+    // ---------- 路径非法 ----------
+    if (!/^[a-zA-Z0-9_\-\.]+\.html?$/i.test(TARGET)) {
+      targetLink.textContent = '(无目标页面)';
+      targetLink.removeAttribute('href');
+      countEl.textContent = '';
+      listEl.innerHTML = '<div class="forum-empty">缺少或非法的 path 参数</div>';
+      formEl.hidden = true;
+      loginHint.hidden = true;
+      return;
+    }
+
+    targetLink.textContent = '/' + TARGET;
+    targetLink.href = '/' + TARGET;
+
+    // ---------- 状态 ----------
+    var comments = [];
+    var currentUser = null;
+    var isModerator = false;
+
+    // ---------- 显示错误 ----------
+    function showError(msg) {
+      if (!msg) { errEl.hidden = true; errEl.textContent = ''; return; }
+      errEl.textContent = msg;
+      errEl.hidden = false;
+    }
+
+    // ---------- 渲染一条评论 ----------
+    function renderComment(c) {
+      var isAuthor = currentUser && c.authorId === currentUser.id;
+      var canDelete = currentUser && (isAuthor || isModerator);
+
+      var avatar = (typeof window.fw.renderAvatar === 'function')
+        ? window.fw.renderAvatar(c.author, 'forum-avatar', false)
+        : '<div class="forum-avatar">' + esc((c.author || '?').charAt(0).toUpperCase()) + '</div>';
+
+      var nameHtml = (typeof window.fw.displayName === 'function')
+        ? window.fw.displayName(c.author)
+        : esc(c.author);
+
+      var authorHtml = '<a href="/users/' + encodeURIComponent(c.author) + '">' + nameHtml + '</a>';
+
+      return '<li class="forum-item" data-id="' + esc(c.id) + '">' +
+        avatar +
+        '<div class="forum-body">' +
+          '<div class="forum-meta">' +
+            '<div class="forum-author">' + authorHtml + '</div>' +
+            '<div class="forum-date">' + esc(c.date || '') + '</div>' +
+          '</div>' +
+          '<div class="forum-content">' + esc(c.content) + '</div>' +
+          (canDelete
+            ? '<div class="forum-actions"><button type="button" class="forum-delete-btn" data-id="' + esc(c.id) + '">删除</button></div>'
+            : '') +
+        '</div>' +
+      '</li>';
+    }
+
+    function render() {
+      if (!comments.length) {
+        countEl.textContent = '共 0 条评论';
+        listEl.innerHTML = '<div class="forum-empty">还没有人在这里发言</div>';
+        return;
+      }
+      countEl.textContent = '共 ' + comments.length + ' 条评论';
+      listEl.innerHTML = comments.map(renderComment).join('');
+    }
+
+    // ---------- 加载评论 ----------
+    function loadComments() {
+      countEl.textContent = '正在加载…';
+      fetch('/api/forum?path=' + encodeURIComponent('/' + TARGET))
+        .then(function(r) {
+          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+        })
+        .then(function(res) {
+          if (!res.ok) throw new Error((res.data && res.data.error) || 'HTTP');
+          comments = Array.isArray(res.data.comments) ? res.data.comments : [];
+          // 按时间倒序（新的在上）
+          comments.sort(function(a, b) {
+            return String(b.date || '').localeCompare(String(a.date || ''));
+          });
+          render();
+        })
+        .catch(function(e) {
+          showError('加载评论失败：' + e.message);
+          countEl.textContent = '';
+          listEl.innerHTML = '<div class="forum-empty">无法读取评论</div>';
+        });
+    }
+
+    // ---------- 更新登录相关 UI ----------
+    function refreshUserUI() {
+      var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+      currentUser = cu || null;
+      isModerator = false;
+
+      // 从 roles 缓存里判断当前用户是否管理员/站长
+      if (cu && window.fw.roles) {
+        var r = window.fw.roles;
+        if (r.owners.indexOf(cu.username) !== -1) isModerator = true;
+        else if (r.admins.indexOf(cu.username) !== -1) isModerator = true;
+      }
+
+      if (currentUser) {
+        formEl.hidden = false;
+        loginHint.hidden = true;
+      } else {
+        formEl.hidden = true;
+        loginHint.hidden = false;
+      }
+      render();
+    }
+
+    // ---------- 等待 roles 加载 ----------
+    if (window.fw.rolesReady) {
+      window.fw.rolesReady.then(refreshUserUI).catch(refreshUserUI);
+    } else {
+      refreshUserUI();
+    }
+
+    window.addEventListener('authchange', refreshUserUI);
+
+    // ---------- 输入框字符计数 ----------
+    inputEl.addEventListener('input', function() {
+      charCountEl.textContent = inputEl.value.length;
+    });
+
+    // ---------- 清空 ----------
+    cancelBtn.addEventListener('click', function() {
+      inputEl.value = '';
+      charCountEl.textContent = '0';
+      inputEl.focus();
+    });
+
+    // ---------- 登录按钮 ----------
+    loginBtn.addEventListener('click', function() {
+      if (window.fw.openAuth) window.fw.openAuth('login');
+    });
+
+    // ---------- 提交评论 ----------
+    submitBtn.addEventListener('click', function() {
+      var content = inputEl.value.trim();
+      if (!content) { showError('内容不能为空'); return; }
+      if (content.length > 2000) { showError('内容不能超过 2000 字符'); return; }
+      showError('');
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = '发表中…';
+
+      fetch('/api/forum', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: '/' + TARGET, content: content })
+      })
+      .then(function(r) {
+        return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+      })
+      .then(function(res) {
+        if (res.ok && res.data.success) {
+          comments.unshift(res.data.comment);
+          inputEl.value = '';
+          charCountEl.textContent = '0';
+          render();
+        } else {
+          showError((res.data && res.data.error) || '发表失败');
+        }
+      })
+      .catch(function(e) { showError('网络错误：' + e.message); })
+      .finally(function() {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '发表';
+      });
+    });
+
+    // ---------- 删除评论（事件委托）----------
+    listEl.addEventListener('click', function(e) {
+      var btn = e.target && e.target.closest && e.target.closest('.forum-delete-btn');
+      if (!btn) return;
+      var id = btn.getAttribute('data-id');
+      if (!id) return;
+      if (!confirm('确定删除这条评论？')) return;
+
+      btn.disabled = true;
+      btn.textContent = '删除中…';
+
+      fetch('/api/forum', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: '/' + TARGET, id: id })
+      })
+      .then(function(r) {
+        return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+      })
+      .then(function(res) {
+        if (res.ok && res.data.success) {
+          comments = comments.filter(function(c) { return c.id !== id; });
+          render();
+        } else {
+          showError((res.data && res.data.error) || '删除失败');
+          btn.disabled = false;
+          btn.textContent = '删除';
+        }
+      })
+      .catch(function(e) {
+        showError('网络错误：' + e.message);
+        btn.disabled = false;
+        btn.textContent = '删除';
+      });
+    });
+
+    // ---------- 初始加载 ----------
+    loadComments();
+
+  })();
+  </script>
+</body>
+</html>

@@ -731,7 +731,8 @@
       var container = document.querySelector('.page-container');
       if (!container) return;
 
-      var forumUrl = pagePath + '/forum';
+      // 讨论跳转到独立论坛页，带 path 参数
+      var forumUrl = '/forum.html?path=' + encodeURIComponent(pagePath);
 
       var html =
         '<div class="page-action-cards">' +
