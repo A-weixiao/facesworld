@@ -859,11 +859,24 @@
 
       var html =
         '<div class="page-action-cards">' +
+          '<button type="button" class="page-action-card" id="paRate">评分</button>' +
           '<button type="button" class="page-action-card" id="paEdit">编辑</button>' +
-          '<a href="' + esc(forumUrl) + '" class="page-action-card">讨论</a>' +
           '<button type="button" class="page-action-card" id="paAuthor">作者</button>' +
+          '<a href="' + esc(forumUrl) + '" class="page-action-card">讨论</a>' +
+          '<button type="button" class="page-action-card" id="paBacklinks">反向链接</button>' +
           '<button type="button" class="page-action-card" id="paSource">展示源代码</button>' +
         '</div>' +
+        '<div class="page-rate-panel" id="paRatePanel" hidden>' +
+          '<div class="rate-row">' +
+            '<div class="rate-score" id="paRateScore">…</div>' +
+            '<button type="button" class="rate-btn" id="paRateUp" title="+1">+</button>' +
+            '<button type="button" class="rate-btn" id="paRateDown" title="-1">−</button>' +
+            '<button type="button" class="rate-btn" id="paRateNone" title="取消评分">✕</button>' +
+          '</div>' +
+          '<div class="rate-raters-toggle" id="paRateRatersToggle">+ 为此页评分的人（0）</div>' +
+          '<div class="rate-raters" id="paRateRaters" hidden></div>' +
+        '</div>' +
+        '<div class="page-backlinks-panel" id="paBacklinksPanel" hidden></div>' +
         '<div class="page-edit-panel" id="paEditPanel" hidden>' +
           '<button type="button" class="page-edit-action" id="paEditInSandbox">在沙盒站内编辑</button>' +
           '<button type="button" class="page-edit-action" id="paAdminOptions">管理员选项</button>' +
@@ -927,7 +940,8 @@
       })();
 
       function closeAllBlocks(exceptId) {
-        ['paEditPanel', 'paAdminPanel', 'paAuthorBlock', 'paSourceBlock'].forEach(function(id) {
+        ['paEditPanel', 'paAdminPanel', 'paAuthorBlock', 'paSourceBlock',
+         'paRatePanel', 'paBacklinksPanel'].forEach(function(id) {
           if (id === exceptId) return;
           var el = document.getElementById(id);
           if (el) el.hidden = true;
@@ -1436,6 +1450,197 @@
 
       sourceClose.addEventListener('click', function() {
         sourceBlock.hidden = true;
+      });
+      // ---------- 评分 ----------
+      var rateBtn = document.getElementById('paRate');
+      var ratePanel = document.getElementById('paRatePanel');
+      var rateScoreEl = document.getElementById('paRateScore');
+      var rateUpBtn = document.getElementById('paRateUp');
+      var rateDownBtn = document.getElementById('paRateDown');
+      var rateNoneBtn = document.getElementById('paRateNone');
+      var rateRatersToggle = document.getElementById('paRateRatersToggle');
+      var rateRatersBox = document.getElementById('paRateRaters');
+
+      var rateData = null;
+      var rateLoaded = false;
+      var ratersOpen = false;
+
+      function renderRate() {
+        if (!rateData) { rateScoreEl.textContent = '…'; return; }
+
+        var s = Number(rateData.score) || 0;
+        rateScoreEl.textContent = s > 0 ? '+' + s : String(s);
+
+        var my = rateData.myRating || 0;
+        rateUpBtn.classList.toggle('active', my === 1);
+        rateUpBtn.classList.toggle('up', my === 1);
+        rateDownBtn.classList.toggle('active', my === -1);
+        rateDownBtn.classList.toggle('down', my === -1);
+        rateNoneBtn.classList.toggle('active', my === 0);
+
+        var raters = Array.isArray(rateData.raters) ? rateData.raters : [];
+        var label = ' 为此页评分的人（' + raters.length + '）';
+        rateRatersToggle.textContent = (ratersOpen ? '−' : '+') + label;
+
+        if (!ratersOpen) return;
+
+        if (!raters.length) {
+          rateRatersBox.innerHTML = '<div class="rate-raters-empty">还没有人评分</div>';
+          return;
+        }
+
+        rateRatersBox.innerHTML = raters.map(function(r) {
+          var cls = r.rating > 0 ? 'up' : 'down';
+          var sign = r.rating > 0 ? '+' : '';
+          var nameHtml;
+          if (r.username && typeof window.fw.displayName === 'function') {
+            nameHtml = window.fw.displayName(r.username, r.userId);
+          } else if (r.username) {
+            nameHtml = esc(r.username);
+          } else {
+            nameHtml = '<span class="deleted-user">de-registered</span>';
+          }
+          return '<div class="rate-rater">' +
+            '<span class="rate-rater-name">' + nameHtml + '</span>' +
+            '<span class="rate-rater-score ' + cls + '">' + sign + r.rating + '</span>' +
+          '</div>';
+        }).join('');
+      }
+
+      function loadRateData() {
+        rateScoreEl.textContent = '…';
+        fetch('/api/page-ratings?path=' + encodeURIComponent(pagePath), {
+          credentials: 'same-origin'
+        })
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(function(res) {
+          if (res.ok) {
+            rateData = res.data;
+            rateLoaded = true;
+            renderRate();
+          } else {
+            rateScoreEl.textContent = '—';
+          }
+        })
+        .catch(function() { rateScoreEl.textContent = '—'; });
+      }
+
+      rateBtn.addEventListener('click', function() {
+        var willOpen = ratePanel.hidden;
+        closeAllBlocks('paRatePanel');
+        if (!willOpen) { ratePanel.hidden = true; return; }
+        ratePanel.hidden = false;
+        if (!rateLoaded) loadRateData();
+        else renderRate();
+      });
+
+      function submitRating(rating) {
+        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
+
+        // 再点一次相同的 → 取消
+        var send = rating;
+        if (rateData && rateData.myRating === rating) send = 0;
+
+        fetch('/api/page-ratings', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: pagePath, rating: send })
+        })
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(function(res) {
+          if (res.ok) {
+            rateData = {
+              score: res.data.score,
+              count: res.data.count,
+              myRating: res.data.myRating,
+              raters: res.data.raters
+            };
+            rateLoaded = true;
+            renderRate();
+          } else {
+            alert('评分失败：' + ((res.data && res.data.error) || '未知错误'));
+          }
+        })
+        .catch(function(e) { alert('网络错误：' + e.message); });
+      }
+
+      rateUpBtn.addEventListener('click', function() { submitRating(1); });
+      rateDownBtn.addEventListener('click', function() { submitRating(-1); });
+      rateNoneBtn.addEventListener('click', function() { submitRating(0); });
+
+      rateRatersToggle.addEventListener('click', function() {
+        ratersOpen = !ratersOpen;
+        rateRatersBox.hidden = !ratersOpen;
+        renderRate();
+      });
+
+      // ---------- 反向链接 ----------
+      var backlinksBtn = document.getElementById('paBacklinks');
+      var backlinksPanel = document.getElementById('paBacklinksPanel');
+      var backlinksLoaded = false;
+
+      function stripTags(s) {
+        return String(s == null ? '' : s).replace(/<[^>]*>/g, '');
+      }
+
+      function renderBacklinks(links) {
+        var head = '<div class="backlinks-title">反向链接（' + links.length + '）</div>';
+
+        if (!links.length) {
+          backlinksPanel.innerHTML = head +
+            '<div class="backlinks-empty">暂无页面链接到本页</div>';
+          return;
+        }
+
+        backlinksPanel.innerHTML = head +
+          '<ul class="backlinks-list">' +
+            links.map(function(l) {
+              var p = String(l.path || '').replace(/^\//, '');
+              var title = stripTags(l.title || p);
+              var authorHtml = '';
+              if (l.author) {
+                var nameHtml = (typeof window.fw.displayName === 'function')
+                  ? window.fw.displayName(l.author, l.authorId)
+                  : esc(l.author);
+                authorHtml = '<span class="backlink-author">' + nameHtml + '</span>';
+              }
+              return '<li>' +
+                '<a href="/' + esc(p) + '">' +
+                  '<span class="backlink-title">' + esc(title) + '</span>' +
+                  authorHtml +
+                '</a>' +
+              '</li>';
+            }).join('') +
+          '</ul>';
+      }
+
+      backlinksBtn.addEventListener('click', function() {
+        var willOpen = backlinksPanel.hidden;
+        closeAllBlocks('paBacklinksPanel');
+        if (!willOpen) { backlinksPanel.hidden = true; return; }
+        backlinksPanel.hidden = false;
+        if (backlinksLoaded) return;
+
+        backlinksPanel.innerHTML =
+          '<div class="backlinks-title">反向链接</div>' +
+          '<div class="backlinks-loading">正在加载…</div>';
+
+        fetch('/api/backlinks?path=' + encodeURIComponent(pagePath), {
+          credentials: 'same-origin'
+        })
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(function(res) {
+          if (!res.ok) throw new Error((res.data && res.data.error) || '加载失败');
+          renderBacklinks(res.data.backlinks || []);
+          backlinksLoaded = true;
+        })
+        .catch(function(e) {
+          backlinksPanel.innerHTML =
+            '<div class="backlinks-title">反向链接</div>' +
+            '<div class="backlinks-error">加载失败：' + esc(e.message) + '</div>';
+        });
       });
     })
     .catch(function(e) {

@@ -48,15 +48,15 @@ export async function onRequestPost(context) {
   if (target.id === user.id) return json({ error: '不能接替给自己' }, 400);
 
   try {
-    // 目标成为新站长
-    await env.DB.prepare(
-      'UPDATE users SET is_owner = 1, former_owner = 0, is_admin = 0 WHERE id = ?'
-    ).bind(target.id).run();
-
-    // 原站长降为旧站长 + 管理员
-    await env.DB.prepare(
-      'UPDATE users SET is_owner = 0, former_owner = 1, is_admin = 1 WHERE id = ?'
-    ).bind(user.id).run();
+    // ★ 用 batch 保证两条 UPDATE 在同一事务里执行
+    await env.DB.batch([
+      env.DB.prepare(
+        'UPDATE users SET is_owner = 1, former_owner = 0, is_admin = 0 WHERE id = ?'
+      ).bind(target.id),
+      env.DB.prepare(
+        'UPDATE users SET is_owner = 0, former_owner = 1, is_admin = 1 WHERE id = ?'
+      ).bind(user.id)
+    ]);
   } catch (e) {
     return json({ error: '接替失败：' + e.message }, 500);
   }

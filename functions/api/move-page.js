@@ -134,13 +134,22 @@ export async function onRequestPost(context) {
     }
     record.moveVoteTarget = target;
 
-    if (record.moveVotes.indexOf(user.username) !== -1) {
+    // ★ moveVotes 存 user.id（数字）；老数据里可能是用户名字符串，兼容处理
+    function voteMatches(v, u) {
+      if (typeof v === 'number') return v === u.id;
+      if (typeof v === 'string') return v === u.username;   // 老数据
+      return false;
+    }
+
+    if (record.moveVotes.some(function(v) { return voteMatches(v, user); })) {
       return json({
         error: '你已经投过票了',
         currentVotes: record.moveVotes,
         required: REQUIRED_VOTES
       }, 400);
     }
+
+    record.moveVotes.push(user.id);
 
     //  从 safeUpdate 内回传真实票数，避免内存快照和磁盘数据不一致
     var finalVotes = null;
