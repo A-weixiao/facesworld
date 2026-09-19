@@ -86,6 +86,73 @@ export async function onRequestPost(context) {
       }
     }
 
+    // ---- 3.5 清理孤立的 drafts/*-edit-*.html ----
+    var orphanDrafts = [];
+    try {
+      // 读 drafts.json 拿到"正式"草稿列表
+      const draftsRaw = await getFileRaw(token, 'drafts.json');
+      var officialDrafts = {};
+      if (draftsRaw) {
+        try {
+          var draftsArr = JSON.parse(draftsRaw);
+          if (Array.isArray(draftsArr)) {
+            draftsArr.forEach(function(d) {
+              if (d && d.path) officialDrafts[d.path] = 1;
+            });
+          }
+        } catch (e) {}
+      }
+
+      // 列出 drafts/ 目录
+      const listRes = await fetch(
+        'https://api.github.com/repos/A-weixiao/facesworld/contents/drafts?ref=main',
+        {
+          headers: {
+            'Authorization': 'token ' + token,
+            'Accept': 'application/vnd.github.v3+json',
+            'User-Agent': 'facesworld-site'
+          }
+        }
+      );
+
+      if (listRes.ok) {
+        const files = await listRes.json();
+        var now2 = Date.now();
+        for (var fi = 0; fi < files.length; fi++) {
+          var f = files[fi];
+          if (!f || f.type !== 'file') continue;
+          if (!/-edit-\d+\.html?$/i.test(f.name)) continue;
+          if (officialDrafts['drafts/' + f.name]) continue;
+          // 检查文件更新时间（GitHub 不直接给 mtime，用 name 里的 timestamp）
+          var m = f.name.match(/-edit-(\d+)\.html?$/i);
+          if (m) {
+            var ts = parseInt(m[1], 10);
+            if (now2 - ts > GRACE_MS) {
+              orphanDrafts.push({ path: 'drafts/' + f.name, sha: f.sha });
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[cleanup] 扫描孤立草稿失败:', e.message);
+    }
+
+    // 删除孤立草稿
+    var draftsDeleted = 0;
+    for (var di = 0; di < orphanDrafts.length; di++) {
+      try {
+        await deleteFile(
+          token,
+          orphanDrafts[di].path,
+          'Cleanup orphan edit-copy: ' + orphanDrafts[di].path,
+          orphanDrafts[di].sha
+        );
+        draftsDeleted++;
+      } catch (e) {
+        failed.push({ path: orphanDrafts[di].path, error: e.message });
+      }
+    }
+
     // ---- 4. 执行删除 ----
     var slice = toDelete.slice(0, MAX_DELETE_PER_RUN);
     var deleted = 0;
@@ -120,7 +187,8 @@ export async function onRequestPost(context) {
       orphansFound: toDelete.length,
       deletedThisRun: deleted,
       remaining: Math.max(0, toDelete.length - deleted),
-      failed: failed
+      failed: failed,
+      draftsDeleted: draftsDeleted
     });
 
   } catch (e) {

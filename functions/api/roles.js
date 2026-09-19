@@ -49,20 +49,28 @@ export async function onRequestGet(context) {
     ).all();
 
     const users = all.results || [];
-    var avatars = {};
-    var activeUserIds = [];
-    var activeUsernames = [];
-    var owners = [];
-    var admins = [];
-    var formerOwners = [];
+    var avatarsById = {};
+    var ownersById = [];
+    var adminsById = [];
+    var formerOwnersById = [];
 
     users.forEach(function(u) {
       activeUserIds.push(u.id);
       activeUsernames.push(u.username);
-      if (u.avatar_url) avatars[u.username] = u.avatar_url;
-      if (u.is_owner) owners.push(u.username);
-      else if (u.former_owner) formerOwners.push(u.username);
-      else if (u.is_admin) admins.push(u.username);
+      if (u.avatar_url) {
+        avatars[u.username] = u.avatar_url;
+        avatarsById[u.id] = u.avatar_url;    // ★
+      }
+      if (u.is_owner) {
+        owners.push(u.username);
+        ownersById.push(u.id);                // ★
+      } else if (u.former_owner) {
+        formerOwnersById.push(u.username);
+        formerOwnersById.push(u.id);          // ★
+      } else if (u.is_admin) {
+        admins.push(u.username);
+        adminsById.push(u.id);                // ★
+      }
     });
 
     roles = {
@@ -71,7 +79,12 @@ export async function onRequestGet(context) {
       avatars: avatars,
       owners: owners,
       admins: admins,
-      formerOwners: formerOwners
+      formerOwners: formerOwners,
+      // ★ 按 ID 索引的版本，用于评论渲染
+      avatarsById:  avatarsById,
+      ownersById:   ownersById,
+      adminsById:   adminsById,
+      formerOwnersById: formerOwnersById
     };
   } catch (e) {
     // 保持空值

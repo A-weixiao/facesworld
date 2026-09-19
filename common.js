@@ -16,17 +16,6 @@
 
   window.fw = window.fw || {};
 
-  // ★ 动态加载 Turnstile 脚本（只在需要时加载）
-  (function loadTurnstile() {
-    if (document.getElementById('cf-turnstile-script')) return;
-    var s = document.createElement('script');
-    s.id = 'cf-turnstile-script';
-    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
-    s.async = true;
-    s.defer = true;
-    document.head.appendChild(s);
-  })();
-
   function sanitizeHtml(html) {
     var parser = new DOMParser();
     var doc = parser.parseFromString('<div>' + html + '</div>', 'text/html');
@@ -584,6 +573,15 @@
     if (oldTS) oldTS.remove();
 
     if (mode === 'register') {
+      // ★ 动态加载 Turnstile 脚本（只在注册时加载）
+      if (!document.getElementById('cf-turnstile-script')) {
+        var s = document.createElement('script');
+        s.id = 'cf-turnstile-script';
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+        s.async = true;
+        s.defer = true;
+        document.head.appendChild(s);
+      }
       // ★ 动态插入 Turnstile 容器
       var tsRow = document.createElement('div');
       tsRow.className = 'auth-row';
@@ -740,7 +738,8 @@
   // ---- 全局状态 ----
   window.fw.roles = {
     activeUserIds: [], activeUsernames: [], avatars: {},
-    owners: [], admins: [], formerOwners: []
+    owners: [], admins: [], formerOwners: [],
+    avatarsById: {}, ownersById: [], adminsById: [], formerOwnersById: []
   };
   window.fw.rolesLoaded = false;
   window.fw.rolesLoadFailed = false;
@@ -773,7 +772,12 @@
           avatars:         r.avatars || {},
           owners:          r.owners || [],
           admins:          r.admins || [],
-          formerOwners:    r.formerOwners || []
+          formerOwners:    r.formerOwners || [],
+          // ★ 按 ID 索引
+          avatarsById:     r.avatarsById || {},
+          ownersById:      r.ownersById || [],
+          adminsById:      r.adminsById || [],
+          formerOwnersById: r.formerOwnersById || []
         };
       }
       window.fw.rolesLoaded = true;
@@ -805,12 +809,19 @@
     return false;
   };
 
-  window.fw.renderAvatar = function(name, cssClass, isDeleted) {
-    var r = window.fw.roles || { avatars: {} };
-    var avatarUrl = r.avatars && r.avatars[name];
+  window.fw.renderAvatar = function(name, cssClass, isDeleted, userId) {
+    var r = window.fw.roles || { avatars: {}, avatarsById: {} };
 
     if (isDeleted) {
       return '<div class="' + cssClass + ' is-deleted" style="background:#333;color:#666;">×</div>';
+    }
+
+    // ★ 优先按 id 查；没有 id 再按用户名
+    var avatarUrl = null;
+    if (userId != null && r.avatarsById && r.avatarsById[userId]) {
+      avatarUrl = r.avatarsById[userId];
+    } else if (r.avatars && r.avatars[name]) {
+      avatarUrl = r.avatars[name];
     }
 
     if (avatarUrl) {
@@ -826,17 +837,35 @@
     return '<div class="' + cssClass + '" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>';
   };
 
-  window.fw.displayName = function(name) {
+  window.fw.displayName = function(name, userId) {
     if (!name) return '';
-    var r = window.fw.roles || { owners: [], admins: [], formerOwners: [] };
+    var r = window.fw.roles || {
+      owners: [], admins: [], formerOwners: [],
+      ownersById: [], adminsById: [], formerOwnersById: []
+    };
+
     var tag = '';
-    if (r.owners.indexOf(name) !== -1) {
-      tag = '<span class="role-tag owner">站长</span>';
-    } else if (r.formerOwners.indexOf(name) !== -1) {
-      tag = '<span class="role-tag former-owner">旧站长</span>';
-    } else if (r.admins.indexOf(name) !== -1) {
-      tag = '<span class="role-tag admin">管理员</span>';
+
+    // ★ 有 id 优先按 id 匹配
+    if (userId != null) {
+      if (r.ownersById && r.ownersById.indexOf(userId) !== -1) {
+        tag = '<span class="role-tag owner">站长</span>';
+      } else if (r.formerOwnersById && r.formerOwnersById.indexOf(userId) !== -1) {
+        tag = '<span class="role-tag former-owner">旧站长</span>';
+      } else if (r.adminsById && r.adminsById.indexOf(userId) !== -1) {
+        tag = '<span class="role-tag admin">管理员</span>';
+      }
+    } else {
+      // 无 id 退回按名字（会有同名风险）
+      if (r.owners.indexOf(name) !== -1) {
+        tag = '<span class="role-tag owner">站长</span>';
+      } else if (r.formerOwners.indexOf(name) !== -1) {
+        tag = '<span class="role-tag former-owner">旧站长</span>';
+      } else if (r.admins.indexOf(name) !== -1) {
+        tag = '<span class="role-tag admin">管理员</span>';
+      }
     }
+
     return esc(name) + tag;
   };
 })();
@@ -1029,7 +1058,7 @@
             var nameHtml = isDeleted ? 'de-registered' : esc(a.name);
 
             var avatarHtml = (typeof window.fw.renderAvatar === 'function')
-              ? window.fw.renderAvatar(a.name, 'page-author-avatar', isDeleted)
+              ? window.fw.renderAvatar(a.name, 'page-author-avatar', isDeleted, a.id)
               : '<div class="page-author-avatar">' + esc((a.name || '?').charAt(0).toUpperCase()) + '</div>';
 
             var inner =

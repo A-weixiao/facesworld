@@ -388,15 +388,25 @@
       var isAuthor = currentUser && c.authorId === currentUser.id;
       var canDelete = currentUser && (isAuthor || isModerator);
 
+      // ★ 按 authorId 判断存活和头像
+      var alive = (typeof window.fw.authorIsAlive === 'function')
+        ? window.fw.authorIsAlive({ authorId: c.authorId, author: c.author })
+        : true;
+      var isDeleted = !alive;
+
       var avatar = (typeof window.fw.renderAvatar === 'function')
-        ? window.fw.renderAvatar(c.author, 'forum-avatar', false)
+        ? window.fw.renderAvatar(c.author, 'forum-avatar', isDeleted, c.authorId)
         : '<div class="forum-avatar">' + esc((c.author || '?').charAt(0).toUpperCase()) + '</div>';
 
-      var nameHtml = (typeof window.fw.displayName === 'function')
-        ? window.fw.displayName(c.author)
-        : esc(c.author);
+      var nameHtml = isDeleted
+        ? 'de-registered'
+        : ((typeof window.fw.displayName === 'function')
+            ? window.fw.displayName(c.author, c.authorId)
+            : esc(c.author));
 
-      var authorHtml = '<a href="/users/' + encodeURIComponent(c.author) + '">' + nameHtml + '</a>';
+      var authorHtml = isDeleted
+        ? '<span class="deleted-user">' + nameHtml + '</span>'
+        : '<a href="/users/' + encodeURIComponent(c.author) + '">' + nameHtml + '</a>';
 
       return '<li class="forum-item" data-id="' + esc(c.id) + '">' +
         avatar +
