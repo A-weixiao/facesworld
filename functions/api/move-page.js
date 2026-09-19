@@ -95,7 +95,7 @@ export async function onRequestPost(context) {
 
     //  作者本人：直接执行，不需要投票
     if (isAuthor) {
-      return await performMove(token, pagePath, target, user);
+      return await performMove(token, pagePath, target, user, context);
     }
 
     // 以下都是"非作者"的情况
@@ -118,7 +118,7 @@ export async function onRequestPost(context) {
 
     // 站长（非作者）：直接执行
     if (isOwner) {
-      return await performMove(token, pagePath, target, user);
+      return await performMove(token, pagePath, target, user, context);
     }
 
     // 管理员（非作者）：投票
@@ -183,7 +183,7 @@ export async function onRequestPost(context) {
 
     // 票数够了 → 立即执行移动
     if (reachedThreshold) {
-      return await performMove(token, pagePath, target, user);
+      return await performMove(token, pagePath, target, user, context);
     }
 
     return json({
@@ -199,7 +199,7 @@ export async function onRequestPost(context) {
   }
 }
 
-async function performMove(token, pagePath, target, user) {
+async function performMove(token, pagePath, target, user, context) {
   var newPath = computeNewPath(pagePath, target);
   if (!newPath) {
     return json({ error: '无法计算目标路径（可能已在目标状态）' }, 400);
@@ -308,6 +308,20 @@ async function performMove(token, pagePath, target, user) {
     namesSynced = false;
     namesSyncError = e.message || String(e);
     console.warn('[move-page] list-names.json 同步失败:', namesSyncError);
+  }
+
+  //  异步重算反链（路径变了，target 集合也变了）
+  if (context && typeof context.waitUntil === 'function') {
+    context.waitUntil(
+      (async function () {
+        try {
+          const { rebuildBacklinks } = await import('../_lib/backlinks.js');
+          await rebuildBacklinks(token);
+        } catch (e) {
+          console.error('[move-page] 反链重算失败:', e.message);
+        }
+      })()
+    );
   }
 
   return json({

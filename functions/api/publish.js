@@ -126,6 +126,18 @@ export async function onRequestPost(context) {
       'Add page: ' + targetPath
     );
 
+    // 10) 异步重算反链（不阻塞响应）
+    try {
+      const { rebuildBacklinks } = await import('../_lib/backlinks.js');
+      context.waitUntil(
+        rebuildBacklinks(token).catch(function (e) {
+          console.error('[publish] 反链重算失败:', e.message);
+        })
+      );
+    } catch (e) {
+      console.error('[publish] 加载 backlinks 模块失败:', e.message);
+    }
+
     return json({ success: true, path: '/' + targetPath });
 
   } catch (err) {
