@@ -507,19 +507,6 @@
           '<div class="auth-row"><input type="text" id="authUsername" placeholder="用户名" autocomplete="username"></div>' +
           '<div class="auth-row"><input type="password" id="authPassword" placeholder="密码" autocomplete="current-password"></div>' +
           '<div class="auth-row auth-agree-row" id="authAgreeRow" hidden>' +
-            '<label class="auth-agree-label">' +
-              '<input type="checkbox" id="authAgreeCheck">' +
-              '<span>我已阅读并同意 ' +
-                '<a href="/terms.html" target="_blank" rel="noopener">《用户服务协议》</a>' +
-                ' 和 ' +
-                '<a href="/privacy.html" target="_blank" rel="noopener">《隐私政策》</a>' +
-                '；若我未满 14 周岁，我已取得监护人同意' +
-              '</span>' +
-            '</label>' +
-          '</div>' +
-          '<div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true">' +
-            '<input type="text" id="authHoneypot" name="website" tabindex="-1" autocomplete="off">' +
-          '</div>' +
           '<div class="auth-row" id="authTurnstileRow" hidden>' +
             '<div class="cf-turnstile" ' +
               'data-sitekey="0x4AAAAAAE8tJGI6EDjjLnMO" ' +
@@ -527,6 +514,18 @@
               'data-expired-callback="onTurnstileExpire" ' +
               'data-error-callback="onTurnstileError">' +
             '</div>' +
+          '</div>' +
+            '<label class="auth-agree-label">' +
+              '<input type="checkbox" id="authAgreeCheck">' +
+              '<span>我已阅读并同意 ' +
+                '<a href="/terms.html" target="_blank" rel="noopener">《用户服务协议》</a>' +
+                ' 和 ' +
+                '<a href="/privacy.html" target="_blank" rel="noopener">《隐私政策》</a>'
+              '</span>' +
+            '</label>' +
+          '</div>' +
+          '<div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true">' +
+            '<input type="text" id="authHoneypot" name="website" tabindex="-1" autocomplete="off">' +
           '</div>' +
           '<div class="auth-error" id="authError"></div>' +
           '<div class="auth-actions">' +
