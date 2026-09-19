@@ -1,8 +1,10 @@
 /* ==============================================================
    common.js — Face's World 维基公共脚本
-   已重构为 10 个独立模块，从 M1 到 M10 依次执行。
-   ⚠️ 顺序不能改：M8（账号）必须在 M9（页面卡片）之前，
-     因为 M9 依赖 M8 挂上去的 window.fw.rolesReady / displayName / renderAvatar。
+
+   ⚠️ 以下 10 个 IIFE 按顺序执行，每个都假设 M1 已初始化。
+      M1 提供 window.fw.esc / escapeAttr / sanitizeHtml / isNarrowViewport
+      M8 必须在 M9 之前（M9 依赖 M8 挂的 rolesReady / displayName / renderAvatar）
+      顺序不能改。要加新模块请追加到文件末尾。
    ============================================================== */
 
 
@@ -930,7 +932,7 @@
         if (window.fw.rolesReady && !window.fw.rolesLoaded) {
           window.fw.rolesReady.then(function() {
             if (!authorBlock.hidden) renderAuthorBlock();
-          }).catch(function() {});
+          }).catch(function(e) { console.error('[fw] pages.json 加载失败:', e); });
         }
       });
 
@@ -1025,9 +1027,7 @@
           if (window.fw.openAuth) window.fw.openAuth('login');
           return;
         }
-        var isAuthor =
-          (record.authorId != null && record.authorId === cu.id) ||
-          (record.author === cu.username);
+        var isAuthor = record.authorId != null && record.authorId === cu.id;
         var isOwner = cu.is_owner === true;
         if (!isAuthor && !isOwner) {
           alert('只有页面作者本人或站长可以编辑此页面。');
@@ -1078,9 +1078,7 @@
       authorArchiveBtn.addEventListener('click', function() {
         var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
         if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
-        var isAuthor =
-          (record.authorId != null && record.authorId === cu.id) ||
-          (record.author === cu.username);
+        var isAuthor = record.authorId != null && record.authorId === cu.id;
         var isOwner = cu.is_owner === true;
         if (!isAuthor && !isOwner) {
           alert('只有页面作者本人或站长可以操作。');
@@ -1127,9 +1125,7 @@
 
         var isOwner = cu.is_owner === true;
         var isAdmin = cu.is_admin === true;
-        var isAuthor =
-          (record.authorId != null && record.authorId === cu.id) ||
-          (record.author === cu.username);
+        var isAuthor = record.authorId != null && record.authorId === cu.id;
 
         document.getElementById('paMoveToTrimmed').hidden = !(isOwner || isAdmin);
         document.getElementById('paMoveToOld').hidden = !(isOwner || isAdmin);
@@ -1449,7 +1445,7 @@
           }).join('') : '<li class="placeholder-empty">—尚无数据—</li>';
         });
       })
-      .catch(function() {});
+      .catch(function(e) { console.error('[fw] pages.json 加载失败:', e); });
   }
   loadNew();
 

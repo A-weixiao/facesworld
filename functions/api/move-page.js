@@ -87,9 +87,7 @@ export async function onRequestPost(context) {
     var record = pages[idx];
 
     // ★ 判断是否页面作者
-    var isAuthor =
-      (record.authorId != null && record.authorId === user.id) ||
-      (record.author === user.username);
+    var isAuthor = record.authorId != null && record.authorId === user.id;
 
     // ★ 作者本人：直接执行，不需要投票
     if (isAuthor) {
@@ -99,10 +97,10 @@ export async function onRequestPost(context) {
     // 以下都是"非作者"的情况
 
     // 检查是否站长的页面
-    if (record.author) {
+    if (record.authorId != null) {
       var targetUser = await env.DB.prepare(
-        'SELECT is_owner FROM users WHERE username = ?'
-      ).bind(record.author).first();
+        'SELECT is_owner FROM users WHERE id = ?'
+      ).bind(record.authorId).first();
 
       if (targetUser && targetUser.is_owner) {
         // 站长的页面，管理员需要先获得授权
@@ -262,6 +260,31 @@ async function performMove(token, pagePath, target, user) {
     // 旧文件删除失败：不影响可用性，最多是站里多一个幽灵文件
     // 记录一下，但不影响成功返回
     console.warn('[move-page] 旧文件删除失败:', pagePath, e.message);
+  }
+
+  // ★ 同步 list-names.json 里的路径（如果有）
+  try {
+    await safeUpdate(
+      token,
+      'list-names.json',
+      function(arr) {
+        if (!Array.isArray(arr)) return arr;
+        var oldKey = '/' + pagePath;
+        var newKey = '/' + newPath;
+        var changed = false;
+        for (var i = 0; i < arr.length; i++) {
+          if (arr[i] && arr[i].path === oldKey) {
+            arr[i].path = newKey;
+            changed = true;
+          }
+        }
+        return changed ? formatJsonArray(arr) : null; // null = 不改，跳过写
+      },
+      'Rename list-name: ' + pagePath + ' → ' + newPath
+    );
+  } catch (e) {
+    console.warn('[move-page] list-names.json 同步失败:', e.message);
+    // 不同步也不影响页面移动本身，静默放过
   }
 
   return json({

@@ -139,12 +139,18 @@
       }
 
       function render(pages) {
-        if (!pages.length) { resultsDiv.innerHTML = '<div class="no-result">没有匹配的页面</div>'; return; }
+        if (!pages.length) {
+          resultsDiv.innerHTML = '<div class="no-result">没有匹配的页面</div>';
+          return;
+        }
+        var escapeAttr   = (window.fw && window.fw.escapeAttr)   || function(s){ return String(s==null?'':s); };
+        var sanitizeHtml = (window.fw && window.fw.sanitizeHtml) || function(s){ return String(s==null?'':s); };
+
         resultsDiv.innerHTML = pages.map(function(p) {
-          return '<a href="' + window.escapeAttr(p.path) + '" class="result-item">' +
-            '<div class="title">' + window.sanitizeHtml(p.title) + '</div>' +
+          return '<a href="' + escapeAttr(p.path) + '" class="result-item">' +
+            '<div class="title">' + sanitizeHtml(p.title) + '</div>' +
             '<div class="tags">' + (p.tags || []).map(function(t) {
-              return '<span>' + window.escapeAttr(t) + '</span>';
+              return '<span>' + escapeAttr(t) + '</span>';
             }).join('') + '</div>' +
           '</a>';
         }).join('');

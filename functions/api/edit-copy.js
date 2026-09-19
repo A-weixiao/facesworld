@@ -46,9 +46,7 @@ export async function onRequestPost(context) {
     }
     if (!record) return json({ error: '该页面不在索引中' }, 404);
 
-    var isAuthor =
-      (record.authorId != null && record.authorId === user.id) ||
-      (record.author === user.username);
+    var isAuthor = record.authorId != null && record.authorId === user.id;
 
     // 站长可以编辑任何页面
     var isOwner = false;

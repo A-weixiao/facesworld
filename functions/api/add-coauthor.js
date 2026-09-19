@@ -66,9 +66,8 @@ export async function onRequestPost(context) {
     var record = pages[idx];
 
     // ★ 只允许原作者操作
-    var isOwner =
-      (record.authorId != null && record.authorId === user.id) ||
-      (record.author === user.username);
+    // ★ 只认 authorId；author 只是历史显示快照，用户名可被重新注册
+    var isOwner = record.authorId != null && record.authorId === user.id;
     if (!isOwner) return json({ error: '只有原作者可以添加共同创作者' }, 403);
 
     // ★ 查找目标用户（支持 id 或 username）

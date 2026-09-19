@@ -70,6 +70,7 @@
       var ul = document.getElementById(g.listContainerId);
       if (!ul) return;
 
+      ul.setAttribute('data-list-key', listKey);
       var labelPrefix = g.labelPrefix || '';
       var faceHtml = '';
       if (g.faceClass) {
@@ -136,7 +137,8 @@
       return '/' + p + '.html';
     }
     function applyNames() {
-      document.querySelectorAll('.list-item-name[data-path]').forEach(function(el) {
+      var scope = '[data-list-key="' + listKey + '"] .list-item-name[data-path]';
+      document.querySelectorAll(scope).forEach(function(el) {
         var path = normalizePath(el.getAttribute('data-path'));
         var name = NAMES[path];
         el.textContent = (name && String(name).length) ? name : '[No Data]';
