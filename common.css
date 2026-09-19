@@ -2109,7 +2109,11 @@ html.theme-transitioning,
 html.theme-transitioning *,
 html.theme-transitioning *::before,
 html.theme-transitioning *::after {
-  transition-property: background-color, color, border-color,
+  /* 不含 color：文字颜色瞬间切换。
+     否则深→亮 / 亮→深的 50% 处，文字色和背景色会交叉重合，
+     文字短暂"隐身"，header 大字最明显。 */
+  transition-property: background-color,
+                       border-color,
                        border-top-color, border-right-color,
                        border-bottom-color, border-left-color,
                        box-shadow, fill, stroke !important;

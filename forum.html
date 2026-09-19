@@ -11,32 +11,6 @@
   <style>
     /* ===== forum.html 独有样式 ===== */
 
-    .forum-target {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 12px 16px;
-      margin-bottom: 20px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-radius: 4px;
-    }
-    .forum-target .label {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      letter-spacing: 1px;
-    }
-    .forum-target .target-link {
-      font-size: 1rem;
-      color: var(--text-link);
-      text-decoration: none;
-      font-weight: bold;
-      word-break: break-all;
-    }
-    .forum-target .target-link:hover { color: var(--text-link-hover); }
-
     /* 编辑器 */
     .forum-form {
       background: var(--bg-card);
@@ -261,14 +235,6 @@
 
         <div class="h3-title">讨论</div>
 
-        <!-- 目标页面信息 -->
-        <div class="forum-target">
-          <div>
-            <div class="label">正在讨论的页面</div>
-            <a id="forumTargetLink" class="target-link" href="#">…</a>
-          </div>
-        </div>
-
         <div class="forum-error" id="forumError" hidden></div>
 
         <!-- 发评论区 -->
@@ -325,21 +291,6 @@
     var loginBtn     = document.getElementById('forumLoginBtn');
     var countEl      = document.getElementById('forumCount');
     var listEl       = document.getElementById('forumList');
-    var targetLink   = document.getElementById('forumTargetLink');
-
-    // ---------- 路径非法 ----------
-    if (!/^[a-zA-Z0-9_\-\.]+\.html?$/i.test(TARGET)) {
-      targetLink.textContent = '(无目标页面)';
-      targetLink.removeAttribute('href');
-      countEl.textContent = '';
-      listEl.innerHTML = '<div class="forum-empty">缺少或非法的 path 参数</div>';
-      formEl.hidden = true;
-      loginHint.hidden = true;
-      return;
-    }
-
-    targetLink.textContent = '/' + TARGET;
-    targetLink.href = '/' + TARGET;
 
     // ---------- 状态 ----------
     var comments = [];
