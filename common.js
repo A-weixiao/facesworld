@@ -365,6 +365,49 @@
   }
 })();
 
+/* ==============================================================
+   M6.5: 随机跳转工具
+   fw.randomRedirect(tag, statusEl)
+     - tag      ：必须是页面 tags 里包含的标签，如 '区域'
+     - statusEl ：状态提示元素（DOM 元素或 id 字符串）
+   逻辑：拉 pages.json → 过滤含 tag 且不含管理/功能/总览 → 随机跳转
+   ============================================================== */
+(function M6_5_random() {
+  'use strict';
+
+  window.fw.randomRedirect = function(requiredTag, statusEl) {
+    if (!requiredTag) return;
+    var el = (typeof statusEl === 'string')
+      ? document.getElementById(statusEl)
+      : statusEl;
+
+    function setStatus(msg) {
+      if (el) el.textContent = msg;
+    }
+
+    fetch('/pages.json')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!Array.isArray(data)) throw new Error('索引格式错误');
+        var list = data.filter(function(p) {
+          return Array.isArray(p.tags)
+            && p.tags.indexOf(requiredTag) !== -1
+            && p.tags.indexOf('管理') === -1
+            && p.tags.indexOf('功能') === -1
+            && p.tags.indexOf('总览') === -1;
+        });
+        if (!list.length) {
+          setStatus('暂无可用' + requiredTag + '。');
+          return;
+        }
+        var index = Math.floor(Math.random() * list.length);
+        window.location.replace(list[index].path);
+      })
+      .catch(function() {
+        setStatus('⚠️ 索引加载失败。');
+      });
+  };
+})();
 
 /* ==============================================================
    M7: 移动端提示
