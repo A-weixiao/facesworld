@@ -75,9 +75,9 @@ export function validateUsername(u) {
   u = u.trim();
   if (u.length < 3 || u.length > 20) return '用户名长度需为 3–20 个字符';
   if (!/^[a-zA-Z0-9_]+$/.test(u)) return '用户名只能包含字母、数字、下划线';
+  if (/^\d+$/.test(u)) return '用户名不能是纯数字';
   return null;
 }
-
 export function validatePassword(p) {
   if (typeof p !== 'string') return '密码格式不正确';
   if (p.length < 6) return '密码至少 6 位';

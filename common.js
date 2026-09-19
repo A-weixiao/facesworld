@@ -723,7 +723,10 @@
           '<div class="auth-box">' +
             '<h3>添加共同创作者</h3>' +
             '<div class="auth-row">' +
-              '<input type="text" id="paCoauthorInput" placeholder="输入用户名" autocomplete="off">' +
+              '<input type="text" id="paCoauthorInput" placeholder="用户名 或 用户 ID" autocomplete="off">' +
+            '</div>' +
+            '<div class="auth-row">' +
+              '<input type="text" id="paCoauthorLabel" placeholder="自定义标签（2-5 字）" autocomplete="off" maxlength="5">' +
             '</div>' +
             '<div class="auth-error" id="paCoauthorError"></div>' +
             '<div class="auth-actions">' +
@@ -731,6 +734,7 @@
               '<button type="button" class="acc-btn primary" id="paCoauthorSubmit">添加</button>' +
             '</div>' +
           '</div>' +
+        '</div>' +
         '</div>';
 
       container.insertAdjacentHTML('beforeend', html);
@@ -774,12 +778,23 @@
         try {
           var authors = [];
           if (record.author) {
-            authors.push({ name: record.author, primary: true });
+            authors.push({ name: record.author, primary: true, label: '原作者' });
           }
           if (Array.isArray(record.coAuthors)) {
             record.coAuthors.forEach(function(ca) {
-              if (ca && ca !== record.author) {
-                authors.push({ name: ca, primary: false });
+              if (!ca) return;
+              var n, l;
+              if (typeof ca === 'string') {
+                n = ca;
+                l = '共同创作者';
+              } else if (ca && ca.name) {
+                n = ca.name;
+                l = ca.label || '共同创作者';
+              } else {
+                return;
+              }
+              if (n && n !== record.author) {
+                authors.push({ name: n, primary: false, label: l });
               }
             });
           }
@@ -818,18 +833,7 @@
               isDeleted = !isAlive;
             }
 
-            var nameHtml;
-            if (isDeleted) {
-              nameHtml = 'de-registered';
-            } else if (typeof window.fw.displayName === 'function') {
-              try {
-                nameHtml = window.fw.displayName(a.name);
-              } catch (e) {
-                nameHtml = esc(a.name);
-              }
-            } else {
-              nameHtml = esc(a.name);
-            }
+            var nameHtml = isDeleted ? 'de-registered' : esc(a.name);
 
             var avatarHtml = (typeof window.fw.renderAvatar === 'function')
               ? window.fw.renderAvatar(a.name, 'page-author-avatar', isDeleted)
@@ -840,7 +844,7 @@
                 avatarHtml +
                 '<span class="page-author-name' + (isDeleted ? ' deleted-user' : '') + '">' + nameHtml + '</span>' +
                 '<span class="page-author-badge ' + (a.primary ? 'primary' : 'co') + '">' +
-                  (a.primary ? '原作者' : '共同创作者') +
+                  esc(a.primary ? '原作者' : (a.label || '共同创作者')) +
                 '</span>' +
               '</a>';
 
@@ -905,9 +909,45 @@
         if (e.target === coauthorModal) closeCoauthorModal();
       });
 
+      // ---------- 添加共同创作者弹窗 ----------
+      var coauthorModal  = document.getElementById('paCoauthorModal');
+      var coauthorInput  = document.getElementById('paCoauthorInput');
+      var coauthorLabel  = document.getElementById('paCoauthorLabel');
+      var coauthorError  = document.getElementById('paCoauthorError');
+      var coauthorCancel = document.getElementById('paCoauthorCancel');
+      var coauthorSubmit = document.getElementById('paCoauthorSubmit');
+
+      function openCoauthorModal() {
+        coauthorInput.value = '';
+        coauthorLabel.value = '';
+        coauthorError.textContent = '';
+        coauthorModal.hidden = false;
+        coauthorInput.focus();
+      }
+      function closeCoauthorModal() { coauthorModal.hidden = true; }
+
+      coauthorCancel.addEventListener('click', closeCoauthorModal);
+      coauthorModal.addEventListener('click', function(e) {
+        if (e.target === coauthorModal) closeCoauthorModal();
+      });
+
       coauthorSubmit.addEventListener('click', function() {
-        var name = coauthorInput.value.trim();
-        if (!name) { coauthorError.textContent = '请输入用户名'; return; }
+        var input = coauthorInput.value.trim();
+        var label = coauthorLabel.value.trim();
+
+        if (!input) { coauthorError.textContent = '请输入用户名或用户 ID'; return; }
+        if (label && (label.length < 2 || label.length > 5)) {
+          coauthorError.textContent = '标签长度需 2-5 个字';
+          return;
+        }
+
+        // ★ 纯数字 → 当作 id；否则当用户名
+        var payload;
+        if (/^\d+$/.test(input)) {
+          payload = { path: pagePath, userId: parseInt(input, 10), label: label };
+        } else {
+          payload = { path: pagePath, username: input, label: label };
+        }
 
         coauthorSubmit.disabled = true;
         coauthorSubmit.textContent = '添加中…';
@@ -917,15 +957,24 @@
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: pagePath, username: name })
+          body: JSON.stringify(payload)
         })
         .then(function(r) {
           return r.json().then(function(d) { return { ok: r.ok, data: d }; });
         })
         .then(function(res) {
-          if (res.ok) {
+          if (res.ok && res.data.success) {
             if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
-            if (record.coAuthors.indexOf(name) === -1) record.coAuthors.push(name);
+            // 本地更新，避免整页刷新
+            var newName = res.data.username;
+            var newLabel = res.data.label || '共同创作者';
+            var exists = record.coAuthors.some(function(ca) {
+              var n = typeof ca === 'string' ? ca : (ca && ca.name);
+              return n === newName;
+            });
+            if (!exists) {
+              record.coAuthors.push({ name: newName, label: newLabel });
+            }
             closeCoauthorModal();
             renderAuthorBlock();
           } else {

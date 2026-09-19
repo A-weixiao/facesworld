@@ -1562,20 +1562,25 @@ html.sidebar-collapsed .sidebar-toggle {
   vertical-align: middle;
   white-space: nowrap;
 }
+/* 站长：最亮，边框最实，走主题变量 */
 .role-tag.owner {
-  background: rgba(240, 160, 48, 0.15);
-  color: #f0a030;
-  border: 1px solid rgba(240, 160, 48, 0.5);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-hover);
 }
+
+/* 管理员：次亮 */
 .role-tag.admin {
-  background: rgba(120, 160, 220, 0.15);
-  color: #78a0dc;
-  border: 1px solid rgba(120, 160, 220, 0.5);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
 }
+
+/* 旧站长：最弱，几乎融进背景 */
 .role-tag.former-owner {
-  background: rgba(160, 160, 160, 0.12);
-  color: #a0a0a0;
-  border: 1px solid rgba(160, 160, 160, 0.4);
+  background: var(--bg-content);
+  color: var(--text-muted);
+  border: 1px solid var(--border-dotted);
 }
 
 /* ================================================================

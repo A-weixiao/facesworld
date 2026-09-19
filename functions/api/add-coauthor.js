@@ -1,6 +1,9 @@
 // ==============================================================
 // functions/api/add-coauthor.js
-// POST /api/add-coauthor   body: { path: "/xxx.html", username: "xxx" }
+// POST /api/add-coauthor
+// body: { path, username? , userId?, label? }
+//   · username / userId 二选一
+//   · label 可选，2-5 字，留空默认「共同创作者」
 // 只有页面原作者可以调用
 // ==============================================================
 
@@ -10,6 +13,9 @@ import {
 } from '../_lib/github.js';
 
 const PAGES_FILE = 'pages.json';
+const DEFAULT_LABEL = '共同创作者';
+const MIN_LABEL = 2;
+const MAX_LABEL = 5;
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -21,15 +27,21 @@ export async function onRequestPost(context) {
   try { body = await request.json(); }
   catch (e) { return json({ error: '请求格式错误' }, 400); }
 
-  const pagePath  = (body.path || '').trim().replace(/^\//, '');
+  const pagePath   = (body.path || '').trim().replace(/^\//, '');
   const coUsername = (body.username || '').trim();
+  const coUserId   = body.userId;
+  const rawLabel   = (body.label || '').trim();
+  const label      = rawLabel || DEFAULT_LABEL;
 
-  if (!pagePath || !coUsername) return json({ error: '参数不完整' }, 400);
+  if (!pagePath) return json({ error: '参数不完整' }, 400);
+  if (!coUsername && coUserId == null) {
+    return json({ error: '请提供用户名或用户 ID' }, 400);
+  }
   if (!/^[a-zA-Z0-9_\-%:\.]+\.html?$/.test(pagePath)) {
     return json({ error: '路径不合法' }, 400);
   }
-  if (!/^[a-zA-Z0-9_]{3,20}$/.test(coUsername)) {
-    return json({ error: '用户名格式不正确' }, 400);
+  if (label.length < MIN_LABEL || label.length > MAX_LABEL) {
+    return json({ error: '标签长度需 ' + MIN_LABEL + '-' + MAX_LABEL + ' 个字' }, 400);
   }
 
   try {
@@ -59,13 +71,26 @@ export async function onRequestPost(context) {
       (record.author === user.username);
     if (!isOwner) return json({ error: '只有原作者可以添加共同创作者' }, 403);
 
-    // 目标用户是否存在
-    var target = await env.DB.prepare(
-      'SELECT id, username FROM users WHERE username = ?'
-    ).bind(coUsername).first();
-    if (!target) return json({ error: '用户 ' + coUsername + ' 不存在' }, 404);
+    // ★ 查找目标用户（支持 id 或 username）
+    var target;
+    if (coUserId != null) {
+      var uid = Number(coUserId);
+      if (!Number.isFinite(uid) || uid <= 0 || uid !== Math.floor(uid)) {
+        return json({ error: '用户 ID 格式不正确' }, 400);
+      }
+      target = await env.DB.prepare(
+        'SELECT id, username FROM users WHERE id = ?'
+      ).bind(uid).first();
+    } else {
+      if (!/^[a-zA-Z0-9_]{3,20}$/.test(coUsername)) {
+        return json({ error: '用户名格式不正确' }, 400);
+      }
+      target = await env.DB.prepare(
+        'SELECT id, username FROM users WHERE username = ?'
+      ).bind(coUsername).first();
+    }
+    if (!target) return json({ error: '用户不存在' }, 404);
 
-    // 不能加自己
     if (target.id === user.id) {
       return json({ error: '不能把自己添加为共同创作者' }, 400);
     }
@@ -73,8 +98,12 @@ export async function onRequestPost(context) {
     // 初始化数组
     if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
 
-    // 已经存在
-    if (record.coAuthors.indexOf(coUsername) !== -1) {
+    // 检查是否已存在（兼容字符串和对象两种格式）
+    var alreadyExists = record.coAuthors.some(function(ca) {
+      var n = typeof ca === 'string' ? ca : (ca && ca.name);
+      return n === target.username;
+    });
+    if (alreadyExists) {
       return json({ error: '该用户已是共同创作者' }, 409);
     }
 
@@ -93,16 +122,38 @@ export async function onRequestPost(context) {
         }
         if (!rec) throw new Error('页面记录消失');
         if (!Array.isArray(rec.coAuthors)) rec.coAuthors = [];
-        if (rec.coAuthors.indexOf(coUsername) === -1) {
-          rec.coAuthors.push(coUsername);
+
+        // ★ 统一规范化成对象格式（兼容历史字符串数组）
+        var normalized = [];
+        rec.coAuthors.forEach(function(ca) {
+          if (typeof ca === 'string' && ca) {
+            normalized.push({ name: ca, label: DEFAULT_LABEL });
+          } else if (ca && ca.name) {
+            normalized.push({
+              name: ca.name,
+              label: (ca.label || DEFAULT_LABEL).slice(0, MAX_LABEL)
+            });
+          }
+        });
+
+        // 去重
+        var exists = normalized.some(function(c) { return c.name === target.username; });
+        if (!exists) {
+          normalized.push({ name: target.username, label: label });
         }
-        finalCoAuthors = rec.coAuthors;
+        rec.coAuthors = normalized;
+        finalCoAuthors = normalized;
         return formatJsonArray(pagesList);
       },
-      'Add co-author ' + coUsername + ' to ' + pagePath
+      'Add co-author ' + target.username + ' to ' + pagePath
     );
 
-    return json({ success: true, coAuthors: finalCoAuthors });
+    return json({
+      success: true,
+      username: target.username,
+      label: label,
+      coAuthors: finalCoAuthors
+    });
 
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
