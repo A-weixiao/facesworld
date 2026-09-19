@@ -9,6 +9,15 @@ import { json, getUserFromRequest } from '../_lib/auth.js';
 export async function onRequestGet(context) {
   const { request, env } = context;
 
+  // ★ 用 waitUntil 保证 session 清理在响应返回后仍能跑完
+  if (Math.random() < 0.01) {
+    context.waitUntil(
+      env.DB.prepare(
+        "DELETE FROM sessions WHERE expires_at < ?"
+      ).bind(new Date().toISOString()).run().catch(function() {})
+    );
+  }
+
   let userInfo = null;
   try {
     const user = await getUserFromRequest(request, env);

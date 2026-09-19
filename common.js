@@ -596,12 +596,6 @@
       });
   });
 
-  function doLogout() {
-    apiPost('/api/logout', {})
-      .then(function() { currentUser = null; renderAccountArea(); })
-      .catch(function() { currentUser = null; renderAccountArea(); });
-  }
-
   window.fw.openAuth = openAuth;
   window.fw.getCurrentUser = function() { return currentUser; };
 

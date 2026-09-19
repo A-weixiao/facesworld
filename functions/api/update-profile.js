@@ -158,8 +158,8 @@ function sanitizeBioCss(css) {
       var re = ALLOWED_CSS_PROPS[prop];
       if (!(re instanceof RegExp)) return;
       if (!re.test(val)) return;
-      // 值里不允许出现 ( ) ; { } 等能逃逸的字符
-      if (/[(){}\\]/.test(val)) return;
+      // 只挡真正的逃逸字符；() 要留给 rgb() / rgba() / hsl()
+      if (/[;{}\\]/.test(val)) return;
       out.push(prop + ': ' + val);
     });
   }

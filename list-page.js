@@ -221,8 +221,8 @@
         var name    = nameInput.value.trim();
 
         if (!rawPath) { showError('请填写文件名', 'path'); pathInput.focus(); return; }
-        if (!/^[a-zA-Z0-9_\-%:\.]+$/.test(rawPath)) {
-          showError('文件名只能包含字母、数字、下划线、连字符、点、冒号和百分号', 'path');
+        if (!/^[a-zA-Z0-9_\-\.]+$/.test(rawPath)) {
+          showError('文件名只能包含字母、数字、下划线、连字符和点', 'path');
           pathInput.focus(); return;
         }
         if (name.length > 100) {

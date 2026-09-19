@@ -162,11 +162,12 @@ export async function getFileMeta(token, path) {
 // （GitHub Contents API 的 422 语义很多：路径非法、branch 不存在、
 //   内容过大、sha 冲突…… 只有明确和 sha 相关的才是冲突）
 // ============================================================
-async function isShaConflict422(res) {
+async function read422Body(res) {
   let bodyText = '';
-  try { bodyText = await res.text(); } catch (e) { return false; }
-  return /sha/i.test(bodyText) &&
-         /(wasn'?t supplied|is at|does not match|conflict|already exists)/i.test(bodyText);
+  try { bodyText = await res.text(); } catch (e) { bodyText = ''; }
+  var conflict = /sha/i.test(bodyText) &&
+                 /(wasn'?t supplied|is at|does not match|conflict|already exists)/i.test(bodyText);
+  return { conflict: conflict, body: bodyText };
 }
 
 // ============================================================
@@ -198,11 +199,9 @@ export async function putFile(token, path, content, message, sha) {
     throw new ConflictError(path);
   }
   if (res.status === 422) {
-    if (await isShaConflict422(res)) {
-      throw new ConflictError(path);
-    }
-    // body 已被 isShaConflict422 读掉，构造固定的 422 错误信息
-    throw new Error('写入 ' + path + ' 失败：422（非 sha 冲突，可能是路径非法 / 内容过大 / branch 不存在）');
+    var r422 = await read422Body(res);
+    if (r422.conflict) throw new ConflictError(path);
+    throw new Error('写入 ' + path + ' 失败：422 ' + r422.body);
   }
   if (!res.ok) {
     const text = await res.text();
@@ -233,10 +232,9 @@ export async function deleteFile(token, path, message, sha) {
     throw new ConflictError(path);
   }
   if (res.status === 422) {
-    if (await isShaConflict422(res)) {
-      throw new ConflictError(path);
-    }
-    throw new Error('删除 ' + path + ' 失败：422（非 sha 冲突）');
+    var r422 = await read422Body(res);
+    if (r422.conflict) throw new ConflictError(path);
+    throw new Error('删除 ' + path + ' 失败：422 ' + r422.body);
   }
   if (!res.ok) {
     const text = await res.text();
@@ -319,8 +317,10 @@ export async function safeUpdate(token, path, mutator, message, options) {
 
     var current;
     if (!meta) {
-      // 文件不存在：用默认值
-      current = defaultEmpty;
+      // ★ 每次都用新引用，避免 mutator 原地修改污染跨重试状态
+      current = Array.isArray(defaultEmpty)
+        ? defaultEmpty.slice()
+        : Object.assign({}, defaultEmpty);
     } else {
       var raw = null;
       // 优先用 meta.content（base64）

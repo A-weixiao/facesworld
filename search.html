@@ -194,9 +194,9 @@
       resetBtn.addEventListener('click', reset);
       keywordInput.addEventListener('keydown', e => { if(e.key === 'Enter') search(); });
       tagInput.addEventListener('keydown', e => { if(e.key === 'Enter') search(); });
-      sortSelect.addEventListener('change', () => {
-        if (currentFiltered.length) { currentFiltered = sortPages(currentFiltered, sortSelect.value); render(currentFiltered); }
-        else if (allPages.length) { currentFiltered = sortPages(allPages, sortSelect.value); render(currentFiltered); }
+      sortSelect.addEventListener('change', function() {
+        // 直接重跑过滤 + 排序，不走缓存
+        search();
       });
 
       statsDiv.textContent = '正在加载...';

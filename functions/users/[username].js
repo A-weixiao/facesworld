@@ -54,7 +54,17 @@ function renderBio(bio) {
   // 服务端 sanitizeBioHtml 已做白名单过滤。
   // 如未来新增写入路径（直接改 DB、导入），必须同样过白名单。
   if (BIO_TAG_RE.test(b)) {
-    return b;
+    // 契约：b 来自 sanitizeBioHtml 白名单过滤。
+    // 若测试到非法标签，仍走纯文本路径兜底。
+    if (/<(?!\/?(p|br|b|i|u|s|strong|em)(\s|\/|>))/i.test(b)) {
+      // 含非白名单标签 → 走纯文本渲染
+      b = b
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    } else {
+      return b;
+    }
   }
 
   // 纯文本：服务端已转义，只按行分段（不再 esc，避免二次转义）
@@ -63,6 +73,16 @@ function renderBio(bio) {
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i];
     if (line.trim() === '') continue;
+
+    // 防御：服务端 sanitizeBioHtml 会把 < > 转义成 &lt; &gt;，
+    // 但若有绕过白名单的写入路径（直接改 DB / 导入），
+    // 这里检测到裸 < > 就 esc，避免 XSS。
+    if (/[<>]/.test(line)) {
+      line = line
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
     out.push('<p>' + line + '</p>');
   }
   return out.join('');
