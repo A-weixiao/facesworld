@@ -734,6 +734,24 @@
         '</div>';
 
       container.insertAdjacentHTML('beforeend', html);
+      // ★ 注入页面自定义的编辑面板按钮
+      //   页面通过 window.fw.pageExtraEditActions = [{ id, label, danger? }] 声明
+      (function injectExtraEditActions() {
+        var extra = window.fw.pageExtraEditActions;
+        if (!Array.isArray(extra) || !extra.length) return;
+        var panel = document.getElementById('paEditPanel');
+        if (!panel) return;
+        extra.forEach(function(action) {
+          if (!action || !action.id || !action.label) return;
+          if (document.getElementById(action.id)) return;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'page-edit-action' + (action.danger ? ' danger' : '');
+          btn.id = action.id;
+          btn.textContent = action.label;
+          panel.appendChild(btn);
+        });
+      })();
 
       function closeAllBlocks(exceptId) {
         ['paEditPanel', 'paAuthorBlock', 'paSourceBlock'].forEach(function(id) {
@@ -1053,12 +1071,7 @@
         var isOwner = cu.is_owner === true;
         var isAdmin = cu.is_admin === true;
           if (!isOwner && !isAdmin) {
-            alert(
-              '只有管理员或站长可以使用管理员选项。\n\n' +
-              '当前账号：' + (cu.username || '(未知)') + '\n' +
-              'is_owner = ' + cu.is_owner + '\n' +
-              'is_admin = ' + cu.is_admin
-            );
+            alert('只有管理员或站长可以使用管理员选项。');
             return;
           }
 
