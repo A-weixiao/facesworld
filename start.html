@@ -60,8 +60,8 @@
     .home-section:last-of-type { border-bottom:none; margin-bottom:0; }
     .home-section .section-head { font-size:1.3rem; font-weight:normal; letter-spacing:4px; text-transform:uppercase; color:var(--text-primary); margin-bottom:12px; }
 
-    .sub-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-    .sub-category { background:var(--bg-card); border:1px solid var(--border-light); border-radius:4px; padding:12px 14px; transition:border-color 0.2s; min-height:calc(8 * 1.6em + 24px); display:flex; flex-direction:column; }
+    .sub-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; grid-auto-rows:1fr; }
+    .sub-category { background:var(--bg-card); border:1px solid var(--border-light); border-radius:4px; padding:12px 14px; transition:border-color 0.2s; display:flex; flex-direction:column; }
     .sub-category:hover { border-color:var(--border-hover); }
     .sub-category .sub-title { font-size:0.9rem; font-weight:normal; letter-spacing:2px; text-transform:uppercase; color:var(--text-muted); border-bottom:1px solid var(--border-dotted); padding-bottom:4px; margin-bottom:6px; flex-shrink:0; }
     .sub-category ul { list-style:none; padding:0; margin:0; flex:1; }

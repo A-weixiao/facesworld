@@ -149,8 +149,6 @@ export async function onRequestPost(context) {
       }, 400);
     }
 
-    record.moveVotes.push(user.id);
-
     //  从 safeUpdate 内回传真实票数，避免内存快照和磁盘数据不一致
     var finalVotes = null;
     var reachedThreshold = false;

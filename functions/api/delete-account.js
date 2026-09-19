@@ -35,13 +35,20 @@ export async function onRequestPost(context) {
 
   // ---- 验证密码 ----
   const row = await env.DB.prepare(
-    'SELECT password_hash, password_salt, avatar_url FROM users WHERE id = ?'
+    'SELECT password_hash, password_salt, avatar_url, is_owner FROM users WHERE id = ?'
   ).bind(user.id).first();
   if (!row) return json({ error: '用户不存在' }, 404);
 
   const hash = await hashPassword(password, row.password_salt);
   if (hash !== row.password_hash) {
     return json({ error: '密码错误' }, 401);
+  }
+
+  //  现任站长不允许直接注销 —— 否则站点会永久失去 owner
+  if (row.is_owner) {
+    return json({
+      error: '现任站长不能注销账号。请先到任一用户页面使用「接替站长身份」，把站长身份交给他人后再注销。'
+    }, 400);
   }
 
   // ---- 删除用户及其 session ----
