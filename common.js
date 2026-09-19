@@ -686,68 +686,103 @@
         var authorBlock = document.getElementById('paAuthorBlock');
 
         function renderAuthorBlock() {
-          var authors = [];
-          if (record.author) authors.push({ name: record.author, primary: true });
-          if (Array.isArray(record.coAuthors)) {
-            record.coAuthors.forEach(function(ca) {
-              if (ca && ca !== record.author) authors.push({ name: ca, primary: false });
-            });
-          }
+          try {
+            var authors = [];
+            if (record.author) {
+              authors.push({ name: record.author, primary: true });
+            }
+            if (Array.isArray(record.coAuthors)) {
+              record.coAuthors.forEach(function(ca) {
+                if (ca && ca !== record.author) {
+                  authors.push({ name: ca, primary: false });
+                }
+              });
+            }
 
-          var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-          var isOwner = cu && (
-            (record.authorId != null && record.authorId === cu.id) ||
-            record.author === cu.username
-          );
+            // ★ 空状态：作者信息缺失时也要给用户反馈，而不是留白
+            if (!authors.length) {
+              authorBlock.innerHTML =
+                '<div class="page-author-header">本页作者</div>' +
+                '<div class="page-author-empty">加载失败</div>';
+              return;
+            }
 
-          var html = '<div class="page-author-header">本页作者</div><div class="page-author-list">';
+            var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+            var isAuthor = cu && (
+              (record.authorId != null && record.authorId === cu.id) ||
+              record.author === cu.username
+            );
 
-          var rolesLoadFailed = window.fw.rolesLoadFailed === true;
+            var rolesLoadFailed = window.fw.rolesLoadFailed === true;
 
-          authors.forEach(function(a) {
-            // ★ 角色列表加载失败时保守处理：不标 de-registered
-            var isDeleted = false;
-            if (!rolesLoadFailed) {
-              var isAlive;
-              if (a.primary) {
-                isAlive = window.fw.authorIsAlive({
-                  authorId: record.authorId,
-                  author: a.name
-                });
-              } else {
-                var rr = window.fw.roles || { activeUsernames: [] };
-                isAlive = rr.activeUsernames.indexOf(a.name) !== -1;
+            var html = '<div class="page-author-header">本页作者</div><div class="page-author-list">';
+
+            authors.forEach(function(a) {
+              var isDeleted = false;
+
+              // ★ 角色数据没准备好时，先默认"活着"，不要误标 de-registered
+              if (!rolesLoadFailed && window.fw.rolesLoaded) {
+                var isAlive;
+                if (a.primary) {
+                  isAlive = window.fw.authorIsAlive({
+                    authorId: record.authorId,
+                    author: a.name
+                  });
+                } else {
+                  var rr = window.fw.roles || { activeUsernames: [] };
+                  isAlive = rr.activeUsernames.indexOf(a.name) !== -1;
+                }
+                isDeleted = !isAlive;
               }
-              isDeleted = !isAlive;
-            }
 
-            var nameHtml = isDeleted
-              ? 'de-registered'
-              : (window.fw.displayName ? window.fw.displayName(a.name) : esc(a.name));
-            var avatarHtml = window.fw.renderAvatar(a.name, 'page-author-avatar', isDeleted);
+              // ★ 名字：优先用 displayName（带站长标签），失败则退回 esc
+              var nameHtml;
+              if (isDeleted) {
+                nameHtml = 'de-registered';
+              } else if (typeof window.fw.displayName === 'function') {
+                try {
+                  nameHtml = window.fw.displayName(a.name);
+                } catch (e) {
+                  nameHtml = esc(a.name);
+                }
+              } else {
+                nameHtml = esc(a.name);
+              }
 
-            html +=
-              '<a class="page-author-item' + (isDeleted ? ' is-deleted' : '') + '" href="/users/' + encodeURIComponent(a.name) + '">' +
-                avatarHtml +
-                '<span class="page-author-name' + (isDeleted ? ' deleted-user' : '') + '">' + esc(displayName) + '</span>' +
-                '<span class="page-author-badge ' + (a.primary ? 'primary' : 'co') + '">' +
-                  (a.primary ? '原作者' : '共同创作者') +
-                '</span>' +
-              '</a>';
-            if (a.primary && isOwner && !isDeleted) {
-              html += '<button type="button" class="page-author-add" id="paAddCoauthor" title="添加共同创作者">+</button>';
-            }
-          });
+              var avatarHtml = (typeof window.fw.renderAvatar === 'function')
+                ? window.fw.renderAvatar(a.name, 'page-author-avatar', isDeleted)
+                : '<div class="page-author-avatar">' + esc((a.name || '?').charAt(0).toUpperCase()) + '</div>';
 
-          html += '</div>';
-          authorBlock.innerHTML = html;
+              html +=
+                '<a class="page-author-item' + (isDeleted ? ' is-deleted' : '') + '" href="/users/' + encodeURIComponent(a.name) + '">' +
+                  avatarHtml +
+                  '<span class="page-author-name' + (isDeleted ? ' deleted-user' : '') + '">' + nameHtml + '</span>' +
+                  '<span class="page-author-badge ' + (a.primary ? 'primary' : 'co') + '">' +
+                    (a.primary ? '原作者' : '共同创作者') +
+                  '</span>' +
+                '</a>';
 
-          var addBtn = document.getElementById('paAddCoauthor');
-          if (addBtn) {
-            addBtn.addEventListener('click', function(e) {
-              e.preventDefault();
-              openCoauthorModal();
+              if (a.primary && isAuthor && !isDeleted) {
+                html += '<button type="button" class="page-author-add" id="paAddCoauthor" title="添加共同创作者">+</button>';
+              }
             });
+
+            html += '</div>';
+            authorBlock.innerHTML = html;
+
+            var addBtn = document.getElementById('paAddCoauthor');
+            if (addBtn) {
+              addBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                openCoauthorModal();
+              });
+            }
+          } catch (err) {
+            // ★ 把错误暴露出来，不再静默吞掉
+            console.error('[renderAuthorBlock] 渲染失败:', err);
+            authorBlock.innerHTML =
+              '<div class="page-author-header">本页作者</div>' +
+              '<div class="page-author-empty">渲染失败：' + esc(err.message || String(err)) + '</div>';
           }
         }
 
@@ -760,11 +795,14 @@
           }
           authorBlock.hidden = false;
 
-          // ★ 等角色列表加载完成再渲染
-          if (window.fw.rolesReady) {
-            window.fw.rolesReady.then(renderAuthorBlock).catch(renderAuthorBlock);
-          } else {
-            renderAuthorBlock();
+          // ★ 先立即渲染一次（不依赖角色数据），保证框里一定有内容
+          renderAuthorBlock();
+
+          // ★ 角色数据到了再重绘一次，补上站长标签 / de-registered 状态
+          if (window.fw.rolesReady && !window.fw.rolesLoaded) {
+            window.fw.rolesReady.then(function() {
+              if (!authorBlock.hidden) renderAuthorBlock();
+            }).catch(function() {});
           }
         });
 

@@ -1487,6 +1487,13 @@ html.sidebar-collapsed .sidebar-toggle {
   border-color: var(--border-hover);
   border-style: solid;
 }
+.page-author-empty {
+  text-align: center;
+  padding: 14px 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
 
 /* ================================================================
    ★ 编辑面板（编辑按钮展开后显示）
