@@ -5,7 +5,9 @@
 // ==============================================================
 
 import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
-import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../_lib/github.js';
+import {
+  getInstallationToken, getFileRaw, getFileMeta, putFile, safeUpdate
+} from '../_lib/github.js';
 
 const PAGES_FILE = 'pages.json';
 

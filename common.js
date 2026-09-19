@@ -16,7 +16,7 @@
   if (headerEl && !isCustomHeader) {
     headerEl.innerHTML = `
       <div class="header-center">
-        <h1><a href="start.html">Face's World</a></h1>
+        <h1><a href="/start.html">Face's World</a></h1>
         <div class="subtitle">与脸共度余生</div>
       </div>
       <div class="theme-toggle-wrapper">
