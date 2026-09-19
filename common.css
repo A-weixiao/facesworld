@@ -46,6 +46,8 @@ html {
   --toggle-bg: #2a2a2a;
   --toggle-color: #d4d4d4;
   --toggle-hover-bg: #3a3a3a;
+  --toggle-mobile-h: 36px;
+  --toggle-mobile-top: 12px;
 
   --nav-hover-bg: #2d2d2d;
   --nav-active-bg: #3a3a3a;
@@ -918,7 +920,7 @@ html.sidebar-collapsed .sidebar-toggle {
     margin: 0;
     border: 2px solid transparent;
     box-shadow: none;
-    /* 顶部留出汉堡按钮的高度 + 间距；汉堡按钮 36px，加 24px 缓冲 */
+    /* 顶部留出汉堡按钮的高度 + 间距 */
     padding: calc(var(--toggle-mobile-h) + var(--toggle-mobile-top) + 12px) 12px 15px 12px;
     border-radius: 0;
     background: var(--bg-wrapper);
@@ -926,10 +928,6 @@ html.sidebar-collapsed .sidebar-toggle {
   .site-header h1 { font-size: 2rem; letter-spacing: 4px; }
   .site-header { flex-direction: column; align-items: center; min-height: auto; padding-bottom: 15px; }
   .theme-toggle-wrapper { position: static; transform: none; margin-top: 10px; }
-  :root {
-    --toggle-mobile-h: 36px;
-    --toggle-mobile-top: 12px;
-  }
   .sidebar-toggle { top: var(--toggle-mobile-top); width: var(--toggle-mobile-h); height: var(--toggle-mobile-h); padding: 6px; border-radius: 3px; }
   .hamburger-box { width: 20px; height: 15px; }
   .hamburger-line { width: 20px; height: 2px; }

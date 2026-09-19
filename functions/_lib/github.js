@@ -272,10 +272,9 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
     throw new ConflictError(path);
   }
   if (res.status === 422) {
-    if (await isShaConflict422(res)) {
-      throw new ConflictError(path);
-    }
-    throw new Error('写入 ' + path + ' 失败：422（非 sha 冲突）');
+    var r422 = await read422Body(res);
+    if (r422.conflict) throw new ConflictError(path);
+    throw new Error('写入 ' + path + ' 失败：422 ' + r422.body);
   }
   if (!res.ok) {
     const text = await res.text();

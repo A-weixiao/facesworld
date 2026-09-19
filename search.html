@@ -204,14 +204,12 @@
         .then(r => r.json())
         .then(data => {
           // ★ 为每个条目生成纯文本标题（用于搜索匹配和排序） ★
-          allPages = data.map(p => {
-            var tempDiv = document.createElement('div');
-            tempDiv.innerHTML = p.title;
-            var textTitle = tempDiv.textContent || tempDiv.innerText || '';
-            return {
-              ...p,
-              textTitle: textTitle.trim()
-            };
+          allPages = data.map(function(p) {
+            // 用 DOMParser 而不是 detached div.innerHTML：
+            // 语义上更明确——只解析、不执行。
+            var doc = new DOMParser().parseFromString(String(p.title || ''), 'text/html');
+            var textTitle = (doc.body.textContent || '').trim();
+            return Object.assign({}, p, { textTitle: textTitle });
           });
           statsDiv.textContent = `共 ${allPages.length} 个页面`;
           search();

@@ -13,7 +13,7 @@ export async function onRequestGet(context) {
   if (Math.random() < 0.01) {
     context.waitUntil(
       env.DB.prepare(
-        "DELETE FROM sessions WHERE expires_at < ?"
+        "DELETE FROM sessions WHERE expires_at < ? LIMIT 100"
       ).bind(new Date().toISOString()).run().catch(function() {})
     );
   }
