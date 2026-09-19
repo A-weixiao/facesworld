@@ -3,7 +3,7 @@
 // POST /api/delete-account   body: { password }
 // 注销账号：删除 users + sessions 记录，用户名立即释放
 //
-// ★ 页面/草稿的索引记录不删。pages.json / drafts.json 里仍然保留
+//  页面/草稿的索引记录不删。pages.json / drafts.json 里仍然保留
 //   authorId 和 author，但用户已不存在。
 //   前端通过 window.fw.authorIsAlive（对比 /api/roles 的
 //   activeUserIds / activeUsernames）判断，把找不到的用户
@@ -54,7 +54,7 @@ export async function onRequestPost(context) {
     return json({ error: '注销失败：' + e.message }, 500);
   }
 
-  // ★ 删头像文件（失败不影响注销）
+  //  删头像文件（失败不影响注销）
   if (avatarUrl) {
     try {
       // 只接受 avatars/ 开头的路径，防止误删

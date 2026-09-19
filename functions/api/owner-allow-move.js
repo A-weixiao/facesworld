@@ -29,7 +29,7 @@ export async function onRequestPost(context) {
   catch (e) { return json({ error: '请求格式错误' }, 400); }
 
   const pagePath = (body.path || '').trim().replace(/^\//, '');
-  if (!pagePath || !/^[a-zA-Z0-9_\-%:\.]+\.html?$/.test(pagePath)) {
+  if (!pagePath || !/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
     return json({ error: '路径不合法' }, 400);
   }
 
@@ -52,7 +52,7 @@ export async function onRequestPost(context) {
 
     var record = pages[idx];
 
-    // ★ 只认 authorId；用户名可被重新注册，author 只是历史显示快照
+    //  只认 authorId；用户名可被重新注册，author 只是历史显示快照
     if (record.authorId == null) {
       return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
     }
@@ -60,7 +60,7 @@ export async function onRequestPost(context) {
       return json({ error: '只能授权自己创建的页面' }, 403);
     }
 
-    // ★ safeUpdate 写回（自动重试）
+    //  safeUpdate 写回（自动重试）
     await safeUpdate(
       token,
       PAGES_FILE,

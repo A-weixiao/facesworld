@@ -373,7 +373,7 @@
 })();
 
 /* ==============================================================
-   M6.5: 随机跳转工具
+   M7: 随机跳转工具
    fw.randomRedirect(tag, statusEl)
      - tag      ：必须是页面 tags 里包含的标签，如 '区域'
      - statusEl ：状态提示元素（DOM 元素或 id 字符串）
@@ -415,59 +415,6 @@
       });
   };
 })();
-
-/* ==============================================================
-   M7: 移动端提示
-   ============================================================== */
-(function M7_mobileWarn() {
-  'use strict';
-
-  var isReallyMobile = window.matchMedia('(max-width: 768px)').matches;
-  if (!isReallyMobile) return;
-
-  try {
-    if (sessionStorage.getItem('mobileWarnShown') === '1') return;
-    sessionStorage.setItem('mobileWarnShown', '1');
-  } catch (e) {}
-
-  setTimeout(function() {
-    var warnHTML = `
-      <div class="modal-overlay show" id="mobileWarnOverlay">
-        <div class="modal-box">
-          <div class="modal-title">建议使用电脑访问</div>
-          <div class="modal-message">
-            部分内容在移动设备上可能显示异常。<br>
-            <a href="javascript:;" id="mobileWarnNoPc" style="color:var(--text-link);border-bottom:1px dotted var(--border-dotted);text-decoration:none;">没有电脑？</a>
-          </div>
-          <div id="mobileWarnHint" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border-light);font-size:0.9rem;color:var(--text-muted);line-height:1.7;text-align:left;">
-            可以使用浏览器自带的「访问电脑版」功能，并开启横屏浏览，以获得更接近电脑端的浏览体验。
-          </div>
-          <button class="modal-btn" id="mobileWarnOk">确定</button>
-        </div>
-      </div>
-    `;
-    document.body.insertAdjacentHTML('beforeend', warnHTML);
-
-    var mOverlay = document.getElementById('mobileWarnOverlay');
-    var hintEl   = document.getElementById('mobileWarnHint');
-    var noPcLink = document.getElementById('mobileWarnNoPc');
-
-    noPcLink.addEventListener('click', function(e) {
-      e.preventDefault();
-      hintEl.style.display = 'block';
-      noPcLink.style.display = 'none';
-    });
-
-    document.getElementById('mobileWarnOk').addEventListener('click', function() {
-      mOverlay.remove();
-    });
-
-    mOverlay.addEventListener('click', function(e) {
-      if (e.target === mOverlay) mOverlay.remove();
-    });
-  }, 300);
-})();
-
 
 /* ==============================================================
    M8: 账号系统
@@ -568,12 +515,12 @@
     var agreeRow   = document.getElementById('authAgreeRow');
     var agreeCheck = document.getElementById('authAgreeCheck');
 
-    // ★ 先清掉旧的 Turnstile 容器
+    //  先清掉旧的 Turnstile 容器
     var oldTS = document.getElementById('authTurnstileRow');
     if (oldTS) oldTS.remove();
 
     if (mode === 'register') {
-      // ★ 动态加载 Turnstile 脚本（只在注册时加载）
+      //  动态加载 Turnstile 脚本（只在注册时加载）
       if (!document.getElementById('cf-turnstile-script')) {
         var s = document.createElement('script');
         s.id = 'cf-turnstile-script';
@@ -582,7 +529,7 @@
         s.defer = true;
         document.head.appendChild(s);
       }
-      // ★ 动态插入 Turnstile 容器
+      //  动态插入 Turnstile 容器
       var tsRow = document.createElement('div');
       tsRow.className = 'auth-row';
       tsRow.id = 'authTurnstileRow';
@@ -598,7 +545,7 @@
       var passRow = authPass.parentNode;
       passRow.parentNode.insertBefore(tsRow, passRow.nextSibling);
 
-      // ★ 通知 Turnstile 脚本渲染新容器
+      //  通知 Turnstile 脚本渲染新容器
       if (window.turnstile && typeof window.turnstile.render === 'function') {
         try { window.turnstile.render(tsRow.querySelector('.cf-turnstile')); } catch (e) {}
       }
@@ -619,7 +566,7 @@
     authUser.focus();
   }
 
-  // ★ 注册时，勾选 + Turnstile 状态控制提交按钮
+  //  注册时，勾选 + Turnstile 状态控制提交按钮
   (function bindRegisterControls() {
     var agreeCheck = document.getElementById('authAgreeCheck');
 
@@ -773,7 +720,7 @@
           owners:          r.owners || [],
           admins:          r.admins || [],
           formerOwners:    r.formerOwners || [],
-          // ★ 按 ID 索引
+          //  按 ID 索引
           avatarsById:     r.avatarsById || {},
           ownersById:      r.ownersById || [],
           adminsById:      r.adminsById || [],
@@ -782,7 +729,7 @@
       }
       window.fw.rolesLoaded = true;
 
-      // ★ 沙盒站暂时只对站长开放：登录用户是站长时才显示侧栏链接
+      //  沙盒站暂时只对站长开放：登录用户是站长时才显示侧栏链接
       (function toggleSandboxNav() {
         var item = document.getElementById('navSandboxItem');
         if (!item) return;
@@ -816,7 +763,7 @@
       return '<div class="' + cssClass + ' is-deleted" style="background:#333;color:#666;">×</div>';
     }
 
-    // ★ 优先按 id 查；没有 id 再按用户名
+    //  优先按 id 查；没有 id 再按用户名
     var avatarUrl = null;
     if (userId != null && r.avatarsById && r.avatarsById[userId]) {
       avatarUrl = r.avatarsById[userId];
@@ -846,7 +793,7 @@
 
     var tag = '';
 
-    // ★ 有 id 优先按 id 匹配
+    //  有 id 优先按 id 匹配
     if (userId != null) {
       if (r.ownersById && r.ownersById.indexOf(userId) !== -1) {
         tag = '<span class="role-tag owner">站长</span>';
@@ -955,7 +902,7 @@
         '</div>';
 
       container.insertAdjacentHTML('beforeend', html);
-      // ★ 注入页面自定义的编辑面板按钮
+      //  注入页面自定义的编辑面板按钮
       //   页面通过 window.fw.pageExtraEditActions = [{ id, label, danger? }] 声明
       (function injectExtraEditActions() {
         var extra = window.fw.pageExtraEditActions;
@@ -963,7 +910,7 @@
         var panel = document.getElementById('paEditPanel');
         if (!panel) return;
 
-        // ★ 插到第一个 .danger 按钮（"移至旧页面"）之前；没有就 append
+        //  插到第一个 .danger 按钮（"移至旧页面"）之前；没有就 append
         var dangerBtn = panel.querySelector('.page-edit-action.danger');
         var insertBefore = dangerBtn || null;
 
@@ -1026,7 +973,7 @@
           }
 
           var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-          // ★ 只认 authorId；用户名可被重新注册，author 只是历史显示快照
+          //  只认 authorId；用户名可被重新注册，author 只是历史显示快照
           var isAuthor = cu && record.authorId != null && record.authorId === cu.id;
 
           var rolesLoadFailed = window.fw.rolesLoadFailed === true;
@@ -1044,7 +991,7 @@
                   author: a.name
                 });
               } else if (a.id != null) {
-                // ★ 有 id 就用 id 判断（新记录）
+                //  有 id 就用 id 判断（新记录）
                 var rr = window.fw.roles || { activeUserIds: [] };
                 isAlive = rr.activeUserIds.indexOf(a.id) !== -1;
               } else {
@@ -1148,7 +1095,7 @@
           return;
         }
 
-        // ★ 纯数字 → 当作 id；否则当用户名
+        //  纯数字 → 当作 id；否则当用户名
         var payload;
         if (/^\d+$/.test(input)) {
           payload = { path: pagePath, userId: parseInt(input, 10), label: label };
@@ -1331,10 +1278,10 @@
 
         var isOwner = cu.is_owner === true;
         var isAdmin = cu.is_admin === true;
-          if (!isOwner && !isAdmin) {
-            alert('只有管理员或站长可以使用管理员选项。');
-            return;
-          }
+        if (!isOwner && !isAdmin) {
+          alert('只有管理员或站长可以使用管理员选项。');
+          return;
+        }
 
         adminPanel.hidden = !adminPanel.hidden;
         if (!adminPanel.hidden) refreshAdminPanel();

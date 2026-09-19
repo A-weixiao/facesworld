@@ -43,11 +43,11 @@
     return fetch(path, opts);
   }
 
-  // ★ 事件委托：发布按钮点击
+  //  事件委托：发布按钮点击
   listEl.addEventListener('click', function(e) {
     var btn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
     if (!btn) return;
-    onPublishClick({ currentTarget: btn });
+    onPublishClick(btn);
   });
 
   // ============================================================
@@ -63,7 +63,7 @@
       })
       .then(function(data) {
         if (!Array.isArray(data)) throw new Error('返回格式错误');
-        window._sbAllDrafts = data;   // ★ 缓存原始数据，供搜索重绘
+        window._sbAllDrafts = data;   //  缓存原始数据，供搜索重绘
         render(data);
       })
       .catch(function(e) {
@@ -77,8 +77,7 @@
   // ============================================================
   // 发布按钮点击处理
   // ============================================================
-  function onPublishClick(e) {
-    var btn = e.currentTarget;
+  function onPublishClick(btn) {
     var path = btn.getAttribute('data-path');
     if (!path) return;
     if (!confirm('确定将该草稿上线？\n上线后草稿文件将移动到站点根目录，并出现在主站导航中。\n\n注意：上线后无法通过沙盒站撤回，需要手动操作 GitHub。')) return;
@@ -115,7 +114,7 @@
   // 加载并渲染草稿列表
   // ============================================================
   function render(drafts) {
-    // ★ 搜索过滤
+    //  搜索过滤
     var kw = (searchInput && searchInput.value || '').trim().toLowerCase();
     var filtered = drafts;
     if (kw) {
@@ -195,7 +194,7 @@
   // 表单展开 / 收起
   // ============================================================
 
-  // ★ 搜索框实时过滤（防抖 200ms）
+  //  搜索框实时过滤（防抖 200ms）
   if (searchInput) {
     var searchTimer = null;
     searchInput.addEventListener('input', function() {

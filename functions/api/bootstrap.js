@@ -9,7 +9,7 @@ import { json, getUserFromRequest } from '../_lib/auth.js';
 export async function onRequestGet(context) {
   const { request, env } = context;
 
-  // ★ 用 waitUntil 保证 session 清理在响应返回后仍能跑完
+  //  用 waitUntil 保证 session 清理在响应返回后仍能跑完
   if (Math.random() < 0.01) {
     context.waitUntil(
       env.DB.prepare(

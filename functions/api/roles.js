@@ -54,7 +54,7 @@ export async function onRequestGet(context) {
 
     const users = all.results || [];
 
-    // ★ 局部变量（不是对象属性）——必须重新声明
+    //  局部变量（不是对象属性）——必须重新声明
     var activeUserIds    = [];
     var activeUsernames  = [];
     var avatars          = {};
@@ -80,7 +80,7 @@ export async function onRequestGet(context) {
         ownersById.push(u.id);
       } else if (u.former_owner) {
         formerOwners.push(u.username);
-        formerOwnersById.push(u.id);       // ★ 只 push id，不 push username
+        formerOwnersById.push(u.id);       //  只 push id，不 push username
       } else if (u.is_admin) {
         admins.push(u.username);
         adminsById.push(u.id);

@@ -368,7 +368,7 @@
       var urlRe = /(https?:\/\/[^\s<>"']+|\/(?:forum-images|local--files)\/[^\s<>"']+)/g;
 
       return escaped.replace(urlRe, function(url) {
-        // ★ 显式协议白名单（urlRe 已经限制，这里是纵深防御）
+        //  显式协议白名单（urlRe 已经限制，这里是纵深防御）
         var isExternal = /^https?:\/\//i.test(url);
         var isInternal = /^\/(?:forum-images|local--files)\//.test(url);
         if (!isExternal && !isInternal) return url;
@@ -388,7 +388,7 @@
       var isAuthor = currentUser && c.authorId === currentUser.id;
       var canDelete = currentUser && (isAuthor || isModerator);
 
-      // ★ 按 authorId 判断存活和头像
+      //  按 authorId 判断存活和头像
       var alive = (typeof window.fw.authorIsAlive === 'function')
         ? window.fw.authorIsAlive({ authorId: c.authorId, author: c.author })
         : true;

@@ -4,7 +4,7 @@
 // POST   /api/forum  { path, content }  发评论（需登录）
 // DELETE /api/forum  { path, id }       删评论（作者本人 / 管理员 / 站长）
 //
-// ★ 评论存储已迁移到 D1 表 forum_comments
+//  评论存储已迁移到 D1 表 forum_comments
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
@@ -12,9 +12,6 @@ import { getUserFromRequest, json } from '../_lib/auth.js';
 const MAX_LENGTH = 2000;
 const RATE_WINDOW_MS = 30 * 1000;
 const RATE_MAX = 3;
-
-const DELETE_WINDOW_MS = 60 * 1000;
-const DELETE_MAX = 5;
 
 function genId() {
   return 'c-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
@@ -92,7 +89,7 @@ export async function onRequestPost(context) {
   const now = Date.now();
 
   try {
-    // ★ 频率限制：原子查询
+    //  频率限制：原子查询
     const recent = await env.DB.prepare(
       'SELECT COUNT(*) as c FROM forum_comments WHERE author_id = ? AND path = ? AND created_at > ?'
     ).bind(user.id, fullPath, now - RATE_WINDOW_MS).first();
@@ -139,8 +136,6 @@ export async function onRequestDelete(context) {
   const fullPath = '/' + path;
 
   try {
-    // DELETE 频率限制
-    const now = Date.now();
     // 真要严格的删评论限流，另建 delete_log 表。
 
     // 查评论

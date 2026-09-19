@@ -26,7 +26,7 @@ function avatarColor(username) {
 
 function recordBelongsToUser(record, user) {
   if (!record) return false;
-  // ★ 只认 authorId；用户名可被重新注册
+  //  只认 authorId；用户名可被重新注册
   return record.authorId != null && record.authorId === user.id;
 }
 
@@ -41,51 +41,31 @@ function roleTag(user) {
 // ---------- 页面 HTML ----------
 
 // 渲染个人简介：如果已经是 HTML 就直接用，否则包一层 <p>
-// ★ 这个白名单必须与 functions/api/update-profile.js 里的
+//  这个白名单必须与 functions/api/update-profile.js 里的
 //   ALLOWED_BIO_TAGS 保持完全一致。
 //   服务端职责：白名单标签原样保留 + 其余全部 HTML 转义。
 //   前端职责：只判断"含白名单标签"或"纯文本"，不再做任何转义/解码。
 var BIO_TAG_RE = /<\/?(p|br|b|i|u|s|strong|em)(\s|\/|>)/i;
+var BIO_BAD_TAG_RE = /<(?!\/?(p|br|b|i|u|s|strong|em)(\s*\/?>|$))/i;
 
 function renderBio(bio) {
   var b = String(bio || '').trim();
   if (!b) return '<p>啥也木有</p>';
 
-  // 服务端 sanitizeBioHtml 已做白名单过滤。
-  // 如未来新增写入路径（直接改 DB、导入），必须同样过白名单。
-  if (BIO_TAG_RE.test(b)) {
-    // 契约：b 来自 sanitizeBioHtml 白名单过滤。
-    // 若测试到非法标签，仍走纯文本路径兜底。
-      // \s*\/?> 允许"标签名 + 可选空白 + 可选 / + >"；
-      // <p onclick> 因为 p 后面是空格+属性，不匹配，正确地被当作非法
-      if (/<(?!\/?(p|br|b|i|u|s|strong|em)(\s*\/?>|$))/i.test(b)) {
-      // 含非白名单标签 → 走纯文本渲染
-      b = b
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-    } else {
-      return b;
-    }
+  // 含非白名单标签 → 整体转义（防御性，服务端已过滤，这里兜底）
+  if (BIO_BAD_TAG_RE.test(b)) {
+    b = b.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  } else if (BIO_TAG_RE.test(b)) {
+    // 只含白名单标签 → 原样返回
+    return b;
   }
 
-  // 纯文本：服务端已转义，只按行分段（不再 esc，避免二次转义）
+  // 纯文本：按行分段
   var lines = b.split(/\r?\n/);
   var out = [];
   for (var i = 0; i < lines.length; i++) {
-    var line = lines[i];
-    if (line.trim() === '') continue;
-
-    // 防御：服务端 sanitizeBioHtml 会把 < > 转义成 &lt; &gt;，
-    // 但若有绕过白名单的写入路径（直接改 DB / 导入），
-    // 这里检测到裸 < > 就 esc，避免 XSS。
-    if (/[<>]/.test(line)) {
-      line = line
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-    }
-    out.push('<p>' + line + '</p>');
+    if (lines[i].trim() === '') continue;
+    out.push('<p>' + lines[i] + '</p>');
   }
   return out.join('');
 }

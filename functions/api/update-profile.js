@@ -131,14 +131,14 @@ var ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
   'font-size': /^[\d.]+(px|em|rem|%|pt)$|^[a-z]+$/i,
   'font-weight': /^(normal|bold|bolder|lighter|[1-9]00)$/i,
   'font-style': /^(normal|italic|oblique)$/i,
-  'font-family': /^[a-z0-9\s,"'\-]+$/i,
+  'font-family': /^[a-z0-9\s,"\-]+$/i,
   'line-height': /^[\d.]+(px|em|rem|%)?$|^(normal)$/i,
   'letter-spacing': /^-?[\d.]+(px|em|rem)$|^(normal)$/i,
   'text-align': /^(left|right|center|justify)$/i,
   'text-decoration': /^(none|underline|line-through|overline)$/i,
   'text-transform': /^(none|uppercase|lowercase|capitalize)$/i,
   'background-color': /^#[0-9a-f]{3,8}$|^rgb\(|^rgba\(|^hsl\(|^[a-z]+$/i
-})
+});
 
 function sanitizeBioCss(css) {
   var src = String(css == null ? '' : css);
@@ -154,12 +154,12 @@ function sanitizeBioCss(css) {
       var prop = d.slice(0, idx).trim().toLowerCase();
       var val  = d.slice(idx + 1).trim();
 
-      // ★ 防原型链击穿：只查自有属性
+      //  防原型链击穿：只查自有属性
       if (!Object.prototype.hasOwnProperty.call(ALLOWED_CSS_PROPS, prop)) return;
 
-      var re = ALLOWED_CSS_PROPS[prop];
-      if (!(re instanceof RegExp)) return;
-      if (!re.test(val)) return;
+      var pattern = ALLOWED_CSS_PROPS[prop];
+      if (!(pattern instanceof RegExp)) return;
+      if (!pattern.test(val)) return;
       // 只挡真正的逃逸字符；() 要留给 rgb() / rgba() / hsl()
       if (/[;{}\\]/.test(val)) return;
       out.push(prop + ': ' + val);
@@ -225,7 +225,7 @@ export async function onRequestPost(context) {
     let newAvatarUrl = null;
 
     if (avatarBase64) {
-      // ★ 用 userId 而不是 username —— 用户名可被重新注册，
+      //  用 userId 而不是 username —— 用户名可被重新注册，
       //   username 命名会串号（A 注销 → B 同名 → B 覆盖 A 的头像）
       const filePath = 'avatars/user-' + user.id + '.' + avatarExt;
       const token = await getInstallationToken(env);

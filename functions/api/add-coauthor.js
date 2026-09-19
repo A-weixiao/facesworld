@@ -37,7 +37,7 @@ export async function onRequestPost(context) {
   if (!coUsername && coUserId == null) {
     return json({ error: '请提供用户名或用户 ID' }, 400);
   }
-  if (!/^[a-zA-Z0-9_\-%:\.]+\.html?$/.test(pagePath)) {
+  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
     return json({ error: '路径不合法' }, 400);
   }
   if (label.length < MIN_LABEL || label.length > MAX_LABEL) {
@@ -65,17 +65,17 @@ export async function onRequestPost(context) {
 
     var record = pages[idx];
 
-    // ★ 只允许原作者操作
-    // ★ 缺 authorId 说明是老数据，显式报错，不要伪装成权限问题
+    //  只允许原作者操作
+    //  缺 authorId 说明是老数据，显式报错，不要伪装成权限问题
     if (record.authorId == null) {
       return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
     }
 
-    // ★ 只认 authorId；author 只是历史显示快照，用户名可被重新注册
+    //  只认 authorId；author 只是历史显示快照，用户名可被重新注册
     var isOwner = record.authorId === user.id;
     if (!isOwner) return json({ error: '只有原作者可以添加共同创作者' }, 403);
 
-    // ★ 查找目标用户（支持 id 或 username）
+    //  查找目标用户（支持 id 或 username）
     var target;
     if (coUserId != null) {
       var uid = Number(coUserId);
@@ -111,7 +111,7 @@ export async function onRequestPost(context) {
       return json({ error: '该用户已是共同创作者' }, 409);
     }
 
-    // ★ safeUpdate 写回（自动重试）
+    //  safeUpdate 写回（自动重试）
     var finalCoAuthors = null;
     await safeUpdate(
       token,
@@ -127,7 +127,7 @@ export async function onRequestPost(context) {
         if (!rec) throw new Error('页面记录消失');
         if (!Array.isArray(rec.coAuthors)) rec.coAuthors = [];
 
-        // ★ 统一规范化成对象格式（兼容历史字符串数组）
+        //  统一规范化成对象格式（兼容历史字符串数组）
         var normalized = [];
         rec.coAuthors.forEach(function(ca) {
           if (typeof ca === 'string' && ca) {

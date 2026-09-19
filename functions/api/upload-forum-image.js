@@ -18,7 +18,7 @@ const RATE_LONG_MAX = 100;
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  // ★ content-length 预检：图片 2MB → base64 约 2.7MB，留些冗余
+  //  content-length 预检：图片 2MB → base64 约 2.7MB，留些冗余
   // 有 content-length 才检查；无 header 的请求交给后续 base64 长度兜底
   var cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > 3 * 1024 * 1024) {
@@ -28,7 +28,7 @@ export async function onRequestPost(context) {
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
-  // ★ 频率限制
+  //  频率限制
   var now = Date.now();
   try {
     var shortCount = await env.DB.prepare(
@@ -66,7 +66,7 @@ export async function onRequestPost(context) {
   const rnd = crypto.randomUUID().replace(/-/g, '');   // 128 位熵
   const filePath = 'forum-images/' + rnd + '.' + ext;
 
-  // ★ 先 INSERT 占位（防并发绕过 rate limit），成功后 UPDATE path
+  //  先 INSERT 占位（防并发绕过 rate limit），成功后 UPDATE path
   var rowId = null;
   try {
     var ins = await env.DB.prepare(
@@ -93,7 +93,7 @@ export async function onRequestPost(context) {
           'UPDATE upload_log SET path = ? WHERE id = ?'
         ).bind(filePath, rowId).run();
       } catch (e) {
-        // ★ 回滚：删掉已上传的文件，避免成为永久孤图
+        //  回滚：删掉已上传的文件，避免成为永久孤图
         console.warn('[upload] update path failed, rolling back:', e.message);
         try {
           const meta = await getFileMeta(token, filePath);

@@ -2,7 +2,7 @@
 // functions/_lib/github.js
 // GitHub App 认证 + Contents API 封装
 //
-// ★ 已包含：
+//  已包含：
 //   · ConflictError + safeUpdate（乐观锁重试）
 //   · 409 / 422 分开处理（422 只有明确提到 sha 冲突才算冲突）
 //   · safeUpdate 单次读取（用 meta.content，不再重复调 getFileRaw）
@@ -71,6 +71,9 @@ export async function getInstallationToken(env) {
   if (_cachedToken && _cachedExpiry > now + 60000) {
     return _cachedToken;
   }
+  // 缓存过期或损坏 → 清掉，重新获取
+  _cachedToken = null;
+  _cachedExpiry = 0;
 
   const jwt = await createJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY);
   const instRes = await fetch('https://api.github.com/app/installations', {
@@ -99,9 +102,16 @@ export async function getInstallationToken(env) {
   if (!tokenRes.ok) throw new Error('获取 access token 失败：' + tokenRes.status);
   const tokenData = await tokenRes.json();
 
-  _cachedToken = tokenData.token;
-  _cachedExpiry = now + 55 * 60 * 1000;
-  return _cachedToken;
+  try {
+    _cachedToken = tokenData.token;
+    _cachedExpiry = now + 55 * 60 * 1000;
+    return _cachedToken;
+  } catch (e) {
+    // 极端情况下 tokenData 结构异常 → 清缓存，下次重新获取
+    _cachedToken = null;
+    _cachedExpiry = 0;
+    throw new Error('解析 access token 失败：' + e.message);
+  }
 }
 
 // ============================================================
@@ -284,7 +294,7 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
 }
 
 // ============================================================
-// ★ safeUpdate：自动重试的读-改-写
+//  safeUpdate：自动重试的读-改-写
 //
 //   用法：
 //     await safeUpdate(token, 'drafts.json', function(list) {
@@ -316,7 +326,7 @@ export async function safeUpdate(token, path, mutator, message, options) {
 
     var current;
     if (!meta) {
-      // ★ 每次都用新引用，避免 mutator 原地修改污染跨重试状态
+      //  每次都用新引用，避免 mutator 原地修改污染跨重试状态
       current = Array.isArray(defaultEmpty)
         ? defaultEmpty.slice()
         : Object.assign({}, defaultEmpty);

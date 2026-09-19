@@ -44,7 +44,7 @@ export async function onRequestGet(context) {
   let pagePath = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
 
   // 只允许根目录下的 html 文件
-  if (!/^[a-zA-Z0-9_\-%:\.]+\.html?$/.test(pagePath)) {
+  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
     return new Response('非法路径', {
       status: 400,
       headers: { 'Content-Type': 'text/plain; charset=utf-8' }

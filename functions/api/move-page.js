@@ -59,7 +59,7 @@ export async function onRequestPost(context) {
   const pagePath = (body.path || '').trim().replace(/^\//, '');
   const target = body.target;
 
-  if (!pagePath || !/^[a-zA-Z0-9_\-%:\.]+\.html?$/.test(pagePath)) {
+  if (!pagePath || !/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
     return json({ error: '路径不合法' }, 400);
   }
   if (target !== 'trimmed' && target !== 'old') {
@@ -90,10 +90,10 @@ export async function onRequestPost(context) {
       return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
     }
 
-    // ★ 判断是否页面作者
+    //  判断是否页面作者
     var isAuthor = record.authorId != null && record.authorId === user.id;
 
-    // ★ 作者本人：直接执行，不需要投票
+    //  作者本人：直接执行，不需要投票
     if (isAuthor) {
       return await performMove(token, pagePath, target, user);
     }
@@ -142,7 +142,7 @@ export async function onRequestPost(context) {
       }, 400);
     }
 
-    // ★ 从 safeUpdate 内回传真实票数，避免内存快照和磁盘数据不一致
+    //  从 safeUpdate 内回传真实票数，避免内存快照和磁盘数据不一致
     var finalVotes = null;
     var reachedThreshold = false;
 
@@ -208,7 +208,7 @@ async function performMove(token, pagePath, target, user) {
   const srcContent = await getFileRaw(token, pagePath);
   if (srcContent === null) return json({ error: '源文件读取失败' }, 404);
 
-  // ★ 顺序：写新文件 → 改索引 → 删旧文件
+  //  顺序：写新文件 → 改索引 → 删旧文件
   //   这样任何一步失败，用户都不会落到"索引指向不存在的文件"的状态。
 
   // 1) 写新文件（并发下可能已被他人抢建 → 明确返回 409）
@@ -275,7 +275,7 @@ async function performMove(token, pagePath, target, user) {
     console.warn('[move-page] 旧文件删除失败:', pagePath, e.message);
   }
 
-  // ★ 同步 list-names.json 里的路径（如果有）
+  //  同步 list-names.json 里的路径（如果有）
   var namesSynced = true;
   var namesSyncError = null;
   try {

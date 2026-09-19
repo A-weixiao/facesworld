@@ -24,7 +24,7 @@ export async function onRequestPost(context) {
   catch (e) { return json({ error: '请求格式错误' }, 400); }
 
   let srcPath = (body.path || '').trim().replace(/^\//, '');
-  if (!/^[a-zA-Z0-9_\-%:\.]+\.html?$/.test(srcPath)) {
+  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(srcPath)) {
     return json({ error: '路径不合法' }, 400);
   }
 

@@ -23,7 +23,7 @@ export async function onRequestPost(context) {
     'SELECT id, username, password_hash, password_salt FROM users WHERE username = ?'
   ).bind(username).first();
 
-  // ★ 用户不存在时也跑一次假 PBKDF2，消除时间差（防用户名枚举）
+  //  用户不存在时也跑一次假 PBKDF2，消除时间差（防用户名枚举）
 
   if (!user) {
     try { await hashPassword(password, DUMMY_SALT); } catch (e) {}
@@ -37,7 +37,7 @@ export async function onRequestPost(context) {
 
   const token = await createSession(env, user.id);
 
-  // ★ 返回完整字段，避免登录后前端状态不完整
+  //  返回完整字段，避免登录后前端状态不完整
   const full = await env.DB.prepare(
     'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE id = ?'
   ).bind(user.id).first();

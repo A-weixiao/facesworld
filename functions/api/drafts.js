@@ -162,7 +162,7 @@ export async function onRequest(context) {
         authorId: user.id
       };
 
-      // ★ 用 safeUpdate 写 drafts.json（自动重试冲突）
+      //  用 safeUpdate 写 drafts.json（自动重试冲突）
       await safeUpdate(
         token,
         DRAFTS_FILE,

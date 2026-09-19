@@ -45,7 +45,7 @@ export async function onRequestPost(context) {
     // ---- 1. 收集所有被引用的图片路径 ----
     var referenced = {};
     try {
-      // ★ 从 D1 读评论内容
+      //  从 D1 读评论内容
       const res = await env.DB.prepare(
         'SELECT content FROM forum_comments'
       ).all();
@@ -57,7 +57,7 @@ export async function onRequestPost(context) {
         }
       });
     } catch (e) {
-      return json({ error: '读取 forums.json 失败：' + e.message }, 500);
+      return json({ error: '读取 forum_comments 失败：' + e.message }, 500);
     }
 
     // ---- 2. 读 upload_log ----
@@ -74,9 +74,9 @@ export async function onRequestPost(context) {
     // ---- 3. 判断每条记录 ----
     var now = Date.now();
     var toDelete = [];
-    var deleted = 0;          // ★ 提前声明
-    var draftsDeleted = 0;    // ★ 提前声明
-    var failed = [];          // ★ 提前声明
+    var deleted = 0;          //  提前声明
+    var draftsDeleted = 0;    //  提前声明
+    var failed = [];          //  提前声明
 
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
