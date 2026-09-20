@@ -77,10 +77,14 @@
   // ============================================================
   // 发布按钮点击处理
   // ============================================================
-  function onPublishClick(btn) {
+  async function onPublishClick(btn) {
     var path = btn.getAttribute('data-path');
     if (!path) return;
-    if (!confirm('确定将该草稿上线？\n上线后草稿文件将移动到站点根目录，并出现在主站导航中。\n\n注意：上线后无法通过沙盒站撤回，需要手动操作 GitHub。')) return;
+    if (!await fw.ui.confirm(
+      '上线后草稿文件将移动到站点根目录，并出现在主站导航中。\n\n' +
+      '注意：上线后无法通过沙盒站撤回，需要手动操作 GitHub。',
+      { title: '发布上线', type: 'warn' }
+    )) return;
 
     btn.disabled = true;
     btn.textContent = '发布中…';
@@ -93,18 +97,21 @@
     .then(function(r) {
       return r.json().then(function(data) { return { ok: r.ok, data: data }; });
     })
-    .then(function(res) {
+    .then(async function(res) {
       if (res.ok) {
-        alert('✅ 已上线：' + res.data.path + '\n\nCloudflare Pages 正在重新部署，约 1 分钟后访问主站即可看到。');
+        await fw.ui.alert(
+          '已上线：' + res.data.path + '\n\nCloudflare Pages 正在重新部署，约 1 分钟后访问主站即可看到。',
+          { type: 'success' }
+        );
         loadDrafts();
       } else {
-        alert('❌ 发布失败：' + (res.data.error || '未知错误'));
+        await fw.ui.alert('发布失败：' + (res.data.error || '未知错误'), { type: 'error' });
         btn.disabled = false;
         btn.textContent = '发布上线';
       }
     })
-    .catch(function(err) {
-      alert('❌ 网络错误：' + err.message);
+    .catch(async function(err) {
+      await fw.ui.alert('网络错误：' + err.message, { type: 'error' });
       btn.disabled = false;
       btn.textContent = '发布上线';
     });

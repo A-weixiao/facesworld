@@ -540,14 +540,20 @@
         submitBtn.textContent = '发表';
       });
     });
-
+  })
+  
     // ---------- 删除评论（事件委托）----------
     listEl.addEventListener('click', function(e) {
       var btn = e.target && e.target.closest && e.target.closest('.forum-delete-btn');
       if (!btn) return;
       var id = btn.getAttribute('data-id');
       if (!id) return;
-      if (!confirm('确定删除这条评论？')) return;
+    listEl.addEventListener('click', async function(e) {
+      var btn = e.target && e.target.closest && e.target.closest('.forum-delete-btn');
+      if (!btn) return;
+      var id = btn.getAttribute('data-id');
+      if (!id) return;
+      if (!await fw.ui.confirm('确定删除这条评论？', { type: 'warn' })) return;
 
       btn.disabled = true;
       btn.textContent = '删除中…';

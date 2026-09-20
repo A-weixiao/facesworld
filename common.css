@@ -2617,3 +2617,132 @@ html.theme-transitioning *::after {
   width: 100%;
   padding: 10px 8px;
 }
+
+/* ================================================================
+   ★ UI 弹窗（fw.ui.alert / confirm / prompt）
+   ================================================================ */
+.ui-modal {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: var(--modal-overlay);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10000;
+  padding: 20px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.ui-modal.show { opacity: 1; }
+
+.ui-modal-box {
+  background: var(--modal-bg);
+  border: 1px solid var(--modal-border);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+  border-radius: 4px;
+  padding: 22px 26px 18px;
+  width: 100%;
+  max-width: 440px;
+  max-height: 90vh;
+  overflow-y: auto;
+  font-family: 'Courier New', Courier, monospace;
+  transform: scale(0.94) translateY(-6px);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ui-modal.show .ui-modal-box {
+  transform: scale(1) translateY(0);
+}
+
+.ui-modal-title {
+  font-size: 1.1rem;
+  color: var(--modal-title);
+  font-weight: normal;
+  letter-spacing: 2px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--modal-border);
+  text-align: center;
+}
+
+.ui-modal.ui-modal-success .ui-modal-title { color: #50c878; }
+.ui-modal.ui-modal-error   .ui-modal-title { color: #e05050; }
+.ui-modal.ui-modal-warn    .ui-modal-title { color: #f0a030; }
+.ui-modal.ui-modal-danger  .ui-modal-title { color: #e05050; }
+
+.ui-modal-message {
+  color: var(--modal-text);
+  font-size: 0.95rem;
+  line-height: 1.8;
+  margin-bottom: 20px;
+  word-break: break-word;
+}
+
+.ui-modal-input-wrap { margin-bottom: 16px; }
+
+.ui-modal-input {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--bg-content);
+  border: 1px solid var(--modal-border);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.95rem;
+  border-radius: 4px;
+  outline: none;
+  box-sizing: border-box;
+}
+.ui-modal-input:focus { border-color: var(--border-hover); }
+
+.ui-modal-error {
+  font-size: 0.8rem;
+  color: #e05050;
+  margin-top: 6px;
+  min-height: 1em;
+}
+
+.ui-modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.ui-modal-btn {
+  padding: 8px 22px;
+  background: var(--modal-btn-bg);
+  border: 1px solid var(--modal-btn-border);
+  color: var(--modal-btn-text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.1s;
+  min-width: 84px;
+}
+.ui-modal-btn:hover {
+  background: var(--modal-btn-hover);
+  color: var(--modal-btn-hover-text);
+  border-color: var(--border-hover);
+}
+.ui-modal-btn:active { transform: scale(0.97); }
+
+.ui-modal-btn.primary {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+
+.ui-modal-btn.danger {
+  color: #e05050;
+  border-color: rgba(224, 80, 80, 0.5);
+}
+.ui-modal-btn.danger:hover {
+  background: rgba(224, 80, 80, 0.1);
+  color: #ff6060;
+  border-color: rgba(224, 80, 80, 0.8);
+}
+
+@media (max-width: 480px) {
+  .ui-modal-actions { flex-direction: column-reverse; }
+  .ui-modal-btn { width: 100%; }
+}

@@ -92,21 +92,21 @@
               .then(function(r) {
                 return r.json().then(function(d) { return { ok: r.ok, data: d }; });
               })
-              .then(function(res) {
+              .then(async function(res) {
                 if (res.ok) { location.reload(); }
                 else {
-                  alert('❌ 上传失败：' + ((res.data && res.data.error) || '未知错误'));
+                  await fw.ui.alert('上传失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
                   avatarBtn.disabled = false;
                   avatarBtn.textContent = '更改头像';
                 }
               })
-              .catch(function(e) {
-                alert('❌ 网络错误：' + e.message);
+              .catch(async function(e) {
+                await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
                 avatarBtn.disabled = false;
                 avatarBtn.textContent = '更改头像';
               });
             };
-            img.onerror = function() { alert('❌ 图片格式无法解析'); };
+            img.onerror = function() { fw.ui.alert('图片格式无法解析', { type: 'error' }); };
             img.src = reader.result;
           };
           reader.readAsDataURL(file);
@@ -215,7 +215,7 @@
         bioBtn.textContent = '更改个人简介';
       });
 
-      bioSave.addEventListener('click', function() {
+      bioSave.addEventListener('click', async function() {
         var bioValue, cssValue;
 
         if (bioAdvanced.hidden) {
@@ -227,11 +227,11 @@
         }
 
         if (bioValue.length > 20000) {
-          alert('个人简介过长（超过 20000 字符）');
+          await fw.ui.alert('个人简介过长（超过 20000 字符）', { type: 'warn' });
           return;
         }
         if (cssValue.length > 20000) {
-          alert('CSS 过长（超过 20000 字符）');
+          await fw.ui.alert('CSS 过长（超过 20000 字符）', { type: 'warn' });
           return;
         }
 
@@ -247,16 +247,16 @@
         .then(function(r) {
           return r.json().then(function(d) { return { ok: r.ok, data: d }; });
         })
-        .then(function(res) {
+        .then(async function(res) {
           if (res.ok) { location.reload(); }
           else {
-            alert('❌ 保存失败：' + ((res.data && res.data.error) || '未知错误'));
+            await fw.ui.alert('保存失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             bioSave.disabled = false;
             bioSave.textContent = '保存';
           }
         })
-        .catch(function(e) {
-          alert('❌ 网络错误：' + e.message);
+        .catch(async function(e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
           bioSave.disabled = false;
           bioSave.textContent = '保存';
         });
@@ -266,43 +266,51 @@
     // ---- 退出登录 ----
     var logoutBtn = el('usLogout');
     if (logoutBtn) {
-      logoutBtn.addEventListener('click', function() {
-        if (!confirm('确定退出登录？')) return;
+      logoutBtn.addEventListener('click', async function() {
+        if (!await fw.ui.confirm('确定退出登录？', { type: 'warn' })) return;
         fetch('/api/logout', { method: 'POST', credentials: 'same-origin' })
           .then(function() { location.href = '/start.html'; })
-          .catch(function(e) { alert('网络错误：' + e.message); });
+          .catch(function(e) { fw.ui.alert('网络错误：' + e.message, { type: 'error' }); });
       });
     }
 
     // ---- 注销账号 ----
     var deleteAccountBtn = el('usDeleteAccount');
     if (deleteAccountBtn) {
-      deleteAccountBtn.addEventListener('click', function() {
+      deleteAccountBtn.addEventListener('click', async function() {
 
-        if (!confirm(
-          '⚠️ 注销账号\n\n' +
-          '你的账号将被永久删除。此操作不可撤销。\n\n' +
-          '确定继续？'
+        if (!await fw.ui.confirm(
+          '你的账号将被永久删除。此操作不可撤销。\n\n确定继续？',
+          { title: '注销账号', type: 'danger' }
         )) return;
 
-        var usernameInput = prompt(
-          '⚠️ 第二次确认\n\n' +
-          '请输入你的用户名以确认：\n\n' +
-          '    ' + username + '\n\n' +
-          '（区分大小写）'
+        var usernameInput = await fw.ui.prompt(
+          '请输入你的用户名以确认：\n\n    ' + username,
+          {
+            title: '第二次确认',
+            type: 'warn',
+            placeholder: username,
+            validate: function (v) {
+              if (String(v).trim() !== username) return '用户名不匹配';
+              return null;
+            }
+          }
         );
         if (usernameInput === null) return;
-        if (usernameInput.trim() !== username) {
-          alert('❌ 用户名不匹配，已取消。');
-          return;
-        }
 
-        var password = prompt(
-          '⚠️ 最后一步\n\n' +
-          '请输入你的账号密码：'
+        var password = await fw.ui.prompt(
+          '请输入你的账号密码：',
+          {
+            title: '最后一步',
+            type: 'danger',
+            password: true
+          }
         );
         if (password === null) return;
-        if (!password) { alert('❌ 密码错误，已取消。'); return; }
+        if (!password) {
+          await fw.ui.alert('密码不能为空，已取消。', { type: 'warn' });
+          return;
+        }
 
         deleteAccountBtn.disabled = true;
         deleteAccountBtn.textContent = '注销中…';
@@ -313,21 +321,21 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ password: password })
         })
-        .then(function(r) {
-          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+        .then(function (r) {
+          return r.json().then(function (d) { return { ok: r.ok, data: d }; });
         })
-        .then(function(res) {
+        .then(async function (res) {
           if (res.ok) {
-            alert('✅ 账号已注销。\n\n即将返回主页。');
-            setTimeout(function() { location.href = '/start.html'; }, 1500);
+            await fw.ui.alert('账号已注销。\n\n即将返回主页。', { type: 'success' });
+            setTimeout(function () { location.href = '/start.html'; }, 1500);
           } else {
-            alert('❌ 注销失败：' + ((res.data && res.data.error) || '未知错误'));
+            await fw.ui.alert('注销失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             deleteAccountBtn.disabled = false;
             deleteAccountBtn.textContent = '注销账号';
           }
         })
-        .catch(function(e) {
-          alert('❌ 网络错误：' + e.message);
+        .catch(async function (e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
           deleteAccountBtn.disabled = false;
           deleteAccountBtn.textContent = '注销账号';
         });
@@ -414,28 +422,26 @@
       .then(function(r) {
         return r.json().then(function(d) { return { ok: r.ok, data: d }; });
       })
-      .then(function(res) {
+      .then(async function(res) {
         if (res.ok && res.data.success) {
           if (res.data.applied) {
             var label = {
               mute: '禁言', ban: '封禁',
               unmute: '解除禁言', unban: '解除封禁'
             }[action] || action;
-            alert('✅ 已执行：' + label + '\n\n页面将刷新。');
+            await fw.ui.alert('已执行：' + label + '\n\n页面将刷新。', { type: 'success' });
             location.reload();
           } else {
-            alert('📝 ' + (res.data.message || '已记录你的同意'));
+            await fw.ui.alert(res.data.message || '已记录你的同意', { type: 'info' });
             btn.disabled = false;
             btn.textContent = oldText;
           }
         } else {
-          alert('❌ 失败：' + ((res.data && res.data.error) || '未知错误'));
-          btn.disabled = false;
-          btn.textContent = oldText;
+          await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
         }
       })
-      .catch(function(e) {
-        alert('❌ 网络错误：' + e.message);
+      .catch(async function(e) {
+        await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
         btn.disabled = false;
         btn.textContent = oldText;
       });
@@ -446,12 +452,15 @@
     // ============================================================
     var adminToggle = el('uaToggleAdmin');
     if (adminToggle) {
-      adminToggle.addEventListener('click', function() {
+      adminToggle.addEventListener('click', async function() {
         var isCurrentlyAdmin = adminToggle.textContent.trim() === '取消管理员';
         var makeAdmin = !isCurrentlyAdmin;
-        if (!confirm(makeAdmin
-          ? '确定将「' + username + '」设为管理员？'
-          : '确定取消「' + username + '」的管理员权限？')) return;
+        if (!await fw.ui.confirm(
+          makeAdmin
+            ? '确定将「' + username + '」设为管理员？'
+            : '确定取消「' + username + '」的管理员权限？',
+          { type: 'warn' }
+        )) return;
 
         adminToggle.disabled = true;
         var oldText = adminToggle.textContent;
@@ -466,18 +475,18 @@
         .then(function(r) {
           return r.json().then(function(d) { return { ok: r.ok, data: d }; });
         })
-        .then(function(res) {
+        .then(async function(res) {
           if (res.ok) {
-            alert('✅ 已' + (makeAdmin ? '设为管理员' : '取消管理员') + '。');
+            await fw.ui.alert('已' + (makeAdmin ? '设为管理员' : '取消管理员') + '。', { type: 'success' });
             location.reload();
           } else {
-            alert('❌ 失败：' + ((res.data && res.data.error) || '未知错误'));
+            await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             adminToggle.disabled = false;
             adminToggle.textContent = oldText;
           }
         })
-        .catch(function(e) {
-          alert('❌ 网络错误：' + e.message);
+        .catch(async function(e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
           adminToggle.disabled = false;
           adminToggle.textContent = oldText;
         });
@@ -489,10 +498,10 @@
     // ============================================================
     var muteBtn = el('uaToggleMute');
     if (muteBtn) {
-      muteBtn.addEventListener('click', function() {
+      muteBtn.addEventListener('click', async function() {
         var mode = muteBtn.getAttribute('data-mode');
         if (mode === 'unmute') {
-          if (!confirm('确定解除「' + username + '」的禁言？')) return;
+          if (!await fw.ui.confirm('确定解除「' + username + '」的禁言？', { type: 'warn' })) return;
           submitPunishment(muteBtn, 'unmute', 0);
         } else {
           openPunishModal(muteBtn, 'mute');
@@ -505,10 +514,10 @@
     // ============================================================
     var banBtn = el('uaToggleBan');
     if (banBtn) {
-      banBtn.addEventListener('click', function() {
+      banBtn.addEventListener('click', async function() {
         var mode = banBtn.getAttribute('data-mode');
         if (mode === 'unban') {
-          if (!confirm('确定解除「' + username + '」的封禁？')) return;
+          if (!await fw.ui.confirm('确定解除「' + username + '」的封禁？', { type: 'warn' })) return;
           submitPunishment(banBtn, 'unban', 0);
         } else {
           openPunishModal(banBtn, 'ban');
@@ -521,62 +530,76 @@
     // ============================================================
     var transferBtn = el('uaTransferOwner');
     if (transferBtn) {
-      transferBtn.addEventListener('click', function() {
-        if (!confirm(
-          '⚠️ 接替站长身份\n\n' +
-          '你正在把「站长」身份转给用户：\n\n' +
-          '    ' + username + '\n\n' +
+      transferBtn.addEventListener('click', async function() {
+
+        if (!await fw.ui.confirm(
+          '你正在把「站长」身份转给用户：\n\n    ' + username + '\n\n' +
           '接替后：\n' +
           '  · 对方成为新站长\n' +
           '  · 你降为「旧站长」（权限等同管理员）\n\n' +
-          '此操作不可逆，确定继续？'
+          '此操作不可逆，确定继续？',
+          { title: '接替站长身份', type: 'danger' }
         )) return;
 
-        if (!confirm(
-          '⚠️ 再次确认\n\n' +
+        if (!await fw.ui.confirm(
           '真的要把站长身份转给「' + username + '」？\n\n' +
-          '请认真考虑：接替后你无法通过任何界面把身份拿回来。'
+          '请认真考虑：接替后你无法通过任何界面把身份拿回来。',
+          { title: '再次确认', type: 'danger' }
         )) return;
 
-        var inputName = prompt(
-          '⚠️ 第三次确认\n\n' +
-          '请输入对方的用户名以确认：\n\n' +
-          '    ' + username + '\n\n' +
-          '（区分大小写）'
+        var inputName = await fw.ui.prompt(
+          '请输入对方的用户名以确认：\n\n    ' + username,
+          {
+            title: '第三次确认',
+            type: 'danger',
+            placeholder: username,
+            validate: function (v) {
+              if (String(v).trim() !== username) return '用户名不匹配';
+              return null;
+            }
+          }
         );
         if (inputName === null) return;
-        if (inputName.trim() !== username) {
-          alert('❌ 用户名不匹配，已取消。');
-          return;
-        }
 
-        var inputKeyword = prompt(
-          '⚠️ 第四次确认\n\n' +
-          '请输入下面这句话（包含标点，一字不差）：\n\n' +
-          '    我确认接替站长身份，一切后果自负\n'
+        var inputKeyword = await fw.ui.prompt(
+          '请输入下面这句话（包含标点，一字不差）：\n\n    我确认接替站长身份，一切后果自负',
+          {
+            title: '第四次确认',
+            type: 'danger',
+            validate: function (v) {
+              if (String(v).trim() !== '我确认接替站长身份，一切后果自负') return '文字不匹配';
+              return null;
+            }
+          }
         );
         if (inputKeyword === null) return;
-        if (inputKeyword.trim() !== '我确认接替站长身份，一切后果自负') {
-          alert('❌ 文字不匹配，已取消。');
-          return;
-        }
 
-        var inputCount = prompt(
-          '⚠️ 第五次确认\n\n' +
-          '请输入数字 ' + '3'.repeat(3) + ' 的阿拉伯数字形式：'
+        var inputCount = await fw.ui.prompt(
+          '请输入数字 ' + '3'.repeat(3) + ' 的阿拉伯数字形式：',
+          {
+            title: '第五次确认',
+            type: 'danger',
+            validate: function (v) {
+              if (String(v).trim() !== '333') return '数字不匹配';
+              return null;
+            }
+          }
         );
         if (inputCount === null) return;
-        if (inputCount.trim() !== '333') {
-          alert('❌ 数字不匹配，已取消。');
-          return;
-        }
 
-        var password = prompt(
-          '⚠️ 最后一步\n\n' +
-          '请输入你的账号密码以完成接替：'
+        var password = await fw.ui.prompt(
+          '请输入你的账号密码以完成接替：',
+          {
+            title: '最后一步',
+            type: 'danger',
+            password: true,
+            validate: function (v) {
+              if (!v) return '密码不能为空';
+              return null;
+            }
+          }
         );
         if (password === null) return;
-        if (!password) { alert('❌ 密码不能为空，已取消。'); return; }
 
         transferBtn.disabled = true;
         transferBtn.textContent = '接替中…';
@@ -587,26 +610,27 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: username, password: password })
         })
-        .then(function(r) {
-          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+        .then(function (r) {
+          return r.json().then(function (d) { return { ok: r.ok, data: d }; });
         })
-        .then(function(res) {
+        .then(async function (res) {
           if (res.ok) {
-            alert(
-              '✅ 接替完成\n\n' +
+            await fw.ui.alert(
+              '接替完成\n\n' +
               '新站长：' + res.data.newOwner + '\n' +
               '旧站长：' + res.data.formerOwner + '\n\n' +
-              '将在 2 秒后返回主页。'
+              '将在 2 秒后返回主页。',
+              { type: 'success' }
             );
-            setTimeout(function() { location.href = '/start.html'; }, 2000);
+            setTimeout(function () { location.href = '/start.html'; }, 2000);
           } else {
-            alert('❌ 接替失败：' + ((res.data && res.data.error) || '未知错误'));
+            await fw.ui.alert('接替失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             transferBtn.disabled = false;
             transferBtn.textContent = '接替站长身份';
           }
         })
-        .catch(function(e) {
-          alert('❌ 网络错误：' + e.message);
+        .catch(async function (e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
           transferBtn.disabled = false;
           transferBtn.textContent = '接替站长身份';
         });

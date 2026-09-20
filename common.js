@@ -126,6 +126,195 @@
   };
 })();
 
+/* ==============================================================
+   M2.5: UI 弹窗（Promise 化的 alert / confirm / prompt）
+   ============================================================== */
+(function M2_5_ui() {
+  'use strict';
+
+  var esc = window.fw.esc;
+
+  function formatMessage(msg) {
+    if (!msg) return '';
+    return esc(String(msg)).replace(/\n/g, '<br>');
+  }
+
+  function defaultTitle(type) {
+    var map = {
+      info: '提示',
+      success: '成功',
+      warn: '注意',
+      error: '错误',
+      danger: '警告'
+    };
+    return map[type] || '提示';
+  }
+
+  function createModal(config) {
+    return new Promise(function (resolve) {
+      var overlay = document.createElement('div');
+      overlay.className = 'ui-modal' + (config.type ? ' ui-modal-' + config.type : '');
+
+      var titleHtml = config.title
+        ? '<div class="ui-modal-title">' + esc(config.title) + '</div>'
+        : '';
+
+      var inputHtml = '';
+      if (config.input) {
+        inputHtml =
+          '<div class="ui-modal-input-wrap">' +
+            '<input type="' + (config.password ? 'password' : 'text') + '" ' +
+              'class="ui-modal-input" ' +
+              'placeholder="' + esc(config.placeholder || '') + '" ' +
+              'value="' + esc(config.defaultValue || '') + '" ' +
+              'autocomplete="off">' +
+            '<div class="ui-modal-error" data-role="error"></div>' +
+          '</div>';
+      }
+
+      var buttonsHtml = '';
+      var buttons = config.buttons || [];
+      buttons.forEach(function (b, i) {
+        buttonsHtml +=
+          '<button type="button" class="ui-modal-btn ' + (b.className || '') + '" ' +
+            'data-index="' + i + '">' + esc(b.label) + '</button>';
+      });
+
+      overlay.innerHTML =
+        '<div class="ui-modal-box">' +
+          titleHtml +
+          '<div class="ui-modal-message">' + formatMessage(config.message) + '</div>' +
+          inputHtml +
+          '<div class="ui-modal-actions">' + buttonsHtml + '</div>' +
+        '</div>';
+
+      document.body.appendChild(overlay);
+      requestAnimationFrame(function () { overlay.classList.add('show'); });
+
+      var inputEl = overlay.querySelector('.ui-modal-input');
+      var errorEl = overlay.querySelector('[data-role="error"]');
+
+      if (inputEl) {
+        setTimeout(function () { inputEl.focus(); inputEl.select(); }, 60);
+      }
+
+      var settled = false;
+      function close(value) {
+        if (settled) return;
+        settled = true;
+        overlay.classList.remove('show');
+        setTimeout(function () {
+          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        }, 200);
+        resolve(value);
+      }
+
+      overlay.querySelectorAll('.ui-modal-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var idx = parseInt(btn.getAttribute('data-index'), 10);
+          var b = buttons[idx];
+          var value = b.value;
+          if (b.fromInput && inputEl) value = inputEl.value;
+
+          if (b.validate) {
+            var err = b.validate(value);
+            if (err) {
+              if (errorEl) errorEl.textContent = err;
+              if (inputEl) inputEl.focus();
+              return;
+            }
+          }
+          close(value);
+        });
+      });
+
+      if (inputEl) {
+        inputEl.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            var primary = overlay.querySelector('.ui-modal-btn.primary');
+            if (primary) primary.click();
+          }
+        });
+        // 用户输入时清除错误
+        inputEl.addEventListener('input', function () {
+          if (errorEl) errorEl.textContent = '';
+        });
+      }
+
+      if (config.dismissable !== false) {
+        overlay.addEventListener('click', function (e) {
+          if (e.target === overlay) close(config.dismissValue);
+        });
+        var onEsc = function (e) {
+          if (e.key === 'Escape' && overlay.parentNode) {
+            document.removeEventListener('keydown', onEsc);
+            close(config.dismissValue);
+          }
+        };
+        document.addEventListener('keydown', onEsc);
+      }
+    });
+  }
+
+  window.fw.ui = {
+    alert: function (message, options) {
+      options = options || {};
+      var type = options.type || 'info';
+      return createModal({
+        title: options.title || defaultTitle(type),
+        message: message,
+        type: type,
+        buttons: [
+          { label: options.okLabel || '确定', value: true, className: 'primary' }
+        ],
+        dismissValue: true
+      });
+    },
+
+    confirm: function (message, options) {
+      options = options || {};
+      var type = options.type || 'info';
+      return createModal({
+        title: options.title || defaultTitle(type),
+        message: message,
+        type: type,
+        buttons: [
+          { label: options.cancelLabel || '取消', value: false },
+          {
+            label: options.okLabel || '确定',
+            value: true,
+            className: 'primary' + (type === 'danger' ? ' danger' : '')
+          }
+        ],
+        dismissValue: false
+      });
+    },
+
+    prompt: function (message, options) {
+      options = options || {};
+      var type = options.type || 'info';
+      return createModal({
+        title: options.title || defaultTitle(type),
+        message: message,
+        type: type,
+        input: true,
+        password: !!options.password,
+        placeholder: options.placeholder || '',
+        defaultValue: options.defaultValue || '',
+        buttons: [
+          { label: options.cancelLabel || '取消', value: null },
+          {
+            label: options.okLabel || '确定',
+            className: 'primary',
+            fromInput: true,
+            validate: options.validate
+          }
+        ],
+        dismissValue: null
+      });
+    }
+  };
+})();
 
 /* ==============================================================
    M3: 布局注入（header + sidebar + footer）
@@ -1125,7 +1314,7 @@
             .then(function(r) {
               return r.json().then(function(d) { return { ok: r.ok, data: d }; });
             })
-            .then(function(res) {
+            .then(async function(res) {
               if (res.ok && res.data.success) {
                 // 本地移除，避免整页刷新
                 record.coAuthors = (record.coAuthors || []).filter(function(ca) {
@@ -1134,13 +1323,13 @@
                 });
                 renderAuthorBlock();   // 自动保持 remove-mode（状态在 authorBlock class 上）
               } else {
-                alert('❌ 移除失败：' + ((res.data && res.data.error) || '未知错误'));
+                await fw.ui.alert('移除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
                 btn.disabled = false;
                 btn.textContent = oldText;
               }
             })
-            .catch(function(e) {
-              alert('❌ 网络错误：' + e.message);
+            .catch(async function(e) {
+              await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
               btn.disabled = false;
               btn.textContent = oldText;
             });
@@ -1257,7 +1446,7 @@
       var editBtn = document.getElementById('paEdit');
       var editPanel = document.getElementById('paEditPanel');
 
-      editBtn.addEventListener('click', function() {
+      editBtn.addEventListener('click', async function() {
         var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
         if (!cu) {
           if (window.fw.openAuth) window.fw.openAuth('login');
@@ -1266,7 +1455,7 @@
         var isAuthor = record.authorId != null && record.authorId === cu.id;
         var isOwner = cu.is_owner === true;
         if (!isAuthor && !isOwner) {
-          alert('只有页面作者本人或站长可以编辑此页面。');
+          await fw.ui.alert('只有页面作者本人或站长可以编辑此页面。', { type: 'warn' });
           return;
         }
         var willOpen = editPanel.hidden;
@@ -1277,7 +1466,7 @@
       // ---------- 在沙盒站内编辑 ----------
       var editInSandboxBtn = document.getElementById('paEditInSandbox');
 
-      editInSandboxBtn.addEventListener('click', function() {
+      editInSandboxBtn.addEventListener('click', async function() {
         editInSandboxBtn.disabled = true;
         var oldText = editInSandboxBtn.textContent;
         editInSandboxBtn.textContent = '创建副本中…';
@@ -1291,18 +1480,18 @@
         .then(function(r) {
           return r.json().then(function(d) { return { ok: r.ok, data: d }; });
         })
-        .then(function(res) {
+        .then(async function(res) {
           if (res.ok && res.data.success) {
             var editUrl = '/sandbox?edit=' + encodeURIComponent(res.data.draftPath);
             location.href = editUrl;
           } else {
-            alert('❌ 创建副本失败：' + ((res.data && res.data.error) || '未知错误'));
+            await fw.ui.alert('创建副本失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             editInSandboxBtn.disabled = false;
             editInSandboxBtn.textContent = oldText;
           }
         })
-        .catch(function(e) {
-          alert('❌ 网络错误：' + e.message);
+        .catch(async function(e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
           editInSandboxBtn.disabled = false;
           editInSandboxBtn.textContent = oldText;
         });
@@ -1311,17 +1500,20 @@
       // ---------- 原作者：移至旧页面 ----------
       var authorArchiveBtn = document.getElementById('paAuthorArchive');
 
-      authorArchiveBtn.addEventListener('click', function() {
+      authorArchiveBtn.addEventListener('click', async function() {
         var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
         if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
         var isAuthor = record.authorId != null && record.authorId === cu.id;
         var isOwner = cu.is_owner === true;
         if (!isAuthor && !isOwner) {
-          alert('只有页面作者本人或站长可以操作。');
+          await fw.ui.alert('只有页面作者本人或站长可以操作。', { type: 'warn' });
           return;
         }
 
-        if (!confirm('⚠️ 移至旧页面\n\n页面：' + pagePath + '\n\n确定继续？')) return;
+        if (!await fw.ui.confirm(
+          '页面：' + pagePath + '\n\n确定继续？',
+          { title: '移至旧页面', type: 'warn' }
+        )) return;
 
         authorArchiveBtn.disabled = true;
         var oldText = authorArchiveBtn.textContent;
@@ -1334,24 +1526,30 @@
           body: JSON.stringify({ path: pagePath, target: 'old' })
         })
         .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-        .then(function(res) {
+        .then(async function(res) {
           if (res.ok && res.data.success) {
             if (res.data.namesSynced === false) {
-              alert('⚠️ 页面已移动，但名称索引同步失败：' + (res.data.namesSyncError || '未知错误') +
-                    '\n\n请到 GitHub 手动检查 list-names.json。\n\n' +
-                    '（本次不会自动跳转，处理完请手动返回）');
+              await fw.ui.alert(
+                '页面已移动，但名称索引同步失败：' + (res.data.namesSyncError || '未知错误') +
+                '\n\n请到 GitHub 手动检查 list-names.json。\n\n' +
+                '（本次不会自动跳转，处理完请手动返回）',
+                { type: 'warn' }
+              );
             } else {
-              alert('✅ 已移至旧页面：' + res.data.to + '\n\n2 秒后返回主页。');
+              await fw.ui.alert(
+                '已移至旧页面：' + res.data.to + '\n\n2 秒后返回主页。',
+                { type: 'success' }
+              );
               setTimeout(function() { location.href = '/start.html'; }, 2000);
             }
           } else {
-            alert('❌ 失败：' + ((res.data && res.data.error) || '未知错误'));
+            await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             authorArchiveBtn.disabled = false;
             authorArchiveBtn.textContent = oldText;
           }
         })
-        .catch(function(e) {
-          alert('❌ 网络错误：' + e.message);
+        .catch(async function(e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
           authorArchiveBtn.disabled = false;
           authorArchiveBtn.textContent = oldText;
         });
@@ -1381,14 +1579,14 @@
         }
       }
 
-      adminOptionsBtn.addEventListener('click', function() {
+      adminOptionsBtn.addEventListener('click', async function() {
         var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
         if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
 
         var isOwner = cu.is_owner === true;
         var isAdmin = cu.is_admin === true;
         if (!isOwner && !isAdmin) {
-          alert('只有管理员或站长可以使用管理员选项。');
+          await fw.ui.alert('只有管理员或站长可以使用管理员选项。', { type: 'warn' });
           return;
         }
 
@@ -1396,7 +1594,7 @@
         if (!adminPanel.hidden) refreshAdminPanel();
       });
 
-      function doMove(target) {
+      async function doMove(target) {
         var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
         if (!cu) return;
 
@@ -1407,9 +1605,10 @@
           ? '站长操作将直接执行，无需投票。'
           : '管理员操作需要 2 位管理员同意才能执行。';
 
-        if (!confirm('⚠️ 移至' + label + '\n\n页面：' + pagePath + '\n\n' +
-                     note + '\n' +
-                     '\n\n确定继续？')) return;
+        if (!await fw.ui.confirm(
+          '页面：' + pagePath + '\n\n' + note + '\n\n确定继续？',
+          { title: '移至' + label, type: 'warn' }
+        )) return;
 
         fetch('/api/move-page', {
           method: 'POST',
@@ -1418,38 +1617,51 @@
           body: JSON.stringify({ path: pagePath, target: target })
         })
         .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-        .then(function(res) {
+        .then(async function(res) {
           if (res.ok && res.data.success) {
             if (res.data.namesSynced === false) {
-              alert('⚠️ 页面已移动，但名称索引同步失败：' + (res.data.namesSyncError || '未知错误') +
-                    '\n\n请到 GitHub 手动检查 list-names.json。\n\n' +
-                    '（本次不会自动跳转，处理完请手动返回）');
-              // 不 setTimeout 跳转 —— 让用户有时间处理
+              await fw.ui.alert(
+                '页面已移动，但名称索引同步失败：' + (res.data.namesSyncError || '未知错误') +
+                '\n\n请到 GitHub 手动检查 list-names.json。\n\n' +
+                '（本次不会自动跳转，处理完请手动返回）',
+                { type: 'warn' }
+              );
             } else {
-              alert('✅ 已移至' + label + '：' + res.data.to + '\n\n2 秒后返回主页。');
+              await fw.ui.alert(
+                '已移至' + label + '：' + res.data.to + '\n\n2 秒后返回主页。',
+                { type: 'success' }
+              );
               setTimeout(function() { location.href = '/start.html'; }, 2000);
             }
           } else if (res.ok && res.data.voted) {
-            alert('📝 ' + res.data.message + '\n\n当前同意：' + res.data.currentVotes.join('、'));
+            await fw.ui.alert(
+              res.data.message + '\n\n当前同意：' + res.data.currentVotes.join('、'),
+              { type: 'info' }
+            );
           } else {
-            alert('❌ 失败：' + ((res.data && res.data.error) || '未知错误'));
+            await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
           }
         })
-        .catch(function(e) { alert('❌ 网络错误：' + e.message); });
+        .catch(async function(e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+        });
       }
 
       document.getElementById('paMoveToTrimmed').addEventListener('click', function() { doMove('trimmed'); });
       document.getElementById('paMoveToOld').addEventListener('click', function() { doMove('old'); });
 
-      document.getElementById('paDeleteForever').addEventListener('click', function() {
-        if (!confirm(
-          '⚠️ 删除页面\n\n' +
+      document.getElementById('paDeleteForever').addEventListener('click', async function() {
+        if (!await fw.ui.confirm(
           '页面：' + pagePath + '\n\n' +
           '此操作不可撤销，HTML 文件和 pages.json 记录都会被永久删除。\n\n' +
-          '确定继续？'
+          '确定继续？',
+          { title: '删除页面', type: 'danger' }
         )) return;
 
-        if (!confirm('⚠️ 最终确认\n\n真的要删除这个页面吗？')) return;
+        if (!await fw.ui.confirm(
+          '真的要删除这个页面吗？',
+          { title: '最终确认', type: 'danger' }
+        )) return;
 
         var btn = this;
         btn.disabled = true;
@@ -1462,25 +1674,28 @@
           body: JSON.stringify({ path: pagePath })
         })
         .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-        .then(function(res) {
+        .then(async function(res) {
           if (res.ok && res.data.success) {
-            alert('✅ 页面已删除。\n\n2 秒后返回主页。');
+            await fw.ui.alert('页面已删除。\n\n2 秒后返回主页。', { type: 'success' });
             setTimeout(function() { location.href = '/start.html'; }, 2000);
           } else {
-            alert('❌ 删除失败：' + ((res.data && res.data.error) || '未知错误'));
+            await fw.ui.alert('删除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             btn.disabled = false;
             btn.textContent = '删除页面';
           }
         })
-        .catch(function(e) {
-          alert('❌ 网络错误：' + e.message);
+        .catch(async function(e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
           btn.disabled = false;
           btn.textContent = '删除页面';
         });
       });
 
-      document.getElementById('paAllowMove').addEventListener('click', function() {
-        if (!confirm('确定允许管理员移动这个页面？\n\n授权后管理员凑够 2 票即可移动。')) return;
+      document.getElementById('paAllowMove').addEventListener('click', async function() {
+        if (!await fw.ui.confirm(
+          '授权后管理员凑够 2 票即可移动。',
+          { title: '允许管理员移动', type: 'warn' }
+        )) return;
 
         var btn = this;
         btn.disabled = true;
@@ -1493,19 +1708,19 @@
           body: JSON.stringify({ path: pagePath })
         })
         .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-        .then(function(res) {
+        .then(async function(res) {
           if (res.ok) {
-            alert('✅ 已授权。管理员现在可以移动此页面。');
+            await fw.ui.alert('已授权。管理员现在可以移动此页面。', { type: 'success' });
             record.allowMoveByAdmin = true;
             refreshAdminPanel();
           } else {
-            alert('❌ 失败：' + ((res.data && res.data.error) || '未知错误'));
+            await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             btn.disabled = false;
             btn.textContent = '允许移动';
           }
         })
-        .catch(function(e) {
-          alert('❌ 网络错误：' + e.message);
+        .catch(async function(e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
           btn.disabled = false;
           btn.textContent = '允许移动';
         });
