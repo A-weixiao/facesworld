@@ -1417,6 +1417,10 @@ html.sidebar-collapsed .sidebar-toggle {
 .page-author-block[hidden] { display: none; }
 
 .page-author-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
   font-size: 0.85rem;
   color: var(--text-muted);
   letter-spacing: 2px;
@@ -1435,18 +1439,36 @@ html.sidebar-collapsed .sidebar-toggle {
 .page-author-item {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 14px 6px 6px;
   background: var(--bg-content);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  text-decoration: none;
-  color: inherit;
   transition: border-color 0.2s, background 0.2s;
+  overflow: hidden;      /* 保证内部按钮不溢出圆角 */
 }
+
 .page-author-item:hover {
   border-color: var(--border-hover);
   background: var(--nav-hover-bg);
+}
+
+/* 内层：头像 + 名字 + 徽章的容器（原来是 <a> 本身，现在 <a> 挪到内层） */
+.page-author-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 6px;
+  text-decoration: none;
+  color: inherit;
+}
+
+/* 已注销用户：整块不可点，禁用 hover */
+.page-author-item.is-deleted {
+  opacity: 0.6;
+  cursor: default;
+}
+.page-author-item.is-deleted:hover {
+  border-color: var(--border-light);
+  background: var(--bg-content);
 }
 
 .page-author-avatar {
@@ -1937,11 +1959,6 @@ img.user-avatar-big {
   color: var(--text-muted);
   font-style: italic;
   opacity: 0.8;
-}
-
-.page-author-item.is-deleted {
-  opacity: 0.6;
-  cursor: default;
 }
 
 /* 右上角账号区的小头像支持图片 */
@@ -2515,4 +2532,72 @@ html.theme-transitioning *::after {
 .page-author-remove:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ================================================================
+   ★ 作者列表：删除共同创作者交互
+   ================================================================ */
+
+/* 标题栏右侧：删除共同创作者 / 完成 */
+.page-author-remove-toggle {
+  padding: 3px 12px;
+  background: transparent;
+  border: 1px solid var(--border-light);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  letter-spacing: 1px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  white-space: nowrap;
+}
+.page-author-remove-toggle:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+}
+.page-author-remove-toggle.active {
+  color: #e05050;
+  border-color: rgba(224, 80, 80, 0.5);
+  background: rgba(224, 80, 80, 0.08);
+}
+
+/* 每个共同创作者框内的「−」按钮：默认隐藏，删除模式下显示 */
+.page-author-remove {
+  width: 24px;
+  height: 24px;
+  margin: 0 4px 0 0;
+  padding: 0;
+  border-radius: 3px;
+  background: transparent;
+  border: 1px solid rgba(224, 80, 80, 0.35);
+  color: #e05050;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.page-author-list.remove-mode .page-author-remove {
+  display: inline-flex;
+}
+.page-author-remove:hover:not(:disabled) {
+  background: rgba(224, 80, 80, 0.15);
+  color: #ff6060;
+  border-color: rgba(224, 80, 80, 0.7);
+}
+.page-author-remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 移动端：字号收一点，别和框撞 */
+@media (max-width: 768px) {
+  .page-author-remove-toggle { font-size: 0.72rem; padding: 2px 10px; }
+  .page-author-remove { width: 22px; height: 22px; font-size: 0.95rem; }
 }

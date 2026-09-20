@@ -917,41 +917,6 @@
       container.insertAdjacentHTML('beforeend', html);
       //  注入页面自定义的编辑面板按钮
       //   页面通过 window.fw.pageExtraEditActions = [{ id, label, danger? }] 声明
-      (function injectExtraEditActions() {
-        var extra = window.fw.pageExtraEditActions;
-        if (!Array.isArray(extra) || !extra.length) return;
-        var panel = document.getElementById('paEditPanel');
-        if (!panel) return;
-
-        //  插到第一个 .danger 按钮（"移至旧页面"）之前；没有就 append
-        var dangerBtn = panel.querySelector('.page-edit-action.danger');
-        var insertBefore = dangerBtn || null;
-
-        extra.forEach(function(action) {
-          if (!action || !action.id || !action.label) return;
-          if (document.getElementById(action.id)) return;
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'page-edit-action' + (action.danger ? ' danger' : '');
-          btn.id = action.id;
-          btn.textContent = action.label;
-          panel.insertBefore(btn, insertBefore);
-        });
-      })();
-
-      function closeAllBlocks(exceptId) {
-        ['paEditPanel', 'paAdminPanel', 'paAuthorBlock', 'paSourceBlock',
-         'paRatePanel', 'paBacklinksPanel'].forEach(function(id) {
-          if (id === exceptId) return;
-          var el = document.getElementById(id);
-          if (el) el.hidden = true;
-        });
-      }
-
-      // ---------- 作者按钮 ----------
-      var authorBtn = document.getElementById('paAuthor');
-      var authorBlock = document.getElementById('paAuthorBlock');
-
       function renderAuthorBlock() {
         try {
           var authors = [];
@@ -963,9 +928,7 @@
               if (!ca) return;
               var n, l, id;
               if (typeof ca === 'string') {
-                n = ca;
-                l = '共同创作者';
-                id = null;
+                n = ca; l = '共同创作者'; id = null;
               } else if (ca && ca.name) {
                 n = ca.name;
                 l = ca.label || '共同创作者';
@@ -981,7 +944,7 @@
 
           if (!authors.length) {
             authorBlock.innerHTML =
-              '<div class="page-author-header">本页作者</div>' +
+              '<div class="page-author-header"><span>本页作者</span></div>' +
               '<div class="page-author-empty">暂无作者信息</div>';
             return;
           }
@@ -992,14 +955,9 @@
 
           var rolesLoadFailed = window.fw.rolesLoadFailed === true;
 
-          var html = '<div class="page-author-header">本页作者</div><div class="page-author-list">';
-
-          //  原作者是否已注销 —— 决定要不要显示 +
-          var primaryIsDeleted = false;
-
-          authors.forEach(function(a) {
+          //  先算出每个人是否已注销
+          var entries = authors.map(function(a) {
             var isDeleted = false;
-
             if (!rolesLoadFailed && window.fw.rolesLoaded) {
               var isAlive;
               if (a.primary) {
@@ -1008,56 +966,94 @@
                   author: a.name
                 });
               } else if (a.id != null) {
-                //  有 id 就用 id 判断（新记录）
                 var rr = window.fw.roles || { activeUserIds: [] };
                 isAlive = rr.activeUserIds.indexOf(a.id) !== -1;
               } else {
-                // 老记录无 id，退回用用户名判断（会有同名风险）
                 var rr2 = window.fw.roles || { activeUsernames: [] };
                 isAlive = rr2.activeUsernames.indexOf(a.name) !== -1;
               }
               isDeleted = !isAlive;
             }
+            return Object.assign({}, a, { isDeleted: isDeleted });
+          });
 
-            if (a.primary) primaryIsDeleted = isDeleted;
+          var primaryIsDeleted = entries.some(function(e) {
+            return e.primary && e.isDeleted;
+          });
+          var hasCoAuthors = entries.some(function(e) { return !e.primary; });
+          var canManage = isAuthor && !primaryIsDeleted;
 
-            var nameHtml = isDeleted ? 'de-registered' : esc(a.name);
+          //  删除模式状态：存在 authorBlock 的 class 上，跨渲染保留
+          var removeMode = authorBlock.classList.contains('author-remove-mode');
+
+          // 右上角：删除共同创作者 按钮
+          var headerRight = '';
+          if (canManage && hasCoAuthors) {
+            headerRight =
+              '<button type="button" class="page-author-remove-toggle' +
+                (removeMode ? ' active' : '') + '" id="paRemoveToggle">' +
+                (removeMode ? '完成' : '删除共同创作者') +
+              '</button>';
+          }
+
+          var html =
+            '<div class="page-author-header">' +
+              '<span>本页作者</span>' +
+              headerRight +
+            '</div>' +
+            '<div class="page-author-list' + (removeMode ? ' remove-mode' : '') + '">';
+
+          entries.forEach(function(a) {
+            var nameHtml = a.isDeleted ? 'de-registered' : esc(a.name);
 
             var avatarHtml = (typeof window.fw.renderAvatar === 'function')
-              ? window.fw.renderAvatar(a.name, 'page-author-avatar', isDeleted, a.id)
-              : '<div class="page-author-avatar">' + esc((a.name || '?').charAt(0).toUpperCase()) + '</div>';
+              ? window.fw.renderAvatar(a.name, 'page-author-avatar', a.isDeleted, a.id)
+              : '<div class="page-author-avatar">' +
+                  esc((a.name || '?').charAt(0).toUpperCase()) +
+                '</div>';
 
-            var inner =
+            var innerContent =
               avatarHtml +
-              '<span class="page-author-name' + (isDeleted ? ' deleted-user' : '') + '">' + nameHtml + '</span>' +
+              '<span class="page-author-name' + (a.isDeleted ? ' deleted-user' : '') + '">' +
+                nameHtml +
+              '</span>' +
               '<span class="page-author-badge ' + (a.primary ? 'primary' : 'co') + '">' +
                 esc(a.primary ? '原作者' : (a.label || '共同创作者')) +
               '</span>';
 
-            if (isDeleted) {
+            if (a.isDeleted) {
               // 已注销：不可点击，避免指向可能存在的同名新用户
-              html += '<span class="page-author-item is-deleted" title="作者已注销">' + inner + '</span>';
+              html += '<span class="page-author-item is-deleted" title="作者已注销">' +
+                '<span class="page-author-inner">' + innerContent + '</span>' +
+              '</span>';
             } else {
-              html += '<a class="page-author-item" href="/users/' + encodeURIComponent(a.name) + '">' + inner + '</a>';
-            }
-
-            //  ★ 共同创作者右侧的移除按钮（仅原作者本人可见）
-            if (!a.primary && isAuthor && !isDeleted) {
-              html += '<button type="button" class="page-author-remove"' +
-                ' data-name="' + esc(a.name) + '"' +
-                (a.id != null ? ' data-id="' + a.id + '"' : '') +
-                ' title="移除共同创作者">×</button>';
+              html += '<span class="page-author-item">' +
+                '<a class="page-author-inner" href="/users/' +
+                  encodeURIComponent(a.name) + '">' +
+                  innerContent +
+                '</a>';
+              //  共同创作者右侧的移除按钮（默认隐藏，remove-mode 时显示）
+              if (!a.primary) {
+                html += '<button type="button" class="page-author-remove"' +
+                  ' data-name="' + esc(a.name) + '"' +
+                  (a.id != null ? ' data-id="' + a.id + '"' : '') +
+                  ' title="移除共同创作者">−</button>';
+              }
+              html += '</span>';
             }
           });
 
-          //  ★ 添加按钮放最后，不再夹在原作者与共同创作者之间
-          if (isAuthor && !primaryIsDeleted) {
-            html += '<button type="button" class="page-author-add" id="paAddCoauthor" title="添加共同创作者">+</button>';
+          // + 添加按钮放最后（删除模式下隐藏）
+          if (canManage) {
+            html += '<button type="button" class="page-author-add" id="paAddCoauthor"' +
+              (removeMode ? ' hidden' : '') +
+              ' title="添加共同创作者">+</button>';
           }
 
           html += '</div>';
           authorBlock.innerHTML = html;
 
+          // 绑定 + 按钮
           var addBtn = document.getElementById('paAddCoauthor');
           if (addBtn) {
             addBtn.addEventListener('click', function(e) {
@@ -1066,7 +1062,21 @@
             });
           }
 
-          //  ★ 绑定所有移除按钮
+          // 绑定「删除共同创作者 / 完成」切换
+          var removeToggle = document.getElementById('paRemoveToggle');
+          var listEl = authorBlock.querySelector('.page-author-list');
+          if (removeToggle && listEl) {
+            removeToggle.addEventListener('click', function() {
+              var nowRemove = !authorBlock.classList.contains('author-remove-mode');
+              authorBlock.classList.toggle('author-remove-mode', nowRemove);
+              listEl.classList.toggle('remove-mode', nowRemove);
+              removeToggle.textContent = nowRemove ? '完成' : '删除共同创作者';
+              removeToggle.classList.toggle('active', nowRemove);
+              if (addBtn) addBtn.hidden = nowRemove;
+            });
+          }
+
+          // 绑定所有 − 按钮
           var removeBtns = authorBlock.querySelectorAll('.page-author-remove');
           for (var ri = 0; ri < removeBtns.length; ri++) {
             removeBtns[ri].addEventListener('click', function(e) {
@@ -1080,11 +1090,9 @@
             });
           }
 
-          //  ★ 移除共同创作者
+          //  移除共同创作者：直接执行，不弹窗
           function removeCoauthor(name, uid, btn) {
             if (!name) return;
-            if (!confirm('确定移除共同创作者「' + name + '」？\n\n该用户将失去在作者列表中显示的身份。')) return;
-
             btn.disabled = true;
             var oldText = btn.textContent;
             btn.textContent = '…';
@@ -1105,7 +1113,7 @@
                   var n = typeof ca === 'string' ? ca : (ca && ca.name);
                   return n !== name;
                 });
-                renderAuthorBlock();
+                renderAuthorBlock();   // 自动保持 remove-mode（状态在 authorBlock class 上）
               } else {
                 alert('❌ 移除失败：' + ((res.data && res.data.error) || '未知错误'));
                 btn.disabled = false;
@@ -1122,7 +1130,7 @@
         } catch (err) {
           console.error('[renderAuthorBlock] 渲染失败:', err);
           authorBlock.innerHTML =
-            '<div class="page-author-header">本页作者</div>' +
+            '<div class="page-author-header"><span>本页作者</span></div>' +
             '<div class="page-author-empty">渲染失败：' + esc(err.message || String(err)) + '</div>';
         }
       }
