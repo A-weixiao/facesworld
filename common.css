@@ -1088,11 +1088,6 @@ html.sidebar-collapsed .sidebar-toggle {
     float: none;
     clear: both;
     margin: 12px 0;
-    max-width: 100%;        /* ← 新增：手机上撑满内容区 */
-  }
-  .scp-image-block .image-wrap img {
-    width: 100%;            /* ← 确保图片填满 */
-    height: auto;
   }
 }
 
