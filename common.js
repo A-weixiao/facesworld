@@ -1566,7 +1566,6 @@
         rateUpBtn.classList.toggle('up', my === 1);
         rateDownBtn.classList.toggle('active', my === -1);
         rateDownBtn.classList.toggle('down', my === -1);
-        rateNoneBtn.classList.toggle('active', my === 0);
 
         var raters = Array.isArray(rateData.raters) ? rateData.raters : [];
         var label = ' 为此页评分的人（' + raters.length + '）';

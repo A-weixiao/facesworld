@@ -2317,7 +2317,7 @@ html.theme-transitioning *::after {
 }
 
 .rate-score {
-  flex: 0 0 auto;
+  flex: 1 1 0;
   min-width: 72px;
   padding: 10px 16px;
   background: var(--bg-content);
