@@ -18,6 +18,15 @@ export async function onRequestGet(context) {
     );
   }
 
+  //  清理一周前的删除日志
+  if (Math.random() < 0.01) {
+    context.waitUntil(
+      env.DB.prepare(
+        'DELETE FROM forum_delete_log WHERE deleted_at < ? LIMIT 100'
+      ).bind(Date.now() - 7 * 24 * 60 * 60 * 1000).run().catch(function() {})
+    );
+  }
+
   let userInfo = null;
   try {
     const user = await getUserFromRequest(request, env);

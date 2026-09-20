@@ -1,4 +1,18 @@
 /* ==============================================================
+   account.js — 账号系统 + 角色缓存
+
+   ⚠️ 提供：
+     · window.fw.getCurrentUser / openAuth
+     · window.fw.roles / rolesLoaded / rolesLoadFailed / rolesReady
+     · window.fw.authorIsAlive / renderAvatar / displayName
+
+   ⚠️ 依赖：
+     · window.fw.esc（来自 core.js）
+     · /api/bootstrap 与 /api/roles（并行拉取）
+
+   ⚠️ 副作用：在 .site-header 内注入 .account-area，并注册 window authchange 事件。
+   ============================================================== */
+/* ==============================================================
    M8: 账号系统
    ============================================================== */
 (function M8_account() {

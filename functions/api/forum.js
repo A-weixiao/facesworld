@@ -156,11 +156,40 @@ export async function onRequestDelete(context) {
       return json({ error: '只有评论作者、管理员或站长可以删除' }, 403);
     }
 
+    //  频率限制
+    //    · 管理员 / 站长：每分钟最多 30 条，防止被偷号后清场
+    //    · 普通用户：每分钟最多 5 条
+    var now = Date.now();
+    var limitWindow = 60 * 1000;
+    var limitMax = isModerator ? 30 : 5;
+
+    var cntRow = await env.DB.prepare(
+      'SELECT COUNT(*) AS c FROM forum_delete_log WHERE user_id = ? AND deleted_at > ?'
+    ).bind(user.id, now - limitWindow).first();
+    var recentDeletes = cntRow ? cntRow.c : 0;
+
+    if (recentDeletes >= limitMax) {
+      return json({
+        error: '删除过于频繁，请稍后再试（每分钟最多 ' + limitMax + ' 条）'
+      }, 429);
+    }
+
     await env.DB.prepare(
       'DELETE FROM forum_comments WHERE id = ?'
     ).bind(id).run();
 
+    // 记录删除操作
+    try {
+      await env.DB.prepare(
+        'INSERT INTO forum_delete_log (user_id, deleted_at) VALUES (?, ?)'
+      ).bind(user.id, now).run();
+    } catch (e) {
+      // 记录失败不影响主流程
+      console.warn('[forum delete] 记录日志失败:', e.message);
+    }
+
     return json({ success: true });
+
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

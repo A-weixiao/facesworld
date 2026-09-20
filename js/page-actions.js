@@ -1,4 +1,24 @@
 /* ==============================================================
+   page-actions.js — 页面底部工具卡片
+
+   ⚠️ 提供：
+     · 编辑 / 讨论 / 评分 / 反向链接 / 作者 / 展示源代码 六个卡片
+     · 相应的编辑面板、评分面板、反链面板、作者列表、源码面板
+
+   ⚠️ 依赖：
+     · window.fw.esc（来自 core.js）
+     · window.fw.ui.alert / confirm（来自 core.js）
+     · window.fw.getCurrentUser / openAuth / rolesReady / rolesLoaded
+       / authorIsAlive / renderAvatar / displayName（来自 account.js）
+     · /pages.json（决定当前页面是否显示卡片）
+     · 后端 API：/api/edit-copy、/api/move-page、/api/delete-page、
+       /api/add-coauthor、/api/remove-coauthor、/api/page-source、
+       /api/page-ratings、/api/backlinks、/api/owner-allow-move
+
+   ⚠️ 本文件按 location.pathname 匹配 /pages.json 里的记录，
+       找不到记录时静默退出（用于用户页 / 讨论页 / 搜索页等）。
+   ============================================================== */
+/* ==============================================================
    M9: 页面底部工具卡片
    ============================================================== */
 (function M9_pageActions() {

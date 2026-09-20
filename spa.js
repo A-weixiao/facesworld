@@ -1,5 +1,16 @@
 /* ==============================================================
-   M10: SPA（仅 start.html 生效）
+   spa.js — 首页 SPA
+
+   ⚠️ 提供：
+     · 主页 tab 切换（#page-explore / #page-world / ...）
+     · 随机卡片的字符动画
+     · 首页"新增"列表加载
+     · 精品区占位切换
+
+   ⚠️ 依赖：
+     · window.fw.esc / sanitizeHtml / escapeAttr（来自 core.js）
+     · window.fw.showModal（来自 core.js）
+     · pages.json
    ============================================================== */
 (function M10_spa() {
   'use strict';

@@ -1,4 +1,16 @@
 /* ==============================================================
+   layout.js — 布局注入 + 主题切换 + 侧栏折叠
+
+   ⚠️ 提供：
+     · 注入 header / sidebar / footer 到 .site-header / #leftSidebar / .site-footer
+     · 主题切换（.theme-switch 点击）
+     · 侧栏折叠（#sidebarToggle 点击）
+
+   ⚠️ 依赖：
+     · window.fw.esc（来自 core.js）
+     · window.fw.isNarrowViewport（由 theme-init.js 在 <head> 中同步挂载）
+   ============================================================== */
+/* ==============================================================
    M3: 布局注入（header + sidebar + footer）
    ============================================================== */
 (function M3_layout() {
