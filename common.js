@@ -311,82 +311,46 @@
 
 /* ==============================================================
    M6: 内容组件（标签页 + 折叠块）
-   标签页改为 URL hash 驱动：
-     - 点击 tab → 更新 location.hash
-     - 刷新/分享链接 → 根据 hash 自动打开对应 tab
-     - 浏览器后退 → 回到上一个 tab
+   标签页：Backrooms Wiki 风格 —— 纯 class 切换，不碰 URL
    ============================================================== */
 (function M6_content() {
   'use strict';
 
-  // ----- 标签页（hash 驱动）-----
+  // ----- 标签页 -----
   var tabGroups = document.querySelectorAll('.wiki-tabs');
   if (tabGroups.length) {
-    tabGroups.forEach(function(group, groupIndex) {
+    tabGroups.forEach(function(group) {
       var links = group.querySelectorAll('.wiki-tabs-nav a');
       var panes = group.querySelectorAll('.wiki-tab-pane');
 
       if (!links.length) return;
 
-      // 这个 tab 组在 URL hash 里的前缀
-      // 第一个 tab 组用 "#tab-xxx"，第二个用 "#tab2-xxx"
-      var hashPrefix = groupIndex === 0 ? 'tab-' : 'tab' + (groupIndex + 1) + '-';
-
-      // 根据 key 切换（只改 DOM，不动 URL）
-      function activate(key) {
-        var found = false;
-        links.forEach(function(link) {
-          var isTarget = link.getAttribute('data-tab') === key;
-          link.parentNode.classList.toggle('active', isTarget);
-          if (isTarget) found = true;
-        });
-        panes.forEach(function(pane) {
-          var isTarget = pane.getAttribute('data-tab') === key;
-          pane.classList.toggle('active', isTarget);
-        });
-        return found;
-      }
-
-      // 从 URL hash 读取应该激活哪个 tab
-      function applyHash() {
-        var hash = location.hash.replace(/^#/, '');
-        if (!hash || hash.indexOf(hashPrefix) !== 0) {
-          // hash 不属于这个 tab 组 → 不动
-          return false;
-        }
-        var key = hash.slice(hashPrefix.length);
-        return activate(key);
-      }
-
-      // 点击 tab
       links.forEach(function(link) {
         link.addEventListener('click', function(e) {
           e.preventDefault();
-          var key = this.getAttribute('data-tab');
-          if (!key) return;
+          var targetKey = this.getAttribute('data-tab');
+          if (!targetKey) return;
 
-          var newHash = '#' + hashPrefix + key;
+          // 切换导航高亮
+          group.querySelectorAll('.wiki-tabs-nav li').forEach(function(li) {
+            li.classList.remove('active');
+          });
+          this.parentNode.classList.add('active');
 
-          // 更新 URL（不新增历史记录条目，避免后退按钮被污染）
-          if (location.hash !== newHash) {
-            history.replaceState(null, '', newHash);
-          }
-
-          activate(key);
+          // 切换内容区
+          panes.forEach(function(pane) {
+            if (pane.getAttribute('data-tab') === targetKey) {
+              pane.classList.add('active');
+            } else {
+              pane.classList.remove('active');
+            }
+          });
         });
-      });
-
-      // 页面加载时先应用一次 hash
-      applyHash();
-
-      // 监听 hashchange（用户手动改 URL / 前进后退）
-      window.addEventListener('hashchange', function() {
-        applyHash();
       });
     });
   }
 
-  // ----- 折叠块（不动）-----
+  // ----- 折叠块 -----
   var blocks = document.querySelectorAll('.collapsible-block');
   if (blocks.length) {
     blocks.forEach(function(block) {

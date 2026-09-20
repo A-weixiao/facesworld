@@ -668,7 +668,10 @@ html.sidebar-collapsed .sidebar-toggle {
   color: var(--text-secondary);
 }
 /* ================================================================
-   ★ 标签页（Tabs） ★
+   ★ 标签页（Tabs）— Backrooms Wiki 风格
+   · 自动宽度：每个 tab 按文字长度分配宽度
+   · 自动换行：挤不下时自动折到第二行
+   · 不加 #：切换只改 class，不碰 URL
    ================================================================ */
 .wiki-tabs {
   margin: 16px 0;
@@ -680,6 +683,7 @@ html.sidebar-collapsed .sidebar-toggle {
 
 .wiki-tabs-nav {
   display: flex;
+  flex-wrap: wrap;              /* ★ 自动换行 */
   list-style: none;
   margin: 0 !important;
   padding: 0 !important;
@@ -688,16 +692,13 @@ html.sidebar-collapsed .sidebar-toggle {
 }
 
 .wiki-tabs-nav li {
-  flex: 1 1 0;
-  min-width: 0;
   display: flex;
+  flex: 1 1 auto;               /* ★ 按内容自适应，可伸可缩 */
+  min-width: 80px;              /* 太短的 tab 不至于被挤没 */
   margin: 0 !important;
   padding: 0 !important;
   border-right: 1px solid var(--border-light);
   border-bottom: 1px solid var(--border-light);
-}
-.wiki-tabs-nav li:last-child {
-  border-right: none;
 }
 
 .wiki-tabs-nav li a {
@@ -705,12 +706,13 @@ html.sidebar-collapsed .sidebar-toggle {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 8px !important;
+  padding: 10px 16px !important; /* ★ 左右 padding 给文字留空间 */
   color: var(--text-muted);
   text-decoration: none;
   font-size: 0.92rem;
   text-align: center;
   background: transparent;
+  white-space: nowrap;           /* 文字不折行，tab 宽度由文字决定 */
 }
 
 .wiki-tabs-nav li:hover {
@@ -736,7 +738,7 @@ html.sidebar-collapsed .sidebar-toggle {
 
 .wiki-tabs-content ul,
 .wiki-tabs-content ol {
-  padding-left: 24px;    /* 内容区里的列表恢复正常的缩进 */
+  padding-left: 24px;
 }
 
 .wiki-tab-pane { display: none; }
@@ -744,14 +746,13 @@ html.sidebar-collapsed .sidebar-toggle {
 
 @media (max-width: 768px) {
   .wiki-tabs-nav li a {
-    padding: 8px 4px !important;
+    padding: 8px 10px !important;  /* 手机上左右留白收一点 */
     font-size: 0.82rem;
   }
   .wiki-tabs-content {
     padding: 12px 14px !important;
   }
 }
-.collapsible-block-content p { margin-bottom: 0; }
 /* ================================================================
    ★ 区域内容容器（区域页面共享） ★
    ================================================================ */
