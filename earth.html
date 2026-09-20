@@ -5,41 +5,165 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>家 · Face's World维基</title>
   <meta name="description" content="Face's World维基 - 家">
-    <script src="/theme-init.js"></script>
-
+  <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/common.css">
+
   <style>
-    .earth-external {
-      margin: 24px 0;
+    /* ===== earth.html 独有样式 ===== */
+
+    .earth-wrap {
+      min-height: 60vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       text-align: center;
+      padding: 40px 20px;
+      position: relative;
     }
-    .earth-external a {
+
+    /* 背景里那颗模糊的蓝点 */
+    .earth-wrap::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 320px;
+      height: 320px;
+      margin: -160px 0 0 -160px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 35%,
+        rgba(90, 150, 220, 0.22) 0%,
+        rgba(60, 110, 180, 0.10) 45%,
+        transparent 70%);
+      filter: blur(30px);
+      pointer-events: none;
+      z-index: 0;
+      animation: earthPulse 8s ease-in-out infinite;
+    }
+
+    @keyframes earthPulse {
+      0%, 100% { opacity: 0.7; transform: scale(1); }
+      50%      { opacity: 1;   transform: scale(1.08); }
+    }
+
+    .earth-wrap > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .earth-title {
+      font-size: 1.4rem;
+      font-weight: normal;
+      letter-spacing: 12px;
+      color: var(--text-muted);
+      margin-bottom: 40px;
+      padding-left: 12px;   /* 补 letter-spacing 的视觉偏移 */
+    }
+
+    .earth-line {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      line-height: 2.4;
+      letter-spacing: 2px;
+      max-width: 480px;
+      margin: 0 auto;
+      font-style: normal;
+    }
+
+    .earth-line + .earth-line {
+      margin-top: 20px;
+    }
+
+    .earth-line em {
+      color: var(--text-primary);
+      font-style: normal;
+      font-weight: bold;
+    }
+
+    /* 主按钮 */
+    .earth-link {
       display: inline-flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      padding: 16px 40px;
-      background: var(--bg-card);
+      gap: 8px;
+      margin: 56px 0 32px;
+      padding: 20px 52px;
+      background: transparent;
       border: 1px solid var(--border-light);
-      border-radius: 4px;
+      border-radius: 2px;
       text-decoration: none;
-      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+      transition: border-color 0.4s ease, background 0.4s ease,
+                  transform 0.4s ease, box-shadow 0.4s ease;
+      position: relative;
+      overflow: hidden;
     }
-    .earth-external a:hover {
-      border-color: var(--border-hover);
-      background: var(--nav-hover-bg);
-      transform: translateY(-2px);
+
+    /* 悬停时的微光 */
+    .earth-link::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center,
+        rgba(120, 170, 230, 0.15) 0%,
+        transparent 70%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
     }
-    .earth-ext-title {
-      font-size: 1.2rem;
+
+    .earth-link:hover {
+      border-color: rgba(120, 170, 230, 0.6);
+      background: rgba(120, 170, 230, 0.04);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 32px rgba(80, 130, 200, 0.18);
+    }
+
+    .earth-link:hover::before {
+      opacity: 1;
+    }
+
+    .earth-link-title {
+      font-size: 1.5rem;
       font-weight: bold;
+      letter-spacing: 10px;
       color: var(--text-primary);
-      letter-spacing: 4px;
+      padding-left: 10px;
+      transition: color 0.4s ease;
     }
-    .earth-ext-sub {
-      font-size: 0.8rem;
+
+    .earth-link:hover .earth-link-title {
+      color: #a8d0f8;
+    }
+
+    .earth-link-sub {
+      font-size: 0.72rem;
+      letter-spacing: 3px;
       color: var(--text-muted);
-      letter-spacing: 2px;
+      transition: color 0.4s ease;
+    }
+
+    .earth-link:hover .earth-link-sub {
+      color: var(--text-link-hover);
+    }
+
+    /* 落款 */
+    .earth-sign {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      letter-spacing: 3px;
+      opacity: 0.55;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 768px) {
+      .earth-wrap { min-height: 50vh; padding: 30px 12px; }
+      .earth-wrap::before { width: 220px; height: 220px; margin: -110px 0 0 -110px; }
+      .earth-title { font-size: 1.1rem; letter-spacing: 8px; margin-bottom: 30px; }
+      .earth-line { font-size: 0.92rem; line-height: 2.2; letter-spacing: 1px; }
+      .earth-link { margin: 40px 0 24px; padding: 16px 36px; }
+      .earth-link-title { font-size: 1.2rem; letter-spacing: 8px; }
+      .earth-sign { font-size: 0.75rem; }
     }
   </style>
 </head>
@@ -58,36 +182,33 @@
   <div class="wiki-wrapper">
     <header class="site-header"></header>
 
-      <div class="h3-title">家</div>
+    <div class="page-container">
+      <div class="earth-wrap">
 
-      <p>
-        这里本该有一个条目。
-      </p>
+        <div class="earth-title">家</div>
 
-      <p>
-        关于地球的一切——它的地质、气候、生态、历史、
-        七十七亿居民、每一片海和每一座山——我们无法收录。
-      </p>
+        <p class="earth-line">
+          站在房间里的人，<br>
+          写不出这个房间的条目。
+        </p>
 
-      <p>
-        不是因为没有记录，而是因为<strong>你此刻正站在上面</strong>。
-        一个站在房间里的观察者，没法给房间写条目。
-      </p>
+        <p class="earth-line">
+          <em>你此刻正站在上面。</em>
+        </p>
 
-      <p>
-        所以这个页面的内容，我们交给了一份更大的档案：
-      </p>
-
-      <div class="earth-external">
-        <a href="https://zh.wikipedia.org/wiki/地球" target="_blank" rel="noopener noreferrer">
-          <span class="earth-ext-title">地球</span>
-          <span class="earth-ext-sub">维基百科 ↗</span>
+        <a class="earth-link"
+           href="https://zh.wikipedia.org/wiki/地球"
+           target="_blank"
+           rel="noopener noreferrer">
+          <span class="earth-link-title">地球</span>
+          <span class="earth-link-sub">维基百科 ↗</span>
         </a>
-      </div>
 
-      <p>
-        <i>如果你从那里回来，欢迎继续逛逛这里。我们还在等你。</i>
-      </p>
+        <p class="earth-sign">回来时，我们还在。</p>
+
+      </div>
+    </div>
+
     <footer class="site-footer"></footer>
   </div>
 
