@@ -2484,3 +2484,35 @@ html.theme-transitioning *::after {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* ================================================================
+   ★ 作者列表：移除共同创作者按钮
+   ================================================================ */
+.page-author-remove {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid rgba(224, 80, 80, 0.35);
+  color: #e05050;
+  font-size: 1rem;
+  line-height: 1;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  align-self: center;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.page-author-remove:hover:not(:disabled) {
+  background: rgba(224, 80, 80, 0.1);
+  color: #ff6060;
+  border-color: rgba(224, 80, 80, 0.7);
+}
+.page-author-remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

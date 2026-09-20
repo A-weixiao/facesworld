@@ -994,6 +994,9 @@
 
           var html = '<div class="page-author-header">本页作者</div><div class="page-author-list">';
 
+          //  原作者是否已注销 —— 决定要不要显示 +
+          var primaryIsDeleted = false;
+
           authors.forEach(function(a) {
             var isDeleted = false;
 
@@ -1016,6 +1019,8 @@
               isDeleted = !isAlive;
             }
 
+            if (a.primary) primaryIsDeleted = isDeleted;
+
             var nameHtml = isDeleted ? 'de-registered' : esc(a.name);
 
             var avatarHtml = (typeof window.fw.renderAvatar === 'function')
@@ -1036,10 +1041,19 @@
               html += '<a class="page-author-item" href="/users/' + encodeURIComponent(a.name) + '">' + inner + '</a>';
             }
 
-            if (a.primary && isAuthor && !isDeleted) {
-              html += '<button type="button" class="page-author-add" id="paAddCoauthor" title="添加共同创作者">+</button>';
+            //  ★ 共同创作者右侧的移除按钮（仅原作者本人可见）
+            if (!a.primary && isAuthor && !isDeleted) {
+              html += '<button type="button" class="page-author-remove"' +
+                ' data-name="' + esc(a.name) + '"' +
+                (a.id != null ? ' data-id="' + a.id + '"' : '') +
+                ' title="移除共同创作者">×</button>';
             }
           });
+
+          //  ★ 添加按钮放最后，不再夹在原作者与共同创作者之间
+          if (isAuthor && !primaryIsDeleted) {
+            html += '<button type="button" class="page-author-add" id="paAddCoauthor" title="添加共同创作者">+</button>';
+          }
 
           html += '</div>';
           authorBlock.innerHTML = html;
@@ -1051,6 +1065,60 @@
               openCoauthorModal();
             });
           }
+
+          //  ★ 绑定所有移除按钮
+          var removeBtns = authorBlock.querySelectorAll('.page-author-remove');
+          for (var ri = 0; ri < removeBtns.length; ri++) {
+            removeBtns[ri].addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              var name = this.getAttribute('data-name');
+              var idStr = this.getAttribute('data-id');
+              var uid = idStr ? parseInt(idStr, 10) : null;
+              if (uid != null && !Number.isFinite(uid)) uid = null;
+              removeCoauthor(name, uid, this);
+            });
+          }
+
+          //  ★ 移除共同创作者
+          function removeCoauthor(name, uid, btn) {
+            if (!name) return;
+            if (!confirm('确定移除共同创作者「' + name + '」？\n\n该用户将失去在作者列表中显示的身份。')) return;
+
+            btn.disabled = true;
+            var oldText = btn.textContent;
+            btn.textContent = '…';
+
+            fetch('/api/remove-coauthor', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: pagePath, name: name, userId: uid })
+            })
+            .then(function(r) {
+              return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+            })
+            .then(function(res) {
+              if (res.ok && res.data.success) {
+                // 本地移除，避免整页刷新
+                record.coAuthors = (record.coAuthors || []).filter(function(ca) {
+                  var n = typeof ca === 'string' ? ca : (ca && ca.name);
+                  return n !== name;
+                });
+                renderAuthorBlock();
+              } else {
+                alert('❌ 移除失败：' + ((res.data && res.data.error) || '未知错误'));
+                btn.disabled = false;
+                btn.textContent = oldText;
+              }
+            })
+            .catch(function(e) {
+              alert('❌ 网络错误：' + e.message);
+              btn.disabled = false;
+              btn.textContent = oldText;
+            });
+          }
+
         } catch (err) {
           console.error('[renderAuthorBlock] 渲染失败:', err);
           authorBlock.innerHTML =
