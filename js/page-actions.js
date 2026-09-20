@@ -1,0 +1,944 @@
+/* ==============================================================
+   M9: 页面底部工具卡片
+   ============================================================== */
+(function M9_pageActions() {
+  'use strict';
+
+  var esc = window.fw.esc;
+
+  var pagePath = location.pathname;
+  if (pagePath === '/' || pagePath === '') pagePath = '/start.html';
+  if (!/\.html?$/i.test(pagePath)) pagePath = pagePath + '.html';
+
+  function normalizePath(p) {
+    return String(p || '')
+      .replace(/^\//, '')
+      .replace(/\.html?$/i, '');
+  }
+
+  fetch('/pages.json')
+    .then(function(r) { return r.json(); })
+    .then(function(pages) {
+      if (!Array.isArray(pages)) return;
+
+      var record = null;
+      var current = normalizePath(pagePath);
+      for (var i = 0; i < pages.length; i++) {
+        if (normalizePath(pages[i].path) === current) {
+          record = pages[i];
+          break;
+        }
+      }
+      if (!record) return;
+
+      var container = document.querySelector('.page-container');
+      if (!container) return;
+
+      // 讨论跳转到独立论坛页，带 path 参数
+      var forumUrl = '/forum.html?path=' + encodeURIComponent(pagePath);
+
+      var html =
+        '<div class="page-action-cards">' +
+          '<button type="button" class="page-action-card" id="paRate">评分</button>' +
+          '<button type="button" class="page-action-card" id="paEdit">编辑</button>' +
+          '<button type="button" class="page-action-card" id="paAuthor">作者</button>' +
+          '<a href="' + esc(forumUrl) + '" class="page-action-card">讨论</a>' +
+          '<button type="button" class="page-action-card" id="paBacklinks">反向链接</button>' +
+          '<button type="button" class="page-action-card" id="paSource">展示源代码</button>' +
+        '</div>' +
+        '<div class="page-rate-panel" id="paRatePanel" hidden>' +
+          '<div class="rate-row">' +
+            '<div class="rate-score" id="paRateScore">…</div>' +
+            '<button type="button" class="rate-btn" id="paRateUp" title="+1">+</button>' +
+            '<button type="button" class="rate-btn" id="paRateDown" title="-1">−</button>' +
+            '<button type="button" class="rate-btn" id="paRateNone" title="取消评分">✕</button>' +
+          '</div>' +
+          '<div class="rate-raters-toggle" id="paRateRatersToggle">+ 为此页评分的人（0）</div>' +
+          '<div class="rate-raters" id="paRateRaters" hidden></div>' +
+        '</div>' +
+        '<div class="page-backlinks-panel" id="paBacklinksPanel" hidden></div>' +
+        '<div class="page-edit-panel" id="paEditPanel" hidden>' +
+          '<button type="button" class="page-edit-action" id="paEditInSandbox">在沙盒站内编辑</button>' +
+          '<button type="button" class="page-edit-action" id="paAdminOptions">管理员选项</button>' +
+          '<button type="button" class="page-edit-action danger" id="paAuthorArchive">移至旧页面</button>' +
+        '</div>' +
+        '<div class="page-admin-panel" id="paAdminPanel" hidden>' +
+          '<button type="button" class="page-admin-action" id="paMoveToTrimmed">移至保留页面</button>' +
+          '<button type="button" class="page-admin-action" id="paMoveToOld">移至旧页面</button>' +
+          '<button type="button" class="page-admin-action" id="paAllowMove">允许移动</button>' +
+          '<button type="button" class="page-admin-action danger" id="paDeleteForever">删除页面</button>' +
+        '</div>' +
+        '<div class="page-author-block" id="paAuthorBlock" hidden></div>' +
+        '<div class="page-source-block" id="paSourceBlock" hidden>' +
+          '<div class="page-source-header">' +
+            '<span>页面源代码 · ' + esc(pagePath) + '</span>' +
+            '<button type="button" class="page-source-close" id="paSourceClose">✕</button>' +
+          '</div>' +
+          '<pre class="page-source-pre" id="paSourcePre">正在加载…</pre>' +
+        '</div>' +
+        '<div class="auth-modal" id="paCoauthorModal" hidden>' +
+          '<div class="auth-box">' +
+            '<h3>添加共同创作者</h3>' +
+            '<div class="auth-row">' +
+              '<input type="text" id="paCoauthorInput" placeholder="用户名 或 用户 ID" autocomplete="off">' +
+            '</div>' +
+            '<div class="auth-row">' +
+              '<input type="text" id="paCoauthorLabel" placeholder="自定义标签（2-5 字）" autocomplete="off" maxlength="5">' +
+            '</div>' +
+            '<div class="auth-error" id="paCoauthorError"></div>' +
+            '<div class="auth-actions">' +
+              '<button type="button" class="acc-btn" id="paCoauthorCancel">取消</button>' +
+              '<button type="button" class="acc-btn primary" id="paCoauthorSubmit">添加</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '</div>';
+
+      container.insertAdjacentHTML('beforeend', html);
+      //  注入页面自定义的编辑面板按钮
+      //   页面通过 window.fw.pageExtraEditActions = [{ id, label, danger? }] 声明
+      function closeAllBlocks(exceptId) {
+        ['paEditPanel', 'paAdminPanel', 'paAuthorBlock', 'paSourceBlock',
+         'paRatePanel', 'paBacklinksPanel'].forEach(function(id) {
+          if (id === exceptId) return;
+          var el = document.getElementById(id);
+          if (el) el.hidden = true;
+        });
+      }
+
+      // ---------- 作者按钮 ----------
+      var authorBtn = document.getElementById('paAuthor');
+      var authorBlock = document.getElementById('paAuthorBlock');
+
+
+      function renderAuthorBlock() {
+        try {
+          var authors = [];
+          if (record.author) {
+            authors.push({ name: record.author, primary: true, label: '原作者' });
+          }
+          if (Array.isArray(record.coAuthors)) {
+            record.coAuthors.forEach(function(ca) {
+              if (!ca) return;
+              var n, l, id;
+              if (typeof ca === 'string') {
+                n = ca; l = '共同创作者'; id = null;
+              } else if (ca && ca.name) {
+                n = ca.name;
+                l = ca.label || '共同创作者';
+                id = (ca.id != null) ? ca.id : null;
+              } else {
+                return;
+              }
+              if (n && n !== record.author) {
+                authors.push({ name: n, primary: false, label: l, id: id });
+              }
+            });
+          }
+
+          if (!authors.length) {
+            authorBlock.innerHTML =
+              '<div class="page-author-header"><span>本页作者</span></div>' +
+              '<div class="page-author-empty">暂无作者信息</div>';
+            return;
+          }
+
+          var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+          //  只认 authorId；用户名可被重新注册，author 只是历史显示快照
+          var isAuthor = cu && record.authorId != null && record.authorId === cu.id;
+
+          var rolesLoadFailed = window.fw.rolesLoadFailed === true;
+
+          //  先算出每个人是否已注销
+          var entries = authors.map(function(a) {
+            var isDeleted = false;
+            if (!rolesLoadFailed && window.fw.rolesLoaded) {
+              var isAlive;
+              if (a.primary) {
+                isAlive = window.fw.authorIsAlive({
+                  authorId: record.authorId,
+                  author: a.name
+                });
+              } else if (a.id != null) {
+                var rr = window.fw.roles || { activeUserIds: [] };
+                isAlive = rr.activeUserIds.indexOf(a.id) !== -1;
+              } else {
+                var rr2 = window.fw.roles || { activeUsernames: [] };
+                isAlive = rr2.activeUsernames.indexOf(a.name) !== -1;
+              }
+              isDeleted = !isAlive;
+            }
+            return Object.assign({}, a, { isDeleted: isDeleted });
+          });
+
+          var primaryIsDeleted = entries.some(function(e) {
+            return e.primary && e.isDeleted;
+          });
+          var hasCoAuthors = entries.some(function(e) { return !e.primary; });
+          var canManage = isAuthor && !primaryIsDeleted;
+
+          //  删除模式状态：存在 authorBlock 的 class 上，跨渲染保留
+          var removeMode = authorBlock.classList.contains('author-remove-mode');
+
+          // 右上角：删除共同创作者 按钮
+          var headerRight = '';
+          if (canManage && hasCoAuthors) {
+            headerRight =
+              '<button type="button" class="page-author-remove-toggle' +
+                (removeMode ? ' active' : '') + '" id="paRemoveToggle">' +
+                (removeMode ? '完成' : '删除共同创作者') +
+              '</button>';
+          }
+
+          var html =
+            '<div class="page-author-header">' +
+              '<span>本页作者</span>' +
+              headerRight +
+            '</div>' +
+            '<div class="page-author-list' + (removeMode ? ' remove-mode' : '') + '">';
+
+          entries.forEach(function(a) {
+            var nameHtml = a.isDeleted ? 'de-registered' : esc(a.name);
+
+            var avatarHtml = (typeof window.fw.renderAvatar === 'function')
+              ? window.fw.renderAvatar(a.name, 'page-author-avatar', a.isDeleted, a.id)
+              : '<div class="page-author-avatar">' +
+                  esc((a.name || '?').charAt(0).toUpperCase()) +
+                '</div>';
+
+            var innerContent =
+              avatarHtml +
+              '<span class="page-author-name' + (a.isDeleted ? ' deleted-user' : '') + '">' +
+                nameHtml +
+              '</span>' +
+              '<span class="page-author-badge ' + (a.primary ? 'primary' : 'co') + '">' +
+                esc(a.primary ? '原作者' : (a.label || '共同创作者')) +
+              '</span>';
+
+            if (a.isDeleted) {
+              // 已注销：不可点击，避免指向可能存在的同名新用户
+              html += '<span class="page-author-item is-deleted" title="作者已注销">' +
+                '<span class="page-author-inner">' + innerContent + '</span>' +
+              '</span>';
+            } else {
+              html += '<span class="page-author-item">' +
+                '<a class="page-author-inner" href="/users/' +
+                  encodeURIComponent(a.name) + '">' +
+                  innerContent +
+                '</a>';
+              //  共同创作者右侧的移除按钮（默认隐藏，remove-mode 时显示）
+              if (!a.primary) {
+                html += '<button type="button" class="page-author-remove"' +
+                  ' data-name="' + esc(a.name) + '"' +
+                  (a.id != null ? ' data-id="' + a.id + '"' : '') +
+                  ' title="移除共同创作者">−</button>';
+              }
+              html += '</span>';
+            }
+          });
+
+          // + 添加按钮放最后（删除模式下隐藏）
+          if (canManage) {
+            html += '<button type="button" class="page-author-add" id="paAddCoauthor"' +
+              (removeMode ? ' hidden' : '') +
+              ' title="添加共同创作者">+</button>';
+          }
+
+          html += '</div>';
+          authorBlock.innerHTML = html;
+
+          // 绑定 + 按钮
+          var addBtn = document.getElementById('paAddCoauthor');
+          if (addBtn) {
+            addBtn.addEventListener('click', function(e) {
+              e.preventDefault();
+              openCoauthorModal();
+            });
+          }
+
+          // 绑定「删除共同创作者 / 完成」切换
+          var removeToggle = document.getElementById('paRemoveToggle');
+          var listEl = authorBlock.querySelector('.page-author-list');
+          if (removeToggle && listEl) {
+            removeToggle.addEventListener('click', function() {
+              var nowRemove = !authorBlock.classList.contains('author-remove-mode');
+              authorBlock.classList.toggle('author-remove-mode', nowRemove);
+              listEl.classList.toggle('remove-mode', nowRemove);
+              removeToggle.textContent = nowRemove ? '完成' : '删除共同创作者';
+              removeToggle.classList.toggle('active', nowRemove);
+              if (addBtn) addBtn.hidden = nowRemove;
+            });
+          }
+
+          // 绑定所有 − 按钮
+          var removeBtns = authorBlock.querySelectorAll('.page-author-remove');
+          for (var ri = 0; ri < removeBtns.length; ri++) {
+            removeBtns[ri].addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              var name = this.getAttribute('data-name');
+              var idStr = this.getAttribute('data-id');
+              var uid = idStr ? parseInt(idStr, 10) : null;
+              if (uid != null && !Number.isFinite(uid)) uid = null;
+              removeCoauthor(name, uid, this);
+            });
+          }
+
+          //  移除共同创作者：直接执行，不弹窗
+          function removeCoauthor(name, uid, btn) {
+            if (!name) return;
+            btn.disabled = true;
+            var oldText = btn.textContent;
+            btn.textContent = '…';
+
+            fetch('/api/remove-coauthor', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: pagePath, name: name, userId: uid })
+            })
+            .then(function(r) {
+              return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+            })
+            .then(async function(res) {
+              if (res.ok && res.data.success) {
+                // 本地移除，避免整页刷新
+                record.coAuthors = (record.coAuthors || []).filter(function(ca) {
+                  var n = typeof ca === 'string' ? ca : (ca && ca.name);
+                  return n !== name;
+                });
+                renderAuthorBlock();   // 自动保持 remove-mode（状态在 authorBlock class 上）
+              } else {
+                await fw.ui.alert('移除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+                btn.disabled = false;
+                btn.textContent = oldText;
+              }
+            })
+            .catch(async function(e) {
+              await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+              btn.disabled = false;
+              btn.textContent = oldText;
+            });
+          }
+
+        } catch (err) {
+          console.error('[renderAuthorBlock] 渲染失败:', err);
+          authorBlock.innerHTML =
+            '<div class="page-author-header"><span>本页作者</span></div>' +
+            '<div class="page-author-empty">渲染失败：' + esc(err.message || String(err)) + '</div>';
+        }
+      }
+
+      authorBtn.addEventListener('click', function() {
+        var willOpen = authorBlock.hidden;
+        closeAllBlocks('paAuthorBlock');
+        if (!willOpen) {
+          authorBlock.hidden = true;
+          return;
+        }
+        authorBlock.hidden = false;
+
+        renderAuthorBlock();
+
+        if (window.fw.rolesReady && !window.fw.rolesLoaded) {
+          window.fw.rolesReady.then(function() {
+            if (!authorBlock.hidden) renderAuthorBlock();
+          }).catch(function(e) { console.error('[fw] pages.json 加载失败:', e); });
+        }
+      });
+
+      // ---------- 添加共同创作者弹窗 ----------
+      var coauthorModal  = document.getElementById('paCoauthorModal');
+      var coauthorInput  = document.getElementById('paCoauthorInput');
+      var coauthorLabel  = document.getElementById('paCoauthorLabel');
+      var coauthorError  = document.getElementById('paCoauthorError');
+      var coauthorCancel = document.getElementById('paCoauthorCancel');
+      var coauthorSubmit = document.getElementById('paCoauthorSubmit');
+
+      function openCoauthorModal() {
+        coauthorInput.value = '';
+        coauthorLabel.value = '';
+        coauthorError.textContent = '';
+        coauthorModal.hidden = false;
+        coauthorInput.focus();
+      }
+      function closeCoauthorModal() { coauthorModal.hidden = true; }
+
+      coauthorCancel.addEventListener('click', closeCoauthorModal);
+      coauthorModal.addEventListener('click', function(e) {
+        if (e.target === coauthorModal) closeCoauthorModal();
+      });
+
+      coauthorSubmit.addEventListener('click', function() {
+        var input = coauthorInput.value.trim();
+        var label = coauthorLabel.value.trim();
+
+        if (!input) { coauthorError.textContent = '请输入用户名或用户 ID'; return; }
+        if (label && (label.length < 2 || label.length > 5)) {
+          coauthorError.textContent = '标签长度需 2-5 个字';
+          return;
+        }
+
+        //  纯数字 → 当作 id；否则当用户名
+        var payload;
+        if (/^\d+$/.test(input)) {
+          payload = { path: pagePath, userId: parseInt(input, 10), label: label };
+        } else {
+          payload = { path: pagePath, username: input, label: label };
+        }
+
+        coauthorSubmit.disabled = true;
+        coauthorSubmit.textContent = '添加中…';
+        coauthorError.textContent = '';
+
+        fetch('/api/add-coauthor', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })
+        .then(function(r) {
+          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+        })
+        .then(function(res) {
+          if (res.ok && res.data.success) {
+            if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
+            // 本地更新，避免整页刷新
+            var newName = res.data.username;
+            var newLabel = res.data.label || '共同创作者';
+            var exists = record.coAuthors.some(function(ca) {
+              var n = typeof ca === 'string' ? ca : (ca && ca.name);
+              return n === newName;
+            });
+            if (!exists) {
+              record.coAuthors.push({ name: newName, label: newLabel });
+            }
+            closeCoauthorModal();
+            renderAuthorBlock();
+          } else {
+            coauthorError.textContent = (res.data && res.data.error) || '添加失败';
+          }
+        })
+        .catch(function(e) {
+          coauthorError.textContent = '网络错误：' + e.message;
+        })
+        .finally(function() {
+          coauthorSubmit.disabled = false;
+          coauthorSubmit.textContent = '添加';
+        });
+      });
+
+      // ---------- 编辑按钮 ----------
+      var editBtn = document.getElementById('paEdit');
+      var editPanel = document.getElementById('paEditPanel');
+
+      editBtn.addEventListener('click', async function() {
+        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        if (!cu) {
+          if (window.fw.openAuth) window.fw.openAuth('login');
+          return;
+        }
+        var isAuthor = record.authorId != null && record.authorId === cu.id;
+        var isOwner = cu.is_owner === true;
+        if (!isAuthor && !isOwner) {
+          await fw.ui.alert('只有页面作者本人或站长可以编辑此页面。', { type: 'warn' });
+          return;
+        }
+        var willOpen = editPanel.hidden;
+        closeAllBlocks('paEditPanel');
+        editPanel.hidden = !willOpen;
+      });
+
+      // ---------- 在沙盒站内编辑 ----------
+      var editInSandboxBtn = document.getElementById('paEditInSandbox');
+
+      editInSandboxBtn.addEventListener('click', async function() {
+        editInSandboxBtn.disabled = true;
+        var oldText = editInSandboxBtn.textContent;
+        editInSandboxBtn.textContent = '创建副本中…';
+
+        fetch('/api/edit-copy', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: pagePath })
+        })
+        .then(function(r) {
+          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+        })
+        .then(async function(res) {
+          if (res.ok && res.data.success) {
+            var editUrl = '/sandbox?edit=' + encodeURIComponent(res.data.draftPath);
+            location.href = editUrl;
+          } else {
+            await fw.ui.alert('创建副本失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+            editInSandboxBtn.disabled = false;
+            editInSandboxBtn.textContent = oldText;
+          }
+        })
+        .catch(async function(e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          editInSandboxBtn.disabled = false;
+          editInSandboxBtn.textContent = oldText;
+        });
+      });
+
+      // ---------- 原作者：移至旧页面 ----------
+      var authorArchiveBtn = document.getElementById('paAuthorArchive');
+
+      authorArchiveBtn.addEventListener('click', async function() {
+        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
+        var isAuthor = record.authorId != null && record.authorId === cu.id;
+        var isOwner = cu.is_owner === true;
+        if (!isAuthor && !isOwner) {
+          await fw.ui.alert('只有页面作者本人或站长可以操作。', { type: 'warn' });
+          return;
+        }
+
+        if (!await fw.ui.confirm(
+          '页面：' + pagePath + '\n\n确定继续？',
+          { title: '移至旧页面', type: 'warn' }
+        )) return;
+
+        authorArchiveBtn.disabled = true;
+        var oldText = authorArchiveBtn.textContent;
+        authorArchiveBtn.textContent = '处理中…';
+
+        fetch('/api/move-page', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: pagePath, target: 'old' })
+        })
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(async function(res) {
+          if (res.ok && res.data.success) {
+            if (res.data.namesSynced === false) {
+              await fw.ui.alert(
+                '页面已移动，但名称索引同步失败：' + (res.data.namesSyncError || '未知错误') +
+                '\n\n请到 GitHub 手动检查 list-names.json。\n\n' +
+                '（本次不会自动跳转，处理完请手动返回）',
+                { type: 'warn' }
+              );
+            } else {
+              await fw.ui.alert(
+                '已移至旧页面：' + res.data.to + '\n\n2 秒后返回主页。',
+                { type: 'success' }
+              );
+              setTimeout(function() { location.href = '/start.html'; }, 2000);
+            }
+          } else {
+            await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+            authorArchiveBtn.disabled = false;
+            authorArchiveBtn.textContent = oldText;
+          }
+        })
+        .catch(async function(e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          authorArchiveBtn.disabled = false;
+          authorArchiveBtn.textContent = oldText;
+        });
+      });
+
+      // ---------- 管理员选项 ----------
+      var adminOptionsBtn = document.getElementById('paAdminOptions');
+      var adminPanel = document.getElementById('paAdminPanel');
+
+      function refreshAdminPanel() {
+        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        if (!cu) return;
+
+        var isOwner = cu.is_owner === true;
+        var isAdmin = cu.is_admin === true;
+        var isAuthor = record.authorId != null && record.authorId === cu.id;
+
+        document.getElementById('paMoveToTrimmed').hidden = !(isOwner || isAdmin);
+        document.getElementById('paMoveToOld').hidden = !(isOwner || isAdmin);
+        document.getElementById('paDeleteForever').hidden = !isOwner;
+
+        var allowMoveBtn = document.getElementById('paAllowMove');
+        if (isOwner && isAuthor && !record.allowMoveByAdmin) {
+          allowMoveBtn.hidden = false;
+        } else {
+          allowMoveBtn.hidden = true;
+        }
+      }
+
+      adminOptionsBtn.addEventListener('click', async function() {
+        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
+
+        var isOwner = cu.is_owner === true;
+        var isAdmin = cu.is_admin === true;
+        if (!isOwner && !isAdmin) {
+          await fw.ui.alert('只有管理员或站长可以使用管理员选项。', { type: 'warn' });
+          return;
+        }
+
+        adminPanel.hidden = !adminPanel.hidden;
+        if (!adminPanel.hidden) refreshAdminPanel();
+      });
+
+      async function doMove(target) {
+        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        if (!cu) return;
+
+        var label = target === 'trimmed' ? '保留页面' : '旧页面';
+
+        var isOwner = cu.is_owner === true;
+        var note = isOwner
+          ? '站长操作将直接执行，无需投票。'
+          : '管理员操作需要 2 位管理员同意才能执行。';
+
+        if (!await fw.ui.confirm(
+          '页面：' + pagePath + '\n\n' + note + '\n\n确定继续？',
+          { title: '移至' + label, type: 'warn' }
+        )) return;
+
+        fetch('/api/move-page', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: pagePath, target: target })
+        })
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(async function(res) {
+          if (res.ok && res.data.success) {
+            if (res.data.namesSynced === false) {
+              await fw.ui.alert(
+                '页面已移动，但名称索引同步失败：' + (res.data.namesSyncError || '未知错误') +
+                '\n\n请到 GitHub 手动检查 list-names.json。\n\n' +
+                '（本次不会自动跳转，处理完请手动返回）',
+                { type: 'warn' }
+              );
+            } else {
+              await fw.ui.alert(
+                '已移至' + label + '：' + res.data.to + '\n\n2 秒后返回主页。',
+                { type: 'success' }
+              );
+              setTimeout(function() { location.href = '/start.html'; }, 2000);
+            }
+          } else if (res.ok && res.data.voted) {
+            await fw.ui.alert(
+              res.data.message + '\n\n当前同意：' + res.data.currentVotes.join('、'),
+              { type: 'info' }
+            );
+          } else {
+            await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+          }
+        })
+        .catch(async function(e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+        });
+      }
+
+      document.getElementById('paMoveToTrimmed').addEventListener('click', function() { doMove('trimmed'); });
+      document.getElementById('paMoveToOld').addEventListener('click', function() { doMove('old'); });
+
+      document.getElementById('paDeleteForever').addEventListener('click', async function() {
+        if (!await fw.ui.confirm(
+          '页面：' + pagePath + '\n\n' +
+          '此操作不可撤销，HTML 文件和 pages.json 记录都会被永久删除。\n\n' +
+          '确定继续？',
+          { title: '删除页面', type: 'danger' }
+        )) return;
+
+        if (!await fw.ui.confirm(
+          '真的要删除这个页面吗？',
+          { title: '最终确认', type: 'danger' }
+        )) return;
+
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = '删除中…';
+
+        fetch('/api/delete-page', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: pagePath })
+        })
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(async function(res) {
+          if (res.ok && res.data.success) {
+            await fw.ui.alert('页面已删除。\n\n2 秒后返回主页。', { type: 'success' });
+            setTimeout(function() { location.href = '/start.html'; }, 2000);
+          } else {
+            await fw.ui.alert('删除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+            btn.disabled = false;
+            btn.textContent = '删除页面';
+          }
+        })
+        .catch(async function(e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          btn.disabled = false;
+          btn.textContent = '删除页面';
+        });
+      });
+
+      document.getElementById('paAllowMove').addEventListener('click', async function() {
+        if (!await fw.ui.confirm(
+          '授权后管理员凑够 2 票即可移动。',
+          { title: '允许管理员移动', type: 'warn' }
+        )) return;
+
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = '授权中…';
+
+        fetch('/api/owner-allow-move', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: pagePath })
+        })
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(async function(res) {
+          if (res.ok) {
+            await fw.ui.alert('已授权。管理员现在可以移动此页面。', { type: 'success' });
+            record.allowMoveByAdmin = true;
+            refreshAdminPanel();
+          } else {
+            await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+            btn.disabled = false;
+            btn.textContent = '允许移动';
+          }
+        })
+        .catch(async function(e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          btn.disabled = false;
+          btn.textContent = '允许移动';
+        });
+      });
+
+      // ---------- 展示源代码 ----------
+      var sourceBtn   = document.getElementById('paSource');
+      var sourceBlock = document.getElementById('paSourceBlock');
+      var sourcePre   = document.getElementById('paSourcePre');
+      var sourceClose = document.getElementById('paSourceClose');
+      var sourceLoaded = false;
+
+      sourceBtn.addEventListener('click', function() {
+        var willOpen = sourceBlock.hidden;
+        closeAllBlocks('paSourceBlock');
+        if (!willOpen) {
+          sourceBlock.hidden = true;
+          return;
+        }
+        sourceBlock.hidden = false;
+        if (sourceLoaded) return;
+
+        sourcePre.textContent = '正在加载…';
+        fetch('/api/page-source?path=' + encodeURIComponent(pagePath))
+          .then(function(r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.text();
+          })
+          .then(function(text) {
+            sourcePre.textContent = text;
+            sourceLoaded = true;
+          })
+          .catch(function(e) {
+            sourcePre.textContent = '加载失败：' + e.message;
+          });
+      });
+
+      sourceClose.addEventListener('click', function() {
+        sourceBlock.hidden = true;
+      });
+      // ---------- 评分 ----------
+      var rateBtn = document.getElementById('paRate');
+      var ratePanel = document.getElementById('paRatePanel');
+      var rateScoreEl = document.getElementById('paRateScore');
+      var rateUpBtn = document.getElementById('paRateUp');
+      var rateDownBtn = document.getElementById('paRateDown');
+      var rateNoneBtn = document.getElementById('paRateNone');
+      var rateRatersToggle = document.getElementById('paRateRatersToggle');
+      var rateRatersBox = document.getElementById('paRateRaters');
+
+      var rateData = null;
+      var rateLoaded = false;
+      var ratersOpen = false;
+
+      function renderRate() {
+        if (!rateData) { rateScoreEl.textContent = '…'; return; }
+
+        var s = Number(rateData.score) || 0;
+        rateScoreEl.textContent = s > 0 ? '+' + s : String(s);
+
+        var my = rateData.myRating || 0;
+        rateUpBtn.classList.toggle('active', my === 1);
+        rateUpBtn.classList.toggle('up', my === 1);
+        rateDownBtn.classList.toggle('active', my === -1);
+        rateDownBtn.classList.toggle('down', my === -1);
+
+        var raters = Array.isArray(rateData.raters) ? rateData.raters : [];
+        var label = ' 为此页评分的人（' + raters.length + '）';
+        rateRatersToggle.textContent = (ratersOpen ? '−' : '+') + label;
+
+        if (!ratersOpen) return;
+
+        if (!raters.length) {
+          rateRatersBox.innerHTML = '<div class="rate-raters-empty">还没有人评分</div>';
+          return;
+        }
+
+        rateRatersBox.innerHTML = raters.map(function(r) {
+          var cls = r.rating > 0 ? 'up' : 'down';
+          var sign = r.rating > 0 ? '+' : '';
+          var nameHtml;
+          if (r.username && typeof window.fw.displayName === 'function') {
+            nameHtml = window.fw.displayName(r.username, r.userId);
+          } else if (r.username) {
+            nameHtml = esc(r.username);
+          } else {
+            nameHtml = '<span class="deleted-user">de-registered</span>';
+          }
+          return '<div class="rate-rater">' +
+            '<span class="rate-rater-name">' + nameHtml + '</span>' +
+            '<span class="rate-rater-score ' + cls + '">' + sign + r.rating + '</span>' +
+          '</div>';
+        }).join('');
+      }
+
+      function loadRateData() {
+        rateScoreEl.textContent = '…';
+        fetch('/api/page-ratings?path=' + encodeURIComponent(pagePath), {
+          credentials: 'same-origin'
+        })
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(function(res) {
+          if (res.ok) {
+            rateData = res.data;
+            rateLoaded = true;
+            renderRate();
+          } else {
+            rateScoreEl.textContent = '—';
+          }
+        })
+        .catch(function() { rateScoreEl.textContent = '—'; });
+      }
+
+      rateBtn.addEventListener('click', function() {
+        var willOpen = ratePanel.hidden;
+        closeAllBlocks('paRatePanel');
+        if (!willOpen) { ratePanel.hidden = true; return; }
+        ratePanel.hidden = false;
+        if (!rateLoaded) loadRateData();
+        else renderRate();
+      });
+
+      function submitRating(rating) {
+        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
+
+        // 再点一次相同的 → 取消
+        var send = rating;
+        if (rateData && rateData.myRating === rating) send = 0;
+
+        fetch('/api/page-ratings', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: pagePath, rating: send })
+        })
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(function(res) {
+          if (res.ok) {
+            rateData = {
+              score: res.data.score,
+              count: res.data.count,
+              myRating: res.data.myRating,
+              raters: res.data.raters
+            };
+            rateLoaded = true;
+            renderRate();
+          } else {
+            alert('评分失败：' + ((res.data && res.data.error) || '未知错误'));
+          }
+        })
+        .catch(function(e) { alert('网络错误：' + e.message); });
+      }
+
+      rateUpBtn.addEventListener('click', function() { submitRating(1); });
+      rateDownBtn.addEventListener('click', function() { submitRating(-1); });
+      rateNoneBtn.addEventListener('click', function() { submitRating(0); });
+
+      rateRatersToggle.addEventListener('click', function() {
+        ratersOpen = !ratersOpen;
+        rateRatersBox.hidden = !ratersOpen;
+        renderRate();
+      });
+
+      // ---------- 反向链接 ----------
+      var backlinksBtn = document.getElementById('paBacklinks');
+      var backlinksPanel = document.getElementById('paBacklinksPanel');
+      var backlinksLoaded = false;
+
+      function stripTags(s) {
+        return String(s == null ? '' : s).replace(/<[^>]*>/g, '');
+      }
+
+      function renderBacklinks(links) {
+        var head = '<div class="backlinks-title">反向链接（' + links.length + '）</div>';
+
+        if (!links.length) {
+          backlinksPanel.innerHTML = head +
+            '<div class="backlinks-empty">暂无页面链接到本页</div>';
+          return;
+        }
+
+        backlinksPanel.innerHTML = head +
+          '<ul class="backlinks-list">' +
+            links.map(function(l) {
+              var p = String(l.path || '').replace(/^\//, '');
+              var title = stripTags(l.title || p);
+              var authorHtml = '';
+              if (l.author) {
+                var nameHtml = (typeof window.fw.displayName === 'function')
+                  ? window.fw.displayName(l.author, l.authorId)
+                  : esc(l.author);
+                authorHtml = '<span class="backlink-author">' + nameHtml + '</span>';
+              }
+              return '<li>' +
+                '<a href="/' + esc(p) + '">' +
+                  '<span class="backlink-title">' + esc(title) + '</span>' +
+                  authorHtml +
+                '</a>' +
+              '</li>';
+            }).join('') +
+          '</ul>';
+      }
+
+      backlinksBtn.addEventListener('click', function() {
+        var willOpen = backlinksPanel.hidden;
+        closeAllBlocks('paBacklinksPanel');
+        if (!willOpen) { backlinksPanel.hidden = true; return; }
+        backlinksPanel.hidden = false;
+        if (backlinksLoaded) return;
+
+        backlinksPanel.innerHTML =
+          '<div class="backlinks-title">反向链接</div>' +
+          '<div class="backlinks-loading">正在加载…</div>';
+
+        fetch('/api/backlinks?path=' + encodeURIComponent(pagePath), {
+          credentials: 'same-origin'
+        })
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(function(res) {
+          if (!res.ok) throw new Error((res.data && res.data.error) || '加载失败');
+          renderBacklinks(res.data.backlinks || []);
+          backlinksLoaded = true;
+        })
+        .catch(function(e) {
+          backlinksPanel.innerHTML =
+            '<div class="backlinks-title">反向链接</div>' +
+            '<div class="backlinks-error">加载失败：' + esc(e.message) + '</div>';
+        });
+      });
+    })
+    .catch(function(e) {
+      console.error('[initPageActions] 失败:', e);
+    });
+})();
