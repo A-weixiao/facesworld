@@ -273,22 +273,40 @@ function renderNotFound(username) {
 // ---------- 主入口 ----------
 export async function onRequestGet(context) {
   const { params, env, request } = context;
-  const username = (params.username || '').trim();
+  const rawParam = (params.username || '').trim();
 
-  if (!username) {
+  if (!rawParam) {
     return new Response(renderNotFound(''), {
       status: 404,
       headers: { 'Content-Type': 'text/html; charset=utf-8' }
     });
   }
 
+  //  ★ 纯数字 → 按用户 ID 查询
+  //    用户名已禁止纯数字（validateUsername 有 /^\d+$/ 拦截），
+  //    所以数字路径不会和任何用户名冲突。
+  //    额外用 isSafeInteger 挡掉超长数字，避免 Number() 精度丢失后
+  //    命中一个"看起来不相关"的 id。
+  var numericId = null;
+  if (/^\d+$/.test(rawParam)) {
+    var n = Number(rawParam);
+    if (Number.isSafeInteger(n) && n > 0) numericId = n;
+  }
+
   try {
-    const user = await env.DB.prepare(
-      'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE username = ?'
-    ).bind(username).first();
+    var user;
+    if (numericId !== null) {
+      user = await env.DB.prepare(
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE id = ?'
+      ).bind(numericId).first();
+    } else {
+      user = await env.DB.prepare(
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE username = ?'
+      ).bind(rawParam).first();
+    }
 
     if (!user) {
-      return new Response(renderNotFound(username), {
+      return new Response(renderNotFound(rawParam), {
         status: 404,
         headers: { 'Content-Type': 'text/html; charset=utf-8' }
       });
