@@ -1,0 +1,126 @@
+// ==============================================================
+// functions/api/punish-user.js
+// POST /api/punish-user
+// body: { targetId, action: 'mute'|'ban'|'unmute'|'unban', durationMs? }
+// 站长直接执行；管理员需 2 票
+// ==============================================================
+
+import { json, getUserFromRequest } from '../_lib/auth.js';
+
+const MIN_DURATION_MS = 60 * 60 * 1000;           // 1 小时
+const MAX_DURATION_MS = 7 * 24 * 60 * 60 * 1000;  // 7 天
+const REQUIRED_VOTES  = 2;
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+
+  const user = await getUserFromRequest(request, env);
+  if (!user) return json({ error: '请先登录' }, 401);
+  if (!user.is_owner && !user.is_admin) {
+    return json({ error: '只有管理员或站长可以使用此功能' }, 403);
+  }
+
+  let body;
+  try { body = await request.json(); }
+  catch (e) { return json({ error: '请求格式错误' }, 400); }
+
+  const targetId   = Number(body.targetId);
+  const action     = String(body.action || '').trim();
+  const durationMs = Number(body.durationMs) || 0;
+
+  if (!Number.isFinite(targetId) || targetId <= 0 || targetId !== Math.floor(targetId)) {
+    return json({ error: '目标用户 ID 不正确' }, 400);
+  }
+  if (['mute', 'ban', 'unmute', 'unban'].indexOf(action) === -1) {
+    return json({ error: '不支持的操作' }, 400);
+  }
+  if (action === 'mute' || action === 'ban') {
+    if (durationMs < MIN_DURATION_MS || durationMs > MAX_DURATION_MS) {
+      return json({ error: '时长需在 1 小时到 7 天之间' }, 400);
+    }
+  }
+
+  const target = await env.DB.prepare(
+    'SELECT id, username, is_owner, mute_until, ban_until FROM users WHERE id = ?'
+  ).bind(targetId).first();
+  if (!target) return json({ error: '用户不存在' }, 404);
+  if (target.is_owner) return json({ error: '不能对站长使用此功能' }, 403);
+  if (target.id === user.id) return json({ error: '不能对自己使用此功能' }, 400);
+
+  const now = Date.now();
+  const tMute = Number(target.mute_until) || 0;
+  const tBan  = Number(target.ban_until)  || 0;
+
+  if (action === 'mute'   && tMute > now) return json({ error: '该用户当前已被禁言' }, 409);
+  if (action === 'ban'    && tBan  > now) return json({ error: '该用户当前已被封禁' }, 409);
+  if (action === 'unmute' && tMute <= now) return json({ error: '该用户当前未被禁言' }, 400);
+  if (action === 'unban'  && tBan  <= now) return json({ error: '该用户当前未被封禁' }, 400);
+
+  // 站长直接执行
+  if (user.is_owner) {
+    const result = await applyPunishment(env, targetId, action, durationMs);
+    return json({
+      success: true, applied: true, action: action,
+      muteUntil: result.muteUntil, banUntil: result.banUntil
+    });
+  }
+
+  // 管理员：投票
+  try {
+    await env.DB.prepare(
+      'INSERT OR IGNORE INTO punishment_votes (target_id, action, voter_id, voted_at) VALUES (?, ?, ?, ?)'
+    ).bind(targetId, action, user.id, now).run();
+  } catch (e) {
+    return json({ error: '记录投票失败：' + e.message }, 500);
+  }
+
+  const cntRow = await env.DB.prepare(
+    'SELECT COUNT(*) AS c FROM punishment_votes WHERE target_id = ? AND action = ?'
+  ).bind(targetId, action).first();
+  const voteCount = cntRow ? cntRow.c : 0;
+
+  if (voteCount >= REQUIRED_VOTES) {
+    const result = await applyPunishment(env, targetId, action, durationMs);
+    return json({
+      success: true, applied: true, action: action,
+      muteUntil: result.muteUntil, banUntil: result.banUntil
+    });
+  }
+
+  return json({
+    success: true, applied: false,
+    voteCount: voteCount, required: REQUIRED_VOTES,
+    message: '已记录你的同意，还需 ' + (REQUIRED_VOTES - voteCount) + ' 位管理员同意'
+  });
+}
+
+async function applyPunishment(env, targetId, action, durationMs) {
+  const now = Date.now();
+
+  if (action === 'mute') {
+    await env.DB.prepare('UPDATE users SET mute_until = ? WHERE id = ?')
+      .bind(now + durationMs, targetId).run();
+  } else if (action === 'ban') {
+    await env.DB.prepare('UPDATE users SET ban_until = ? WHERE id = ?')
+      .bind(now + durationMs, targetId).run();
+  } else if (action === 'unmute') {
+    await env.DB.prepare('UPDATE users SET mute_until = 0 WHERE id = ?')
+      .bind(targetId).run();
+  } else if (action === 'unban') {
+    await env.DB.prepare('UPDATE users SET ban_until = 0 WHERE id = ?')
+      .bind(targetId).run();
+  }
+
+  // 清空该用户的所有投票
+  await env.DB.prepare('DELETE FROM punishment_votes WHERE target_id = ?')
+    .bind(targetId).run();
+
+  const row = await env.DB.prepare(
+    'SELECT mute_until, ban_until FROM users WHERE id = ?'
+  ).bind(targetId).first();
+
+  return {
+    muteUntil: (row && row.mute_until) || 0,
+    banUntil:  (row && row.ban_until)  || 0
+  };
+}

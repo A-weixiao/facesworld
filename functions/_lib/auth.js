@@ -99,14 +99,28 @@ export async function getUserFromRequest(request, env) {
   const token = getCookie(request, 'sid');
   if (!token) return null;
   const row = await env.DB.prepare(
-    'SELECT s.token, s.expires_at, u.id, u.username FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?'
+    'SELECT s.token, s.expires_at, u.id, u.username, ' +
+    'u.is_owner, u.is_admin, u.mute_until, u.ban_until ' +
+    'FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?'
   ).bind(token).first();
   if (!row) return null;
   if (new Date(row.expires_at) < new Date()) {
     await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
     return null;
   }
-  return { id: row.id, username: row.username };
+  const now = Date.now();
+  const muteUntil = Number(row.mute_until) || 0;
+  const banUntil  = Number(row.ban_until)  || 0;
+  return {
+    id: row.id,
+    username: row.username,
+    is_owner: !!row.is_owner,
+    is_admin: !!row.is_admin,
+    mute_until: muteUntil,
+    ban_until: banUntil,
+    muted:  muteUntil > now,
+    banned: banUntil > now
+  };
 }
 
 export async function deleteSession(env, token) {

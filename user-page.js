@@ -9,7 +9,9 @@
   var data = fw.userPageData || {};
   var isSelf = !!data.isSelf;
   var isOwnerViewing = !!data.isOwnerViewing;
+  var isAdminViewing = !!data.isAdminViewing;
   var username = data.username || '';
+  var targetUserId = data.userId;
 
   function el(id) { return document.getElementById(id); }
 
@@ -43,7 +45,7 @@
   // ============================================================
   // 管理功能（站长看别人）
   // ============================================================
-  if (isOwnerViewing && !isSelf) bindAdmin();
+  if ((isOwnerViewing || isAdminViewing) && !isSelf) bindAdmin();
 
   // ============================================================
   // 设置
@@ -338,82 +340,188 @@
   // ============================================================
   function bindAdmin() {
 
-    // ---- 设为管理员 ----
-    var setAdminBtn = el('uaSetAdmin');
-    if (setAdminBtn) {
-      setAdminBtn.addEventListener('click', function() {
-        if (!confirm('确定将「' + username + '」设为管理员？')) return;
-        setAdminBtn.disabled = true;
-        setAdminBtn.textContent = '设置中…';
+    // ============================================================
+    // 弹窗注入：时长选择
+    // ============================================================
+    if (!document.getElementById('punishModal')) {
+      var modalHtml =
+        '<div class="auth-modal" id="punishModal" hidden>' +
+          '<div class="auth-box">' +
+            '<h3 id="punishTitle">禁言</h3>' +
+            '<p class="punish-hint">选择时长（最多 7 天）</p>' +
+            '<div class="punish-durations">' +
+              '<button type="button" class="acc-btn" data-ms="3600000">1 小时</button>' +
+              '<button type="button" class="acc-btn" data-ms="21600000">6 小时</button>' +
+              '<button type="button" class="acc-btn" data-ms="86400000">1 天</button>' +
+              '<button type="button" class="acc-btn" data-ms="259200000">3 天</button>' +
+              '<button type="button" class="acc-btn" data-ms="604800000">7 天</button>' +
+            '</div>' +
+            '<div class="auth-actions">' +
+              '<button type="button" class="acc-btn" id="punishCancel">取消</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      document.body.insertAdjacentHTML('beforeend', modalHtml);
+    }
+
+    var punishModal  = document.getElementById('punishModal');
+    var punishTitle  = document.getElementById('punishTitle');
+    var punishCancel = document.getElementById('punishCancel');
+    var pendingPunish = null;
+
+    function openPunishModal(btn, action) {
+      pendingPunish = { btn: btn, action: action };
+      punishTitle.textContent = action === 'mute' ? '禁言' : '封禁';
+      punishModal.hidden = false;
+    }
+    function closePunishModal() {
+      punishModal.hidden = true;
+      pendingPunish = null;
+    }
+
+    punishCancel.addEventListener('click', closePunishModal);
+    punishModal.addEventListener('click', function(e) {
+      if (e.target === punishModal) closePunishModal();
+    });
+    punishModal.querySelectorAll('.punish-durations button').forEach(function(b) {
+      b.addEventListener('click', function() {
+        if (!pendingPunish) return;
+        var ms = Number(b.getAttribute('data-ms'));
+        var p = pendingPunish;
+        closePunishModal();
+        submitPunishment(p.btn, p.action, ms);
+      });
+    });
+
+    // ============================================================
+    // 提交惩罚（禁言/封禁/解除）
+    // ============================================================
+    function submitPunishment(btn, action, durationMs) {
+      btn.disabled = true;
+      var oldText = btn.textContent;
+      btn.textContent = '处理中…';
+
+      fetch('/api/punish-user', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          targetId: targetUserId,
+          action: action,
+          durationMs: durationMs || 0
+        })
+      })
+      .then(function(r) {
+        return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+      })
+      .then(function(res) {
+        if (res.ok && res.data.success) {
+          if (res.data.applied) {
+            var label = {
+              mute: '禁言', ban: '封禁',
+              unmute: '解除禁言', unban: '解除封禁'
+            }[action] || action;
+            alert('✅ 已执行：' + label + '\n\n页面将刷新。');
+            location.reload();
+          } else {
+            alert('📝 ' + (res.data.message || '已记录你的同意'));
+            btn.disabled = false;
+            btn.textContent = oldText;
+          }
+        } else {
+          alert('❌ 失败：' + ((res.data && res.data.error) || '未知错误'));
+          btn.disabled = false;
+          btn.textContent = oldText;
+        }
+      })
+      .catch(function(e) {
+        alert('❌ 网络错误：' + e.message);
+        btn.disabled = false;
+        btn.textContent = oldText;
+      });
+    }
+
+    // ============================================================
+    // 设为/取消管理员（合并后）
+    // ============================================================
+    var adminToggle = el('uaToggleAdmin');
+    if (adminToggle) {
+      adminToggle.addEventListener('click', function() {
+        var isCurrentlyAdmin = adminToggle.textContent.trim() === '取消管理员';
+        var makeAdmin = !isCurrentlyAdmin;
+        if (!confirm(makeAdmin
+          ? '确定将「' + username + '」设为管理员？'
+          : '确定取消「' + username + '」的管理员权限？')) return;
+
+        adminToggle.disabled = true;
+        var oldText = adminToggle.textContent;
+        adminToggle.textContent = '处理中…';
 
         fetch('/api/set-admin', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: username, admin: true })
+          body: JSON.stringify({ username: username, admin: makeAdmin })
         })
         .then(function(r) {
           return r.json().then(function(d) { return { ok: r.ok, data: d }; });
         })
         .then(function(res) {
           if (res.ok) {
-            alert('✅ 已设为管理员。');
+            alert('✅ 已' + (makeAdmin ? '设为管理员' : '取消管理员') + '。');
             location.reload();
           } else {
             alert('❌ 失败：' + ((res.data && res.data.error) || '未知错误'));
-            setAdminBtn.disabled = false;
-            setAdminBtn.textContent = '设为管理员';
+            adminToggle.disabled = false;
+            adminToggle.textContent = oldText;
           }
         })
         .catch(function(e) {
           alert('❌ 网络错误：' + e.message);
-          setAdminBtn.disabled = false;
-          setAdminBtn.textContent = '设为管理员';
+          adminToggle.disabled = false;
+          adminToggle.textContent = oldText;
         });
       });
     }
 
-    // ---- 取消管理员 ----
-    var removeAdminBtn = el('uaRemoveAdmin');
-    if (removeAdminBtn) {
-      removeAdminBtn.addEventListener('click', function() {
-        if (!confirm('确定取消「' + username + '」的管理员权限？')) return;
-        removeAdminBtn.disabled = true;
-        removeAdminBtn.textContent = '设置中…';
-
-        fetch('/api/set-admin', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: username, admin: false })
-        })
-        .then(function(r) {
-          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-        })
-        .then(function(res) {
-          if (res.ok) {
-            alert('✅ 已取消管理员。');
-            location.reload();
-          } else {
-            alert('❌ 失败：' + ((res.data && res.data.error) || '未知错误'));
-            removeAdminBtn.disabled = false;
-            removeAdminBtn.textContent = '取消管理员';
-          }
-        })
-        .catch(function(e) {
-          alert('❌ 网络错误：' + e.message);
-          removeAdminBtn.disabled = false;
-          removeAdminBtn.textContent = '取消管理员';
-        });
+    // ============================================================
+    // 禁言
+    // ============================================================
+    var muteBtn = el('uaToggleMute');
+    if (muteBtn) {
+      muteBtn.addEventListener('click', function() {
+        var mode = muteBtn.getAttribute('data-mode');
+        if (mode === 'unmute') {
+          if (!confirm('确定解除「' + username + '」的禁言？')) return;
+          submitPunishment(muteBtn, 'unmute', 0);
+        } else {
+          openPunishModal(muteBtn, 'mute');
+        }
       });
     }
 
-    // ---- 接替站长（多重确认 + 密码）----
+    // ============================================================
+    // 封禁
+    // ============================================================
+    var banBtn = el('uaToggleBan');
+    if (banBtn) {
+      banBtn.addEventListener('click', function() {
+        var mode = banBtn.getAttribute('data-mode');
+        if (mode === 'unban') {
+          if (!confirm('确定解除「' + username + '」的封禁？')) return;
+          submitPunishment(banBtn, 'unban', 0);
+        } else {
+          openPunishModal(banBtn, 'ban');
+        }
+      });
+    }
+
+    // ============================================================
+    // 接替站长身份（原有逻辑，保持不变）
+    // ============================================================
     var transferBtn = el('uaTransferOwner');
     if (transferBtn) {
       transferBtn.addEventListener('click', function() {
-
-        // 1
         if (!confirm(
           '⚠️ 接替站长身份\n\n' +
           '你正在把「站长」身份转给用户：\n\n' +
@@ -424,14 +532,12 @@
           '此操作不可逆，确定继续？'
         )) return;
 
-        // 2
         if (!confirm(
           '⚠️ 再次确认\n\n' +
           '真的要把站长身份转给「' + username + '」？\n\n' +
           '请认真考虑：接替后你无法通过任何界面把身份拿回来。'
         )) return;
 
-        // 3
         var inputName = prompt(
           '⚠️ 第三次确认\n\n' +
           '请输入对方的用户名以确认：\n\n' +
@@ -444,7 +550,6 @@
           return;
         }
 
-        // 4
         var inputKeyword = prompt(
           '⚠️ 第四次确认\n\n' +
           '请输入下面这句话（包含标点，一字不差）：\n\n' +
@@ -456,7 +561,6 @@
           return;
         }
 
-        // 5
         var inputCount = prompt(
           '⚠️ 第五次确认\n\n' +
           '请输入数字 ' + '3'.repeat(3) + ' 的阿拉伯数字形式：'
@@ -467,7 +571,6 @@
           return;
         }
 
-        // 6 密码
         var password = prompt(
           '⚠️ 最后一步\n\n' +
           '请输入你的账号密码以完成接替：'

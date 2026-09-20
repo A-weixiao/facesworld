@@ -70,7 +70,7 @@ function renderBio(bio) {
   return out.join('');
 }
 
-function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing) {
+function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing, isAdminViewing) {
   var initial = (user.username || '?').charAt(0).toUpperCase();
   var color = avatarColor(user.username);
   var totalCount = published.length + drafts.length;
@@ -119,19 +119,45 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing)
     allItems = '<li class="user-page-empty">TA 还没有创建任何页面</li>';
   }
 
-  // 左侧栏：管理 tab 只在站长看别人页面时出现
+  // 左侧栏：管理 tab —— 站长或管理员查看别人时出现
   var adminTabHtml = '';
   var adminPaneHtml = '';
-  if (isOwnerViewing && !isSelf) {
+  if ((isOwnerViewing || isAdminViewing) && !isSelf) {
+    var now = Date.now();
+    var targetMuted  = (Number(user.mute_until) || 0) > now;
+    var targetBanned = (Number(user.ban_until)  || 0) > now;
+
+    var btns = '';
+
+    // 仅站长：设为/取消管理员
+    if (isOwnerViewing) {
+      btns += '<button type="button" class="user-admin-btn" id="uaToggleAdmin">' +
+        (user.is_admin ? '取消管理员' : '设为管理员') +
+      '</button>';
+    }
+
+    // 禁言（站长 + 管理员都能操作）
+    btns += '<button type="button" class="user-admin-btn" id="uaToggleMute"' +
+      ' data-mode="' + (targetMuted ? 'unmute' : 'mute') + '">' +
+      (targetMuted ? '解除禁言' : '禁言') +
+    '</button>';
+
+    // 封禁
+    btns += '<button type="button" class="user-admin-btn" id="uaToggleBan"' +
+      ' data-mode="' + (targetBanned ? 'unban' : 'ban') + '">' +
+      (targetBanned ? '解除封禁' : '封禁') +
+    '</button>';
+
+    // 仅站长：接替站长身份
+    if (isOwnerViewing) {
+      btns += '<button type="button" class="user-admin-btn danger" id="uaTransferOwner">接替站长身份</button>';
+    }
+
     adminTabHtml = '<li class="user-tab" data-tab="admin">管理</li>';
     adminPaneHtml =
       '<div class="user-pane" data-pane="admin" hidden>' +
         '<div class="user-pane-title">管理</div>' +
-        '<div class="user-admin-actions">' +
-          '<button type="button" class="user-admin-btn" id="uaSetAdmin">设为管理员</button>' +
-          '<button type="button" class="user-admin-btn" id="uaRemoveAdmin">取消管理员</button>' +
-          '<button type="button" class="user-admin-btn danger" id="uaTransferOwner">接替站长身份</button>' +
-        '</div>' +
+        '<div class="user-admin-actions">' + btns + '</div>' +
       '</div>';
   }
 
@@ -234,6 +260,7 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing)
       userId: user.id,
       isSelf: isSelf,
       isOwnerViewing: isOwnerViewing,
+      isAdminViewing: isAdminViewing,
       bio: user.bio || '',
       bio_css: user.bio_css || ''
     }).replace(/</g, '\\u003c') +
@@ -297,19 +324,12 @@ export async function onRequestGet(context) {
     var user;
     if (numericId !== null) {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE id = ?'
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until FROM users WHERE id = ?'
       ).bind(numericId).first();
     } else {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE username = ?'
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until FROM users WHERE username = ?'
       ).bind(rawParam).first();
-    }
-
-    if (!user) {
-      return new Response(renderNotFound(rawParam), {
-        status: 404,
-        headers: { 'Content-Type': 'text/html; charset=utf-8' }
-      });
     }
 
     const viewer = await getUserFromRequest(request, env);
@@ -317,11 +337,13 @@ export async function onRequestGet(context) {
 
     // 查看者是否站长
     var isOwnerViewing = false;
+    var isAdminViewing = false;
     if (viewer) {
       var viewerRow = await env.DB.prepare(
-        'SELECT is_owner FROM users WHERE id = ?'
+        'SELECT is_owner, is_admin FROM users WHERE id = ?'
       ).bind(viewer.id).first();
       isOwnerViewing = !!(viewerRow && viewerRow.is_owner);
+      isAdminViewing = !!(viewerRow && (viewerRow.is_admin || viewerRow.is_owner));
     }
 
     let drafts = [];
@@ -356,7 +378,7 @@ export async function onRequestGet(context) {
     }
 
     return new Response(
-      renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing),
+      renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing, isAdminViewing),
       { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
     );
 

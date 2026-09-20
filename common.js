@@ -917,6 +917,10 @@
       container.insertAdjacentHTML('beforeend', html);
       //  注入页面自定义的编辑面板按钮
       //   页面通过 window.fw.pageExtraEditActions = [{ id, label, danger? }] 声明
+      // ---------- 作者按钮 ----------
+      var authorBtn = document.getElementById('paAuthor');
+      var authorBlock = document.getElementById('paAuthorBlock');
+      
       function renderAuthorBlock() {
         try {
           var authors = [];
