@@ -8,6 +8,40 @@
     <script src="/theme-init.js"></script>
 
   <link rel="stylesheet" href="/common.css">
+  <style>
+    .earth-external {
+      margin: 24px 0;
+      text-align: center;
+    }
+    .earth-external a {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 16px 40px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      text-decoration: none;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    }
+    .earth-external a:hover {
+      border-color: var(--border-hover);
+      background: var(--nav-hover-bg);
+      transform: translateY(-2px);
+    }
+    .earth-ext-title {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: var(--text-primary);
+      letter-spacing: 4px;
+    }
+    .earth-ext-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+    }
+  </style>
 </head>
 <body>
 
@@ -24,12 +58,36 @@
   <div class="wiki-wrapper">
     <header class="site-header"></header>
 
-    <div class="page-container">
-      <div class="region-content">
-        <div class="h3-title">地球</div>
-        <p id="randomStatus">占位页面，我们正在等待有人来写这个条目</p>
+      <div class="h3-title">家</div>
+
+      <p>
+        这里本该有一个条目。
+      </p>
+
+      <p>
+        关于地球的一切——它的地质、气候、生态、历史、
+        七十七亿居民、每一片海和每一座山——我们无法收录。
+      </p>
+
+      <p>
+        不是因为没有记录，而是因为<strong>你此刻正站在上面</strong>。
+        一个站在房间里的观察者，没法给房间写条目。
+      </p>
+
+      <p>
+        所以这个页面的内容，我们交给了一份更大的档案：
+      </p>
+
+      <div class="earth-external">
+        <a href="https://zh.wikipedia.org/wiki/地球" target="_blank" rel="noopener noreferrer">
+          <span class="earth-ext-title">地球</span>
+          <span class="earth-ext-sub">维基百科 ↗</span>
+        </a>
       </div>
-    </div>
+
+      <p>
+        <i>如果你从那里回来，欢迎继续逛逛这里。我们还在等你。</i>
+      </p>
     <footer class="site-footer"></footer>
   </div>
 
