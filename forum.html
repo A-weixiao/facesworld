@@ -124,6 +124,7 @@
       gap: 12px;
       padding: 16px 0;
       border-bottom: 1px solid var(--border-dotted);
+      position: relative;
     }
     .forum-item:last-child { border-bottom: none; }
 
@@ -306,6 +307,91 @@
       img.forum-avatar-sm { width: 28px; height: 28px; }
       .forum-actions { gap: 14px; }
     }
+
+    /* ===== 右上角三个点菜单 ===== */
+    .forum-more {
+      position: absolute;
+      top: 12px;
+      right: 0;
+      z-index: 5;
+    }
+
+    .forum-more-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      font-size: 1rem;
+      line-height: 1;
+      font-family: inherit;
+      border-radius: 3px;
+      transition: background 0.15s, color 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    /* 桌面：hover 评论项时才显示 */
+    .forum-item:hover .forum-more-btn,
+    .forum-more.open .forum-more-btn {
+      opacity: 1;
+    }
+    .forum-more-btn:hover {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+    }
+    /* 移动端：始终可见（触屏没 hover） */
+    @media (max-width: 768px) {
+      .forum-more-btn { opacity: 0.6; }
+    }
+
+    /* 下拉菜单 */
+    .forum-more-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      min-width: 130px;
+      background: var(--modal-bg);
+      border: 1px solid var(--modal-border);
+      border-radius: 4px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    .forum-more-menu[hidden] { display: none; }
+
+    .forum-more-item {
+      display: block;
+      width: 100%;
+      padding: 7px 12px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      text-align: left;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: background 0.15s, color 0.15s;
+      letter-spacing: 1px;
+    }
+    .forum-more-item:hover {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+    }
+
+    /* 锚点评论闪烁高亮 */
+    .forum-item-flash {
+      animation: forumFlash 2s ease-out;
+    }
+    @keyframes forumFlash {
+      0%   { background: rgba(120, 170, 230, 0.18); }
+      100% { background: transparent; }
+    }
   </style>
 </head>
 <body>
@@ -472,13 +558,23 @@
 
       return '<li class="forum-item" data-id="' + esc(c.id) + '">' +
         avatar +
+        '<div class="forum-more" data-id="' + esc(c.id) + '">' +
+          '<button type="button" class="forum-more-btn" ' +
+            'aria-label="更多操作" title="更多">⋯</button>' +
+          '<div class="forum-more-menu" hidden>' +
+            '<button type="button" class="forum-more-item forum-copy-link-btn" ' +
+              'data-id="' + esc(c.id) + '">复制评论链接</button>' +
+            '<button type="button" class="forum-more-item forum-report-btn" ' +
+              'data-id="' + esc(c.id) + '">举报</button>' +
+          '</div>' +
+        '</div>' +
         '<div class="forum-body">' +
           '<div class="forum-meta">' +
             '<span class="forum-author">' + authorHtml + '</span>' +
-            '<span class="forum-date">' + esc(c.date || '') + '</span>' +
           '</div>' +
           '<div class="forum-content">' + renderContent(c.content) + '</div>' +
           '<div class="forum-actions">' +
+            '<span class="forum-date">' + esc(c.date || '') + '</span>' +
             '<button type="button" class="forum-action-btn forum-like-btn' + likedClass + '" ' +
               'data-id="' + esc(c.id) + '"' +
               (c.likedByMe ? ' title="取消点赞"' : ' title="点赞"') + '>' +
@@ -645,9 +741,53 @@
     });
 
     // ---------- 点击事件委托（点赞 / 回复 / 删除）----------
+    // 关闭所有已打开的 more 菜单
+    function closeAllMoreMenus(except) {
+      listEl.querySelectorAll('.forum-more.open').forEach(function (el) {
+        if (el === except) return;
+        el.classList.remove('open');
+        var m = el.querySelector('.forum-more-menu');
+        if (m) m.hidden = true;
+      });
+    }
+
     listEl.addEventListener('click', function(e) {
       var target = e.target;
       if (!target || !target.closest) return;
+
+      // 三个点按钮
+      var moreBtn = target.closest('.forum-more-btn');
+      if (moreBtn) {
+        e.stopPropagation();
+        var wrap = moreBtn.parentNode;
+        var menu = wrap.querySelector('.forum-more-menu');
+        var willOpen = !wrap.classList.contains('open');
+        closeAllMoreMenus(wrap);
+        wrap.classList.toggle('open', willOpen);
+        if (menu) menu.hidden = !willOpen;
+        return;
+      }
+
+      // 复制评论链接
+      var copyBtn = target.closest('.forum-copy-link-btn');
+      if (copyBtn) {
+        e.stopPropagation();
+        copyCommentLink(copyBtn.getAttribute('data-id'));
+        closeAllMoreMenus();
+        return;
+      }
+
+      // 举报（占位）
+      var reportBtn = target.closest('.forum-report-btn');
+      if (reportBtn) {
+        e.stopPropagation();
+        closeAllMoreMenus();
+        window.fw.ui.alert('举报功能开发中，敬请期待。', { type: 'info' });
+        return;
+      }
+
+      // 其它按钮点击时，先关菜单
+      closeAllMoreMenus();
 
       var likeBtn = target.closest('.forum-like-btn');
       if (likeBtn) { toggleLike(likeBtn); return; }
@@ -658,6 +798,57 @@
       var deleteBtn = target.closest('.forum-delete-btn');
       if (deleteBtn) { deleteComment(deleteBtn); return; }
     });
+
+    // 点击页面其他地方，关闭所有菜单
+    document.addEventListener('click', function () {
+      closeAllMoreMenus();
+    });
+
+    // Esc 关闭
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeAllMoreMenus();
+    });
+
+    // ---------- 复制评论链接 ----------
+    function copyCommentLink(id) {
+      if (!id) return;
+
+      // 形如：https://example.com/forum.html?path=/xxx.html#c-12345
+      var base = location.origin + '/forum.html?path=' +
+                 encodeURIComponent('/' + TARGET);
+      var url = base + '#' + encodeURIComponent(id);
+
+      function done() {
+        window.fw.ui.alert('链接已复制', { type: 'success' });
+      }
+      function fail() {
+        // 降级：弹出输入框让用户手动复制
+        window.fw.ui.prompt('自动复制失败，请手动复制：', {
+          title: '评论链接',
+          defaultValue: url
+        });
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done).catch(fail);
+      } else {
+        // 老浏览器降级
+        var ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          ok ? done() : fail();
+        } catch (err) {
+          document.body.removeChild(ta);
+          fail();
+        }
+      }
+    }
 
     // ---------- 点赞 ----------
     function toggleLike(btn) {
@@ -840,7 +1031,24 @@
       return;
     }
 
+    // ---------- 高亮锚点评论 ----------
+    function scrollToHashComment() {
+      var hash = location.hash.replace(/^#/, '');
+      if (!hash) return;
+      var id = decodeURIComponent(hash);
+      var item = listEl.querySelector('.forum-item[data-id="' + id + '"]');
+      if (!item) return;
+
+      item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      item.classList.add('forum-item-flash');
+      setTimeout(function () {
+        item.classList.remove('forum-item-flash');
+      }, 2000);
+    }
+
     loadComments();
+    // 等评论渲染完后再滚
+    setTimeout(scrollToHashComment, 400);
   })();
   </script>
 </body>
