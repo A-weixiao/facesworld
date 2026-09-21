@@ -25,6 +25,7 @@
   'use strict';
 
   var esc = window.fw.esc;
+  var escapeAttr = window.fw.escapeAttr;
 
   var pagePath = location.pathname;
   if (pagePath === '/' || pagePath === '') pagePath = '/start.html';
