@@ -48,10 +48,12 @@
       border-radius: 4px;
       transition: border-color 0.2s, background 0.2s, transform 0.15s;
     }
-    .trimmed-page-item:hover {
-      border-color: var(--border-hover);
-      background: var(--nav-hover-bg);
-      transform: translateX(3px);
+    @media (hover: hover) and (pointer: fine) {
+      .trimmed-page-item:hover {
+        border-color: var(--border-hover);
+        background: var(--nav-hover-bg);
+        transform: translateX(3px);
+      }
     }
 
     .trimmed-page-head {

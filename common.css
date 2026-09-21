@@ -1046,13 +1046,16 @@ html.sidebar-collapsed .sidebar-toggle {
   position: relative;
   z-index: 1;
 }
-.scp-image-block .image-wrap:hover { z-index: 10; }
-.scp-image-block .image-wrap:hover img {
-  transform: scale(1.20);
-  z-index: 10;
-}
-.scp-image-block .image-wrap:not(:hover) img {
-  transition: transform 0.3s ease 0s;
+/* 悬浮放大：只在真正支持 hover 的设备上启用 */
+@media (hover: hover) and (pointer: fine) {
+  .scp-image-block .image-wrap:hover { z-index: 10; }
+  .scp-image-block .image-wrap:hover img {
+    transform: scale(1.20);
+    z-index: 10;
+  }
+  .scp-image-block .image-wrap:not(:hover) img {
+    transition: transform 0.3s ease 0s;
+  }
 }
 .scp-image-block .scp-image-caption {
   padding: 8px 12px;
@@ -1312,11 +1315,13 @@ html.sidebar-collapsed .sidebar-toggle {
   text-align: center;
   transition: border-color 0.2s, background 0.2s, transform 0.15s;
 }
-.page-action-card:hover:not(:disabled) {
-  border-color: var(--border-hover);
-  background: var(--nav-hover-bg);
-  transform: translateY(-2px);
-  color: var(--text-link-hover);
+@media (hover: hover) and (pointer: fine) {
+  .page-action-card:hover:not(:disabled) {
+    border-color: var(--border-hover);
+    background: var(--nav-hover-bg);
+    transform: translateY(-2px);
+    color: var(--text-link-hover);
+  }
 }
 .page-action-card:disabled {
   opacity: 0.5;

@@ -167,10 +167,12 @@
       border-radius: 4px;
       transition: border-color 0.2s, background 0.2s, transform 0.15s;
     }
-    .sb-card:hover {
-      border-color: var(--border-hover);
-      background: var(--nav-hover-bg);
-      transform: translateX(3px);
+    @media (hover: hover) and (pointer: fine) {
+      .sb-card:hover {
+        border-color: var(--border-hover);
+        background: var(--nav-hover-bg);
+        transform: translateX(3px);
+      }
     }
     .sb-card .sb-head {
       display: flex;

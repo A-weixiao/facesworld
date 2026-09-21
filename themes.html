@@ -29,10 +29,12 @@
       padding: 16px 18px 14px;
       transition: border-color 0.2s, transform 0.15s, background 0.2s;
     }
-    .theme-card-link:hover {
-      border-color: var(--border-hover);
-      transform: translateY(-2px);
-      background: var(--nav-hover-bg);
+    @media (hover: hover) and (pointer: fine) {
+      .theme-card-link:hover {
+        border-color: var(--border-hover);
+        transform: translateY(-2px);
+        background: var(--nav-hover-bg);
+      }
     }
 
     .theme-card-link .preview {
