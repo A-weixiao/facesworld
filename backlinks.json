@@ -1,1 +1,96 @@
-{}
+{
+  "/regions.html": [
+    {
+      "path": "/start.html",
+      "title": "首页",
+      "author": "A_weixiao",
+      "authorId": 1
+    }
+  ],
+  "/home.html": [
+    {
+      "path": "/start.html",
+      "title": "首页",
+      "author": "A_weixiao",
+      "authorId": 1
+    }
+  ],
+  "/entities.html": [
+    {
+      "path": "/start.html",
+      "title": "首页",
+      "author": "A_weixiao",
+      "authorId": 1
+    }
+  ],
+  "/objects.html": [
+    {
+      "path": "/start.html",
+      "title": "首页",
+      "author": "A_weixiao",
+      "authorId": 1
+    }
+  ],
+  "/events.html": [
+    {
+      "path": "/start.html",
+      "title": "首页",
+      "author": "A_weixiao",
+      "authorId": 1
+    }
+  ],
+  "/timeline.html": [
+    {
+      "path": "/start.html",
+      "title": "首页",
+      "author": "A_weixiao",
+      "authorId": 1
+    }
+  ],
+  "/old-hub.html": [
+    {
+      "path": "/start.html",
+      "title": "首页",
+      "author": "A_weixiao",
+      "authorId": 1
+    }
+  ],
+  "/trimmed-hub.html": [
+    {
+      "path": "/start.html",
+      "title": "首页",
+      "author": "A_weixiao",
+      "authorId": 1
+    }
+  ],
+  "/theme-faces-world.html": [
+    {
+      "path": "/themes.html",
+      "title": "板式总览",
+      "author": "A_weixiao",
+      "authorId": 1
+    }
+  ],
+  "/theme-otstmib.html": [
+    {
+      "path": "/themes.html",
+      "title": "板式总览",
+      "author": "A_weixiao",
+      "authorId": 1
+    }
+  ],
+  "/start.html": [
+    {
+      "path": "/sandbox.html",
+      "title": "沙盒站",
+      "author": "A_weixiao",
+      "authorId": 1
+    },
+    {
+      "path": "/theme-otstmib.html",
+      "title": "海上生明月板式",
+      "author": "A_weixiao",
+      "authorId": 1
+    }
+  ]
+}
