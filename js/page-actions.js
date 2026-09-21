@@ -132,6 +132,15 @@
       var authorBlock = document.getElementById('paAuthorBlock');
 
 
+      //  URL 白名单：只允许 http(s):// 或（可选）站内相对路径
+      function safeUrl(url, allowRelative) {
+        var s = String(url == null ? '' : url).trim();
+        if (!s) return '';
+        if (/^https?:\/\//i.test(s)) return s;
+        if (allowRelative && /^\/[a-zA-Z0-9_\-\.\/]+$/.test(s)) return s;
+        return '';
+      }
+
       function renderAuthorBlock() {
         try {
           var authors = [];
@@ -141,7 +150,7 @@
           if (Array.isArray(record.coAuthors)) {
             record.coAuthors.forEach(function(ca) {
               if (!ca) return;
-              var n, l, id, isExt = false;
+              var n, l, id, isExt = false, extAvatar = '', extLinks = [];
               if (typeof ca === 'string') {
                 n = ca; l = '共同创作者'; id = null;
               } else if (ca && ca.name) {
@@ -149,11 +158,33 @@
                 l = ca.label || '共同创作者';
                 id = (ca.id != null) ? ca.id : null;
                 isExt = ca.external === true;
+                if (isExt) {
+                  extAvatar = safeUrl(ca.avatar, true);
+                  if (Array.isArray(ca.links)) {
+                    ca.links.forEach(function (lk) {
+                      if (!lk || !lk.url) return;
+                      var u = safeUrl(lk.url, false);
+                      if (!u) return;
+                      extLinks.push({
+                        platform: String(lk.platform || '').trim() || '主页',
+                        url: u
+                      });
+                    });
+                  }
+                }
               } else {
                 return;
               }
               if (n && n !== record.author) {
-                authors.push({ name: n, primary: false, label: l, id: id, external: isExt });
+                authors.push({
+                  name: n,
+                  primary: false,
+                  label: l,
+                  id: id,
+                  external: isExt,
+                  extAvatar: extAvatar,
+                  extLinks: extLinks
+                });
               }
             });
           }
@@ -166,12 +197,10 @@
           }
 
           var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-          //  只认 authorId；用户名可被重新注册，author 只是历史显示快照
           var isAuthor = cu && record.authorId != null && record.authorId === cu.id;
 
           var rolesLoadFailed = window.fw.rolesLoadFailed === true;
 
-          //  先算出每个人是否已注销
           var entries = authors.map(function(a) {
             var isDeleted = false;
             //  external 贡献者不判存活——他们本来就不在 users 表里
@@ -200,10 +229,8 @@
           var hasCoAuthors = entries.some(function(e) { return !e.primary; });
           var canManage = isAuthor && !primaryIsDeleted;
 
-          //  删除模式状态：存在 authorBlock 的 class 上，跨渲染保留
           var removeMode = authorBlock.classList.contains('author-remove-mode');
 
-          // 右上角：删除共同创作者 按钮
           var headerRight = '';
           if (canManage && hasCoAuthors) {
             headerRight =
@@ -223,6 +250,7 @@
           entries.forEach(function(a) {
             var nameHtml = a.isDeleted ? 'de-registered' : esc(a.name);
 
+            //  external 有头像 URL → 直接 <img>
             var avatarHtml;
             if (a.external && a.extAvatar) {
               avatarHtml = '<img class="page-author-avatar" src="' +
@@ -353,6 +381,24 @@
             });
           }
 
+          // 绑定 external 多链接点击 → 打开外链弹窗
+          var extBtns = authorBlock.querySelectorAll('.page-author-inner-btn');
+          for (var ei = 0; ei < extBtns.length; ei++) {
+            extBtns[ei].addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              var extName = this.getAttribute('data-ext-name');
+              var target = null;
+              for (var k = 0; k < entries.length; k++) {
+                if (entries[k].external && entries[k].name === extName) {
+                  target = entries[k];
+                  break;
+                }
+              }
+              if (target) openExternalModal(target);
+            });
+          }
+
           //  移除共同创作者：直接执行，不弹窗
           function removeCoauthor(name, uid, btn, isExternal) {
             if (!name) return;
@@ -360,8 +406,7 @@
             var oldText = btn.textContent;
             btn.textContent = '…';
 
-            //  external 贡献者不在 users 表里，后端 remove-coauthor 找不到人
-            //  所以只做前端本地移除——但要同步到 pages.json 需要手动改
+            //  external 贡献者不在 users 表里，只做前端本地移除
             if (isExternal) {
               record.coAuthors = (record.coAuthors || []).filter(function(ca) {
                 var n = typeof ca === 'string' ? ca : (ca && ca.name);
@@ -380,22 +425,21 @@
             .then(function(r) {
               return r.json().then(function(d) { return { ok: r.ok, data: d }; });
             })
-            .then(async function(res) {
+            .then(function(res) {
               if (res.ok && res.data.success) {
-                // 本地移除，避免整页刷新
                 record.coAuthors = (record.coAuthors || []).filter(function(ca) {
                   var n = typeof ca === 'string' ? ca : (ca && ca.name);
                   return n !== name;
                 });
-                renderAuthorBlock();   // 自动保持 remove-mode（状态在 authorBlock class 上）
+                renderAuthorBlock();
               } else {
-                await fw.ui.alert('移除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+                fw.ui.alert('移除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
                 btn.disabled = false;
                 btn.textContent = oldText;
               }
             })
-            .catch(async function(e) {
-              await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+            .catch(function(e) {
+              fw.ui.alert('网络错误：' + e.message, { type: 'error' });
               btn.disabled = false;
               btn.textContent = oldText;
             });
@@ -407,6 +451,63 @@
             '<div class="page-author-header"><span>本页作者</span></div>' +
             '<div class="page-author-empty">渲染失败：' + esc(err.message || String(err)) + '</div>';
         }
+      }
+
+      // ---------- 外链弹窗（仅多链接时使用）----------
+      function openExternalModal(entry) {
+        var old = document.getElementById('paExternalModal');
+        if (old) old.parentNode.removeChild(old);
+
+        var avatarHtml;
+        if (entry.extAvatar) {
+          avatarHtml = '<img class="ext-avatar" src="' + esc(entry.extAvatar) + '" alt="">';
+        } else {
+          var initial = (entry.name || '?').charAt(0).toUpperCase();
+          avatarHtml = '<div class="ext-avatar ext-avatar-placeholder">' +
+            esc(initial) + '</div>';
+        }
+
+        var linksHtml = entry.extLinks.map(function(lk) {
+          return '<a class="ext-link" href="' + escapeAttr(lk.url) + '" ' +
+            'target="_blank" rel="noopener noreferrer">' +
+            esc(lk.platform) +
+            '<span class="ext-link-arrow">↗</span>' +
+          '</a>';
+        }).join('');
+
+        var overlay = document.createElement('div');
+        overlay.className = 'ext-modal';
+        overlay.id = 'paExternalModal';
+        overlay.innerHTML =
+          '<div class="ext-box">' +
+            avatarHtml +
+            '<div class="ext-name">' + esc(entry.name) + '</div>' +
+            '<div class="ext-label">' + esc(entry.label || '贡献者') + '</div>' +
+            '<div class="ext-links">' + linksHtml + '</div>' +
+            '<button type="button" class="ext-close" id="paExtClose">关闭</button>' +
+          '</div>';
+
+        document.body.appendChild(overlay);
+        requestAnimationFrame(function () { overlay.classList.add('show'); });
+
+        function close() {
+          overlay.classList.remove('show');
+          setTimeout(function () {
+            if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+          }, 200);
+        }
+
+        document.getElementById('paExtClose').addEventListener('click', close);
+        overlay.addEventListener('click', function (e) {
+          if (e.target === overlay) close();
+        });
+        var onEsc = function (e) {
+          if (e.key === 'Escape') {
+            document.removeEventListener('keydown', onEsc);
+            close();
+          }
+        };
+        document.addEventListener('keydown', onEsc);
       }
 
       authorBtn.addEventListener('click', function() {
