@@ -144,6 +144,12 @@ export async function rebuildBacklinks(token) {
   return {
     success: true,
     pageCount: paths.length,
-    targetCount: Object.keys(result).length
+    targetCount: Object.keys(result).length,
+    _debug: {
+      nonNullHtmls: htmls.filter(function (h) { return h; }).length,
+      firstHtmlLen: htmls[0] ? htmls[0].length : 0,
+      firstHtmlHead: htmls[0] ? htmls[0].slice(0, 120) : null,
+      samplePaths: paths.slice(0, 3)
+    }
   };
 }
