@@ -334,12 +334,11 @@
       justify-content: center;
       opacity: 0;
     }
-    .forum-item:hover .forum-more-btn,
-    .forum-more.open .forum-more-btn {
+    .forum-item:hover > .forum-more > .forum-more-btn,
+    .forum-more.open > .forum-more-btn {
       opacity: 1;
     }
     .forum-more-btn:hover {
-      background: var(--nav-hover-bg);
       color: var(--text-link-hover);
     }
     @media (max-width: 768px) {
@@ -468,13 +467,12 @@
       justify-content: center;
       opacity: 0;
     }
-    /* 桌面：hover 评论项时才显示 */
-    .forum-item:hover .forum-more-btn,
-    .forum-more.open .forum-more-btn {
+    /* 桌面：只点亮当前悬浮的评论自己的三个点 */
+    .forum-item:hover > .forum-more > .forum-more-btn,
+    .forum-more.open > .forum-more-btn {
       opacity: 1;
     }
     .forum-more-btn:hover {
-      background: var(--nav-hover-bg);
       color: var(--text-link-hover);
     }
     /* 移动端：始终可见（触屏没 hover） */
