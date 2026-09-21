@@ -16,14 +16,40 @@
       background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: 4px;
-      padding: 14px 16px;
-      margin-bottom: 22px;
+      padding: 12px 14px;
+      margin-bottom: 24px;
     }
     .forum-form[hidden] { display: none; }
 
+    .forum-reply-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      background: var(--bg-content);
+      border-left: 3px solid var(--border-hover);
+      border-radius: 0 3px 3px 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .forum-reply-hint[hidden] { display: none; }
+    .forum-reply-hint strong { color: var(--text-link); }
+    .forum-reply-hint button {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.78rem;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+    .forum-reply-hint button:hover { color: var(--text-link-hover); }
+
     .forum-form textarea {
       width: 100%;
-      min-height: 90px;
+      min-height: 80px;
       padding: 10px 12px;
       background: var(--bg-content);
       border: 1px solid var(--border-light);
@@ -49,11 +75,11 @@
     .forum-form-hint {
       font-size: 0.78rem;
       color: var(--text-muted);
-    }
-    .forum-form-actions-right {
       display: flex;
-      gap: 8px;
+      align-items: center;
+      gap: 6px;
     }
+    .forum-form-actions-right { display: flex; gap: 8px; }
 
     /* 登录提示 */
     .forum-login-hint {
@@ -78,53 +104,47 @@
     }
     .forum-login-hint button:hover { color: var(--text-link-hover); }
 
-    /* 评论列表 */
     .forum-count {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       color: var(--text-muted);
-      margin-bottom: 12px;
+      margin-bottom: 4px;
       letter-spacing: 1px;
     }
 
+    /* 评论列表 */
     .forum-list {
       list-style: none;
       padding: 0 !important;
       margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
     }
 
     .forum-item {
       display: grid;
-      grid-template-columns: 40px 1fr;
+      grid-template-columns: 44px 1fr;
       gap: 12px;
-      padding: 14px 16px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-radius: 4px;
-      transition: border-color 0.2s;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border-dotted);
     }
-    .forum-item:hover { border-color: var(--border-hover); }
+    .forum-item:last-child { border-bottom: none; }
 
     .forum-avatar {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #fff;
       font-weight: bold;
-      font-size: 1rem;
+      font-size: 1.05rem;
       text-transform: uppercase;
       object-fit: cover;
       flex-shrink: 0;
     }
     img.forum-avatar {
       display: block;
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
     }
 
@@ -132,66 +152,93 @@
 
     .forum-meta {
       display: flex;
-      justify-content: space-between;
       align-items: baseline;
-      gap: 8px;
-      margin-bottom: 6px;
+      gap: 10px;
       flex-wrap: wrap;
+      margin-bottom: 4px;
     }
     .forum-author {
       font-size: 0.92rem;
       font-weight: bold;
-      color: var(--text-primary);
-      word-break: break-all;
     }
     .forum-author a {
-      color: inherit;
+      color: var(--text-link);
       text-decoration: none;
     }
     .forum-author a:hover { color: var(--text-link-hover); }
-
     .forum-date {
       font-size: 0.75rem;
       color: var(--text-muted);
-      flex-shrink: 0;
     }
 
     .forum-content {
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       color: var(--text-secondary);
       line-height: 1.7;
       white-space: pre-wrap;
       word-break: break-word;
+      margin-bottom: 8px;
     }
 
+    /* 操作栏 */
     .forum-actions {
-      margin-top: 8px;
       display: flex;
-      gap: 8px;
-      justify-content: flex-end;
+      gap: 18px;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
     }
-
-    .forum-delete-btn {
+    .forum-action-btn {
       background: transparent;
-      border: 1px solid rgba(224, 80, 80, 0.4);
-      color: #e05050;
-      font-family: inherit;
-      font-size: 0.75rem;
-      padding: 2px 10px;
-      border-radius: 2px;
+      border: none;
+      color: inherit;
       cursor: pointer;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      padding: 0;
+      font-family: inherit;
+      font-size: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: color 0.2s;
+      line-height: 1;
     }
-    .forum-delete-btn:hover:not(:disabled) {
-      background: rgba(224, 80, 80, 0.1);
-      color: #ff6060;
-      border-color: rgba(224, 80, 80, 0.7);
+    .forum-action-btn:hover:not(:disabled) { color: var(--text-link-hover); }
+    .forum-action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .forum-action-btn.liked { color: #e05050; }
+    .forum-like-count { font-variant-numeric: tabular-nums; }
+
+    /* 子评论：左侧竖线 + 缩进 */
+    .forum-replies {
+      margin-top: 14px;
+      padding-left: 14px;
+      border-left: 2px solid var(--border-dotted);
     }
-    .forum-delete-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .forum-replies .forum-item {
+      grid-template-columns: 32px 1fr;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: none;
+    }
+    .forum-replies .forum-item:not(:last-child) {
+      border-bottom: 1px dashed var(--border-dotted);
+    }
+    .forum-replies .forum-avatar {
+      width: 32px;
+      height: 32px;
+      font-size: 0.9rem;
+    }
+    img.forum-avatar-sm {
+      display: block;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    .forum-replies .forum-content { font-size: 0.9rem; }
 
     .forum-empty {
       text-align: center;
-      padding: 40px 20px;
+      padding: 50px 20px;
       color: var(--text-muted);
       font-style: italic;
       font-size: 0.9rem;
@@ -208,11 +255,6 @@
     }
     .forum-error[hidden] { display: none; }
 
-    @media (max-width: 768px) {
-      .forum-item { grid-template-columns: 32px 1fr; gap: 10px; padding: 12px; }
-      .forum-avatar { width: 32px; height: 32px; font-size: 0.9rem; }
-      img.forum-avatar { width: 32px; height: 32px; }
-    }
     /* 上传图片按钮 */
     .forum-upload-btn {
       background: transparent;
@@ -231,9 +273,8 @@
       border-color: var(--border-hover);
     }
     .forum-upload-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .forum-form-sep { margin: 0 4px; }
 
-    /* 评论内容里的链接 / 图片 */
+    /* 内容里的链接 / 图片 */
     .forum-content a {
       color: var(--text-link);
       text-decoration: none;
@@ -253,6 +294,17 @@
       margin: 8px 0;
       border: 1px solid var(--border-light);
       border-radius: 4px;
+    }
+
+    @media (max-width: 768px) {
+      .forum-item { grid-template-columns: 36px 1fr; gap: 10px; padding: 14px 0; }
+      .forum-avatar { width: 36px; height: 36px; font-size: 0.95rem; }
+      img.forum-avatar { width: 36px; height: 36px; }
+      .forum-replies { padding-left: 10px; }
+      .forum-replies .forum-item { grid-template-columns: 28px 1fr; gap: 8px; }
+      .forum-replies .forum-avatar { width: 28px; height: 28px; font-size: 0.8rem; }
+      img.forum-avatar-sm { width: 28px; height: 28px; }
+      .forum-actions { gap: 14px; }
     }
   </style>
 </head>
@@ -280,12 +332,16 @@
 
         <!-- 发评论区 -->
         <div class="forum-form" id="forumForm" hidden>
+          <div class="forum-reply-hint" id="forumReplyHint" hidden>
+            <span>回复 <strong id="forumReplyTo"></strong></span>
+            <button type="button" id="forumReplyCancel">取消</button>
+          </div>
           <textarea id="forumInput" placeholder="写下你的想法…"></textarea>
           <input type="file" id="forumImageInput" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
           <div class="forum-form-actions">
             <div class="forum-form-hint">
               <button type="button" class="forum-upload-btn" id="forumUploadBtn">+ 上传图片</button>
-              <span class="forum-form-sep">·</span>
+              <span>·</span>
               <span id="forumCharCount">0</span> / 2000
             </div>
             <div class="forum-form-actions-right">
@@ -316,6 +372,7 @@
     'use strict';
 
     var esc = window.fw.esc;
+    var escapeAttr = window.fw.escapeAttr;
 
     // ---------- 读取 URL 里的 path ----------
     function getQueryPath() {
@@ -330,15 +387,11 @@
 
     var TARGET = getQueryPath();
 
-    // 评论统一排序：date 倒序，同分钟用 id 里的时间戳做二级排序
-    function compareComments(a, b) {
-      var d = String(b.date || '').localeCompare(String(a.date || ''));
-      if (d !== 0) return d;
-      return String(b.id || '').localeCompare(String(a.id || ''));
-    }
-
     var errEl        = document.getElementById('forumError');
     var formEl       = document.getElementById('forumForm');
+    var replyHint    = document.getElementById('forumReplyHint');
+    var replyToEl    = document.getElementById('forumReplyTo');
+    var replyCancel  = document.getElementById('forumReplyCancel');
     var inputEl      = document.getElementById('forumInput');
     var charCountEl  = document.getElementById('forumCharCount');
     var cancelBtn    = document.getElementById('forumCancel');
@@ -348,32 +401,27 @@
     var countEl      = document.getElementById('forumCount');
     var listEl       = document.getElementById('forumList');
 
-    // ---------- 状态 ----------
     var comments = [];
     var currentUser = null;
     var isModerator = false;
+    var replyTo = null;
 
-    // ---------- 显示错误 ----------
     function showError(msg) {
       if (!msg) { errEl.hidden = true; errEl.textContent = ''; return; }
       errEl.textContent = msg;
       errEl.hidden = false;
     }
 
-    // ---------- 把纯文本内容渲染成带链接 / 图片的 HTML ----------
-    // 安全前提：先用 esc 转义全文，再识别已转义文本里的 URL。
-    // URL 只接受 http(s)://... 或 /forum-images/... 或 /local--files/... 
+    // ---------- 内容渲染（保留原逻辑）----------
     function renderContent(text) {
       var escaped = esc(text);
       var urlRe = /(https?:\/\/[^\s<>"']+|\/(?:forum-images|local--files)\/[^\s<>"']+)/g;
 
       return escaped.replace(urlRe, function(url) {
-        //  显式协议白名单（urlRe 已经限制，这里是纵深防御）
         var isExternal = /^https?:\/\//i.test(url);
         var isInternal = /^\/(?:forum-images|local--files)\//.test(url);
         if (!isExternal && !isInternal) return url;
 
-        // 图片扩展名 → 渲染为 <img>
         if (/\.(png|jpe?g|gif|webp)(\?[^\s<>"']*)?$/i.test(url)) {
           return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' +
                    '<img src="' + url + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
@@ -383,20 +431,24 @@
       });
     }
 
-    // ---------- 渲染一条评论 ----------
-    function renderComment(c) {
+    // ---------- 渲染一条评论（含子评论）----------
+    function renderItem(c, replies, depth) {
       var isAuthor = currentUser && c.authorId === currentUser.id;
       var canDelete = currentUser && (isAuthor || isModerator);
 
-      //  按 authorId 判断存活和头像
       var alive = (typeof window.fw.authorIsAlive === 'function')
         ? window.fw.authorIsAlive({ authorId: c.authorId, author: c.author })
         : true;
       var isDeleted = !alive;
 
+      var avatarClass = depth ? 'forum-avatar forum-avatar-sm' : 'forum-avatar';
       var avatar = (typeof window.fw.renderAvatar === 'function')
-        ? window.fw.renderAvatar(c.author, 'forum-avatar', isDeleted, c.authorId)
-        : '<div class="forum-avatar">' + esc((c.author || '?').charAt(0).toUpperCase()) + '</div>';
+        ? window.fw.renderAvatar(c.author, avatarClass, isDeleted, c.authorId)
+        : '<div class="' + avatarClass + '">' + esc((c.author || '?').charAt(0).toUpperCase()) + '</div>';
+      // 给子评论的 img 加类名
+      if (depth && avatar.indexOf('<img') === 0) {
+        avatar = avatar.replace('class="forum-avatar"', 'class="forum-avatar-sm"');
+      }
 
       var nameHtml = isDeleted
         ? 'de-registered'
@@ -408,17 +460,39 @@
         ? '<span class="deleted-user">' + nameHtml + '</span>'
         : '<a href="/users/' + encodeURIComponent(c.author) + '">' + nameHtml + '</a>';
 
+      var likedClass = c.likedByMe ? ' liked' : '';
+      var likeCountText = c.likeCount > 0 ? c.likeCount : '';
+
+      var repliesHtml = '';
+      if (replies.length && depth === 0) {
+        repliesHtml = '<div class="forum-replies">' +
+          replies.map(function(r) { return renderItem(r, [], 1); }).join('') +
+        '</div>';
+      }
+
       return '<li class="forum-item" data-id="' + esc(c.id) + '">' +
         avatar +
         '<div class="forum-body">' +
           '<div class="forum-meta">' +
-            '<div class="forum-author">' + authorHtml + '</div>' +
-            '<div class="forum-date">' + esc(c.date || '') + '</div>' +
+            '<span class="forum-author">' + authorHtml + '</span>' +
+            '<span class="forum-date">' + esc(c.date || '') + '</span>' +
           '</div>' +
           '<div class="forum-content">' + renderContent(c.content) + '</div>' +
-          (canDelete
-            ? '<div class="forum-actions"><button type="button" class="forum-delete-btn" data-id="' + esc(c.id) + '">删除</button></div>'
-            : '') +
+          '<div class="forum-actions">' +
+            '<button type="button" class="forum-action-btn forum-like-btn' + likedClass + '" ' +
+              'data-id="' + esc(c.id) + '"' +
+              (c.likedByMe ? ' title="取消点赞"' : ' title="点赞"') + '>' +
+              '👍 <span class="forum-like-count">' + likeCountText + '</span>' +
+            '</button>' +
+            '<button type="button" class="forum-action-btn forum-reply-btn" ' +
+              'data-id="' + esc(c.id) + '" ' +
+              'data-author="' + escapeAttr(c.author) + '">💬 回复</button>' +
+            (canDelete
+              ? '<button type="button" class="forum-action-btn forum-delete-btn" ' +
+                  'data-id="' + esc(c.id) + '">删除</button>'
+              : '') +
+          '</div>' +
+          repliesHtml +
         '</div>' +
       '</li>';
     }
@@ -429,8 +503,30 @@
         listEl.innerHTML = '<div class="forum-empty">还没有人在这里发言</div>';
         return;
       }
+
+      // 组装树
+      var tops = [];
+      var childMap = {};
+      comments.forEach(function(c) {
+        if (c.parentId) {
+          if (!childMap[c.parentId]) childMap[c.parentId] = [];
+          childMap[c.parentId].push(c);
+        } else {
+          tops.push(c);
+        }
+      });
+
+      // 顶级按时间倒序（新在上）；子评论按时间正序（旧在上）
+      tops.sort(function(a, b) { return (b.ts || 0) - (a.ts || 0); });
+      Object.keys(childMap).forEach(function(k) {
+        childMap[k].sort(function(a, b) { return (a.ts || 0) - (b.ts || 0); });
+      });
+
       countEl.textContent = '共 ' + comments.length + ' 条评论';
-      listEl.innerHTML = comments.map(renderComment).join('');
+
+      listEl.innerHTML = tops.map(function(c) {
+        return renderItem(c, childMap[c.id] || [], 0);
+      }).join('');
     }
 
     // ---------- 加载评论 ----------
@@ -443,8 +539,6 @@
         .then(function(res) {
           if (!res.ok) throw new Error((res.data && res.data.error) || 'HTTP');
           comments = Array.isArray(res.data.comments) ? res.data.comments : [];
-          // 按时间倒序（新的在上）
-          comments.sort(compareComments);
           render();
         })
         .catch(function(e) {
@@ -454,13 +548,12 @@
         });
     }
 
-    // ---------- 更新登录相关 UI ----------
+    // ---------- 登录 UI ----------
     function refreshUserUI() {
       var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
       currentUser = cu || null;
       isModerator = false;
 
-      // 从 roles 缓存里判断当前用户是否管理员/站长
       if (cu && window.fw.roles) {
         var r = window.fw.roles;
         if (r.owners.indexOf(cu.username) !== -1) isModerator = true;
@@ -473,28 +566,35 @@
       } else {
         formEl.hidden = true;
         loginHint.hidden = false;
+        replyTo = null;
+        replyHint.hidden = true;
       }
       render();
     }
 
-    // ---------- 等待 roles 加载 ----------
     if (window.fw.rolesReady) {
       window.fw.rolesReady.then(refreshUserUI).catch(refreshUserUI);
     } else {
       refreshUserUI();
     }
-
     window.addEventListener('authchange', refreshUserUI);
 
-    // ---------- 输入框字符计数 ----------
+    // ---------- 输入计数 ----------
     inputEl.addEventListener('input', function() {
       charCountEl.textContent = inputEl.value.length;
     });
 
-    // ---------- 清空 ----------
+    // ---------- 清空 / 取消回复 ----------
     cancelBtn.addEventListener('click', function() {
       inputEl.value = '';
       charCountEl.textContent = '0';
+      replyTo = null;
+      replyHint.hidden = true;
+      inputEl.focus();
+    });
+    replyCancel.addEventListener('click', function() {
+      replyTo = null;
+      replyHint.hidden = true;
       inputEl.focus();
     });
 
@@ -513,11 +613,14 @@
       submitBtn.disabled = true;
       submitBtn.textContent = '发表中…';
 
+      var payload = { path: '/' + TARGET, content: content };
+      if (replyTo) payload.parentId = replyTo.id;
+
       fetch('/api/forum', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: '/' + TARGET, content: content })
+        body: JSON.stringify(payload)
       })
       .then(function(r) {
         return r.json().then(function(d) { return { ok: r.ok, data: d }; });
@@ -525,10 +628,10 @@
       .then(function(res) {
         if (res.ok && res.data.success) {
           comments.push(res.data.comment);
-          // 统一排序：按 date 倒序，同分钟用 id 里的时间戳做次排序
-          comments.sort(compareComments);
           inputEl.value = '';
           charCountEl.textContent = '0';
+          replyTo = null;
+          replyHint.hidden = true;
           render();
         } else {
           showError((res.data && res.data.error) || '发表失败');
@@ -540,26 +643,33 @@
         submitBtn.textContent = '发表';
       });
     });
-  })
-  
-    // ---------- 删除评论（事件委托）----------
+
+    // ---------- 点击事件委托（点赞 / 回复 / 删除）----------
     listEl.addEventListener('click', function(e) {
-      var btn = e.target && e.target.closest && e.target.closest('.forum-delete-btn');
-      if (!btn) return;
-      var id = btn.getAttribute('data-id');
-      if (!id) return;
-    listEl.addEventListener('click', async function(e) {
-      var btn = e.target && e.target.closest && e.target.closest('.forum-delete-btn');
-      if (!btn) return;
-      var id = btn.getAttribute('data-id');
-      if (!id) return;
-      if (!await fw.ui.confirm('确定删除这条评论？', { type: 'warn' })) return;
+      var target = e.target;
+      if (!target || !target.closest) return;
 
+      var likeBtn = target.closest('.forum-like-btn');
+      if (likeBtn) { toggleLike(likeBtn); return; }
+
+      var replyBtn = target.closest('.forum-reply-btn');
+      if (replyBtn) { startReply(replyBtn); return; }
+
+      var deleteBtn = target.closest('.forum-delete-btn');
+      if (deleteBtn) { deleteComment(deleteBtn); return; }
+    });
+
+    // ---------- 点赞 ----------
+    function toggleLike(btn) {
+      if (!currentUser) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
+      var id = btn.getAttribute('data-id');
+      if (!id) return;
+
+      var isLiked = btn.classList.contains('liked');
       btn.disabled = true;
-      btn.textContent = '删除中…';
 
-      fetch('/api/forum', {
-        method: 'DELETE',
+      fetch('/api/forum-like', {
+        method: isLiked ? 'DELETE' : 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ path: '/' + TARGET, id: id })
@@ -569,20 +679,84 @@
       })
       .then(function(res) {
         if (res.ok && res.data.success) {
-          comments = comments.filter(function(c) { return c.id !== id; });
-          render();
+          var c = comments.find(function(x) { return x.id === id; });
+          if (c) {
+            c.likedByMe = res.data.liked;
+            c.likeCount = res.data.likeCount;
+          }
+          btn.classList.toggle('liked', res.data.liked);
+          var cntEl = btn.querySelector('.forum-like-count');
+          if (cntEl) cntEl.textContent = res.data.likeCount > 0 ? res.data.likeCount : '';
+          btn.title = res.data.liked ? '取消点赞' : '点赞';
         } else {
-          showError((res.data && res.data.error) || '删除失败');
-          btn.disabled = false;
-          btn.textContent = '删除';
+          showError((res.data && res.data.error) || '操作失败');
         }
       })
-      .catch(function(e) {
-        showError('网络错误：' + e.message);
-        btn.disabled = false;
-        btn.textContent = '删除';
+      .catch(function(e) { showError('网络错误：' + e.message); })
+      .finally(function() { btn.disabled = false; });
+    }
+
+    // ---------- 回复 ----------
+    function startReply(btn) {
+      if (!currentUser) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
+      var id = btn.getAttribute('data-id');
+      var author = btn.getAttribute('data-author');
+      if (!id || !author) return;
+
+      replyTo = { id: id, author: author };
+      replyToEl.textContent = author;
+      replyHint.hidden = false;
+
+      // 编辑器滚到视野内
+      formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(function() { inputEl.focus(); }, 300);
+    }
+
+    // ---------- 删除 ----------
+    function deleteComment(btn) {
+      var id = btn.getAttribute('data-id');
+      if (!id) return;
+
+      var hasChildren = comments.some(function(c) { return c.parentId === id; });
+      var msg = hasChildren
+        ? '确定删除这条评论？\n\n该评论下的所有回复也会一并删除。'
+        : '确定删除这条评论？';
+
+      window.fw.ui.confirm(msg, { type: 'warn' }).then(function(ok) {
+        if (!ok) return;
+
+        btn.disabled = true;
+        btn.textContent = '删除中…';
+
+        fetch('/api/forum', {
+          method: 'DELETE',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: '/' + TARGET, id: id })
+        })
+        .then(function(r) {
+          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+        })
+        .then(function(res) {
+          if (res.ok && res.data.success) {
+            // 本地移除自己 + 所有子评论
+            comments = comments.filter(function(c) {
+              return c.id !== id && c.parentId !== id;
+            });
+            render();
+          } else {
+            showError((res.data && res.data.error) || '删除失败');
+            btn.disabled = false;
+            btn.textContent = '删除';
+          }
+        })
+        .catch(function(e) {
+          showError('网络错误：' + e.message);
+          btn.disabled = false;
+          btn.textContent = '删除';
+        });
       });
-    });
+    }
 
     // ---------- 上传图片 ----------
     var uploadBtn   = document.getElementById('forumUploadBtn');
@@ -599,10 +773,7 @@
       if (!file) return;
       uploadInput.value = '';
 
-      if (file.size > 2 * 1024 * 1024) {
-        showError('图片不能超过 2MB');
-        return;
-      }
+      if (file.size > 2 * 1024 * 1024) { showError('图片不能超过 2MB'); return; }
       if (!/^image\/(png|jpeg|jpg|gif|webp)$/i.test(file.type)) {
         showError('只支持 png / jpg / gif / webp 格式');
         return;
@@ -629,7 +800,6 @@
             var insertion = (inputEl.value.length > 0 && !/\s$/.test(inputEl.value) ? ' ' : '') +
                             res.data.url + ' ';
             if (inputEl.value.length + insertion.length > 2000) {
-              // 超字数：不插入，但提醒用户图片已上传成功，URL 可以自己保存
               showError('图片已上传，但插入后会超过 2000 字符限制。URL：' + res.data.url);
             } else {
               inputEl.value += insertion;
@@ -646,11 +816,15 @@
           uploadBtn.textContent = oldText;
         });
       };
-      reader.onerror = function() { showError('读取图片失败'); uploadBtn.disabled = false; uploadBtn.textContent = oldText; };
+      reader.onerror = function() {
+        showError('读取图片失败');
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = oldText;
+      };
       reader.readAsDataURL(file);
     });
 
-    // ---------- 路径非法 / 缺参数 ----------
+    // ---------- 路径校验 ----------
     if (!TARGET) {
       countEl.textContent = '';
       listEl.innerHTML = '<div class="forum-empty">请从页面底部的「讨论」按钮进入</div>';
@@ -666,9 +840,7 @@
       return;
     }
 
-    // ---------- 初始加载 ----------
     loadComments();
-
   })();
   </script>
 </body>

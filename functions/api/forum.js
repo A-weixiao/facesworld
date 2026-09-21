@@ -1,10 +1,8 @@
 // ==============================================================
 // functions/api/forum.js
-// GET    /api/forum?path=/xxx.html   读某页评论
-// POST   /api/forum  { path, content }  发评论（需登录）
-// DELETE /api/forum  { path, id }       删评论（作者本人 / 管理员 / 站长）
-//
-//  评论存储已迁移到 D1 表 forum_comments
+// GET    /api/forum?path=/xxx.html   读某页评论（含点赞、楼中楼）
+// POST   /api/forum  { path, content, parentId? }
+// DELETE /api/forum  { path, id }     删评论（父评论级联删子评论）
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
@@ -40,19 +38,38 @@ export async function onRequestGet(context) {
 
   try {
     const res = await env.DB.prepare(
-      'SELECT id, author_id, author, content, created_at, date_str FROM forum_comments WHERE path = ? ORDER BY created_at DESC LIMIT 500'
+      'SELECT id, parent_id, author_id, author, content, created_at, date_str, like_count ' +
+      'FROM forum_comments WHERE path = ? ORDER BY created_at DESC LIMIT 500'
     ).bind('/' + path).all();
 
     var comments = (res.results || []).map(function(r) {
       return {
         id: r.id,
+        parentId: r.parent_id || null,
         authorId: r.author_id,
         author: r.author,
         content: r.content,
         ts: r.created_at,
-        date: r.date_str
+        date: r.date_str,
+        likeCount: r.like_count || 0,
+        likedByMe: false
       };
     });
+
+    // 当前用户点赞过的评论
+    const user = await getUserFromRequest(request, env);
+    if (user && comments.length) {
+      const ids = comments.map(function(c) { return c.id; });
+      const placeholders = ids.map(function() { return '?'; }).join(',');
+      const likesRes = await env.DB.prepare(
+        'SELECT comment_id FROM forum_likes WHERE user_id = ? AND comment_id IN (' + placeholders + ')'
+      ).bind(user.id, ...ids).all();
+      var likedSet = {};
+      (likesRes.results || []).forEach(function(r) { likedSet[r.comment_id] = 1; });
+      comments.forEach(function(c) {
+        if (likedSet[c.id]) c.likedByMe = true;
+      });
+    }
 
     return json({ comments: comments });
   } catch (e) {
@@ -78,6 +95,7 @@ export async function onRequestPost(context) {
 
   const path = normalizePath(body.path || '');
   const content = String(body.content || '').trim();
+  const parentId = String(body.parentId || '').trim() || null;
 
   if (!isValidPath(path)) return json({ error: '路径不合法' }, 400);
   if (!content) return json({ error: '内容不能为空' }, 400);
@@ -89,7 +107,7 @@ export async function onRequestPost(context) {
   const now = Date.now();
 
   try {
-    //  频率限制：原子查询
+    //  频率限制
     const recent = await env.DB.prepare(
       'SELECT COUNT(*) as c FROM forum_comments WHERE author_id = ? AND path = ? AND created_at > ?'
     ).bind(user.id, fullPath, now - RATE_WINDOW_MS).first();
@@ -97,18 +115,34 @@ export async function onRequestPost(context) {
       return json({ error: '发言过快，请稍后再试' }, 429);
     }
 
+    // 父评论校验
+    if (parentId) {
+      const parent = await env.DB.prepare(
+        'SELECT id FROM forum_comments WHERE id = ? AND path = ?'
+      ).bind(parentId, fullPath).first();
+      if (!parent) return json({ error: '父评论不存在' }, 404);
+    }
+
     var comment = {
       id: genId(),
+      parentId: parentId,
       authorId: user.id,
       author: user.username,
       content: content,
       ts: now,
-      date: formatDate(new Date())
+      date: formatDate(new Date()),
+      likeCount: 0,
+      likedByMe: false
     };
 
     await env.DB.prepare(
-      'INSERT INTO forum_comments (id, path, author_id, author, content, created_at, date_str) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    ).bind(comment.id, fullPath, comment.authorId, comment.author, comment.content, comment.ts, comment.date).run();
+      'INSERT INTO forum_comments (id, path, parent_id, author_id, author, content, created_at, date_str, like_count) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)'
+    ).bind(
+      comment.id, fullPath, comment.parentId,
+      comment.authorId, comment.author, comment.content,
+      comment.ts, comment.date
+    ).run();
 
     return json({ success: true, comment: comment });
   } catch (e) {
@@ -136,16 +170,12 @@ export async function onRequestDelete(context) {
   const fullPath = '/' + path;
 
   try {
-    // 真要严格的删评论限流，另建 delete_log 表。
-
-    // 查评论
     const comment = await env.DB.prepare(
       'SELECT author_id FROM forum_comments WHERE id = ? AND path = ?'
     ).bind(id, fullPath).first();
 
     if (!comment) return json({ error: '评论不存在' }, 404);
 
-    // 权限
     var isModerator = false;
     const caller = await env.DB.prepare(
       'SELECT is_owner, is_admin FROM users WHERE id = ?'
@@ -156,9 +186,7 @@ export async function onRequestDelete(context) {
       return json({ error: '只有评论作者、管理员或站长可以删除' }, 403);
     }
 
-    //  频率限制
-    //    · 管理员 / 站长：每分钟最多 30 条，防止被偷号后清场
-    //    · 普通用户：每分钟最多 5 条
+    //  频率限制（管理员放宽）
     var now = Date.now();
     var limitWindow = 60 * 1000;
     var limitMax = isModerator ? 30 : 5;
@@ -174,22 +202,30 @@ export async function onRequestDelete(context) {
       }, 429);
     }
 
-    await env.DB.prepare(
-      'DELETE FROM forum_comments WHERE id = ?'
-    ).bind(id).run();
+    //  找出所有要删的 id（父评论 + 子评论）
+    const childRes = await env.DB.prepare(
+      'SELECT id FROM forum_comments WHERE parent_id = ?'
+    ).bind(id).all();
+    var toDelete = [id].concat((childRes.results || []).map(function(r) { return r.id; }));
 
-    // 记录删除操作
+    var placeholders = toDelete.map(function() { return '?'; }).join(',');
+    await env.DB.prepare(
+      'DELETE FROM forum_likes WHERE comment_id IN (' + placeholders + ')'
+    ).bind(...toDelete).run();
+    await env.DB.prepare(
+      'DELETE FROM forum_comments WHERE id IN (' + placeholders + ')'
+    ).bind(...toDelete).run();
+
+    // 记录删除日志
     try {
       await env.DB.prepare(
         'INSERT INTO forum_delete_log (user_id, deleted_at) VALUES (?, ?)'
       ).bind(user.id, now).run();
     } catch (e) {
-      // 记录失败不影响主流程
       console.warn('[forum delete] 记录日志失败:', e.message);
     }
 
-    return json({ success: true });
-
+    return json({ success: true, deleted: toDelete.length });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }
