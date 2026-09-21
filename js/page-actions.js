@@ -222,11 +222,19 @@
           entries.forEach(function(a) {
             var nameHtml = a.isDeleted ? 'de-registered' : esc(a.name);
 
-            var avatarHtml = (typeof window.fw.renderAvatar === 'function')
-              ? window.fw.renderAvatar(a.name, 'page-author-avatar', a.isDeleted, a.id)
-              : '<div class="page-author-avatar">' +
-                  esc((a.name || '?').charAt(0).toUpperCase()) +
-                '</div>';
+            var avatarHtml;
+            if (a.external && a.extAvatar) {
+              avatarHtml = '<img class="page-author-avatar" src="' +
+                esc(a.extAvatar) + '" alt="">';
+            } else if (typeof window.fw.renderAvatar === 'function') {
+              avatarHtml = window.fw.renderAvatar(
+                a.name, 'page-author-avatar', a.isDeleted, a.id
+              );
+            } else {
+              avatarHtml = '<div class="page-author-avatar">' +
+                esc((a.name || '?').charAt(0).toUpperCase()) +
+              '</div>';
+            }
 
             var innerContent =
               avatarHtml +
