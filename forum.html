@@ -691,7 +691,9 @@
         '</div>';
       }
 
-      return '<li class="forum-item" data-id="' + esc(c.id) + '">' +
+      var tag = depth ? 'div' : 'li';
+
+      return '<' + tag + ' class="forum-item" data-id="' + esc(c.id) + '">' +
         avatar +
         '<div class="forum-more" data-id="' + esc(c.id) + '">' +
           '<button type="button" class="forum-more-btn" aria-label="更多操作" title="更多">⋯</button>' +
@@ -736,7 +738,7 @@
           '</div>' +
           repliesHtml +
         '</div>' +
-      '</li>';
+      '</' + tag + '>';
     }
 
     function render() {
