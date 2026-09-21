@@ -208,10 +208,12 @@
 
     /* 图标 */
     .forum-icon {
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       display: block;
       flex-shrink: 0;
+      position: relative;
+      top: -1px;              /* 视觉上抬 1px，和数字/文字对齐 */
       transition: fill 0.15s ease, color 0.15s ease;
     }
 
@@ -247,7 +249,6 @@
       gap: 8px;
       padding: 10px 0;
       border-bottom: none;
-      /* 三个点菜单在子评论里也更紧凑 */
     }
     .forum-replies .forum-item:not(:last-child) {
       border-bottom: 1px dashed var(--border-dotted);
@@ -261,24 +262,41 @@
     }
 
     /* ★ 名字和内容在同一行 */
+    .forum-replies .forum-body {
+      display: block;
+    }
+
     .forum-replies .forum-meta {
       display: inline;
-      margin-right: 6px;
+      margin-right: 4px;
+      margin-bottom: 0;
+      line-height: 1.65;          /* 和 content 一致，避免基线错位 */
     }
     .forum-replies .forum-meta .forum-author {
       font-size: 0.9rem;
       font-weight: bold;
     }
+    /* 站长/管理员标签在 inline 流里也保持对齐 */
+    .forum-replies .forum-meta .forum-author .role-tag {
+      display: inline-flex;
+      vertical-align: 1px;
+      margin-left: 4px;
+    }
+
     .forum-replies .forum-content {
       display: inline;
       font-size: 0.92rem;
+      line-height: 1.65;
+      margin-bottom: 0;
     }
     /* 图片仍然独立成行 */
     .forum-replies .forum-content img {
       display: block;
+      margin: 6px 0;
     }
+
     .forum-replies .forum-actions {
-      margin-top: 4px;
+      margin-top: 6px;
     }
 
     /* 子评论的三个点更小 */
