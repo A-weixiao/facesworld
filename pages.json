@@ -1,5 +1,5 @@
 [
-  {"path":"/start.html","title":"首页","tags":["管理"],"author":"A_weixiao","authorId":1,"date":"2026-08-31 18:34","coAuthors":[]},
+  {"path":"/start.html","title":"首页","tags":["管理"],"author":"A_weixiao","authorId":1,"date":"2026-08-31 18:34"},
   {"path":"/search.html","title":"页面搜索","tags":["功能","管理"],"author":"A_weixiao","authorId":1,"date":"2026-09-02 10:26"},
   {"path":"/regions.html","title":"区域","tags":["区域","世界","管理","总览"],"author":"A_weixiao","authorId":1,"date":"2026-09-02 19:59"},
   {"path":"/themes.html","title":"板式总览","tags":["功能","管理","总览"],"author":"A_weixiao","authorId":1,"date":"2026-09-05 13:31"},
@@ -11,7 +11,7 @@
   {"path":"/random-event.html","title":"随机事件","tags":["事件","故事","功能"],"author":"A_weixiao","authorId":1,"date":"2026-09-05 16:04"},
   {"path":"/old-hub.html","title":"旧页面","tags":["管理","总览"],"author":"A_weixiao","authorId":1,"date":"2026-09-05 16:05"},
   {"path":"/trimmed-hub.html","title":"保留页","tags":["管理","总览"],"author":"A_weixiao","authorId":1,"date":"2026-09-05 16:06"},
-  {"path":"/home.html","title":"家","tags":["世界","总览"],"author":"A_weixiao","authorId":1,"date":"2026-09-05 16:07"},
+  {"path":"/home.html","title":"家","tags":["世界","总览"],"author":"A_weixiao","authorId":1,"date":"2026-09-05 16:07", "coAuthors": [{ "name": "豆沙包", "label": "文案", "external": true, "avatar": "/local--files/avatars/doubao.png", "links": [{ "url": "https://doubao.com" }]}]},
   {"path":"/entities.html","title":"生物","tags":["生物","总览"],"author":"A_weixiao","authorId":1,"date":"2026-09-05 16:09"},
   {"path":"/timeline.html","title":"时间线","tags":["时间线","故事","总览"],"author":"A_weixiao","authorId":1,"date":"2026-09-05 16:10"},
   {"path":"/theme-otstmib.html","title":"海上生明月板式","tags":["功能","板式"],"author":"A_weixiao","authorId":1,"date":"2026-09-06 19:45"},

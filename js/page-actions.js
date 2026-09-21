@@ -140,18 +140,19 @@
           if (Array.isArray(record.coAuthors)) {
             record.coAuthors.forEach(function(ca) {
               if (!ca) return;
-              var n, l, id;
+              var n, l, id, isExt = false;
               if (typeof ca === 'string') {
                 n = ca; l = '共同创作者'; id = null;
               } else if (ca && ca.name) {
                 n = ca.name;
                 l = ca.label || '共同创作者';
                 id = (ca.id != null) ? ca.id : null;
+                isExt = ca.external === true;
               } else {
                 return;
               }
               if (n && n !== record.author) {
-                authors.push({ name: n, primary: false, label: l, id: id });
+                authors.push({ name: n, primary: false, label: l, id: id, external: isExt });
               }
             });
           }
@@ -172,7 +173,8 @@
           //  先算出每个人是否已注销
           var entries = authors.map(function(a) {
             var isDeleted = false;
-            if (!rolesLoadFailed && window.fw.rolesLoaded) {
+            //  external 贡献者不判存活——他们本来就不在 users 表里
+            if (!a.external && !rolesLoadFailed && window.fw.rolesLoaded) {
               var isAlive;
               if (a.primary) {
                 isAlive = window.fw.authorIsAlive({
@@ -240,6 +242,43 @@
               html += '<span class="page-author-item is-deleted" title="作者已注销">' +
                 '<span class="page-author-inner">' + innerContent + '</span>' +
               '</span>';
+            } else if (a.external) {
+              var extLinkCount = Array.isArray(a.extLinks) ? a.extLinks.length : 0;
+
+              html += '<span class="page-author-item is-external' +
+                (extLinkCount > 0 ? ' is-clickable' : '') + '"' +
+                (extLinkCount === 0 ? ' title="未注册贡献者"' : '') + '>';
+
+              if (extLinkCount === 1) {
+                //  单链接 → <a> 直接跳转
+                html += '<a class="page-author-inner" ' +
+                  'href="' + escapeAttr(a.extLinks[0].url) + '" ' +
+                  'target="_blank" rel="noopener noreferrer" ' +
+                  'title="前往 ' + escapeAttr(a.extLinks[0].platform) + '">' +
+                  innerContent +
+                '</a>';
+              } else if (extLinkCount > 1) {
+                //  多链接 → button 弹窗
+                html += '<button type="button" ' +
+                  'class="page-author-inner page-author-inner-btn" ' +
+                  'data-ext-name="' + esc(a.name) + '" ' +
+                  'title="查看 TA 的主页">' +
+                  innerContent +
+                '</button>';
+              } else {
+                //  无链接 → 纯展示
+                html += '<span class="page-author-inner">' +
+                  innerContent +
+                '</span>';
+              }
+
+              if (!a.primary) {
+                html += '<button type="button" class="page-author-remove" ' +
+                  'data-name="' + esc(a.name) + '" ' +
+                  'data-external="1" ' +
+                  'title="移除">−</button>';
+              }
+              html += '</span>';
             } else {
               html += '<span class="page-author-item">' +
                 '<a class="page-author-inner" href="/users/' +
@@ -298,18 +337,30 @@
               e.stopPropagation();
               var name = this.getAttribute('data-name');
               var idStr = this.getAttribute('data-id');
+              var isExt = this.getAttribute('data-external') === '1';
               var uid = idStr ? parseInt(idStr, 10) : null;
               if (uid != null && !Number.isFinite(uid)) uid = null;
-              removeCoauthor(name, uid, this);
+              removeCoauthor(name, uid, this, isExt);
             });
           }
 
           //  移除共同创作者：直接执行，不弹窗
-          function removeCoauthor(name, uid, btn) {
+          function removeCoauthor(name, uid, btn, isExternal) {
             if (!name) return;
             btn.disabled = true;
             var oldText = btn.textContent;
             btn.textContent = '…';
+
+            //  external 贡献者不在 users 表里，后端 remove-coauthor 找不到人
+            //  所以只做前端本地移除——但要同步到 pages.json 需要手动改
+            if (isExternal) {
+              record.coAuthors = (record.coAuthors || []).filter(function(ca) {
+                var n = typeof ca === 'string' ? ca : (ca && ca.name);
+                return n !== name;
+              });
+              renderAuthorBlock();
+              return;
+            }
 
             fetch('/api/remove-coauthor', {
               method: 'POST',
