@@ -53,8 +53,21 @@ async function mapLimit(items, limit, fn) {
   return results;
 }
 
+// 剥掉"非内容"区域，只留正文
+//   1. HTML 注释
+//   2. <header class="site-header">…</header>
+//      非默认板式的页面需手写 <header> 覆盖标题/副标题/头图，
+//      里面的 <a href="/start.html"> 是板式装饰，不是内容引用
 function stripComments(html) {
-  return String(html).replace(/<!--[\s\S]*?-->/g, '');
+  var s = String(html);
+
+  // 移除 HTML 注释
+  s = s.replace(/<!--[\s\S]*?-->/g, '');
+
+  // 移除 <header>…</header>（不区分大小写，允许属性）
+  s = s.replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi, '');
+
+  return s;
 }
 
 export async function rebuildBacklinks(token) {
