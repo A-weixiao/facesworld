@@ -20,9 +20,9 @@ const BACKLINKS_FILE = 'backlinks.json';
 // 并发上限
 const CONCURRENCY = 10;
 
-// 匹配 "target" / 'target' / "/target" / '/target'
-// 引号做边界，避免 /sub/target.html 被误判
-const LINK_RE = /["']\/([a-zA-Z0-9_\-\.]+\.html?)(?:[#?][^"']*)?["']/gi;
+// 匹配 href="/xxx.html" / href='/xxx.html' / href="xxx.html"
+// 也允许 href 与 = 之间有空白
+const LINK_RE = /href\s*=\s*["']\/?([a-zA-Z0-9_\-\.]+\.html?)(?:[#?][^"']*)?["']/gi;
 
 async function fetchRaw(path) {
   const url = 'https://raw.githubusercontent.com/' +
