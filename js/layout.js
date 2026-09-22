@@ -22,7 +22,7 @@
   if (headerEl && !isCustomHeader) {
     headerEl.innerHTML = `
       <div class="header-center">
-        <h1><a href="/index.html">Face's World</a></h1>
+        <h1><a href="/">Face's World</a></h1>
         <div class="subtitle">与脸共度余生</div>
       </div>
       <div class="theme-toggle-wrapper">
@@ -39,7 +39,7 @@
     <div class="sidebar-section">
       <div class="section-title">站点导航</div>
       <ul>
-        <li><a href="/index.html">主页</a></li>
+        <li><a href="/">主页</a></li>
         <li><a href="/sandbox.html">沙盒站</a></li>
       </ul>
     </div>

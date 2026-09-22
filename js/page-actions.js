@@ -28,7 +28,7 @@
   var escapeAttr = window.fw.escapeAttr;
 
   var pagePath = location.pathname;
-  if (pagePath === '/' || pagePath === '') pagePath = '/index.html';
+  if (pagePath === '/' || pagePath === '') pagePath = '/';
   if (!/\.html?$/i.test(pagePath)) pagePath = pagePath + '.html';
 
   function normalizePath(p) {
@@ -707,7 +707,7 @@
                 '已移至旧页面：' + res.data.to + '\n\n2 秒后返回主页。',
                 { type: 'success' }
               );
-              setTimeout(function() { location.href = '/index.html'; }, 2000);
+              setTimeout(function() { location.href = '/'; }, 2000);
             }
           } else {
             await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
@@ -798,7 +798,7 @@
                 '已移至' + label + '：' + res.data.to + '\n\n2 秒后返回主页。',
                 { type: 'success' }
               );
-              setTimeout(function() { location.href = '/index.html'; }, 2000);
+              setTimeout(function() { location.href = '/'; }, 2000);
             }
           } else if (res.ok && res.data.voted) {
             await fw.ui.alert(
@@ -844,7 +844,7 @@
         .then(async function(res) {
           if (res.ok && res.data.success) {
             await fw.ui.alert('页面已删除。\n\n2 秒后返回主页。', { type: 'success' });
-            setTimeout(function() { location.href = '/index.html'; }, 2000);
+            setTimeout(function() { location.href = '/'; }, 2000);
           } else {
             await fw.ui.alert('删除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             btn.disabled = false;
