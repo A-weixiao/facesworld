@@ -253,7 +253,11 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
 '    </div>\n' +
 '    <footer class="site-footer"></footer>\n' +
 '  </div>\n' +
-'  <script src="/common.js"></script>\n' +
+'  <script src="/js/core.js"></script>\n' +
+'  <script src="/js/layout.js"></script>\n' +
+'  <script src="/js/content.js"></script>\n' +
+'  <script src="/js/account.js"></script>\n' +
+'  <script src="/js/page-actions.js"></script>\n' +
 '  <script>window.fw = window.fw || {}; window.fw.userPageData = ' +
     JSON.stringify({
       username: user.username,
@@ -292,7 +296,11 @@ function renderNotFound(username) {
 '    </div></div>\n' +
 '    <footer class="site-footer"></footer>\n' +
 '  </div>\n' +
-'  <script src="/common.js"></script>\n' +
+'  <script src="/js/core.js"></script>\n' +
+'  <script src="/js/layout.js"></script>\n' +
+'  <script src="/js/content.js"></script>\n' +
+'  <script src="/js/account.js"></script>\n' +
+'  <script src="/js/page-actions.js"></script>\n' +
 '</body>\n' +
 '</html>';
 }
