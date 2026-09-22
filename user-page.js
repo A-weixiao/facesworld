@@ -269,7 +269,7 @@
       logoutBtn.addEventListener('click', async function() {
         if (!await fw.ui.confirm('确定退出登录？', { type: 'warn' })) return;
         fetch('/api/logout', { method: 'POST', credentials: 'same-origin' })
-          .then(function() { location.href = '/start.html'; })
+          .then(function() { location.href = '/index.html'; })
           .catch(function(e) { fw.ui.alert('网络错误：' + e.message, { type: 'error' }); });
       });
     }
@@ -327,7 +327,7 @@
         .then(async function (res) {
           if (res.ok) {
             await fw.ui.alert('账号已注销。\n\n即将返回主页。', { type: 'success' });
-            setTimeout(function () { location.href = '/start.html'; }, 1500);
+            setTimeout(function () { location.href = '/index.html'; }, 1500);
           } else {
             await fw.ui.alert('注销失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             deleteAccountBtn.disabled = false;
@@ -622,7 +622,7 @@
               '将在 2 秒后返回主页。',
               { type: 'success' }
             );
-            setTimeout(function () { location.href = '/start.html'; }, 2000);
+            setTimeout(function () { location.href = '/index.html'; }, 2000);
           } else {
             await fw.ui.alert('接替失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             transferBtn.disabled = false;

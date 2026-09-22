@@ -57,7 +57,7 @@ async function mapLimit(items, limit, fn) {
 //   1. HTML 注释
 //   2. <header class="site-header">…</header>
 //      非默认板式的页面需手写 <header> 覆盖标题/副标题/头图，
-//      里面的 <a href="/start.html"> 是板式装饰，不是内容引用
+//      里面的 <a href="/index.html"> 是板式装饰，不是内容引用
 function stripComments(html) {
   var s = String(html);
 

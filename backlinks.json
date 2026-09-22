@@ -1,7 +1,7 @@
 {
   "/regions.html": [
     {
-      "path": "/start.html",
+      "path": "/index.html",
       "title": "首页",
       "author": "A_weixiao",
       "authorId": 1
@@ -9,7 +9,7 @@
   ],
   "/home.html": [
     {
-      "path": "/start.html",
+      "path": "/index.html",
       "title": "首页",
       "author": "A_weixiao",
       "authorId": 1
@@ -17,7 +17,7 @@
   ],
   "/entities.html": [
     {
-      "path": "/start.html",
+      "path": "/index.html",
       "title": "首页",
       "author": "A_weixiao",
       "authorId": 1
@@ -25,7 +25,7 @@
   ],
   "/objects.html": [
     {
-      "path": "/start.html",
+      "path": "/index.html",
       "title": "首页",
       "author": "A_weixiao",
       "authorId": 1
@@ -33,7 +33,7 @@
   ],
   "/events.html": [
     {
-      "path": "/start.html",
+      "path": "/index.html",
       "title": "首页",
       "author": "A_weixiao",
       "authorId": 1
@@ -41,7 +41,7 @@
   ],
   "/timeline.html": [
     {
-      "path": "/start.html",
+      "path": "/index.html",
       "title": "首页",
       "author": "A_weixiao",
       "authorId": 1
@@ -49,7 +49,7 @@
   ],
   "/old-hub.html": [
     {
-      "path": "/start.html",
+      "path": "/index.html",
       "title": "首页",
       "author": "A_weixiao",
       "authorId": 1
@@ -57,7 +57,7 @@
   ],
   "/trimmed-hub.html": [
     {
-      "path": "/start.html",
+      "path": "/index.html",
       "title": "首页",
       "author": "A_weixiao",
       "authorId": 1
@@ -79,7 +79,7 @@
       "authorId": 1
     }
   ],
-  "/start.html": [
+  "/index.html": [
     {
       "path": "/sandbox.html",
       "title": "沙盒站",
