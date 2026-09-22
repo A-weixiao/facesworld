@@ -1702,7 +1702,7 @@ html.sidebar-collapsed .sidebar-toggle {
 /* 左右分栏 */
 .user-layout {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
