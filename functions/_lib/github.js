@@ -168,6 +168,32 @@ export async function getFileMeta(token, path) {
 }
 
 // ============================================================
+// 列出目录内容
+//   返回 GitHub Contents API 的数组；目录不存在返回 null
+//   非数组（比如 path 指向文件）也返回 null
+// ============================================================
+export async function listDir(token, path) {
+  const res = await fetch(
+    'https://api.github.com/repos/' + OWNER + '/' + REPO +
+      '/contents/' + path + '?ref=' + BRANCH,
+    {
+      headers: {
+        'Authorization': 'token ' + token,
+        'Accept': 'application/vnd.github.v3+json',
+        'User-Agent': 'facesworld-site'
+      }
+    }
+  );
+
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('列出 ' + path + ' 失败：' + res.status);
+
+  const data = await res.json();
+  if (!Array.isArray(data)) return null;
+  return data;
+}
+
+// ============================================================
 // 判断 422 是不是真的 sha 冲突
 // （GitHub Contents API 的 422 语义很多：路径非法、branch 不存在、
 //   内容过大、sha 冲突…… 只有明确和 sha 相关的才是冲突）

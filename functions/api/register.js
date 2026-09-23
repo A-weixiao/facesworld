@@ -10,6 +10,7 @@ import {
   validateUsername, validatePassword,
   createSession, SESSION_DAYS
 } from '../_lib/auth.js';
+import { formatBeijingDate } from '../_lib/datetime.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -68,12 +69,14 @@ export async function onRequestPost(context) {
   // ---- 创建用户 ----
   const salt = randomHex(16);
   const hash = await hashPassword(password, salt);
-  const now = new Date().toISOString();
+  const now = formatBeijingDate();
 
   var userId;
   try {
-    const { formatBeijingDate } = await import('../_lib/datetime.js');
-    const now = formatBeijingDate();
+    const result = await env.DB.prepare(
+      'INSERT INTO users (username, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?)'
+    ).bind(username, hash, salt, now).run();
+    userId = result.meta.last_row_id;
   } catch (e) {
     return json({ error: '注册失败：' + e.message }, 500);
   }

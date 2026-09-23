@@ -6,20 +6,6 @@
   <title>旧页面 · Face's World维基</title>
   <meta name="description" content="Face's World维基 - 旧页面归档">
   <script src="/theme-init.js"></script>
-  <script>
-    // 本地兜底转义（不依赖 common.js 是否已加载）
-    function esc(s) {
-      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
-        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
-      });
-    }
-    // 如果 common.js 已经加载，用它的版本覆盖（保持一致）
-    window.addEventListener('DOMContentLoaded', function() {
-      if (window.fw && typeof window.fw.esc === 'function') {
-        esc = window.fw.esc;
-      }
-    });
-  </script>
   <link rel="stylesheet" href="/common.css">
 
   <style>
@@ -159,6 +145,7 @@
     (function() {
       'use strict';
 
+      var esc = window.fw.esc;
       var statsEl = document.getElementById('oldHubStats');
       var listEl  = document.getElementById('oldHubList');
 

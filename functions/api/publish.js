@@ -12,15 +12,10 @@ import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
 import {
   getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile, safeUpdate
 } from '../_lib/github.js';
+import { formatBeijingDate } from '../_lib/datetime.js';
 
 const DRAFTS_FILE = 'drafts.json';
 const PAGES_FILE  = 'pages.json';
-
-function formatDate(d) {
-  const pad = function(n) { return String(n).padStart(2, '0'); };
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
-         ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-}
 
 // ---------- 主入口 ----------
 export async function onRequestPost(context) {

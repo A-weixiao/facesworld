@@ -11,7 +11,7 @@
 
 import { json } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileMeta, deleteFile
+  getInstallationToken, getFileRaw, getFileMeta, deleteFile, listDir
 } from '../_lib/github.js';
 
 const FORUM_FILE = 'forums.json';
@@ -106,19 +106,8 @@ export async function onRequestPost(context) {
       }
 
       // 列出 drafts/ 目录
-      const listRes = await fetch(
-        'https://api.github.com/repos/A-weixiao/facesworld/contents/drafts?ref=main',
-        {
-          headers: {
-            'Authorization': 'token ' + token,
-            'Accept': 'application/vnd.github.v3+json',
-            'User-Agent': 'facesworld-site'
-          }
-        }
-      );
-
-      if (listRes.ok) {
-        const files = await listRes.json();
+      const files = await listDir(token, 'drafts');
+      if (Array.isArray(files)) {
         var now2 = Date.now();
         for (var fi = 0; fi < files.length; fi++) {
           var f = files[fi];
