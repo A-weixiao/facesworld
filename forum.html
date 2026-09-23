@@ -636,65 +636,6 @@
       errEl.hidden = false;
     }
 
-    // ---------- 内容渲染（先按原文匹配 URL，再分段转义）----------
-    //  旧实现"先 esc 再匹配"在 URL 边界上不可靠：
-    //    · URL 后紧跟中文会被一起吞进 href
-    //    · URL 末尾标点会被算作 URL 一部分
-    //  新实现按原文匹配 URL，再把文本段转义、URL 段拼属性
-    var URL_RE = /(https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+|\/(?:forum-images|local--files)\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+)/g;
-
-    function renderContent(text) {
-      var src = String(text == null ? '' : text);
-      var out = '';
-      var lastIdx = 0;
-      var m;
-
-      URL_RE.lastIndex = 0;
-      while ((m = URL_RE.exec(src)) !== null) {
-        // URL 前的文本段：转义后拼接
-        out += esc(src.slice(lastIdx, m.index));
-
-        var url = m[0];
-
-        // 剥离尾部标点，还给后面的文本
-        var trailing = '';
-        while (url.length > 1 && /[.,;:!?）】》。，；：！？]$/.test(url)) {
-          trailing = url.slice(-1) + trailing;
-          url = url.slice(0, -1);
-        }
-
-        var isExternal = /^https?:\/\//i.test(url);
-        var isInternal = /^\/(?:forum-images|local--files)\//.test(url);
-
-        if (isExternal || isInternal) {
-          // 属性值用 escapeAttr（等价于 esc）
-          var urlAttr = escapeAttr(url);
-
-          if (/\.(png|jpe?g|gif|webp)(\?[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*)?$/i.test(url)) {
-            out +=
-              '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
-                '<img src="' + urlAttr + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
-              '</a>';
-          } else {
-            out +=
-              '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
-                esc(url) +
-              '</a>';
-          }
-        } else {
-          // 不该发生（正则已限定协议），兜底转义
-          out += esc(url);
-        }
-
-        out += esc(trailing);
-        lastIdx = m.index + m[0].length;
-      }
-
-      // 尾部剩余文本
-      out += esc(src.slice(lastIdx));
-      return out;
-    }
-
     // ---------- 渲染一条评论（含子评论）----------
     function renderItem(c, replies, depth) {
       var isAuthor = currentUser && c.authorId === currentUser.id;
@@ -750,7 +691,7 @@
           '<div class="forum-meta">' +
             '<span class="forum-author">' + authorHtml + '</span>' +
           '</div>' +
-          '<div class="forum-content">' + renderContent(c.content) + '</div>' +
+          '<div class="forum-content">' + window.fw.renderUserContent(c.content) + '</div>' +
           '<div class="forum-actions">' +
             '<span class="forum-date">' + esc(c.date || '') + '</span>' +
             '<button type="button" class="forum-action-btn forum-like-btn' + likedClass + '" ' +

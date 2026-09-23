@@ -90,6 +90,26 @@ export async function onRequestPost(context) {
       return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
     }
 
+    //  移动冷却：24 小时内只能移动 1 次（站长例外）
+    var MOVE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+    var lastMoved = Number(record.lastMovedAt) || 0;
+    var isOwnerCaller = !!user.is_owner;
+
+    if (!isOwnerCaller && lastMoved > 0) {
+      var elapsed = Date.now() - lastMoved;
+      if (elapsed < MOVE_COOLDOWN_MS) {
+        var remainingMs = MOVE_COOLDOWN_MS - elapsed;
+        var remainingMin = Math.ceil(remainingMs / 60000);
+        var remainingStr = remainingMin < 60
+          ? remainingMin + ' 分钟'
+          : Math.ceil(remainingMin / 60) + ' 小时';
+
+        return json({
+          error: '该页面最近已被移动过，请在 ' + remainingStr + ' 后再试。'
+        }, 429);
+      }
+    }
+
     //  判断是否页面作者
     var isAuthor = record.authorId != null && record.authorId === user.id;
 
@@ -269,6 +289,7 @@ async function performMove(token, pagePath, target, user, context) {
         } else {
           rec.tags.push('旧页面');
         }
+        rec.lastMovedAt = Date.now();
         delete rec.moveVotes;
         delete rec.moveVoteTarget;
         delete rec.allowMoveByAdmin;

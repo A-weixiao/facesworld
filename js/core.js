@@ -66,6 +66,78 @@
   window.fw.sanitizeHtml = sanitizeHtml;
   window.fw.escapeAttr = escapeAttr;
   window.fw.esc = esc;
+
+  // ============================================================
+  // 用户长文本渲染：转义 + 自动识别 URL（链接 / 图片）
+  //
+  //   责任边界（改代码前先看这里）：
+  //     · 长文本（评论、简介正文）→ fw.renderUserContent(text)
+  //     · 短文本 / 纯展示      → fw.esc(text)
+  //     · HTML 属性值          → fw.escapeAttr(value)
+  //     · 用户自写 HTML        → 不处理（由服务端白名单过滤）
+  //
+  //   不要再在页面里手写转义——任何"要显示用户输入"的地方
+  //   都必须调用这三个函数之一。
+  // ============================================================
+
+  // URL 字符集：RFC 3986 允许的 ASCII + 百分号编码
+  // 不含中文、不含全角标点、不含空格
+  var USER_CONTENT_URL_RE =
+    /(https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+|\/(?:forum-images|local--files)\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+)/g;
+
+  // 尾部标点：匹配到这些字符就剥离，还给文本
+  var TRAILING_PUNCT_RE = /[.,;:!?）】》。，；：！？]$/;
+
+  function renderUserContent(text) {
+    var src = String(text == null ? '' : text);
+    var out = '';
+    var lastIdx = 0;
+    var m;
+
+    USER_CONTENT_URL_RE.lastIndex = 0;
+    while ((m = USER_CONTENT_URL_RE.exec(src)) !== null) {
+      // URL 前的文本段：转义后拼接
+      out += esc(src.slice(lastIdx, m.index));
+
+      var url = m[0];
+
+      // 剥离尾部标点，还给后面的文本
+      var trailing = '';
+      while (url.length > 1 && TRAILING_PUNCT_RE.test(url)) {
+        trailing = url.slice(-1) + trailing;
+        url = url.slice(0, -1);
+      }
+
+      var isExternal = /^https?:\/\//i.test(url);
+      var isInternal = /^\/(?:forum-images|local--files)\//.test(url);
+
+      if (isExternal || isInternal) {
+        var urlAttr = escapeAttr(url);
+
+        if (/\.(png|jpe?g|gif|webp)(\?[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*)?$/i.test(url)) {
+          out +=
+            '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
+              '<img src="' + urlAttr + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
+            '</a>';
+        } else {
+          out +=
+            '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
+              esc(url) +
+            '</a>';
+        }
+      } else {
+        out += esc(url);
+      }
+
+      out += esc(trailing);
+      lastIdx = m.index + m[0].length;
+    }
+
+    out += esc(src.slice(lastIdx));
+    return out;
+  }
+
+  window.fw.renderUserContent = renderUserContent;
 })();
 
 
