@@ -118,7 +118,7 @@ export async function onRequestPost(context) {
           tags: record.tags || [],
           author: record.author,
           authorId: record.authorId,
-          date: record.date || formatDate(new Date())
+          date: record.date || formatBeijingDate()
         };
         pages.push(newEntry);
         return formatJsonArray(pages);

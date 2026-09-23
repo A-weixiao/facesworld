@@ -6,6 +6,7 @@
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
+import { formatBeijingDate } from '../_lib/datetime.js';
 
 const MAX_LENGTH = 2000;
 const RATE_WINDOW_MS = 30 * 1000;
@@ -21,12 +22,6 @@ function normalizePath(p) {
 
 function isValidPath(p) {
   return /^[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
-}
-
-function formatDate(d) {
-  var pad = function(n) { return String(n).padStart(2, '0'); };
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
-         ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 
 // ---------- GET ----------
@@ -130,7 +125,7 @@ export async function onRequestPost(context) {
       author: user.username,
       content: content,
       ts: now,
-      date: formatDate(new Date()),
+      date: formatBeijingDate(),
       likeCount: 0,
       likedByMe: false
     };

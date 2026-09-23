@@ -11,6 +11,7 @@ import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
 import {
   getInstallationToken, getFileRaw, getFileMeta, putFile, safeUpdate
 } from '../_lib/github.js';
+import { formatBeijingDate } from '../_lib/datetime.js';
 
 const DRAFTS_DIR  = 'drafts';
 const DRAFTS_FILE = 'drafts.json';
@@ -68,12 +69,6 @@ function buildDraftHtml(title) {
     '</html>',
     ''
   ].join('\n');
-}
-
-function formatDate(d) {
-  const pad = function(n) { return String(n).padStart(2, '0'); };
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
-         ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 
 // ============================================================
@@ -150,7 +145,7 @@ export async function onRequest(context) {
         'Add draft: ' + finalName + ' (by ' + user.username + ')'
       );
 
-      const now = formatDate(new Date());
+      const now = formatBeijingDate();
       const entry = {
         id: 'draft-' + baseName,
         path: draftPath,

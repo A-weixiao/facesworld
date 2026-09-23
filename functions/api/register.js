@@ -72,10 +72,8 @@ export async function onRequestPost(context) {
 
   var userId;
   try {
-    const result = await env.DB.prepare(
-      'INSERT INTO users (username, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?)'
-    ).bind(username, hash, salt, now).run();
-    userId = result.meta.last_row_id;
+    const { formatBeijingDate } = await import('../_lib/datetime.js');
+    const now = formatBeijingDate();
   } catch (e) {
     return json({ error: '注册失败：' + e.message }, 500);
   }
