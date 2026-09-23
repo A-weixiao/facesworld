@@ -10,6 +10,7 @@ import {
   getInstallationToken, getFileRaw
 } from '../_lib/github.js';
 import { esc, stripHtml } from '../_lib/util.js';
+import { formatBeijingDay } from '../_lib/datetime.js';
 
 const DRAFTS_FILE = 'drafts.json';
 const PAGES_FILE  = 'pages.json';
@@ -74,7 +75,7 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
   var initial = (user.username || '?').charAt(0).toUpperCase();
   var color = avatarColor(user.username);
   var totalCount = published.length + drafts.length;
-  var created = user.created_at ? user.created_at.slice(0, 10) : '';
+  var created = user.created_at ? formatBeijingDay(user.created_at) : '';
 
   // 头像：有图片用图片，否则用首字母色块
   var avatarHtml;

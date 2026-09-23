@@ -10,7 +10,6 @@ import {
   validateUsername, validatePassword,
   createSession, SESSION_DAYS
 } from '../_lib/auth.js';
-import { formatBeijingDate } from '../_lib/datetime.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -69,7 +68,7 @@ export async function onRequestPost(context) {
   // ---- 创建用户 ----
   const salt = randomHex(16);
   const hash = await hashPassword(password, salt);
-  const now = formatBeijingDate();
+  const now = new Date().toISOString();
 
   var userId;
   try {

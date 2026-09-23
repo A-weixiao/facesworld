@@ -154,14 +154,55 @@ export async function onRequestPost(context) {
     }
     record.moveVoteTarget = target;
 
-    // ★ moveVotes 存 user.id（数字）；老数据里可能是用户名字符串，兼容处理
+    // ============================================================
+    //  一次性归一化所有字符串票 → id
+    //
+    //  在写盘之前，把当前记录里所有字符串票（老格式）一次性查 DB
+    //  转成数字 id。这样磁盘上 moveVotes 从此只有 id。
+    //
+    //  查不到的字符串（用户已注销）保留原样——它是历史票，不能丢。
+    // ============================================================
+    var stringVotes = record.moveVotes.filter(function (v) {
+      return typeof v === 'string' && v;
+    });
+
+    var idMap = {};
+    if (stringVotes.length > 0) {
+      // 去重，减少 IN 子句长度
+      var uniqueNames = [];
+      var seen = {};
+      stringVotes.forEach(function (n) {
+        if (!seen[n]) { seen[n] = 1; uniqueNames.push(n); }
+      });
+
+      var placeholders = uniqueNames.map(function () { return '?'; }).join(',');
+      try {
+        const rows = await env.DB.prepare(
+          'SELECT id, username FROM users WHERE username IN (' + placeholders + ')'
+        ).bind(...uniqueNames).all();
+        (rows.results || []).forEach(function (r) {
+          idMap[r.username] = r.id;
+        });
+      } catch (e) {
+        console.warn('[move-page] 查询投票者 id 失败:', e.message);
+        // 查不到就不转——宁可保留字符串，也不要丢票
+      }
+    }
+
+    // 把 record.moveVotes 先原地归一化（内存快照）
+    record.moveVotes = record.moveVotes.map(function (v) {
+      if (typeof v === 'string' && idMap[v] != null) return idMap[v];
+      return v;
+    });
+
+    // 判重：当前用户是否已投
     function voteMatches(v, u) {
       if (typeof v === 'number') return v === u.id;
-      if (typeof v === 'string') return v === u.username;   // 老数据
+      if (typeof v === 'string') return v === u.username;   // 兜底
       return false;
     }
 
-    if (record.moveVotes.some(function(v) { return voteMatches(v, user); })) {
+    if (record.moveVotes.some(function (v) { return voteMatches(v, user); })) {
       return json({
         error: '你已经投过票了',
         currentVotes: record.moveVotes,
@@ -169,7 +210,7 @@ export async function onRequestPost(context) {
       }, 400);
     }
 
-    //  从 safeUpdate 内回传真实票数，避免内存快照和磁盘数据不一致
+    //  从 safeUpdate 内回传真实票数
     var finalVotes = null;
     var reachedThreshold = false;
 
@@ -193,10 +234,9 @@ export async function onRequestPost(context) {
         }
         rec.moveVoteTarget = target;
 
-        //  归一化：把当前用户的旧用户名票转成 id 票
-        //    这样磁盘上的 moveVotes 最终只会有 id（数字）
+        //  用之前查到的 idMap 一次转完所有字符串票
         rec.moveVotes = rec.moveVotes.map(function (v) {
-          if (typeof v === 'string' && v === user.username) return user.id;
+          if (typeof v === 'string' && idMap[v] != null) return idMap[v];
           return v;
         });
 
