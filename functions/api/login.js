@@ -39,7 +39,7 @@ export async function onRequestPost(context) {
 
   //  返回完整字段，避免登录后前端状态不完整
   const full = await env.DB.prepare(
-    'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at FROM users WHERE id = ?'
+    'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size FROM users WHERE id = ?'
   ).bind(user.id).first();
 
   return json(
@@ -52,7 +52,8 @@ export async function onRequestPost(context) {
         is_admin: !!full.is_admin,
         is_owner: !!full.is_owner,
         former_owner: !!full.former_owner,
-        created_at: full.created_at
+        created_at: full.created_at,
+        tab_size: full.tab_size || 2
       }
     },
     200,

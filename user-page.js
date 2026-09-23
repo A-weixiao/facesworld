@@ -12,6 +12,7 @@
   var isAdminViewing = !!data.isAdminViewing;
   var username = data.username || '';
   var targetUserId = data.userId;
+  var tabSize = data.tabSize || 2;
 
   function el(id) { return document.getElementById(id); }
 
@@ -263,6 +264,60 @@
       });
     }
 
+    // ---- 更改用户名 ----
+    var changeUsernameBtn = el('usChangeUsername');
+    if (changeUsernameBtn) {
+      changeUsernameBtn.addEventListener('click', function () {
+        openChangeUsernameModal();
+      });
+    }
+
+    // ---- 更改密码 ----
+    var changePasswordBtn = el('usChangePassword');
+    if (changePasswordBtn) {
+      changePasswordBtn.addEventListener('click', function () {
+        openChangePasswordModal();
+      });
+    }
+
+    // ---- Tab 键缩进 ----
+    var tabSizeSelect = el('usTabSize');
+    if (tabSizeSelect) {
+      tabSizeSelect.value = String(tabSize);
+      tabSizeSelect.addEventListener('change', function () {
+        var newSize = Number(tabSizeSelect.value);
+        var oldValue = tabSize;
+        tabSizeSelect.disabled = true;
+
+        fetch('/api/update-preferences', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tabSize: newSize })
+        })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+          if (res.ok && res.data.success) {
+            tabSize = res.data.tabSize;
+            // 同步更新全局用户对象
+            if (window.fw.getCurrentUser && window.fw.getCurrentUser()) {
+              window.fw.getCurrentUser().tab_size = tabSize;
+            }
+          } else {
+            tabSizeSelect.value = String(oldValue);
+            fw.ui.alert('保存失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+          }
+        })
+        .catch(function (e) {
+          tabSizeSelect.value = String(oldValue);
+          fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+        })
+        .finally(function () {
+          tabSizeSelect.disabled = false;
+        });
+      });
+    }
+
     // ---- 退出登录 ----
     var logoutBtn = el('usLogout');
     if (logoutBtn) {
@@ -339,6 +394,207 @@
           deleteAccountBtn.disabled = false;
           deleteAccountBtn.textContent = '注销账号';
         });
+      });
+    }
+    // ============================================================
+    // 更改用户名
+    // ============================================================
+    function openChangeUsernameModal() {
+      var old = document.getElementById('changeUsernameModal');
+      if (old) old.parentNode.removeChild(old);
+
+      var overlay = document.createElement('div');
+      overlay.className = 'ui-modal';
+      overlay.id = 'changeUsernameModal';
+      overlay.innerHTML =
+        '<div class="ui-modal-box">' +
+          '<div class="ui-modal-title">更改用户名</div>' +
+          '<div class="ui-modal-message">' +
+            '改用户名会同步更新你发布的所有页面、草稿和评论中的署名。<br>' +
+            '此操作无法撤销。' +
+          '</div>' +
+          '<div class="ui-modal-input-wrap">' +
+            '<input type="text" class="ui-modal-input" id="cuNew" placeholder="新用户名（3-20 字符）" autocomplete="off">' +
+          '</div>' +
+          '<div class="ui-modal-input-wrap">' +
+            '<input type="password" class="ui-modal-input" id="cuPwd" placeholder="当前密码" autocomplete="current-password">' +
+          '</div>' +
+          '<div class="ui-modal-error" id="cuError"></div>' +
+          '<div class="ui-modal-actions">' +
+            '<button type="button" class="ui-modal-btn" id="cuCancel">取消</button>' +
+            '<button type="button" class="ui-modal-btn primary" id="cuSubmit">确认更改</button>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(overlay);
+      requestAnimationFrame(function () { overlay.classList.add('show'); });
+
+      var newInput = overlay.querySelector('#cuNew');
+      var pwdInput = overlay.querySelector('#cuPwd');
+      var errEl = overlay.querySelector('#cuError');
+      var cancelBtn = overlay.querySelector('#cuCancel');
+      var submitBtn = overlay.querySelector('#cuSubmit');
+
+      setTimeout(function () { newInput.focus(); }, 60);
+
+      function close() {
+        overlay.classList.remove('show');
+        setTimeout(function () {
+          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        }, 200);
+      }
+
+      cancelBtn.addEventListener('click', close);
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) close();
+      });
+
+      submitBtn.addEventListener('click', async function () {
+        var newName = newInput.value.trim();
+        var pwd = pwdInput.value;
+
+        errEl.textContent = '';
+        if (!newName) { errEl.textContent = '请填写新用户名'; return; }
+        if (!pwd) { errEl.textContent = '请输入密码'; return; }
+        if (newName === username) { errEl.textContent = '新用户名和当前用户名相同'; return; }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = '更改中…';
+
+        try {
+          var r = await fetch('/api/change-username', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ newUsername: newName, password: pwd })
+          });
+          var res = await r.json();
+
+          if (r.ok && res.success) {
+            close();
+            await fw.ui.alert(
+              '用户名已改为「' + res.username + '」\n\n' +
+              '页面将跳转到新地址。',
+              { type: 'success' }
+            );
+            location.href = '/users/' + encodeURIComponent(res.username);
+          } else {
+            errEl.textContent = (res && res.error) || '更改失败';
+            submitBtn.disabled = false;
+            submitBtn.textContent = '确认更改';
+          }
+        } catch (e) {
+          errEl.textContent = '网络错误：' + e.message;
+          submitBtn.disabled = false;
+          submitBtn.textContent = '确认更改';
+        }
+      });
+
+      [newInput, pwdInput].forEach(function (inp) {
+        inp.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') submitBtn.click();
+        });
+        inp.addEventListener('input', function () { errEl.textContent = ''; });
+      });
+    }
+
+    // ============================================================
+    // 更改密码
+    // ============================================================
+    function openChangePasswordModal() {
+      var old = document.getElementById('changePasswordModal');
+      if (old) old.parentNode.removeChild(old);
+
+      var overlay = document.createElement('div');
+      overlay.className = 'ui-modal';
+      overlay.id = 'changePasswordModal';
+      overlay.innerHTML =
+        '<div class="ui-modal-box">' +
+          '<div class="ui-modal-title">更改密码</div>' +
+          '<div class="ui-modal-input-wrap">' +
+            '<input type="password" class="ui-modal-input" id="cpOld" placeholder="当前密码" autocomplete="current-password">' +
+          '</div>' +
+          '<div class="ui-modal-input-wrap">' +
+            '<input type="password" class="ui-modal-input" id="cpNew" placeholder="新密码（至少 6 位）" autocomplete="new-password">' +
+          '</div>' +
+          '<div class="ui-modal-input-wrap">' +
+            '<input type="password" class="ui-modal-input" id="cpConfirm" placeholder="再次输入新密码" autocomplete="new-password">' +
+          '</div>' +
+          '<div class="ui-modal-error" id="cpError"></div>' +
+          '<div class="ui-modal-actions">' +
+            '<button type="button" class="ui-modal-btn" id="cpCancel">取消</button>' +
+            '<button type="button" class="ui-modal-btn primary" id="cpSubmit">确认更改</button>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(overlay);
+      requestAnimationFrame(function () { overlay.classList.add('show'); });
+
+      var oldInput = overlay.querySelector('#cpOld');
+      var newInput = overlay.querySelector('#cpNew');
+      var confirmInput = overlay.querySelector('#cpConfirm');
+      var errEl = overlay.querySelector('#cpError');
+      var cancelBtn = overlay.querySelector('#cpCancel');
+      var submitBtn = overlay.querySelector('#cpSubmit');
+
+      setTimeout(function () { oldInput.focus(); }, 60);
+
+      function close() {
+        overlay.classList.remove('show');
+        setTimeout(function () {
+          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        }, 200);
+      }
+
+      cancelBtn.addEventListener('click', close);
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) close();
+      });
+
+      submitBtn.addEventListener('click', async function () {
+        var oldPwd = oldInput.value;
+        var newPwd = newInput.value;
+        var confirmPwd = confirmInput.value;
+
+        errEl.textContent = '';
+        if (!oldPwd) { errEl.textContent = '请输入当前密码'; return; }
+        if (!newPwd) { errEl.textContent = '请输入新密码'; return; }
+        if (newPwd.length < 6) { errEl.textContent = '密码至少需要 6 位'; return; }
+        if (newPwd !== confirmPwd) { errEl.textContent = '两次输入的新密码不一致'; return; }
+        if (newPwd === oldPwd) { errEl.textContent = '新密码不能和旧密码相同'; return; }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = '更改中…';
+
+        try {
+          var r = await fetch('/api/change-password', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ oldPassword: oldPwd, newPassword: newPwd })
+          });
+          var res = await r.json();
+
+          if (r.ok && res.success) {
+            close();
+            await fw.ui.alert('密码已更改。', { type: 'success' });
+          } else {
+            errEl.textContent = (res && res.error) || '更改失败';
+            submitBtn.disabled = false;
+            submitBtn.textContent = '确认更改';
+          }
+        } catch (e) {
+          errEl.textContent = '网络错误：' + e.message;
+          submitBtn.disabled = false;
+          submitBtn.textContent = '确认更改';
+        }
+      });
+
+      [oldInput, newInput, confirmInput].forEach(function (inp) {
+        inp.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') submitBtn.click();
+        });
+        inp.addEventListener('input', function () { errEl.textContent = ''; });
       });
     }
   }

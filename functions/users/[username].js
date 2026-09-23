@@ -169,30 +169,64 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
     settingsPaneHtml =
       '<div class="user-pane" data-pane="settings" hidden>' +
         '<div class="user-pane-title">设置</div>' +
-        '<div class="user-settings-actions">' +
-          '<button type="button" class="user-setting-btn" id="usEditAvatar">更改头像</button>' +
-          '<button type="button" class="user-setting-btn" id="usEditBio">更改个人简介</button>' +
-          '<div class="bio-editor" id="bioEditor" hidden>' +
-            '<div class="bio-editor-simple" id="bioSimple">' +
-              '<textarea id="bioTextarea" placeholder="在此输入个人简介，换行会自动分段"></textarea>' +
-            '</div>' +
-            '<div class="bio-editor-advanced" id="bioAdvanced" hidden>' +
-              '<label class="bio-editor-label">CSS</label>' +
-              '<textarea id="bioCss" placeholder=".user-bio { color: ... }"></textarea>' +
-              '<label class="bio-editor-label">HTML</label>' +
-              '<textarea id="bioHtml" placeholder="&lt;p&gt;正文&lt;/p&gt;"></textarea>' +
-            '</div>' +
-            '<div class="bio-editor-actions">' +
-              '<button type="button" class="bio-editor-btn" id="bioAdvancedToggle">高级设置</button>' +
-              '<div class="bio-editor-actions-right">' +
-                '<button type="button" class="bio-editor-btn" id="bioCancel">取消</button>' +
-                '<button type="button" class="bio-editor-btn primary" id="bioSave">保存</button>' +
+
+        // ---------- 基础设置 ----------
+        '<div class="settings-section">' +
+          '<div class="settings-section-title">基础设置</div>' +
+          '<div class="user-settings-actions">' +
+            '<button type="button" class="user-setting-btn" id="usChangeUsername">更改用户名</button>' +
+            '<button type="button" class="user-setting-btn" id="usChangePassword">更改密码</button>' +
+            '<button type="button" class="user-setting-btn" id="usEditAvatar">上传头像</button>' +
+            '<button type="button" class="user-setting-btn" id="usEditBio">修改个人简介</button>' +
+            '<div class="bio-editor" id="bioEditor" hidden>' +
+              '<div class="bio-editor-simple" id="bioSimple">' +
+                '<textarea id="bioTextarea" placeholder="在此输入个人简介，换行会自动分段"></textarea>' +
+              '</div>' +
+              '<div class="bio-editor-advanced" id="bioAdvanced" hidden>' +
+                '<label class="bio-editor-label">CSS</label>' +
+                '<textarea id="bioCss" placeholder=".user-bio { color: ... }"></textarea>' +
+                '<label class="bio-editor-label">HTML</label>' +
+                '<textarea id="bioHtml" placeholder="&lt;p&gt;正文&lt;/p&gt;"></textarea>' +
+              '</div>' +
+              '<div class="bio-editor-actions">' +
+                '<button type="button" class="bio-editor-btn" id="bioAdvancedToggle">高级设置</button>' +
+                '<div class="bio-editor-actions-right">' +
+                  '<button type="button" class="bio-editor-btn" id="bioCancel">取消</button>' +
+                  '<button type="button" class="bio-editor-btn primary" id="bioSave">保存</button>' +
+                '</div>' +
               '</div>' +
             '</div>' +
           '</div>' +
-          '<button type="button" class="user-setting-btn" id="usLogout">退出登录</button>' +
-          '<button type="button" class="user-setting-btn danger" id="usDeleteAccount">注销账号</button>' +
         '</div>' +
+
+        // ---------- 创作者设置 ----------
+        '<div class="settings-section">' +
+          '<div class="settings-section-title">创作者设置</div>' +
+          '<div class="settings-row">' +
+            '<label class="settings-row-label" for="usTabSize">Tab 键缩进</label>' +
+            '<select class="settings-select" id="usTabSize">' +
+              '<option value="1">1</option>' +
+              '<option value="2">2</option>' +
+              '<option value="3">3</option>' +
+              '<option value="4">4</option>' +
+              '<option value="5">5</option>' +
+              '<option value="6">6</option>' +
+              '<option value="8">8</option>' +
+              '<option value="10">10</option>' +
+              '<option value="12">12</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+
+        // ---------- 危险设置 ----------
+        '<div class="settings-section settings-section-danger">' +
+          '<div class="settings-section-title">危险设置</div>' +
+          '<div class="user-settings-actions">' +
+            '<button type="button" class="user-setting-btn" id="usLogout">退出登录</button>' +
+            '<button type="button" class="user-setting-btn danger" id="usDeleteAccount">注销账号</button>' +
+          '</div>' +
+        '</div>' +
+
       '</div>';
   }
 
@@ -266,7 +300,8 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
       isOwnerViewing: isOwnerViewing,
       isAdminViewing: isAdminViewing,
       bio: user.bio || '',
-      bio_css: user.bio_css || ''
+      bio_css: user.bio_css || '',
+      tabSize: user.tab_size || 2
     }).replace(/</g, '\\u003c') +
   ';</script>\n' +
 '  <script src="/user-page.js"></script>\n' +
@@ -332,11 +367,11 @@ export async function onRequestGet(context) {
     var user;
     if (numericId !== null) {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until FROM users WHERE id = ?'
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size FROM users WHERE id = ?'
       ).bind(numericId).first();
     } else {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until FROM users WHERE username = ?'
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size FROM users WHERE username = ?'
       ).bind(rawParam).first();
     }
 

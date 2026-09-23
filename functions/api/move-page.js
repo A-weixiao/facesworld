@@ -166,14 +166,25 @@ export async function onRequestPost(context) {
         }
         if (!rec) throw new Error('页面记录消失');
         if (!Array.isArray(rec.moveVotes)) rec.moveVotes = [];
+
         // 目标变了就重置
         if (rec.moveVotes.length > 0 && rec.moveVoteTarget !== target) {
           rec.moveVotes = [];
         }
         rec.moveVoteTarget = target;
-        if (rec.moveVotes.indexOf(user.username) === -1) {
-          rec.moveVotes.push(user.username);
+
+        //  归一化：把当前用户的旧用户名票转成 id 票
+        //    这样磁盘上的 moveVotes 最终只会有 id（数字）
+        rec.moveVotes = rec.moveVotes.map(function (v) {
+          if (typeof v === 'string' && v === user.username) return user.id;
+          return v;
+        });
+
+        //  用 id 判重
+        if (rec.moveVotes.indexOf(user.id) === -1) {
+          rec.moveVotes.push(user.id);
         }
+
         finalVotes = rec.moveVotes.slice();
         reachedThreshold = finalVotes.length >= REQUIRED_VOTES;
         return formatJsonArray(pages);

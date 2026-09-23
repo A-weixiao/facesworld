@@ -2750,3 +2750,82 @@ html.theme-transitioning *::after {
   .ui-modal-actions { flex-direction: column-reverse; }
   .ui-modal-btn { width: 100%; }
 }
+
+/* ================================================================
+   ★ 用户设置：分区
+   ================================================================ */
+.settings-section {
+  margin-bottom: 24px;
+}
+.settings-section:last-child {
+  margin-bottom: 0;
+}
+
+.settings-section-title {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  border-bottom: 1px dotted var(--border-dotted);
+}
+
+.settings-section-danger .settings-section-title {
+  color: #e05050;
+  border-bottom-color: rgba(224, 80, 80, 0.35);
+}
+
+/* Tab 键缩进：一行 label + select */
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 4px;
+  min-height: 46px;
+}
+
+.settings-row-label {
+  font-size: 0.9rem;
+  color: var(--text-link);
+  letter-spacing: 1px;
+}
+
+.settings-select {
+  padding: 8px 30px 8px 14px;
+  background: var(--bg-content);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  border-radius: 4px;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  transition: border-color 0.2s;
+  min-width: 80px;
+}
+.settings-select:hover:not(:disabled) {
+  border-color: var(--border-hover);
+}
+.settings-select:focus {
+  border-color: var(--border-hover);
+}
+.settings-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .settings-row {
+    padding: 8px 0;
+  }
+  .settings-select {
+    min-width: 72px;
+  }
+}
