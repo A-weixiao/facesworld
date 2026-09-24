@@ -224,17 +224,55 @@
       });
 
       statsDiv.textContent = '正在加载...';
+
+      //  会话级缓存
+      var CACHE_KEY = 'fw:pages:cache';
+      var CACHE_TTL = 60 * 1000;
+
+      function buildAllPages(data) {
+        return data.map(function(p) {
+          var doc = new DOMParser().parseFromString(String(p.title || ''), 'text/html');
+          var textTitle = (doc.body.textContent || '').trim();
+          return Object.assign({}, p, { textTitle: textTitle });
+        });
+      }
+
+      function getCached() {
+        try {
+          var raw = sessionStorage.getItem(CACHE_KEY);
+          if (!raw) return null;
+          var obj = JSON.parse(raw);
+          if (!obj || !obj.ts || !Array.isArray(obj.data)) return null;
+          if (Date.now() - obj.ts > CACHE_TTL) return null;
+          return obj.data;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function setCached(data) {
+        try {
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+            ts: Date.now(),
+            data: data
+          }));
+        } catch (e) {}
+      }
+
+      var cached = getCached();
+      if (cached) {
+        allPages = buildAllPages(cached);
+        statsDiv.textContent = `共 ${allPages.length} 个页面`;
+        search();
+        return;
+      }
+
       fetch('/api/pages')
         .then(r => r.json())
         .then(resp => {
           var data = resp && Array.isArray(resp.pages) ? resp.pages : [];
-          allPages = data.map(function(p) {
-            // 用 DOMParser 而不是 detached div.innerHTML：
-            // 语义上更明确——只解析、不执行。
-            var doc = new DOMParser().parseFromString(String(p.title || ''), 'text/html');
-            var textTitle = (doc.body.textContent || '').trim();
-            return Object.assign({}, p, { textTitle: textTitle });
-          });
+          setCached(data);
+          allPages = buildAllPages(data);
           statsDiv.textContent = `共 ${allPages.length} 个页面`;
           search();
         })

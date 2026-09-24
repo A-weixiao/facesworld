@@ -7,9 +7,9 @@
 
 import { json } from '../_lib/auth.js';
 
-const CACHE_TTL = 60;
-// ⚠️ 角色变更后最长 60 秒才全站生效（Cache API TTL）。
-//    这是有意为之——避免每次请求都扫全表。
+const CACHE_TTL = 10;
+// ⚠️ 角色变更后最长 10 秒才全站生效（Cache API TTL）。
+//    从 60 秒降到 10 秒 —— D1 单次查询成本可接受，换来更快的权限生效。
 
 export async function onRequestGet(context) {
   const { request, env } = context;

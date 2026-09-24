@@ -8,7 +8,7 @@
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileMeta, putBinaryFile
+  getInstallationToken, getFileMeta, putBinaryFile, deleteFile
 } from '../_lib/github.js';
 
 const ALLOWED_EXT = { png: 'png', jpeg: 'jpg', jpg: 'jpg', gif: 'gif', webp: 'webp' };
@@ -225,12 +225,30 @@ export async function onRequestPost(context) {
     let newAvatarUrl = null;
 
     if (avatarBase64) {
-      //  用 userId 而不是 username —— 用户名可被重新注册，
-      //   username 命名会串号（A 注销 → B 同名 → B 覆盖 A 的头像）
-      const filePath = 'avatars/user-' + user.id + '.' + avatarExt;
+      //  用 userId 而不是 username
       const token = await getInstallationToken(env);
-      const existing = await getFileMeta(token, filePath);
-      const sha = existing ? existing.sha : null;
+
+      //  先查用户当前头像，如果是不同扩展名，稍后删除旧文件
+      const currentRow = await env.DB.prepare(
+        'SELECT avatar_url FROM users WHERE id = ?'
+      ).bind(user.id).first();
+      var oldAvatarClean = null;
+      if (currentRow && currentRow.avatar_url) {
+        var oldClean = String(currentRow.avatar_url)
+          .replace(/^\//, '').split('?')[0];
+        if (/^avatars\/user-\d+\.(png|jpe?g|gif|webp)$/i.test(oldClean)) {
+          oldAvatarClean = oldClean;
+        }
+      }
+
+      const filePath = 'avatars/user-' + user.id + '.' + avatarExt;
+
+      //  扩展名不同 → 新文件是新建（无 sha）；相同 → 覆盖
+      var sha = null;
+      if (oldAvatarClean === filePath) {
+        const existing = await getFileMeta(token, filePath);
+        sha = existing ? existing.sha : null;
+      }
 
       await putBinaryFile(
         token,
@@ -239,6 +257,24 @@ export async function onRequestPost(context) {
         'Update avatar for ' + user.username,
         sha
       );
+
+      //  删旧文件（如果扩展名变了）
+      if (oldAvatarClean && oldAvatarClean !== filePath) {
+        try {
+          const oldMeta = await getFileMeta(token, oldAvatarClean);
+          if (oldMeta) {
+            await deleteFile(
+              token,
+              oldAvatarClean,
+              'Remove old avatar for ' + user.username,
+              oldMeta.sha
+            );
+          }
+        } catch (e) {
+          //  旧文件删除失败不阻断主流程
+          console.warn('[update-profile] 删旧头像失败:', e.message);
+        }
+      }
 
       newAvatarUrl = '/' + filePath;
     }

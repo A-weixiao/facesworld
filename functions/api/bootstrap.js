@@ -9,7 +9,14 @@ import { json, getUserFromRequest } from '../_lib/auth.js';
 export async function onRequestGet(context) {
   const { request, env } = context;
 
-  //  用 waitUntil 保证 session 清理在响应返回后仍能跑完
+  //  session 清理：随机采样触发（约 1% 的请求）
+  //
+  //  ⚠️ 已知局限：
+  //    · 高 QPS 下会同时触发多次清理 —— 每次清 100 条，重复清理相同数据
+  //    · 低 QPS 下可能几天不触发
+  //  更可靠的方案：用 Cloudflare Cron Trigger 定时跑
+  //    （Pages Functions 也支持定时触发，见 wrangler.toml）
+  //  当前保留随机采样：简单、够用、对独立站点足够。
   if (Math.random() < 0.01) {
     context.waitUntil(
       env.DB.prepare(
@@ -18,7 +25,7 @@ export async function onRequestGet(context) {
     );
   }
 
-  //  清理一周前的删除日志
+  //  清理一周前的删除日志（同 session 清理，随机采样）
   if (Math.random() < 0.01) {
     context.waitUntil(
       env.DB.prepare(

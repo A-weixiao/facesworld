@@ -39,16 +39,16 @@ export async function onRequestPost(context) {
   ).bind(user.id).first();
   if (!row) return json({ error: '用户不存在' }, 404);
 
-  const hash = await hashPassword(password, row.password_salt);
-  if (hash !== row.password_hash) {
-    return json({ error: '密码错误' }, 401);
-  }
-
-  //  现任站长不允许直接注销 —— 否则站点会永久失去 owner
+  //  先判权限，再跑 PBKDF2 —— 站长直接拒绝，不浪费 10 万次迭代
   if (row.is_owner) {
     return json({
       error: '现任站长不能注销账号。请先到任一用户页面使用「接替站长身份」，把站长身份交给他人后再注销。'
     }, 400);
+  }
+
+  const hash = await hashPassword(password, row.password_salt);
+  if (hash !== row.password_hash) {
+    return json({ error: '密码错误' }, 401);
   }
 
   // ---- 删除用户及其 session ----

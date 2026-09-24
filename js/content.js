@@ -96,24 +96,61 @@
       if (el) el.textContent = msg;
     }
 
+    function pickAndRedirect(data) {
+      var list = data.filter(function(p) {
+        return Array.isArray(p.tags)
+          && p.tags.indexOf(requiredTag) !== -1
+          && p.tags.indexOf('管理') === -1
+          && p.tags.indexOf('功能') === -1
+          && p.tags.indexOf('总览') === -1;
+      });
+      if (!list.length) {
+        setStatus('暂无可用' + requiredTag + '。');
+        return;
+      }
+      var index = Math.floor(Math.random() * list.length);
+      window.location.replace(list[index].path);
+    }
+
+    //  会话级缓存
+    var CACHE_KEY = 'fw:pages:cache';
+    var CACHE_TTL = 60 * 1000;
+
+    function getCachedPages() {
+      try {
+        var raw = sessionStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        var obj = JSON.parse(raw);
+        if (!obj || !obj.ts || !Array.isArray(obj.data)) return null;
+        if (Date.now() - obj.ts > CACHE_TTL) return null;
+        return obj.data;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function setCachedPages(data) {
+      try {
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+          ts: Date.now(),
+          data: data
+        }));
+      } catch (e) {}
+    }
+
+    var cached = getCachedPages();
+    if (cached) {
+      pickAndRedirect(cached);
+      return;
+    }
+
     fetch('/api/pages')
       .then(function(r) { return r.json(); })
       .then(function(resp) {
         var data = resp && Array.isArray(resp.pages) ? resp.pages : [];
         if (!Array.isArray(data)) throw new Error('索引格式错误');
-        var list = data.filter(function(p) {
-          return Array.isArray(p.tags)
-            && p.tags.indexOf(requiredTag) !== -1
-            && p.tags.indexOf('管理') === -1
-            && p.tags.indexOf('功能') === -1
-            && p.tags.indexOf('总览') === -1;
-        });
-        if (!list.length) {
-          setStatus('暂无可用' + requiredTag + '。');
-          return;
-        }
-        var index = Math.floor(Math.random() * list.length);
-        window.location.replace(list[index].path);
+        setCachedPages(data);
+        pickAndRedirect(data);
       })
       .catch(function() {
         setStatus('⚠️ 索引加载失败。');
