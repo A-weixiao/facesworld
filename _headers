@@ -9,7 +9,3 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(), camera=()
   Strict-Transport-Security: max-age=31536000
-
-# API 响应不缓存（服务端已有 Cache API 做缓存，浏览器别重复缓存）
-/api/*
-  Cache-Control: no-store

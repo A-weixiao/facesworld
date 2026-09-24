@@ -3,9 +3,7 @@
 // 反链预计算：全量扫描所有根目录 HTML，生成 backlinks.json
 // ==============================================================
 
-import {
-  getFileRaw, getFileMeta, putFile
-} from './github.js';
+import { getFileRaw, safeUpdate } from './github.js';
 import { listPages } from './pages.js';
 
 const BACKLINKS_FILE = 'backlinks.json';
@@ -126,14 +124,18 @@ export async function rebuildBacklinks(token, env) {
   });
 
   const json = JSON.stringify(result, null, 2) + '\n';
+  const targetCount = Object.keys(result).length;
 
-  const meta = await getFileMeta(token, BACKLINKS_FILE);
-  await putFile(
+  //  用 safeUpdate 包一层：并发 rebuild 时自动重试
+  //  （publish / move / delete 都会触发 rebuild，并发很常见）
+  //  mutator 忽略参数，直接返回完整 JSON —— 不是读-改-写，是覆盖写
+  await safeUpdate(
     token,
     BACKLINKS_FILE,
-    json,
-    'Rebuild backlinks (' + Object.keys(result).length + ' targets)',
-    meta ? meta.sha : null
+    function () {
+      return json;
+    },
+    'Rebuild backlinks (' + targetCount + ' targets)'
   );
 
   return {

@@ -7,7 +7,7 @@
 import { json } from '../_lib/auth.js';
 import { getInstallationToken, getFileRaw } from '../_lib/github.js';
 
-const CACHE_TTL = 60;
+const CACHE_TTL = 30;
 const BACKLINKS_FILE = 'backlinks.json';
 
 function isValidPath(p) {
@@ -85,17 +85,23 @@ export async function onRequestGet(context) {
     }
   }
 
-  // ---- 组装响应（保留原字段名，前端零改动）----
+  // ---- 组装响应 ----
   var backlinks = rawList.map(function (item) {
+    if (!item) return null;
+
+    var id = (item.authorId != null) ? item.authorId : null;
+    var authorName = (id != null && usernameMap[id]) ? usernameMap[id] : null;
+    //  authorId 存在但查不到用户名 → 用户已注销
+    var authorDeleted = (id != null && !authorName);
+
     return {
       path: item.path,
       title: item.title,
-      author: (item.authorId != null && usernameMap[item.authorId])
-        ? usernameMap[item.authorId]
-        : null,
-      authorId: (item.authorId != null) ? item.authorId : null
+      author: authorName,
+      authorId: id,
+      authorDeleted: authorDeleted
     };
-  });
+  }).filter(function (x) { return x; });
 
   const response = new Response(JSON.stringify({ backlinks: backlinks }), {
     headers: {

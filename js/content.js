@@ -113,7 +113,7 @@
     }
 
     //  会话级缓存
-    var CACHE_KEY = 'fw:pages:cache';
+    var CACHE_KEY = 'fw:pages:random:cache';
     var CACHE_TTL = 60 * 1000;
 
     function getCachedPages() {

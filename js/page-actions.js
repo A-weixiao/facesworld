@@ -6,17 +6,17 @@
      · 相应的编辑面板、评分面板、反链面板、作者列表、源码面板
 
    ⚠️ 依赖：
-     · window.fw.esc（来自 core.js）
+     · window.fw.esc / escapeAttr / renderUserContent（来自 core.js）
      · window.fw.ui.alert / confirm（来自 core.js）
      · window.fw.getCurrentUser / openAuth / rolesReady / rolesLoaded
        / authorIsAlive / renderAvatar / displayName（来自 account.js）
-     · /pages.json（决定当前页面是否显示卡片）
+     · /api/pages?path=（决定当前页面是否显示卡片）
      · 后端 API：/api/edit-copy、/api/move-page、/api/delete-page、
        /api/add-coauthor、/api/remove-coauthor、/api/page-source、
        /api/page-ratings、/api/backlinks、/api/owner-allow-move
 
-   ⚠️ 本文件按 location.pathname 匹配 /pages.json 里的记录，
-       找不到记录时静默退出（用于用户页 / 讨论页 / 搜索页等）。
+   ⚠️ 本文件用 location.pathname 换算成 /xxx.html，再查 /api/pages?path=。
+       D1 里找不到记录时静默退出（用于用户页 / 讨论页 / 搜索页等）。
    ============================================================== */
 /* ==============================================================
    M9: 页面底部工具卡片
@@ -1142,7 +1142,10 @@
               var p = String(l.path || '').replace(/^\//, '');
               var title = stripTags(l.title || p);
               var authorHtml = '';
-              if (l.author) {
+              if (l.authorDeleted) {
+                //  作者已注销：显示 de-registered，和作者卡片保持一致
+                authorHtml = '<span class="backlink-author deleted-user">de-registered</span>';
+              } else if (l.author) {
                 var nameHtml = (typeof window.fw.displayName === 'function')
                   ? window.fw.displayName(l.author, l.authorId)
                   : esc(l.author);
