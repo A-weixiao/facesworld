@@ -5,9 +5,9 @@
 // 站长的页面需 allowMoveByAdmin = true 才允许管理员操作
 // ==============================================================
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile, safeUpdate, formatJsonArray
+  getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile, safeUpdate
 } from '../_lib/github.js';
 import {
   getPage, upsertPage, scheduleMirror
