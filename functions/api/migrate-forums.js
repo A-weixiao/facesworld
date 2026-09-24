@@ -8,7 +8,7 @@
 
 import { json } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileRaw, getFileMeta, putFile
+  getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile
 } from '../_lib/github.js';
 
 const FORUM_FILE = 'forums.json';
@@ -67,16 +67,37 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 清空 forums.json
+    //  不清空 forums.json —— 改名备份
+    //    1. 保留原始文件（万一导入有问题，可以核对）
+    //    2. 改成 forums.migrated-{ts}.json，原路径不存在 → 下次跑 migrate-forums 直接返回"无需迁移"
     var meta = await getFileMeta(token, FORUM_FILE);
     if (meta) {
-      await putFile(
-        token,
-        FORUM_FILE,
-        '{}\n',
-        'Migrate forums.json to D1 (imported ' + imported + ' comments)',
-        meta.sha
-      );
+      var ts = new Date().toISOString().replace(/[:.]/g, '-');
+      var backupPath = 'forums.migrated-' + ts + '.json';
+
+      // 先读原文件内容
+      const rawOriginal = await getFileRaw(token, FORUM_FILE);
+      if (rawOriginal) {
+        // 写备份
+        await putFile(
+          token,
+          backupPath,
+          rawOriginal,
+          'Backup forums.json before migration (' + imported + ' comments imported)'
+        );
+      }
+
+      // 删除原文件
+      try {
+        await deleteFile(
+          token,
+          FORUM_FILE,
+          'Migrate: rename forums.json to ' + backupPath,
+          meta.sha
+        );
+      } catch (e) {
+        console.warn('[migrate-forums] 删原文件失败，保留原样:', e.message);
+      }
     }
 
     return json({

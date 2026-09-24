@@ -9,30 +9,48 @@ import { json, getUserFromRequest } from '../_lib/auth.js';
 export async function onRequestGet(context) {
   const { request, env } = context;
 
-  //  session 清理：随机采样触发（约 1% 的请求）
+  // 定期清理：用 D1 时间戳惰性触发（替代随机采样）
   //
-  //  ⚠️ 已知局限：
-  //    · 高 QPS 下会同时触发多次清理 —— 每次清 100 条，重复清理相同数据
-  //    · 低 QPS 下可能几天不触发
-  //  更可靠的方案：用 Cloudflare Cron Trigger 定时跑
-  //    （Pages Functions 也支持定时触发，见 wrangler.toml）
-  //  当前保留随机采样：简单、够用、对独立站点足够。
-  if (Math.random() < 0.01) {
+  //  任意请求进来检查"距上次清理是否超过 1 小时"。
+  //  高 QPS 下第一个请求触发后一小时不再触发；
+  //  低 QPS 下只要有人访问就会检查，不会"几天不触发"。
+  //
+  //  context.waitUntil 保证不阻塞响应。
+  (function scheduleCleanup() {
     context.waitUntil(
-      env.DB.prepare(
-        "DELETE FROM sessions WHERE expires_at < ? LIMIT 100"
-      ).bind(new Date().toISOString()).run().catch(function() {})
-    );
-  }
+      (async function () {
+        try {
+          var now = Date.now();
+          var CLEANUP_INTERVAL_MS = 60 * 60 * 1000;   // 1 小时
 
-  //  清理一周前的删除日志（同 session 清理，随机采样）
-  if (Math.random() < 0.01) {
-    context.waitUntil(
-      env.DB.prepare(
-        'DELETE FROM forum_delete_log WHERE deleted_at < ? LIMIT 100'
-      ).bind(Date.now() - 7 * 24 * 60 * 60 * 1000).run().catch(function() {})
+          var row = await env.DB.prepare(
+            "SELECT value FROM meta WHERE key = 'last_cleanup'"
+          ).first();
+          var last = row ? Number(row.value) || 0 : 0;
+
+          if (now - last < CLEANUP_INTERVAL_MS) return;
+
+          // 先写时间戳，防止并发请求重复触发
+          // （不保证严格原子，但最坏情况是几个请求各删 100 条，幂等无害）
+          await env.DB.prepare(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES ('last_cleanup', ?)"
+          ).bind(String(now)).run();
+
+          // 清过期 session
+          await env.DB.prepare(
+            "DELETE FROM sessions WHERE expires_at < ? LIMIT 100"
+          ).bind(new Date().toISOString()).run();
+
+          // 清一周前的删除日志
+          await env.DB.prepare(
+            "DELETE FROM forum_delete_log WHERE deleted_at < ? LIMIT 100"
+          ).bind(now - 7 * 24 * 60 * 60 * 1000).run();
+        } catch (e) {
+          console.error('[bootstrap] cleanup failed:', e.message);
+        }
+      })()
     );
-  }
+  })();
 
   let userInfo = null;
   try {

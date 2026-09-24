@@ -6,6 +6,12 @@
 import { json, getUserFromRequest } from '../_lib/auth.js';
 
 // 这些路径即使被禁言/封禁也放行
+//
+//  · login / register / logout：登录状态本身必须能操作
+//  · bootstrap：读取当前用户信息，被禁言后仍要能知道"我是谁"
+//  · delete-account：被禁言是"暂时不能发言"，不是"剥夺一切权利"。
+//    用户仍然能注销账号 —— 这是有意为之的产品决策。
+//    注销后账号从 users 表移除，禁言/封禁随之消失。
 const ALLOWED_PATHS = {
   '/api/login': 1,
   '/api/register': 1,
