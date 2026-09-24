@@ -40,7 +40,7 @@
       .replace(/\.html?$/i, '');
   }
 
-  fetch('/pages.json')
+  fetch('/pages.json?t=' + Date.now())
     .then(function(r) { return r.json(); })
     .then(function(pages) {
       if (!Array.isArray(pages)) return;
@@ -122,8 +122,32 @@
         '</div>';
 
       container.insertAdjacentHTML('beforeend', html);
+
+
       //  注入页面自定义的编辑面板按钮
       //   页面通过 window.fw.pageExtraEditActions = [{ id, label, danger? }] 声明
+      (function injectExtraEditActions() {
+        var extra = window.fw.pageExtraEditActions;
+        if (!Array.isArray(extra) || !extra.length) return;
+        var panel = document.getElementById('paEditPanel');
+        if (!panel) return;
+
+        //  插到第一个 .danger 按钮（"移至旧页面"）之前；没有就 append
+        var dangerBtn = panel.querySelector('.page-edit-action.danger');
+        var insertBefore = dangerBtn || null;
+
+        extra.forEach(function(action) {
+          if (!action || !action.id || !action.label) return;
+          if (document.getElementById(action.id)) return;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'page-edit-action' + (action.danger ? ' danger' : '');
+          btn.id = action.id;
+          btn.textContent = action.label;
+          panel.insertBefore(btn, insertBefore);
+        });
+      })();
+
       function closeAllBlocks(exceptId) {
         ['paEditPanel', 'paAdminPanel', 'paAuthorBlock', 'paSourceBlock',
          'paRatePanel', 'paBacklinksPanel'].forEach(function(id) {

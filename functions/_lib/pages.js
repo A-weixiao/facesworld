@@ -10,7 +10,7 @@
 //  前端仍读 /pages.json（静态文件），由 dumpToGitHub 保持同步。
 // ==============================================================
 
-import { getFileMeta, putFile , formatJsonArray} from './github.js';
+import { getFileMeta, putFile} from './github.js';
 
 const PAGES_FILE = 'pages.json';
 

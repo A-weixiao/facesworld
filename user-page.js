@@ -709,8 +709,8 @@
     var adminToggle = el('uaToggleAdmin');
     if (adminToggle) {
       adminToggle.addEventListener('click', async function() {
-        var isCurrentlyAdmin = adminToggle.textContent.trim() === '取消管理员';
-        var makeAdmin = !isCurrentlyAdmin;
+        var mode = adminToggle.getAttribute('data-mode');
+        var makeAdmin = mode === 'add';
         if (!await fw.ui.confirm(
           makeAdmin
             ? '确定将「' + username + '」设为管理员？'

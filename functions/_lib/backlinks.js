@@ -111,7 +111,8 @@ export async function rebuildBacklinks(token, env) {
       incoming[target].push({
         path:     '/' + src,
         title:    rec.title || rec.path,
-        author:   rec.author || null,
+        //  只存 authorId，用户名由 /api/backlinks 每次查 D1 得到
+        //  这样改名后不用重建反链
         authorId: (rec.authorId != null) ? rec.authorId : null
       });
     }

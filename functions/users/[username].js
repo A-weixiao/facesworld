@@ -132,7 +132,8 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
 
     // 仅站长：设为/取消管理员
     if (isOwnerViewing) {
-      btns += '<button type="button" class="user-admin-btn" id="uaToggleAdmin">' +
+      btns += '<button type="button" class="user-admin-btn" id="uaToggleAdmin"' +
+        ' data-mode="' + (user.is_admin ? 'remove' : 'add') + '">' +
         (user.is_admin ? '取消管理员' : '设为管理员') +
       '</button>';
     }
