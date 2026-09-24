@@ -1,5 +1,5 @@
 [
-  {"path":"/","title":"首页","tags":["管理"],"author":"A_weixiao","authorId":1,"date":"2026-08-31 18:34"},
+  {"path":"/index.html","title":"首页","tags":["管理"],"author":"A_weixiao","authorId":1,"date":"2026-08-31 18:34"},
   {"path":"/search.html","title":"页面搜索","tags":["功能","管理"],"author":"A_weixiao","authorId":1,"date":"2026-09-02 10:26"},
   {"path":"/regions.html","title":"区域","tags":["区域","世界","管理","总览"],"author":"A_weixiao","authorId":1,"date":"2026-09-02 19:59"},
   {"path":"/themes.html","title":"板式总览","tags":["功能","管理","总览"],"author":"A_weixiao","authorId":1,"date":"2026-09-05 13:31"},
