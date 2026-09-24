@@ -70,12 +70,14 @@ export async function onRequestPost(context) {
       'UPDATE users SET username = ? WHERE id = ?'
     ).bind(newUsername, user.id).run();
 
-    // ---- 2. 更新 D1 pages ----
+    // ---- 2. 更新 D1 pages（批量）----
     const token = await getInstallationToken(env);
 
     var pagesChanged = 0;
     try {
       const allPages = await listPages(env);
+      var statements = [];
+
       for (var pi = 0; pi < allPages.length; pi++) {
         var rec = allPages[pi];
         var changed = false;
@@ -96,9 +98,24 @@ export async function onRequestPost(context) {
         }
 
         if (changed) {
-          await upsertPage(env, rec);
+          statements.push(
+            env.DB.prepare(
+              'UPDATE pages SET author = ?, co_authors = ? WHERE path = ?'
+            ).bind(
+              rec.author || '',
+              JSON.stringify(rec.coAuthors || []),
+              rec.path
+            )
+          );
           pagesChanged++;
         }
+      }
+
+      //  分批提交（D1 batch 单次有大小上限，用 100 一批）
+      var BATCH_SIZE = 100;
+      for (var bi = 0; bi < statements.length; bi += BATCH_SIZE) {
+        var slice = statements.slice(bi, bi + BATCH_SIZE);
+        await env.DB.batch(slice);
       }
     } catch (e) {
       console.warn('[change-username] pages 更新失败:', e.message);

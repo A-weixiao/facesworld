@@ -42,20 +42,29 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    // ---- 1. 收集所有被引用的图片路径 ----
+    // ---- 1. 收集所有被引用的图片路径（分页读取）----
     var referenced = {};
     try {
-      //  从 D1 读评论内容
-      const res = await env.DB.prepare(
-        'SELECT content FROM forum_comments'
-      ).all();
-      (res.results || []).forEach(function(r) {
-        if (r && typeof r.content === 'string') {
-          extractForumImageUrls(r.content).forEach(function(p) {
-            referenced[p] = 1;
-          });
-        }
-      });
+      var PAGE_SIZE = 500;
+      var offset = 0;
+      while (true) {
+        const res = await env.DB.prepare(
+          'SELECT content FROM forum_comments LIMIT ? OFFSET ?'
+        ).bind(PAGE_SIZE, offset).all();
+        var rows = res.results || [];
+        if (rows.length === 0) break;
+
+        rows.forEach(function(r) {
+          if (r && typeof r.content === 'string') {
+            extractForumImageUrls(r.content).forEach(function(p) {
+              referenced[p] = 1;
+            });
+          }
+        });
+
+        if (rows.length < PAGE_SIZE) break;
+        offset += PAGE_SIZE;
+      }
     } catch (e) {
       return json({ error: '读取 forum_comments 失败：' + e.message }, 500);
     }

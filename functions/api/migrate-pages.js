@@ -33,8 +33,10 @@ export async function onRequestPost(context) {
       return json({ error: 'pages.json 不是数组' }, 500);
     }
 
-    // 清空后全量导入
-    await clearAllPages(env);
+    //  构造原子 batch：先 DELETE 全部，再 INSERT 全部
+    //  单次 batch 是事务性的 —— 中途失败会全部回滚，不会"清空后失败"
+    var statements = [];
+    statements.push(env.DB.prepare('DELETE FROM pages'));
 
     var imported = 0;
     var skipped = 0;
@@ -46,12 +48,39 @@ export async function onRequestPost(context) {
         continue;
       }
       try {
-        await upsertPage(env, p);
+        statements.push(
+          env.DB.prepare(
+            'INSERT OR REPLACE INTO pages ' +
+            '(path, title, tags, author, author_id, date, co_authors, move_votes, move_vote_target, allow_move_by_admin, last_moved_at) ' +
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+          ).bind(
+            p.path,
+            p.title || '',
+            JSON.stringify(p.tags || []),
+            p.author || '',
+            (p.authorId != null) ? p.authorId : null,
+            p.date || '',
+            JSON.stringify(p.coAuthors || []),
+            JSON.stringify(p.moveVotes || []),
+            p.moveVoteTarget || null,
+            p.allowMoveByAdmin ? 1 : 0,
+            p.lastMovedAt || 0
+          )
+        );
         imported++;
       } catch (e) {
-        console.error('[migrate-pages] upsert 失败:', p.path, e.message);
+        console.error('[migrate-pages] 构造 statement 失败:', p.path, e.message);
         skipped++;
       }
+    }
+
+    //  分批提交（比如 50 一批）
+    //  注意：跨 batch 不是原子的。18 条数据一次就能完成；
+    //       如果以后页面数 > 100，需要重新评估。
+    var BATCH_SIZE = 50;
+    for (var bi = 0; bi < statements.length; bi += BATCH_SIZE) {
+      var slice = statements.slice(bi, bi + BATCH_SIZE);
+      await env.DB.batch(slice);
     }
 
     // 校验：D1 里的行数
