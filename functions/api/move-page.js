@@ -5,13 +5,16 @@
 // 站长的页面需 allowMoveByAdmin = true 才允许管理员操作
 // ==============================================================
 
-import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
+import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile, safeUpdate
+  getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile, safeUpdate, formatJsonArray
 } from '../_lib/github.js';
+import {
+  getPage, upsertPage, scheduleMirror
+} from '../_lib/pages.js';
 
-const PAGES_FILE = 'pages.json';
 const REQUIRED_VOTES = 2;
+const MOVE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 function computeNewPath(srcPath, target) {
   if (srcPath.indexOf('drafts/') === 0) return null;
@@ -32,7 +35,6 @@ function computeNewPath(srcPath, target) {
   var wantedPrefix = target === 'trimmed' ? 'trimmed-' : 'old-';
   if (currentPrefix === wantedPrefix) return null;
 
-  // 去掉所有已知前缀
   base = base.replace(/^(old-|trimmed-)+/, '');
 
   return dir + wantedPrefix + base + ext;
@@ -69,112 +71,76 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    const pagesRaw = await getFileRaw(token, PAGES_FILE);
-    if (!pagesRaw) return json({ error: 'pages.json 不存在' }, 500);
-    let pages;
-    try { pages = JSON.parse(pagesRaw); }
-    catch (e) { return json({ error: 'pages.json 格式错误' }, 500); }
-    if (!Array.isArray(pages)) return json({ error: 'pages.json 格式错误' }, 500);
-
-    var idx = -1;
-    for (var i = 0; i < pages.length; i++) {
-      if (String(pages[i].path || '').replace(/^\//, '') === pagePath) {
-        idx = i; break;
-      }
-    }
-    if (idx === -1) return json({ error: '找不到该页面记录' }, 404);
-
-    var record = pages[idx];
+    // 读 D1
+    const record = await getPage(env, pagePath);
+    if (!record) return json({ error: '找不到该页面记录' }, 404);
 
     if (record.authorId == null) {
       return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
     }
 
-    //  移动冷却：24 小时内只能移动 1 次（站长例外）
-    var MOVE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
-    var lastMoved = Number(record.lastMovedAt) || 0;
-    var isOwnerCaller = !!user.is_owner;
-
-    if (!isOwnerCaller && lastMoved > 0) {
-      var elapsed = Date.now() - lastMoved;
+    //  移动冷却：24 小时（站长例外）
+    if (!isOwner && record.lastMovedAt) {
+      var elapsed = Date.now() - record.lastMovedAt;
       if (elapsed < MOVE_COOLDOWN_MS) {
-        var remainingMs = MOVE_COOLDOWN_MS - elapsed;
-        var remainingMin = Math.ceil(remainingMs / 60000);
+        var remainingMin = Math.ceil((MOVE_COOLDOWN_MS - elapsed) / 60000);
         var remainingStr = remainingMin < 60
           ? remainingMin + ' 分钟'
           : Math.ceil(remainingMin / 60) + ' 小时';
-
         return json({
           error: '该页面最近已被移动过，请在 ' + remainingStr + ' 后再试。'
         }, 429);
       }
     }
 
-    //  判断是否页面作者
-    var isAuthor = record.authorId != null && record.authorId === user.id;
-
-    //  作者本人：直接执行，不需要投票
+    //  作者本人：直接执行
+    var isAuthor = record.authorId === user.id;
     if (isAuthor) {
-      return await performMove(token, pagePath, target, user, context);
+      return await performMove(token, env, context, pagePath, target, user);
     }
 
-    // 以下都是"非作者"的情况
-
-    // 检查是否站长的页面
+    //  检查是否站长的页面
     if (record.authorId != null) {
       var targetUser = await env.DB.prepare(
         'SELECT is_owner FROM users WHERE id = ?'
       ).bind(record.authorId).first();
-
-      if (targetUser && targetUser.is_owner) {
-        // 站长的页面，管理员需要先获得授权
-        if (!record.allowMoveByAdmin) {
-          return json({
-            error: '这是站长的页面，在站长同意之前你没有权限更改。'
-          }, 403);
-        }
+      if (targetUser && targetUser.is_owner && !record.allowMoveByAdmin) {
+        return json({
+          error: '这是站长的页面，在站长同意之前你没有权限更改。'
+        }, 403);
       }
     }
 
-    // 站长（非作者）：直接执行
+    //  站长（非作者）：直接执行
     if (isOwner) {
-      return await performMove(token, pagePath, target, user, context);
+      return await performMove(token, env, context, pagePath, target, user);
     }
 
-    // 管理员（非作者）：投票
+    //  管理员（非作者）：投票
     if (!isAdmin) {
       return json({ error: '只有页面作者、管理员或站长可以操作' }, 403);
     }
 
+    // 归一化投票
     if (!Array.isArray(record.moveVotes)) record.moveVotes = [];
 
-    // 如果之前的投票目标不同，重置投票
+    // 目标变了就重置
     if (record.moveVotes.length > 0 && record.moveVoteTarget !== target) {
       record.moveVotes = [];
     }
-    record.moveVoteTarget = target;
 
-    // ============================================================
     //  一次性归一化所有字符串票 → id
-    //
-    //  在写盘之前，把当前记录里所有字符串票（老格式）一次性查 DB
-    //  转成数字 id。这样磁盘上 moveVotes 从此只有 id。
-    //
-    //  查不到的字符串（用户已注销）保留原样——它是历史票，不能丢。
-    // ============================================================
     var stringVotes = record.moveVotes.filter(function (v) {
       return typeof v === 'string' && v;
     });
 
     var idMap = {};
     if (stringVotes.length > 0) {
-      // 去重，减少 IN 子句长度
       var uniqueNames = [];
       var seen = {};
       stringVotes.forEach(function (n) {
         if (!seen[n]) { seen[n] = 1; uniqueNames.push(n); }
       });
-
       var placeholders = uniqueNames.map(function () { return '?'; }).join(',');
       try {
         const rows = await env.DB.prepare(
@@ -185,20 +151,18 @@ export async function onRequestPost(context) {
         });
       } catch (e) {
         console.warn('[move-page] 查询投票者 id 失败:', e.message);
-        // 查不到就不转——宁可保留字符串，也不要丢票
       }
     }
 
-    // 把 record.moveVotes 先原地归一化（内存快照）
     record.moveVotes = record.moveVotes.map(function (v) {
       if (typeof v === 'string' && idMap[v] != null) return idMap[v];
       return v;
     });
 
-    // 判重：当前用户是否已投
+    // 判重
     function voteMatches(v, u) {
       if (typeof v === 'number') return v === u.id;
-      if (typeof v === 'string') return v === u.username;   // 兜底
+      if (typeof v === 'string') return v === u.username;
       return false;
     }
 
@@ -210,59 +174,28 @@ export async function onRequestPost(context) {
       }, 400);
     }
 
-    //  从 safeUpdate 内回传真实票数
-    var finalVotes = null;
-    var reachedThreshold = false;
+    // 记录新票
+    record.moveVotes.push(user.id);
+    record.moveVoteTarget = target;
 
-    await safeUpdate(
-      token,
-      PAGES_FILE,
-      function(pages) {
-        var rec = null;
-        for (var i = 0; i < pages.length; i++) {
-          if (String(pages[i].path || '').replace(/^\//, '') === pagePath) {
-            rec = pages[i];
-            break;
-          }
-        }
-        if (!rec) throw new Error('页面记录消失');
-        if (!Array.isArray(rec.moveVotes)) rec.moveVotes = [];
+    // 写回 D1
+    await upsertPage(env, record);
 
-        // 目标变了就重置
-        if (rec.moveVotes.length > 0 && rec.moveVoteTarget !== target) {
-          rec.moveVotes = [];
-        }
-        rec.moveVoteTarget = target;
-
-        //  用之前查到的 idMap 一次转完所有字符串票
-        rec.moveVotes = rec.moveVotes.map(function (v) {
-          if (typeof v === 'string' && idMap[v] != null) return idMap[v];
-          return v;
-        });
-
-        //  用 id 判重
-        if (rec.moveVotes.indexOf(user.id) === -1) {
-          rec.moveVotes.push(user.id);
-        }
-
-        finalVotes = rec.moveVotes.slice();
-        reachedThreshold = finalVotes.length >= REQUIRED_VOTES;
-        return formatJsonArray(pages);
-      },
-      'Vote move: ' + pagePath
-    );
-
-    // 票数够了 → 立即执行移动
-    if (reachedThreshold) {
-      return await performMove(token, pagePath, target, user, context);
+    // 判票数
+    if (record.moveVotes.length >= REQUIRED_VOTES) {
+      // 达到阈值 → 执行移动
+      scheduleMirror(token, env, context);  // 先把当前的投票镜像
+      return await performMove(token, env, context, pagePath, target, user);
     }
 
+    // 未达阈值
+    scheduleMirror(token, env, context);
     return json({
       success: false,
       voted: true,
-      currentVotes: finalVotes,
+      currentVotes: record.moveVotes,
       required: REQUIRED_VOTES,
-      message: '已记录你的同意，还需 ' + (REQUIRED_VOTES - finalVotes.length) + ' 位管理员同意'
+      message: '已记录你的同意，还需 ' + (REQUIRED_VOTES - record.moveVotes.length) + ' 位管理员同意'
     });
 
   } catch (e) {
@@ -270,7 +203,7 @@ export async function onRequestPost(context) {
   }
 }
 
-async function performMove(token, pagePath, target, user, context) {
+async function performMove(token, env, context, pagePath, target, user) {
   var newPath = computeNewPath(pagePath, target);
   if (!newPath) {
     return json({ error: '无法计算目标路径（可能已在目标状态）' }, 400);
@@ -286,10 +219,7 @@ async function performMove(token, pagePath, target, user, context) {
   const srcContent = await getFileRaw(token, pagePath);
   if (srcContent === null) return json({ error: '源文件读取失败' }, 404);
 
-  //  顺序：写新文件 → 改索引 → 删旧文件
-  //   这样任何一步失败，用户都不会落到"索引指向不存在的文件"的状态。
-
-  // 1) 写新文件（并发下可能已被他人抢建 → 明确返回 409）
+  // 1) 写新文件
   try {
     await putFile(
       token,
@@ -304,57 +234,47 @@ async function performMove(token, pagePath, target, user, context) {
     throw e;
   }
 
-  // 2) 改索引（safeUpdate 内部已带重试；若三次都失败，抛异常 → 前端收到 500，
-  //    此时新文件已存在但索引未变，用户仍可访问旧路径，不会 404）
-  try {
-    await safeUpdate(
-      token,
-      PAGES_FILE,
-      function(pagesList) {
-        var rec = null;
-        for (var i = 0; i < pagesList.length; i++) {
-          if (String(pagesList[i].path || '').replace(/^\//, '') === pagePath) {
-            rec = pagesList[i];
-            break;
-          }
-        }
-        if (!rec) throw new Error('页面记录消失');
-        rec.path = '/' + newPath;
-        if (!Array.isArray(rec.tags)) rec.tags = [];
-        rec.tags = rec.tags.filter(function(t) {
-          return t !== '保留页' && t !== '旧页面';
-        });
-        if (target === 'trimmed') {
-          rec.tags.push('保留页');
-        } else {
-          rec.tags.push('旧页面');
-        }
-        rec.lastMovedAt = Date.now();
-        delete rec.moveVotes;
-        delete rec.moveVoteTarget;
-        delete rec.allowMoveByAdmin;
-        return formatJsonArray(pagesList);
-      },
-      'Move entry: ' + pagePath + ' → ' + newPath
-    );
-  } catch (e) {
-    // 索引更新失败：新文件已写成功，但索引没变。
-    // 此时宁可留一个"幽灵新文件"，也不要留"悬空旧链接"。
-    return json({
-      error: '索引更新失败：' + e.message + '（新文件 ' + newPath + ' 已写入，可手动重试）'
-    }, 500);
+  // 2) 改 D1 记录
+  const rec = await getPage(env, pagePath);
+  if (!rec) {
+    return json({ error: '页面记录消失' }, 500);
   }
 
-  // 3) 删旧文件（失败也不致命，用户已经能访问新路径）
+  // 改 path
+  rec.path = '/' + newPath;
+
+  // 改 tags
+  if (!Array.isArray(rec.tags)) rec.tags = [];
+  rec.tags = rec.tags.filter(function (t) {
+    return t !== '保留页' && t !== '旧页面';
+  });
+  if (target === 'trimmed') rec.tags.push('保留页');
+  else rec.tags.push('旧页面');
+
+  // 记录移动时间
+  rec.lastMovedAt = Date.now();
+
+  // 清空投票
+  rec.moveVotes = [];
+  rec.moveVoteTarget = null;
+  rec.allowMoveByAdmin = false;
+
+  // 写回 D1（用 renamePage + upsert 二合一）
+  // renamePage 会改 path；upsert 会覆盖整行
+  // 但 upsert 要求 path 是主键，不能重复——所以直接 upsert 新 path 的记录，
+  // 然后删旧 path 的记录。分两步走。
+  await upsertPage(env, rec);
+  await env.DB.prepare('DELETE FROM pages WHERE path = ?')
+    .bind('/' + pagePath).run();
+
+  // 3) 删旧文件
   try {
     await deleteFile(token, pagePath, 'Move: remove ' + pagePath, srcMeta.sha);
   } catch (e) {
-    // 旧文件删除失败：不影响可用性，最多是站里多一个幽灵文件
-    // 记录一下，但不影响成功返回
     console.warn('[move-page] 旧文件删除失败:', pagePath, e.message);
   }
 
-  //  同步 list-names.json 里的路径（如果有）
+  // 4) 同步 list-names.json
   var namesSynced = true;
   var namesSyncError = null;
   try {
@@ -382,13 +302,16 @@ async function performMove(token, pagePath, target, user, context) {
     console.warn('[move-page] list-names.json 同步失败:', namesSyncError);
   }
 
-  //  异步重算反链（路径变了，target 集合也变了）
+  // 5) 异步镜像 pages.json
+  scheduleMirror(token, env, context);
+
+  // 6) 重算反链
   if (context && typeof context.waitUntil === 'function') {
     context.waitUntil(
       (async function () {
         try {
           const { rebuildBacklinks } = await import('../_lib/backlinks.js');
-          await rebuildBacklinks(token);
+          await rebuildBacklinks(token, env);
         } catch (e) {
           console.error('[move-page] 反链重算失败:', e.message);
         }

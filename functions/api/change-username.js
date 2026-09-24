@@ -19,8 +19,8 @@ import {
 import {
   getInstallationToken, getFileRaw, safeUpdate
 } from '../_lib/github.js';
+import { listPages, upsertPage, scheduleMirror } from '../_lib/pages.js';
 
-const PAGES_FILE  = 'pages.json';
 const DRAFTS_FILE = 'drafts.json';
 
 export async function onRequestPost(context) {
@@ -70,60 +70,79 @@ export async function onRequestPost(context) {
       'UPDATE users SET username = ? WHERE id = ?'
     ).bind(newUsername, user.id).run();
 
-    // ---- 2. 更新 pages.json / drafts.json ----
+    // ---- 2. 更新 D1 pages ----
     const token = await getInstallationToken(env);
 
-    const updateIndexFile = async function (filePath) {
-      const raw = await getFileRaw(token, filePath);
-      if (!raw) return { changed: 0 };
-      let list;
-      try { list = JSON.parse(raw); }
-      catch (e) { return { changed: 0 }; }
-      if (!Array.isArray(list)) return { changed: 0 };
+    var pagesChanged = 0;
+    try {
+      const allPages = await listPages(env);
+      for (var pi = 0; pi < allPages.length; pi++) {
+        var rec = allPages[pi];
+        var changed = false;
 
-      var changed = 0;
-      await safeUpdate(
-        token,
-        filePath,
-        function (records) {
-          changed = 0;
-          records.forEach(function (rec) {
-            // 原作者字段：按 authorId 匹配
+        if (rec.authorId === user.id && rec.author === oldUsername) {
+          rec.author = newUsername;
+          changed = true;
+        }
+
+        if (Array.isArray(rec.coAuthors)) {
+          rec.coAuthors.forEach(function (ca) {
+            if (!ca || typeof ca !== 'object') return;
+            if (ca.id === user.id && ca.name === oldUsername) {
+              ca.name = newUsername;
+              changed = true;
+            }
+          });
+        }
+
+        if (changed) {
+          await upsertPage(env, rec);
+          pagesChanged++;
+        }
+      }
+    } catch (e) {
+      console.warn('[change-username] pages 更新失败:', e.message);
+    }
+
+    // ---- 2b. 更新 drafts.json ----
+    var draftsChanged = 0;
+    try {
+      const rawDrafts = await getFileRaw(token, DRAFTS_FILE);
+      if (rawDrafts) {
+        let drafts;
+        try { drafts = JSON.parse(rawDrafts); }
+        catch (e) { drafts = null; }
+
+        if (Array.isArray(drafts)) {
+          var draftsChangedAny = false;
+          drafts.forEach(function (rec) {
             if (rec.authorId === user.id && rec.author === oldUsername) {
               rec.author = newUsername;
-              changed++;
+              draftsChangedAny = true;
+              draftsChanged++;
             }
-            // coAuthors 字段：按 id 匹配（有 id 的记录）
             if (Array.isArray(rec.coAuthors)) {
               rec.coAuthors.forEach(function (ca) {
                 if (!ca || typeof ca !== 'object') return;
                 if (ca.id === user.id && ca.name === oldUsername) {
                   ca.name = newUsername;
-                  changed++;
+                  draftsChangedAny = true;
+                  draftsChanged++;
                 }
               });
             }
           });
-          if (changed === 0) return null;
-          return formatJsonArray(records);
-        },
-        'Rename author: ' + oldUsername + ' → ' + newUsername + ' (' + filePath + ')'
-      );
 
-      return { changed: changed };
-    };
-
-    var pagesChanged = 0;
-    var draftsChanged = 0;
-    try {
-      var r1 = await updateIndexFile(PAGES_FILE);
-      pagesChanged = r1.changed;
-    } catch (e) {
-      console.warn('[change-username] pages.json 更新失败:', e.message);
-    }
-    try {
-      var r2 = await updateIndexFile(DRAFTS_FILE);
-      draftsChanged = r2.changed;
+          if (draftsChangedAny) {
+            await safeUpdate(
+              token,
+              DRAFTS_FILE,
+              function () { return formatJsonArray(drafts); },
+              'Rename author in drafts: ' + oldUsername + ' → ' + newUsername
+            );
+          }
+        }
+      }
     } catch (e) {
       console.warn('[change-username] drafts.json 更新失败:', e.message);
     }
@@ -137,6 +156,10 @@ export async function onRequestPost(context) {
       commentsChanged = (res.meta && res.meta.changes) || 0;
     } catch (e) {
       console.warn('[change-username] forum_comments 更新失败:', e.message);
+    }
+
+    if (pagesChanged > 0) {
+      scheduleMirror(token, env, context);
     }
 
     return json({

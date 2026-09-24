@@ -6,8 +6,8 @@
 import {
   getFileRaw, getFileMeta, putFile
 } from './github.js';
+import { listPages } from './pages.js';
 
-const PAGES_FILE     = 'pages.json';
 const BACKLINKS_FILE = 'backlinks.json';
 
 // 并发上限（Contents API 建议 ≤10；太高的并发会触发 secondary rate limit）
@@ -70,18 +70,10 @@ function stripComments(html) {
   return s;
 }
 
-export async function rebuildBacklinks(token) {
+export async function rebuildBacklinks(token, env) {
   fetchErrors.length = 0;
 
-  const pagesRaw = await getFileRaw(token, PAGES_FILE);
-  if (!pagesRaw) return { success: false, reason: 'pages.json 不存在' };
-
-  let pages;
-  try { pages = JSON.parse(pagesRaw); }
-  catch (e) { return { success: false, reason: 'pages.json 格式错误' }; }
-  if (!Array.isArray(pages)) {
-    return { success: false, reason: 'pages.json 格式错误' };
-  }
+  const pages = await listPages(env);
 
   const validPages = pages.filter(function (p) {
     const path = String(p.path || '').replace(/^\//, '');

@@ -10,7 +10,7 @@
 //  前端仍读 /pages.json（静态文件），由 dumpToGitHub 保持同步。
 // ==============================================================
 
-import { getFileMeta, putFile } from './github.js';
+import { getFileMeta, putFile , formatJsonArray} from './github.js';
 
 const PAGES_FILE = 'pages.json';
 
@@ -170,4 +170,17 @@ export async function dumpToGitHub(token, env) {
   );
 
   return { count: pages.length };
+}
+
+// ============================================================
+// 便捷：写入后异步镜像回 pages.json
+//   context.waitUntil 保证不阻塞响应
+// ============================================================
+export function scheduleMirror(token, env, context) {
+  if (!context || typeof context.waitUntil !== 'function') return;
+  context.waitUntil(
+    dumpToGitHub(token, env).catch(function (e) {
+      console.error('[pages] 镜像 pages.json 失败:', e.message);
+    })
+  );
 }

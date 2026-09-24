@@ -9,11 +9,11 @@ import { getUserFromRequest } from '../_lib/auth.js';
 import {
   getInstallationToken, getFileRaw
 } from '../_lib/github.js';
+import { listPagesByAuthor } from '../_lib/pages.js';
 import { esc, stripHtml } from '../_lib/util.js';
 import { formatBeijingDay } from '../_lib/datetime.js';
 
 const DRAFTS_FILE = 'drafts.json';
-const PAGES_FILE  = 'pages.json';
 
 // ---------- 工具 ----------
 
@@ -394,19 +394,16 @@ export async function onRequestGet(context) {
     let published = [];
 
     try {
-      const token = await getInstallationToken(env);
-
-      const rawPages = await getFileRaw(token, PAGES_FILE);
-      if (rawPages) {
-        const all = JSON.parse(rawPages);
-        if (Array.isArray(all)) {
-          published = all.filter(function(p) { return recordBelongsToUser(p, user); });
-          published.sort(function(a, b) {
-            return (b.date || '').localeCompare(a.date || '');
-          });
-        }
+      // pages 从 D1 读
+      try {
+        published = await listPagesByAuthor(env, user.id);
+      } catch (e) {
+        console.warn('[user-page] 读 D1 pages 失败:', e.message);
+        published = [];
       }
 
+      // drafts 仍然读 JSON
+      const token = await getInstallationToken(env);
       const rawDrafts = await getFileRaw(token, DRAFTS_FILE);
       if (rawDrafts) {
         const all = JSON.parse(rawDrafts);

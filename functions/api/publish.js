@@ -13,6 +13,7 @@ import {
   getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile, safeUpdate
 } from '../_lib/github.js';
 import { formatBeijingDate } from '../_lib/datetime.js';
+import { upsertPage, scheduleMirror } from '../_lib/pages.js';
 
 const DRAFTS_FILE = 'drafts.json';
 const PAGES_FILE  = 'pages.json';
@@ -102,30 +103,24 @@ export async function onRequestPost(context) {
       'Remove draft entry: ' + draftPath
     );
 
-    // 9) 最后追加 pages.json 记录
-    await safeUpdate(
-      token,
-      PAGES_FILE,
-      function(pages) {
-        var newEntry = {
-          path: '/' + targetPath,
-          title: record.title,
-          tags: record.tags || [],
-          author: record.author,
-          authorId: record.authorId,
-          date: record.date || formatBeijingDate()
-        };
-        pages.push(newEntry);
-        return formatJsonArray(pages);
-      },
-      'Add page: ' + targetPath
-    );
+    // 9) 写 D1
+    await upsertPage(env, {
+      path: '/' + targetPath,
+      title: record.title,
+      tags: record.tags || [],
+      author: record.author,
+      authorId: record.authorId,
+      date: record.date || formatBeijingDate()
+    });
 
-    // 10) 异步重算反链（不阻塞响应）
+    // 10) 异步镜像回 pages.json（前端读这个文件）
+    scheduleMirror(token, env, context);
+
+    // 11) 异步重算反链（不阻塞响应）
     try {
       const { rebuildBacklinks } = await import('../_lib/backlinks.js');
       context.waitUntil(
-        rebuildBacklinks(token).catch(function (e) {
+        rebuildBacklinks(token, env).catch(function (e) {
           console.error('[publish] 反链重算失败:', e.message);
         })
       );

@@ -24,7 +24,7 @@ export async function onRequestPost(context) {
 
   try {
     const token = await getInstallationToken(env);
-    const result = await rebuildBacklinks(token);
+    const result = await rebuildBacklinks(token, env);
     return json(result);
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

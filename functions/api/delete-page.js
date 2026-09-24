@@ -5,12 +5,11 @@
 // 只有站长可以操作
 // ==============================================================
 
-import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
+import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileRaw, getFileMeta, deleteFile, safeUpdate
+  getInstallationToken, getFileMeta, deleteFile
 } from '../_lib/github.js';
-
-const PAGES_FILE = 'pages.json';
+import { getPage, deletePage, scheduleMirror } from '../_lib/pages.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -37,20 +36,11 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    const pagesRaw = await getFileRaw(token, PAGES_FILE);
-    if (!pagesRaw) return json({ error: 'pages.json 不存在' }, 500);
-    let pages;
-    try { pages = JSON.parse(pagesRaw); }
-    catch (e) { return json({ error: '格式错误' }, 500); }
+    // 检查记录是否存在
+    const record = await getPage(env, pagePath);
+    if (!record) return json({ error: '找不到该页面记录' }, 404);
 
-    var idx = -1;
-    for (var i = 0; i < pages.length; i++) {
-      if (String(pages[i].path || '').replace(/^\//, '') === pagePath) {
-        idx = i; break;
-      }
-    }
-    if (idx === -1) return json({ error: '找不到该页面记录' }, 404);
-
+    // 删 HTML 文件
     const fileMeta = await getFileMeta(token, pagePath);
     if (fileMeta) {
       await deleteFile(
@@ -61,35 +51,11 @@ export async function onRequestPost(context) {
       );
     }
 
-    //  safeUpdate 删除记录（自动重试）
-    await safeUpdate(
-      token,
-      PAGES_FILE,
-      function(pagesList) {
-        var i = -1;
-        for (var k = 0; k < pagesList.length; k++) {
-          if (String(pagesList[k].path || '').replace(/^\//, '') === pagePath) {
-            i = k; break;
-          }
-        }
-        if (i === -1) throw new Error('页面记录已被他人删除');
-        pagesList.splice(i, 1);
-        return formatJsonArray(pagesList);
-      },
-      'Delete entry: ' + pagePath
-    );
+    // 删 D1 记录
+    await deletePage(env, pagePath);
 
-    //  异步重算反链
-    try {
-      const { rebuildBacklinks } = await import('../_lib/backlinks.js');
-      context.waitUntil(
-        rebuildBacklinks(token).catch(function (e) {
-          console.error('[delete-page] 反链重算失败:', e.message);
-        })
-      );
-    } catch (e) {
-      console.error('[delete-page] 加载 backlinks 模块失败:', e.message);
-    }
+    // 异步镜像回 pages.json
+    scheduleMirror(token, env, context);
 
     return json({ success: true, deleted: pagePath });
   } catch (e) {

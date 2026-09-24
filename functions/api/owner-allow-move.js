@@ -4,12 +4,9 @@
 // 站长对自己页面授权 allowMoveByAdmin = true
 // ==============================================================
 
-import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
-import {
-  getInstallationToken, getFileRaw, getFileMeta, putFile, safeUpdate
-} from '../_lib/github.js';
-
-const PAGES_FILE = 'pages.json';
+import { getUserFromRequest, json } from '../_lib/auth.js';
+import { getInstallationToken } from '../_lib/github.js';
+import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -36,23 +33,9 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    const pagesRaw = await getFileRaw(token, PAGES_FILE);
-    if (!pagesRaw) return json({ error: 'pages.json 不存在' }, 500);
-    let pages;
-    try { pages = JSON.parse(pagesRaw); }
-    catch (e) { return json({ error: '格式错误' }, 500); }
+    const record = await getPage(env, pagePath);
+    if (!record) return json({ error: '找不到该页面' }, 404);
 
-    var idx = -1;
-    for (var i = 0; i < pages.length; i++) {
-      if (String(pages[i].path || '').replace(/^\//, '') === pagePath) {
-        idx = i; break;
-      }
-    }
-    if (idx === -1) return json({ error: '找不到该页面' }, 404);
-
-    var record = pages[idx];
-
-    //  只认 authorId；用户名可被重新注册，author 只是历史显示快照
     if (record.authorId == null) {
       return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
     }
@@ -60,26 +43,12 @@ export async function onRequestPost(context) {
       return json({ error: '只能授权自己创建的页面' }, 403);
     }
 
-    //  safeUpdate 写回（自动重试）
-    await safeUpdate(
-      token,
-      PAGES_FILE,
-      function(pagesList) {
-        var rec = null;
-        for (var i = 0; i < pagesList.length; i++) {
-          if (String(pagesList[i].path || '').replace(/^\//, '') === pagePath) {
-            rec = pagesList[i];
-            break;
-          }
-        }
-        if (!rec) throw new Error('页面记录消失');
-        rec.allowMoveByAdmin = true;
-        delete rec.moveVotes;
-        delete rec.moveVoteTarget;
-        return formatJsonArray(pagesList);
-      },
-      'Owner allow move: ' + pagePath
-    );
+    record.allowMoveByAdmin = true;
+    record.moveVotes = [];
+    record.moveVoteTarget = null;
+
+    await upsertPage(env, record);
+    scheduleMirror(token, env, context);
 
     return json({ success: true });
   } catch (e) {

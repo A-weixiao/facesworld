@@ -7,12 +7,10 @@
 // 只有页面原作者可以调用
 // ==============================================================
 
-import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
-import {
-  getInstallationToken, getFileRaw, safeUpdate
-} from '../_lib/github.js';
+import { getUserFromRequest, json } from '../_lib/auth.js';
+import { getInstallationToken } from '../_lib/github.js';
+import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
 
-const PAGES_FILE = 'pages.json';
 const DEFAULT_LABEL = '共同创作者';
 const MIN_LABEL = 2;
 const MAX_LABEL = 5;
@@ -47,35 +45,19 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    const raw = await getFileRaw(token, PAGES_FILE);
-    if (!raw) return json({ error: 'pages.json 不存在' }, 500);
+    // 读 D1
+    const record = await getPage(env, pagePath);
+    if (!record) return json({ error: '找不到该页面' }, 404);
 
-    let pages;
-    try { pages = JSON.parse(raw); }
-    catch (e) { return json({ error: 'pages.json 格式错误' }, 500); }
-    if (!Array.isArray(pages)) return json({ error: 'pages.json 格式错误' }, 500);
-
-    var idx = -1;
-    for (var i = 0; i < pages.length; i++) {
-      if (String(pages[i].path || '').replace(/^\//, '') === pagePath) {
-        idx = i; break;
-      }
-    }
-    if (idx === -1) return json({ error: '找不到该页面' }, 404);
-
-    var record = pages[idx];
-
-    //  只允许原作者操作
-    //  缺 authorId 说明是老数据，显式报错，不要伪装成权限问题
+    // 只允许原作者操作
     if (record.authorId == null) {
       return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
     }
+    if (record.authorId !== user.id) {
+      return json({ error: '只有原作者可以添加共同创作者' }, 403);
+    }
 
-    //  只认 authorId；author 只是历史显示快照，用户名可被重新注册
-    var isOwner = record.authorId === user.id;
-    if (!isOwner) return json({ error: '只有原作者可以添加共同创作者' }, 403);
-
-    //  查找目标用户（支持 id 或 username）
+    // 查目标用户
     var target;
     if (coUserId != null) {
       var uid = Number(coUserId);
@@ -94,76 +76,55 @@ export async function onRequestPost(context) {
       ).bind(coUsername).first();
     }
     if (!target) return json({ error: '用户不存在' }, 404);
-
     if (target.id === user.id) {
       return json({ error: '不能把自己添加为共同创作者' }, 400);
     }
 
-    // 初始化数组
+    // 初始化 + 规范化
     if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
 
-    // 检查是否已存在（兼容字符串和对象两种格式）
-    var alreadyExists = record.coAuthors.some(function(ca) {
-      var n = typeof ca === 'string' ? ca : (ca && ca.name);
-      return n === target.username;
+    var normalized = [];
+    record.coAuthors.forEach(function (ca) {
+      if (typeof ca === 'string' && ca) {
+        normalized.push({ name: ca, label: DEFAULT_LABEL });
+      } else if (ca && ca.name) {
+        var entry = {
+          name: ca.name,
+          label: (ca.label || DEFAULT_LABEL).slice(0, MAX_LABEL)
+        };
+        if (ca.id != null) entry.id = ca.id;
+        if (ca.external) {
+          entry.external = true;
+          if (ca.avatar) entry.avatar = ca.avatar;
+          if (Array.isArray(ca.links)) entry.links = ca.links;
+        }
+        normalized.push(entry);
+      }
     });
-    if (alreadyExists) {
+
+    // 去重
+    var exists = normalized.some(function (c) {
+      if (c.id != null && target.id != null) return c.id === target.id;
+      return c.name === target.username;
+    });
+    if (exists) {
       return json({ error: '该用户已是共同创作者' }, 409);
     }
 
-    //  safeUpdate 写回（自动重试）
-    var finalCoAuthors = null;
-    await safeUpdate(
-      token,
-      PAGES_FILE,
-      function(pagesList) {
-        var rec = null;
-        for (var i = 0; i < pagesList.length; i++) {
-          if (String(pagesList[i].path || '').replace(/^\//, '') === pagePath) {
-            rec = pagesList[i];
-            break;
-          }
-        }
-        if (!rec) throw new Error('页面记录消失');
-        if (!Array.isArray(rec.coAuthors)) rec.coAuthors = [];
+    normalized.push({ name: target.username, id: target.id, label: label });
+    record.coAuthors = normalized;
 
-        //  统一规范化成对象格式（兼容历史字符串数组）
-        var normalized = [];
-        rec.coAuthors.forEach(function(ca) {
-          if (typeof ca === 'string' && ca) {
-            normalized.push({ name: ca, label: DEFAULT_LABEL });   // 无 id 的老记录
-          } else if (ca && ca.name) {
-            var entry = {
-              name: ca.name,
-              label: (ca.label || DEFAULT_LABEL).slice(0, MAX_LABEL)
-            };
-            if (ca.id != null) entry.id = ca.id;   // 保留已有 id
-            normalized.push(entry);
-          }
-        });
-
-        // 去重
-        var exists = normalized.some(function(c) {
-          if (c.id != null && target.id != null) return c.id === target.id;
-          return c.name === target.username;
-        });
-        if (!exists) {
-          normalized.push({ name: target.username, id: target.id, label: label });
-        }
-        rec.coAuthors = normalized;
-        finalCoAuthors = normalized;
-        return formatJsonArray(pagesList);
-      },
-      'Add co-author ' + target.username + ' to ' + pagePath
-    );
+    // 写回 D1
+    await upsertPage(env, record);
+    scheduleMirror(token, env, context);
 
     return json({
       success: true,
       username: target.username,
       label: label,
-      coAuthors: finalCoAuthors
+      coAuthors: normalized
     });
-
+    
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }
