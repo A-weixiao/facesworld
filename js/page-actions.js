@@ -28,8 +28,11 @@
   var escapeAttr = window.fw.escapeAttr;
 
   var pagePath = location.pathname;
-  if (pagePath === '/' || pagePath === '') pagePath = '/';
-  if (!/\.html?$/i.test(pagePath)) pagePath = pagePath + '.html';
+  if (pagePath === '/' || pagePath === '') {
+    pagePath = '/index.html';
+  } else if (!/\.html?$/i.test(pagePath)) {
+    pagePath = pagePath + '.html';
+  }
 
   function normalizePath(p) {
     return String(p || '')
@@ -92,8 +95,11 @@
         '<div class="page-author-block" id="paAuthorBlock" hidden></div>' +
         '<div class="page-source-block" id="paSourceBlock" hidden>' +
           '<div class="page-source-header">' +
-            '<span>页面源代码 · ' + esc(pagePath) + '</span>' +
-            '<button type="button" class="page-source-close" id="paSourceClose">✕</button>' +
+            '<span>页面源代码</span>' +
+            '<div class="page-source-actions">' +
+              '<button type="button" class="page-source-copy" id="paSourceCopy">复制</button>' +
+              '<button type="button" class="page-source-close" id="paSourceClose">✕</button>' +
+            '</div>' +
           '</div>' +
           '<pre class="page-source-pre" id="paSourcePre">正在加载…</pre>' +
         '</div>' +
@@ -925,6 +931,46 @@
           });
       });
 
+      // ---------- 复制源代码 ----------
+      var sourceCopy = document.getElementById('paSourceCopy');
+      if (sourceCopy) {
+        sourceCopy.addEventListener('click', function () {
+          var text = sourcePre.textContent || '';
+          if (!text || text === '正在加载…') {
+            fw.ui.alert('暂无内容可复制', { type: 'warn' });
+            return;
+          }
+
+          var done = function () {
+            sourceCopy.textContent = '已复制';
+            setTimeout(function () { sourceCopy.textContent = '复制'; }, 1500);
+          };
+          var fail = function () {
+            fw.ui.alert('复制失败，请手动选中复制', { type: 'error' });
+          };
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(fail);
+          } else {
+            // 兜底：老浏览器
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              var ok = document.execCommand('copy');
+              document.body.removeChild(ta);
+              if (ok) done(); else fail();
+            } catch (e) {
+              document.body.removeChild(ta);
+              fail();
+            }
+          }
+        });
+      }
+
       sourceClose.addEventListener('click', function() {
         sourceBlock.hidden = true;
       });
@@ -1049,7 +1095,12 @@
       rateRatersToggle.addEventListener('click', function() {
         ratersOpen = !ratersOpen;
         rateRatersBox.hidden = !ratersOpen;
-        renderRate();
+
+        var n = rateData && Array.isArray(rateData.raters) ? rateData.raters.length : 0;
+        rateRatersToggle.textContent =
+          (ratersOpen ? '−' : '+') + ' 为此页评分的人（' + n + '）';
+
+        if (ratersOpen) renderRate();   // 展开时刷新列表
       });
 
       // ---------- 反向链接 ----------
