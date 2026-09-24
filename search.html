@@ -224,10 +224,10 @@
       });
 
       statsDiv.textContent = '正在加载...';
-      fetch('pages.json')
+      fetch('/api/pages')
         .then(r => r.json())
-        .then(data => {
-          //  为每个条目生成纯文本标题（用于搜索匹配和排序） ★
+        .then(resp => {
+          var data = resp && Array.isArray(resp.pages) ? resp.pages : [];
           allPages = data.map(function(p) {
             // 用 DOMParser 而不是 detached div.innerHTML：
             // 语义上更明确——只解析、不执行。

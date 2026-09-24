@@ -40,19 +40,10 @@
       .replace(/\.html?$/i, '');
   }
 
-  fetch('/pages.json?t=' + Date.now())
+  fetch('/api/pages?path=' + encodeURIComponent(pagePath))
     .then(function(r) { return r.json(); })
-    .then(function(pages) {
-      if (!Array.isArray(pages)) return;
-
-      var record = null;
-      var current = normalizePath(pagePath);
-      for (var i = 0; i < pages.length; i++) {
-        if (normalizePath(pages[i].path) === current) {
-          record = pages[i];
-          break;
-        }
-      }
+    .then(function(resp) {
+      var record = resp && resp.page;
       if (!record) return;
 
       var container = document.querySelector('.page-container');

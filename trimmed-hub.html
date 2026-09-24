@@ -172,9 +172,10 @@
 
       statsEl.textContent = '正在加载…';
 
-      fetch('/pages.json?t=' + Date.now())
+      fetch('/api/pages')
         .then(function(r) { return r.json(); })
-        .then(function(pages) {
+        .then(function(resp) {
+          var pages = resp && Array.isArray(resp.pages) ? resp.pages : [];
           if (!Array.isArray(pages)) throw new Error('格式错误');
 
           var trimmed = pages.filter(function(p) {

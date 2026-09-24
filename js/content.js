@@ -96,9 +96,10 @@
       if (el) el.textContent = msg;
     }
 
-    fetch('/pages.json')
+    fetch('/api/pages')
       .then(function(r) { return r.json(); })
-      .then(function(data) {
+      .then(function(resp) {
+        var data = resp && Array.isArray(resp.pages) ? resp.pages : [];
         if (!Array.isArray(data)) throw new Error('索引格式错误');
         var list = data.filter(function(p) {
           return Array.isArray(p.tags)

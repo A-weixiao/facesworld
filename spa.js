@@ -130,9 +130,10 @@
 
   // ----- 加载"新增"列表 -----
   function loadNew() {
-    fetch('pages.json')
+    fetch('/api/pages')
       .then(function(r) { return r.json(); })
-      .then(function(data) {
+      .then(function(resp) {
+        var data = resp && Array.isArray(resp.pages) ? resp.pages : [];
         function makeFilter(tag) {
           return function(p) {
             if (!Array.isArray(p.tags)) return false;
