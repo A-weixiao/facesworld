@@ -11,7 +11,7 @@
   /* 背景色（关键：补上 --bg-body / --bg-wrapper / --bg-content） */
   --bg-body: transparent;
   --bg-wrapper: transparent;
-  --bg-content: rgba(16, 28, 52, 0.7);   /* ★ 补上：tab 内容区、激活 tab 都用它 */
+  --bg-content: rgba(16, 28, 52, 0.7);   /* 补上：tab 内容区、激活 tab 都用它 */
   --bg-sidebar: rgba(6, 10, 22, 0.7);
   --bg-card: rgba(16, 28, 52, 0.7);
   --bg-nav: rgba(10, 18, 36, 0.8);
@@ -27,7 +27,7 @@
   /* 边框色（分割线用） */
   --border-main: rgba(26, 42, 80, 0.5);
   --border-light: rgba(20, 40, 68, 0.4);
-  --border-dashed: rgba(42, 74, 122, 0.55);   /* ★ 提亮：分割线更明显 */
+  --border-dashed: rgba(42, 74, 122, 0.55);   /* 提亮：分割线更明显 */
   --border-dotted: rgba(32, 56, 96, 0.5);
   --border-hover: rgba(74, 138, 189, 0.6);
 
@@ -142,7 +142,7 @@
   color: var(--text-muted);
 }
 
-/* ★ 分割线提亮：单独覆盖 opacity 与颜色，确保可见 ★ */
+/* 分割线提亮：单独覆盖 opacity 与颜色，确保可见 */
 [data-theme="moonlight"] hr,
 [data-theme="moonlight"] .hr-divider {
   border-color: rgba(74, 138, 189, 0.55);
@@ -155,7 +155,7 @@
   color: var(--text-primary);
 }
 [data-theme="moonlight"] .h3-title {
-  border-bottom-color: rgba(74, 138, 189, 0.55);   /* ★ 提亮下划线 */
+  border-bottom-color: rgba(74, 138, 189, 0.55);   /* 提亮下划线 */
 }
 
 /* ===== 区块 ===== */
@@ -188,7 +188,7 @@
   border-collapse: collapse;
 }
 [data-theme="moonlight"] :is(.wiki-content-table th, .wiki-content-table td) {
-  border-color: rgba(42, 74, 122, 0.5);   /* ★ 提亮表格线 */
+  border-color: rgba(42, 74, 122, 0.5);   /* 提亮表格线 */
   color: var(--text-secondary);
 }
 [data-theme="moonlight"] .wiki-content-table th {
@@ -221,12 +221,12 @@
 }
 [data-theme="moonlight"] .scp-image-block .scp-image-caption {
   color: #a0c0e0;
-  border-top-color: rgba(42, 74, 122, 0.5);   /* ★ 提亮 */
+  border-top-color: rgba(42, 74, 122, 0.5);   /* 提亮 */
 }
 
 /* ===== 标签页（Tabs） ===== */
 [data-theme="moonlight"] .wiki-tabs {
-  border-color: rgba(42, 74, 122, 0.5);        /* ★ 提亮外框 */
+  border-color: rgba(42, 74, 122, 0.5);        /* 提亮外框 */
   background: rgba(16, 28, 52, 0.7);
 }
 [data-theme="moonlight"] .wiki-tabs-nav {
@@ -263,14 +263,14 @@
   border-right-color: rgba(26, 42, 80, 0.5);
 }
 [data-theme="moonlight"] .survival-card .indicators .indicator {
-  border-left-color: rgba(42, 74, 122, 0.5);   /* ★ 提亮 */
+  border-left-color: rgba(42, 74, 122, 0.5);   /* 提亮 */
   border-bottom-color: rgba(42, 74, 122, 0.5);
 }
 
 /* ===== 侧栏 ===== */
 [data-theme="moonlight"] .left-sidebar .section-title {
   color: var(--text-muted);
-  border-bottom-color: rgba(42, 74, 122, 0.5);   /* ★ 提亮 */
+  border-bottom-color: rgba(42, 74, 122, 0.5);   /* 提亮 */
 }
 [data-theme="moonlight"] .left-sidebar ul li a {
   color: var(--text-link);
@@ -355,7 +355,7 @@
 }
 
 /* ================================================================
-   ★ 右上角账号区适配
+   右上角账号区适配
    月光主题下 .site-header 用负 margin 撑到 wiki-wrapper 边缘，
    绝对定位的账号区会贴到主栏边框上，需要补回 padding 距离
    ================================================================ */

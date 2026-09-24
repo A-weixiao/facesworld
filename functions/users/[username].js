@@ -353,7 +353,7 @@ export async function onRequestGet(context) {
     });
   }
 
-  //  ★ 纯数字 → 按用户 ID 查询
+  //  纯数字 → 按用户 ID 查询
   //    用户名已禁止纯数字（validateUsername 有 /^\d+$/ 拦截），
   //    所以数字路径不会和任何用户名冲突。
   //    额外用 isSafeInteger 挡掉超长数字，避免 Number() 精度丢失后

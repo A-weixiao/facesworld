@@ -48,7 +48,7 @@ export async function onRequestPost(context) {
   if (target.id === user.id) return json({ error: '不能接替给自己' }, 400);
 
   try {
-    // ★ 用 batch 保证两条 UPDATE 在同一事务里执行
+    // 用 batch 保证两条 UPDATE 在同一事务里执行
     await env.DB.batch([
       env.DB.prepare(
         'UPDATE users SET is_owner = 1, former_owner = 0, is_admin = 0 WHERE id = ?'

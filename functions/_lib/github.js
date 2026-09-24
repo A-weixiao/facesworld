@@ -337,8 +337,8 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
 //     - maxRetries：最大重试次数（默认 3）
 //     - defaultEmpty：文件不存在时的默认值（默认 []）
 //
-//   ★ 只读一次 meta（含 base64 content），避免双倍 API 配额
-//   ★ 只有在文件过大时（meta.content 为空）才 fallback 到 getFileRaw
+//   只读一次 meta（含 base64 content），避免双倍 API 配额
+//   只有在文件过大时（meta.content 为空）才 fallback 到 getFileRaw
 // ============================================================
 export async function safeUpdate(token, path, mutator, message, options) {
   options = options || {};
