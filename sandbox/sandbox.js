@@ -208,15 +208,15 @@
       }
 
       return '<div class="sb-card">' +
-        '<div class="sb-head">' +
+        '<div class="sb-main">' +
           '<div class="sb-title">' +
             '<a href="' + esc(draftUrl) + '" target="_blank" rel="noopener">' +
               esc(stripHtml(d.title)) +
             '</a>' +
           '</div>' +
-          '<div class="sb-meta">' + metaParts.join('<br>') + publishBtn + '</div>' +
+          tagsHtml +
         '</div>' +
-        tagsHtml +
+        '<div class="sb-meta">' + metaParts.join('<br>') + publishBtn + '</div>' +
       '</div>';
     }).join('');
   }

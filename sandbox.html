@@ -174,12 +174,19 @@
         transform: translateX(3px);
       }
     }
-    .sb-card .sb-head {
+    .sb-card {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 12px;
-      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .sb-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .sb-card .sb-title {
       font-size: 1.05rem;
@@ -275,7 +282,7 @@
 
     @media (max-width: 768px) {
       .sb-form-row label { flex: 0 0 100%; padding-top: 0; }
-      .sb-card .sb-head { flex-direction: column; }
+      .sb-card { flex-direction: column; }
       .sb-card .sb-meta { text-align: left; }
       .sb-form-actions { flex-direction: column-reverse; }
       .sb-form-actions .sb-btn { width: 100%; padding: 10px; }
