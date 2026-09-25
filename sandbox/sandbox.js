@@ -180,11 +180,17 @@
 
     listEl.innerHTML = filtered.map(function(d) {
       var sk = d.status || 'pending';
-      var metaParts = [
-        '<span class="sb-badge ' + esc(sk) + '">' + esc(STATUS_LABEL[sk] || sk) + '</span>'
+      var metaLines = [
+        '<div class="sb-meta-line"><span class="sb-badge ' + esc(sk) + '">' +
+          esc(STATUS_LABEL[sk] || sk) + '</span></div>'
       ];
-      if (d.author) metaParts.push('by '+window.fw.displayName(d.author, d.authorId));
-      if (d.date)   metaParts.push(esc(d.date));
+      if (d.author) {
+        metaLines.push('<div class="sb-meta-line">by ' +
+          window.fw.displayName(d.author, d.authorId) + '</div>');
+      }
+      if (d.date) {
+        metaLines.push('<div class="sb-meta-line">' + esc(d.date) + '</div>');
+      }
 
       var tagsHtml = (d.tags && d.tags.length)
         ? '<div class="sb-tags">' +
@@ -208,15 +214,14 @@
       }
 
       return '<div class="sb-card">' +
-        '<div class="sb-main">' +
-          '<div class="sb-title">' +
-            '<a href="' + esc(draftUrl) + '" target="_blank" rel="noopener">' +
-              esc(stripHtml(d.title)) +
-            '</a>' +
-          '</div>' +
-          tagsHtml +
+        '<div class="sb-title">' +
+          '<a href="' + esc(draftUrl) + '" target="_blank" rel="noopener">' +
+            esc(stripHtml(d.title)) +
+          '</a>' +
         '</div>' +
-        '<div class="sb-meta">' + metaParts.join('<br>') + publishBtn + '</div>' +
+        '<div class="sb-meta">' + metaLines.join('') + '</div>' +
+        '<div class="sb-tags-wrap">' + tagsHtml + '</div>' +
+        '<div class="sb-actions-wrap">' + publishBtn + '</div>' +
       '</div>';
     }).join('');
   }

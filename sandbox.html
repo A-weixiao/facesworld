@@ -175,33 +175,52 @@
       }
     }
     .sb-card {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        "title meta"
+        "tags actions";
+      gap: 12px 20px;
+      align-items: start;
     }
 
-    .sb-main {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .sb-card .sb-title {
+    .sb-title {
+      grid-area: title;
       font-size: 1.05rem;
       font-weight: bold;
       color: var(--text-primary);
       word-break: break-word;
+      min-width: 0;
     }
-    .sb-card .sb-title a { color: inherit; text-decoration: none; }
-    .sb-card .sb-title a:hover { color: var(--text-link-hover); }
-    .sb-card .sb-meta {
+    .sb-title a { color: inherit; text-decoration: none; }
+    .sb-title a:hover { color: var(--text-link-hover); }
+
+    .sb-meta {
+      grid-area: meta;
       font-size: 0.78rem;
       color: var(--text-muted);
-      flex-shrink: 0;
       text-align: right;
-      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+
+    .sb-meta-line {
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .sb-tags-wrap {
+      grid-area: tags;
+      align-self: end;
+    }
+
+    .sb-actions-wrap {
+      grid-area: actions;
+      align-self: end;
+      text-align: right;
     }
     .sb-card .sb-tags {
       display: flex;
@@ -282,8 +301,18 @@
 
     @media (max-width: 768px) {
       .sb-form-row label { flex: 0 0 100%; padding-top: 0; }
-      .sb-card { flex-direction: column; }
-      .sb-card .sb-meta { text-align: left; }
+      .sb-card {
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+          "title title"
+          "meta meta"
+          "tags actions";
+        gap: 10px 12px;
+      }
+      .sb-meta {
+        align-items: flex-start;
+        text-align: left;
+      }
       .sb-form-actions { flex-direction: column-reverse; }
       .sb-form-actions .sb-btn { width: 100%; padding: 10px; }
     }
