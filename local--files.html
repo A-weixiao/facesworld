@@ -99,18 +99,11 @@
       color: var(--text-muted);
       background: var(--bg-card);
     }
-    .lf-uploader {
+    .lf-filename {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       min-width: 0;
-    }
-    .lf-uploader .role-tag {
-      font-size: 0.65rem;
-      height: 16px;
-      padding: 1px 5px 0;
-      margin-left: 4px;
-      vertical-align: middle;
     }
     .lf-refcount {
       flex-shrink: 0;
@@ -179,104 +172,6 @@
     .lf-lightbox-actions button:hover {
       background: rgba(255, 255, 255, 0.15);
     }
-
-    /* 上传弹窗 */
-    .lf-upload-modal {
-      position: fixed;
-      inset: 0;
-      background: var(--modal-overlay);
-      z-index: 9999;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .lf-upload-modal.open { display: flex; }
-    .lf-upload-box {
-      background: var(--modal-bg);
-      border: 1px solid var(--modal-border);
-      border-radius: 4px;
-      padding: 22px 26px;
-      width: 100%;
-      max-width: 400px;
-      font-family: 'Courier New', Courier, monospace;
-    }
-    .lf-upload-box h3 {
-      font-size: 1rem;
-      color: var(--text-primary);
-      font-weight: normal;
-      letter-spacing: 2px;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-      border-bottom: 1px solid var(--modal-border);
-      text-align: center;
-    }
-    .lf-upload-box input[type="text"] {
-      width: 100%;
-      padding: 8px 12px;
-      background: var(--bg-content);
-      border: 1px solid var(--border-light);
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 0.9rem;
-      border-radius: 4px;
-      outline: none;
-      box-sizing: border-box;
-      margin-bottom: 10px;
-    }
-    .lf-upload-box input[type="text"]:focus { border-color: var(--border-hover); }
-    .lf-upload-preview {
-      width: 100%;
-      aspect-ratio: 16 / 10;
-      background: var(--bg-content);
-      border: 1px dashed var(--border-light);
-      border-radius: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      margin-bottom: 12px;
-      color: var(--text-muted);
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-    .lf-upload-preview img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    .lf-upload-error {
-      font-size: 0.78rem;
-      color: #e05050;
-      min-height: 1em;
-      margin-bottom: 8px;
-    }
-    .lf-upload-actions {
-      display: flex;
-      gap: 8px;
-      justify-content: flex-end;
-    }
-    .lf-upload-actions button {
-      padding: 6px 18px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      color: var(--text-link);
-      font-family: inherit;
-      font-size: 0.85rem;
-      border-radius: 3px;
-      cursor: pointer;
-    }
-    .lf-upload-actions button:hover:not(:disabled) {
-      background: var(--nav-hover-bg);
-      color: var(--text-link-hover);
-      border-color: var(--border-hover);
-    }
-    .lf-upload-actions button.primary {
-      color: var(--text-primary);
-      border-color: var(--border-hover);
-    }
-    .lf-upload-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
-
     @media (max-width: 768px) {
       .lf-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
       .lf-search { max-width: 100%; }
@@ -329,20 +224,8 @@
     <div class="lf-lightbox-info" id="lfLightboxInfo"></div>
   </div>
 
-  <!-- 上传弹窗 -->
-  <div class="lf-upload-modal" id="lfUploadModal">
-    <div class="lf-upload-box">
-      <h3>上传图片</h3>
-      <input type="text" id="lfUploadName" placeholder="文件名（含扩展名，如 earth.jpg）" autocomplete="off">
-      <div class="lf-upload-preview" id="lfUploadPreview">点击选择图片</div>
-      <input type="file" id="lfUploadFile" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
-      <div class="lf-upload-error" id="lfUploadError"></div>
-      <div class="lf-upload-actions">
-        <button type="button" id="lfUploadCancel">取消</button>
-        <button type="button" class="primary" id="lfUploadSubmit">上传</button>
-      </div>
-    </div>
-  </div>
+  <!-- 隐藏的文件选择器 -->
+  <input type="file" id="lfUploadFile" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
 
   <script src="/js/core.js"></script>
   <script src="/js/layout.js"></script>
@@ -365,18 +248,11 @@
       var lightboxImg = document.getElementById('lfLightboxImg');
       var lightboxInfo = document.getElementById('lfLightboxInfo');
 
-      var uploadModal = document.getElementById('lfUploadModal');
-      var uploadName = document.getElementById('lfUploadName');
-      var uploadPreview = document.getElementById('lfUploadPreview');
       var uploadFile = document.getElementById('lfUploadFile');
-      var uploadError = document.getElementById('lfUploadError');
-      var uploadCancel = document.getElementById('lfUploadCancel');
-      var uploadSubmit = document.getElementById('lfUploadSubmit');
 
       var ALL = [];
       var filtered = [];
       var currentFile = null;
-      var pickedImage = null;   // { dataUrl, ext }
 
       function render() {
         if (!filtered.length) {
@@ -385,21 +261,14 @@
           return;
         }
         gridEl.innerHTML = filtered.map(function (f) {
-          var uploaderHtml = '';
-          if (f.uploader) {
-            var nameHtml = (typeof window.fw.displayName === 'function')
-              ? window.fw.displayName(f.uploader, f.uploaderId)
-              : esc(f.uploader);
-            uploaderHtml = nameHtml;
-          } else {
-            uploaderHtml = '<span style="opacity:.5">未知</span>';
-          }
           return '<div class="lf-card" data-name="' + escapeAttr(f.name) + '">' +
             '<div class="lf-preview">' +
               '<img src="' + escapeAttr(f.url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
             '</div>' +
             '<div class="lf-footer">' +
-              '<div class="lf-uploader">' + uploaderHtml + '</div>' +
+              '<div class="lf-filename" title="' + escapeAttr(f.name) + '">' +
+                esc(f.name) +
+              '</div>' +
               '<div class="lf-refcount">引用 ' + (f.refCount || 0) + '</div>' +
             '</div>' +
           '</div>';
@@ -497,94 +366,72 @@
         searchTimer = setTimeout(applyFilter, 150);
       });
 
-      // 上传
-      function openUpload() {
-        uploadName.value = '';
-        uploadError.textContent = '';
-        uploadPreview.innerHTML = '点击选择图片';
-        pickedImage = null;
-        uploadModal.classList.add('open');
-        uploadName.focus();
-      }
-      function closeUpload() {
-        uploadModal.classList.remove('open');
-        pickedImage = null;
-      }
-
-      uploadBtn.addEventListener('click', openUpload);
-      uploadCancel.addEventListener('click', closeUpload);
-      uploadModal.addEventListener('click', function (e) {
-        if (e.target === uploadModal) closeUpload();
-      });
-
-      uploadPreview.addEventListener('click', function () {
+      // 上传：点击按钮直接打开文件选择器
+      uploadBtn.addEventListener('click', function () {
         uploadFile.click();
       });
-      uploadFile.addEventListener('change', function () {
+
+      uploadFile.addEventListener('change', async function () {
         var file = uploadFile.files && uploadFile.files[0];
         if (!file) return;
-        uploadFile.value = '';
+        uploadFile.value = '';   // 允许重复选同一文件
 
+        // 大小检查
         if (file.size > 5 * 1024 * 1024) {
-          uploadError.textContent = '原图不能超过 5MB';
-          return;
-        }
-        if (!/^image\/(png|jpeg|jpg|gif|webp|svg\+xml)$/i.test(file.type)) {
-          uploadError.textContent = '只支持 png / jpg / gif / webp / svg';
+          await window.fw.ui.alert('图片不能超过 5MB（当前 ' +
+            (file.size / 1024 / 1024).toFixed(1) + 'MB）', { type: 'warn' });
           return;
         }
 
-        // 自动填文件名（如果为空）
-        if (!uploadName.value.trim()) {
-          uploadName.value = file.name.replace(/[\/\\?%*:|"<>]/g, '_');
+        // 类型检查
+        if (!/^image\/(png|jpeg|jpg|gif|webp|svg\+xml)$/i.test(file.type)) {
+          await window.fw.ui.alert('只支持 png / jpg / gif / webp / svg', { type: 'warn' });
+          return;
         }
+
+        // 文件名直接用原名
+        var fileName = file.name;
+        if (!/\.(png|jpe?g|gif|webp|svg)$/i.test(fileName)) {
+          await window.fw.ui.alert('文件名必须以图片扩展名结尾', { type: 'warn' });
+          return;
+        }
+
+        uploadBtn.disabled = true;
+        var oldText = uploadBtn.textContent;
+        uploadBtn.textContent = '上传中…';
 
         var reader = new FileReader();
-        reader.onload = function () {
-          pickedImage = { dataUrl: reader.result };
-          uploadPreview.innerHTML = '<img src="' + escapeAttr(reader.result) + '" alt="">';
-          uploadError.textContent = '';
+        reader.onload = async function () {
+          try {
+            var r = await fetch('/api/local--files', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: fileName, image: reader.result })
+            });
+            var data = await r.json();
+            if (r.ok && data.success) {
+              await window.fw.ui.alert('上传成功：' + data.name, { type: 'success' });
+              loadFiles();
+            } else {
+              await window.fw.ui.alert(
+                '上传失败：' + ((data && data.error) || '未知错误'),
+                { type: 'error' }
+              );
+            }
+          } catch (e) {
+            await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          } finally {
+            uploadBtn.disabled = false;
+            uploadBtn.textContent = oldText;
+          }
         };
-        reader.onerror = function () {
-          uploadError.textContent = '读取图片失败';
+        reader.onerror = async function () {
+          await window.fw.ui.alert('读取文件失败', { type: 'error' });
+          uploadBtn.disabled = false;
+          uploadBtn.textContent = oldText;
         };
         reader.readAsDataURL(file);
-      });
-
-      uploadSubmit.addEventListener('click', async function () {
-        var name = uploadName.value.trim();
-        if (!name) { uploadError.textContent = '请填写文件名'; return; }
-        if (!/\.(png|jpe?g|gif|webp|svg)$/i.test(name)) {
-          uploadError.textContent = '文件名必须以 .png/.jpg/.gif/.webp/.svg 结尾';
-          return;
-        }
-        if (!pickedImage) { uploadError.textContent = '请先选择图片'; return; }
-
-        uploadSubmit.disabled = true;
-        uploadSubmit.textContent = '上传中…';
-        uploadError.textContent = '';
-
-        try {
-          var r = await fetch('/api/local--files', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: name, image: pickedImage.dataUrl })
-          });
-          var data = await r.json();
-          if (r.ok && data.success) {
-            closeUpload();
-            await window.fw.ui.alert('上传成功：' + data.name, { type: 'success' });
-            loadFiles();
-          } else {
-            uploadError.textContent = (data && data.error) || '上传失败';
-          }
-        } catch (e) {
-          uploadError.textContent = '网络错误：' + e.message;
-        } finally {
-          uploadSubmit.disabled = false;
-          uploadSubmit.textContent = '上传';
-        }
       });
 
       // 加载列表
