@@ -168,6 +168,30 @@
       .lf-search { max-width: none; flex: 1 1 auto; min-width: 0; }
       .lf-upload-btn { flex-shrink: 0; }
     }
+
+    .lf-load-more-wrap {
+      text-align: center;
+      padding: 16px 0 8px;
+    }
+
+    .lf-load-more {
+      padding: 10px 40px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-link);
+      font-family: inherit;
+      font-size: 0.9rem;
+      border-radius: 4px;
+      cursor: pointer;
+      letter-spacing: 2px;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .lf-load-more:hover {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+      border-color: var(--border-hover);
+    }
+    .lf-load-more[hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -199,6 +223,9 @@
         </div>
 
         <div class="lf-grid" id="lfGrid"></div>
+        <div class="lf-load-more-wrap">
+          <button type="button" class="lf-load-more" id="lfLoadMore" hidden>继续加载</button>
+        </div>
       </div>
     </div>
 
@@ -244,13 +271,23 @@
       var filtered = [];
       var currentFile = null;
 
+      var PAGE_SIZE = 50;
+      var displayedCount = PAGE_SIZE;
+
+      var loadMoreWrap = document.querySelector('.lf-load-more-wrap');
+      var loadMoreBtn = document.getElementById('lfLoadMore');
+
       function render() {
         if (!filtered.length) {
           gridEl.innerHTML = '<div class="lf-empty">' +
             (searchEl.value.trim() ? '没有匹配的图片' : '暂无图片') + '</div>';
+          loadMoreWrap.hidden = true;
           return;
         }
-        gridEl.innerHTML = filtered.map(function (f) {
+
+        var slice = filtered.slice(0, displayedCount);
+
+        gridEl.innerHTML = slice.map(function (f) {
           return '<div class="lf-card" data-name="' + escapeAttr(f.name) + '">' +
             '<div class="lf-preview">' +
               '<img src="' + escapeAttr(f.url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
@@ -262,6 +299,14 @@
             '</div>' +
           '</div>';
         }).join('');
+
+        //  显示 / 隐藏"继续加载"
+        if (displayedCount < filtered.length) {
+          loadMoreWrap.hidden = false;
+          loadMoreBtn.textContent = '继续加载（还剩 ' + (filtered.length - displayedCount) + ' 张）';
+        } else {
+          loadMoreWrap.hidden = true;
+        }
       }
 
       function applyFilter() {
