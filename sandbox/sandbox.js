@@ -345,15 +345,14 @@
   // 监听登录状态变化
   // ============================================================
   window.addEventListener('authchange', function(e) {
+    //  authchange 触发时先检查 authchange 里的 user
+    //  如果没登录 → 整页替换；已登录 → 正常加载
     var user = e.detail && e.detail.user;
     if (user) {
+      //  重新跑一遍 loadDrafts（服务端会再做一次 is_owner 校验）
       loadDrafts();
     } else {
-      // 退出登录：收起表单，清空列表
-      formEl.hidden = true;
-      toggleBtn.textContent = '+ 新建页面';
-      statsEl.textContent = '登录后即可查看草稿';
-      listEl.innerHTML = '<div class="sb-empty">请先登录</div>';
+      blockPage('请先登录。');
     }
   });
 
