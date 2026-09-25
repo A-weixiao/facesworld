@@ -8,7 +8,7 @@
 import { getUserFromRequest, json } from '../_lib/auth.js';
 
 function isValidPath(p) {
-  return /^[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
+  return /^(drafts\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
 }
 
 async function loadRatings(env, fullPath) {
