@@ -59,11 +59,16 @@
       </ul>
     </div>
     <div class="sidebar-section">
+      <div class="section-title">创作者工具</div>
+      <ul>
+        <li><a href="/local--files.html">站内图片</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
       <div class="section-title">功能与管理</div>
       <ul>
         <li><a href="/search.html">页面搜索</a></li>
         <li><a href="/themes.html">原创板式</a></li>
-        <li><a href="/local--files.html">本地文件</a></li>
       </ul>
     </div>
   `;
