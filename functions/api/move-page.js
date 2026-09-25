@@ -235,7 +235,11 @@ async function performMove(token, env, context, pagePath, target, user) {
       return json({ error: '目标文件读取失败，请重试' }, 500);
     }
 
-    if (targetContent === srcContent) {
+    if (targetContent === null) {
+      //  文件在 getFileMeta 和 getFileRaw 之间被删了
+      //  视为"目标不存在"，继续走正常创建流程
+      fileAlreadyAtTarget = false;
+    } else if (targetContent === srcContent) {
       fileAlreadyAtTarget = true;
     } else {
       return json({ error: '目标文件 ' + newPath + ' 已存在且内容不同' }, 409);
@@ -319,6 +323,8 @@ async function performMove(token, env, context, pagePath, target, user) {
   ]);
 
   // 3) 删旧文件
+  //   ⚠️ 已知局限：这步失败会留下孤儿 HTML 文件（内容和目标文件相同）。
+  //      不影响功能，只占空间。失败概率远低于 D1 batch 失败。
   try {
     await deleteFile(token, pagePath, 'Move: remove ' + pagePath, srcMeta.sha);
   } catch (e) {

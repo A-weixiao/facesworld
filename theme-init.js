@@ -9,8 +9,10 @@
   // 主题
   var t = html.getAttribute('data-theme');
   if (!t || t === 'dark' || t === 'light') {
-    var stored = localStorage.getItem('theme');
-    if (stored) html.setAttribute('data-theme', stored);
+    try {
+      var stored = localStorage.getItem('theme');
+      if (stored) html.setAttribute('data-theme', stored);
+    } catch (e) {}
   }
 
   //  统一判定：是否算"窄屏"（决定侧栏要不要收起）
@@ -34,7 +36,8 @@
   } else if (forceExpand) {
     html.classList.remove('sidebar-collapsed');
   } else {
-    var sc = localStorage.getItem('sidebarCollapsed');
+    var sc = null;
+    try { sc = localStorage.getItem('sidebarCollapsed'); } catch (e) {}
     if (sc === null) sc = 'true';
     if (sc === 'true') html.classList.add('sidebar-collapsed');
   }

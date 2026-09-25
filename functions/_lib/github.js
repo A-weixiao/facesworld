@@ -328,65 +328,48 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
 //   只读一次 meta（含 base64 content），避免双倍 API 配额
 //   只有在文件过大时（meta.content 为空）才 fallback 到 getFileRaw
 // ============================================================
-export async function safeUpdate(token, path, mutator, message, options) {
-  options = options || {};
-  var maxRetries = options.maxRetries || 3;
-  var defaultEmpty = options.defaultEmpty;
-  if (defaultEmpty === undefined) defaultEmpty = [];
-
-  for (var attempt = 0; attempt < maxRetries; attempt++) {
-    // 1. 一次请求拿 meta（含 sha + content）
-    var meta = await getFileMeta(token, path);
-
-    var current;
-    if (!meta) {
-      //  每次都用新引用，避免 mutator 原地修改污染跨重试状态
-      current = Array.isArray(defaultEmpty)
-        ? defaultEmpty.slice()
-        : Object.assign({}, defaultEmpty);
-    } else {
-      var raw = null;
-      // 优先用 meta.content（base64）
-      if (typeof meta.content === 'string' && meta.content.length > 0) {
-        try { raw = b64DecodeUnicode(meta.content); } catch (e) { raw = null; }
-      }
-      // GitHub 对大文件（>1MB）不返回 content —— fallback
-      if (raw === null) {
-        raw = await getFileRaw(token, path);
-      }
-      if (raw === null) {
-        current = defaultEmpty;
-      } else {
-        try {
-          current = JSON.parse(raw);
-        } catch (e) {
-          throw new Error('解析 ' + path + ' 失败：' + e.message);
-        }
-      }
-    }
-
-    // 2. mutator 处理
-    var next = await mutator(current);
-    if (next === null || next === undefined) {
-      return { success: true, skipped: true, value: current };
-    }
-
-    var content = typeof next === 'string' ? next : JSON.stringify(next, null, 2) + '\n';
-
-    // 3. 写回
-    try {
-      await putFile(token, path, content, message, meta ? meta.sha : null);
-      return { success: true, value: current, retries: attempt };
-    } catch (e) {
-      if (e.name === 'ConflictError' && attempt < maxRetries - 1) {
-        // 冲突：随机延迟后重试
-        await new Promise(function(r) {
-          setTimeout(r, 80 + Math.random() * 250);
-        });
-        continue;
-      }
-      throw e;
-    }
+export async function getInstallationToken(env) {
+  const now = Date.now();
+  if (_cachedToken && _cachedExpiry > now + 60000) {
+    return _cachedToken;
   }
-  throw new Error('并发冲突重试 ' + maxRetries + ' 次后仍失败，请稍后重试');
+  _cachedToken = null;
+  _cachedExpiry = 0;
+
+  const jwt = await createJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY);
+  const instRes = await fetch('https://api.github.com/app/installations', {
+    headers: {
+      'Authorization': 'Bearer ' + jwt,
+      'Accept': 'application/vnd.github.v3+json',
+      'User-Agent': 'facesworld-site'
+    }
+  });
+  if (!instRes.ok) throw new Error('获取 installations 失败：' + instRes.status);
+  const installations = await instRes.json();
+  if (!installations.length) throw new Error('GitHub App 未安装到任何仓库');
+  const installationId = installations[0].id;
+
+  const tokenRes = await fetch(
+    'https://api.github.com/app/installations/' + installationId + '/access_tokens',
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + jwt,
+        'Accept': 'application/vnd.github.v3+json',
+        'User-Agent': 'facesworld-site'
+      }
+    }
+  );
+  if (!tokenRes.ok) throw new Error('获取 access token 失败：' + tokenRes.status);
+
+  //  读 token + 缓存 + 返回
+  const tokenData = await tokenRes.json();
+  if (!tokenData || !tokenData.token) {
+    throw new Error('GitHub 返回的 access_token 为空');
+  }
+
+  //  GitHub 给的 token 有效期 1 小时，缓存 55 分钟留余量
+  _cachedToken = tokenData.token;
+  _cachedExpiry = now + 55 * 60 * 1000;
+  return _cachedToken;
 }

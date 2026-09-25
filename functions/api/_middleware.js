@@ -20,6 +20,13 @@ const ALLOWED_PATHS = {
   '/api/delete-account': 1
 };
 
+// 同源校验 —— 只对写操作（POST / PUT / DELETE / PATCH）生效
+//  允许的同源前缀（Pages 部署有多个域名：production / preview / 自定义域名）
+const ALLOWED_ORIGINS = [
+  'https://facesworld.pages.dev',
+  // 如有自定义域名，加在这里，比如 'https://facesworld.example.com'
+];
+
 export async function onRequest(context) {
   const { request, env, next } = context;
 
@@ -28,6 +35,23 @@ export async function onRequest(context) {
       request.method === 'HEAD' ||
       request.method === 'OPTIONS') {
     return next();
+  }
+
+  //  写操作：校验 Origin
+  //    没有 Origin 头的请求（curl、服务端到服务端）也放行 —— 它们不受浏览器 CSRF 影响
+  const origin = request.headers.get('Origin');
+  if (origin) {
+    var allowed = false;
+    for (var i = 0; i < ALLOWED_ORIGINS.length; i++) {
+      if (origin === ALLOWED_ORIGINS[i]) { allowed = true; break; }
+    }
+    // 本地开发/预览兼容：允许 *.pages.dev 但仅限 facesworld 前缀
+    if (!allowed && /^https:\/\/facesworld[a-z0-9-]*\.pages\.dev$/.test(origin)) {
+      allowed = true;
+    }
+    if (!allowed) {
+      return json({ error: '跨站请求被拒绝' }, 403);
+    }
   }
 
   const url = new URL(request.url);

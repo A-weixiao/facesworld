@@ -5,11 +5,12 @@
 // 只有站长可以操作
 // ==============================================================
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileMeta, deleteFile
+  getInstallationToken, getFileMeta, deleteFile, safeUpdate
 } from '../_lib/github.js';
-import { getPage, deletePage, scheduleMirror } from '../_lib/pages.js';
+import { getPage, scheduleMirror } from '../_lib/pages.js';
+import { checkRateLimit } from '../_lib/ratelimit.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -22,6 +23,12 @@ export async function onRequestPost(context) {
   ).bind(user.id).first();
   if (!caller || !caller.is_owner) {
     return json({ error: '只有站长可以删除页面' }, 403);
+  }
+
+  //  限流：按用户，1 小时 5 次
+  const rl = await checkRateLimit(env, 'delacct:' + user.id, 60 * 60 * 1000, 5);
+  if (!rl.ok) {
+    return json({ error: '操作过于频繁，请 1 小时后再试' }, 429);
   }
 
   let body;

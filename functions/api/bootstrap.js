@@ -23,9 +23,17 @@ export async function onRequestGet(context) {
           var now = Date.now();
           var CLEANUP_INTERVAL_MS = 60 * 60 * 1000;   // 1 小时
 
-          var row = await env.DB.prepare(
-            "SELECT value FROM meta WHERE key = 'last_cleanup'"
-          ).first();
+          //  容错：表不存在时静默跳过（首次部署或新 fork 的站点）
+          var row = null;
+          try {
+            row = await env.DB.prepare(
+              "SELECT value FROM meta WHERE key = 'last_cleanup'"
+            ).first();
+          } catch (e) {
+            // 表不存在 / 其他 D1 错误
+            console.warn('[bootstrap] meta 表不可用，跳过清理:', e.message);
+            return;
+          }
           var last = row ? Number(row.value) || 0 : 0;
 
           if (now - last < CLEANUP_INTERVAL_MS) return;
