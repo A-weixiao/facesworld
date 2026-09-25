@@ -9,7 +9,7 @@ import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
   getInstallationToken, listDir, putBinaryFile, getFileMeta
 } from '../_lib/github.js';
-import { isImageFile, loadMeta, upsertMeta } from '../_lib/local--files.js';
+import { isImageFile, loadMeta, upsertMeta } from '../_lib/local-files.js';
 
 const CACHE_TTL = 60;
 const MAX_BYTES = 5 * 1024 * 1024;
