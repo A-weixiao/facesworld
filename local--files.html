@@ -46,23 +46,22 @@
     }
 
     .lf-grid {
-      column-width: 260px;
-      column-gap: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-start;
       margin-bottom: 20px;
     }
 
     .lf-card {
+      flex: 0 0 auto;
       background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: 4px;
       overflow: hidden;
       transition: border-color 0.2s;
       cursor: zoom-in;
-      display: block;
-      break-inside: avoid;
-      -webkit-column-break-inside: avoid;
-      page-break-inside: avoid;
-      margin-bottom: 20px;
+      max-width: 100%;
     }
     .lf-card:hover {
       border-color: var(--border-hover);
@@ -70,21 +69,15 @@
     }
 
     .lf-preview {
-      width: 100%;
-      min-height: 100px;
-      border-bottom: 1px solid var(--border-light);
+      display: block;
       background: var(--bg-body);
-      display: flex;
-      align-items: center;
-      justify-content: center;
       overflow: hidden;
     }
     .lf-preview img {
-      width: 100%;
-      height: auto;
-      max-height: 400px;
-      object-fit: contain;
       display: block;
+      max-width: 320px;
+      height: auto;
+      min-width: 100px;
     }
 
     .lf-footer {
@@ -165,11 +158,10 @@
     }
     @media (max-width: 768px) {
       .lf-grid {
-        column-width: 160px;
-        column-gap: 12px;
+        gap: 10px;
       }
-      .lf-card {
-        margin-bottom: 12px;
+      .lf-preview img {
+        max-width: 220px;
       }
       .lf-stats { flex: 1 1 100%; }
       .lf-bar-right { flex: 1 1 100%; flex-wrap: nowrap; }
