@@ -52,6 +52,9 @@
   // 设置
   // ============================================================
   function bindSettings() {
+    //  归一化非法 tabSize
+    var VALID_TAB_SIZES = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+    if (VALID_TAB_SIZES.indexOf(tabSize) === -1) tabSize = 2;
 
     // ---- 更改头像 ----
     var avatarBtn = el('usEditAvatar');
@@ -281,9 +284,12 @@
     }
 
     // ---- Tab 键缩进 ----
+    var VALID_TAB_SIZES = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+    var safeTabSize = VALID_TAB_SIZES.indexOf(tabSize) !== -1 ? tabSize : 2;
+
     var tabSizeSelect = el('usTabSize');
     if (tabSizeSelect) {
-      tabSizeSelect.value = String(tabSize);
+      tabSizeSelect.value = String(safeTabSize);
       tabSizeSelect.addEventListener('change', function () {
         var newSize = Number(tabSizeSelect.value);
         var oldValue = tabSize;

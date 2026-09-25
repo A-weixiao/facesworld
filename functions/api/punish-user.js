@@ -66,12 +66,22 @@ export async function onRequestPost(context) {
   }
 
   // 管理员：投票
+  var inserted = null;
   try {
-    await env.DB.prepare(
+    inserted = await env.DB.prepare(
       'INSERT OR IGNORE INTO punishment_votes (target_id, action, voter_id, voted_at) VALUES (?, ?, ?, ?)'
     ).bind(targetId, action, user.id, now).run();
   } catch (e) {
     return json({ error: '记录投票失败：' + e.message }, 500);
+  }
+
+  //  INSERT OR IGNORE 撞唯一键时 changes = 0 —— 说明这个管理员已经投过票
+  if (!inserted.meta || inserted.meta.changes === 0) {
+    return json({
+      error: '你已经投过票了',
+      voteCount: 0,
+      required: REQUIRED_VOTES
+    }, 400);
   }
 
   const cntRow = await env.DB.prepare(
