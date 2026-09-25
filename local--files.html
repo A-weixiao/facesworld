@@ -46,22 +46,18 @@
     }
 
     .lf-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      align-items: flex-start;
+      position: relative;
       margin-bottom: 20px;
     }
 
     .lf-card {
-      flex: 0 0 auto;
+      position: absolute;
       background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: 4px;
       overflow: hidden;
       transition: border-color 0.2s;
       cursor: zoom-in;
-      max-width: 100%;
     }
     .lf-card:hover {
       border-color: var(--border-hover);
@@ -157,9 +153,6 @@
       background: rgba(255, 255, 255, 0.15);
     }
     @media (max-width: 768px) {
-      .lf-grid {
-        gap: 10px;
-      }
       .lf-preview img {
         max-width: 220px;
       }
@@ -300,13 +293,83 @@
           '</div>';
         }).join('');
 
-        //  显示 / 隐藏"继续加载"
+      var masonryTimer = null;
+      var masonryPending = 0;
+
+      function scheduleMasonry() {
+        clearTimeout(masonryTimer);
+        masonryTimer = setTimeout(layoutMasonry, 60);
+
+        masonryPending = 0;
+        gridEl.querySelectorAll('.lf-preview img').forEach(function (img) {
+          if (img.complete) return;
+          masonryPending++;
+          img.addEventListener('load', onImgReady, { once: true });
+          img.addEventListener('error', onImgReady, { once: true });
+        });
+      }
+
+      function onImgReady() {
+        masonryPending--;
+        if (masonryPending <= 0) {
+          clearTimeout(masonryTimer);
+          masonryTimer = setTimeout(layoutMasonry, 30);
+        }
+      }
+
+      function layoutMasonry() {
+        var cards = Array.prototype.slice.call(gridEl.querySelectorAll('.lf-card'));
+        if (!cards.length) {
+          gridEl.style.height = '';
+          return;
+        }
+
+        var containerWidth = gridEl.clientWidth;
+        if (containerWidth <= 0) return;
+
+        var GAP = 16;
+        var MIN_COL = containerWidth < 600 ? 150 : 220;
+
+        var cols = Math.max(1, Math.floor((containerWidth + GAP) / (MIN_COL + GAP)));
+        var colWidth = (containerWidth - GAP * (cols - 1)) / cols;
+
+        var colHeights = new Array(cols);
+        for (var i = 0; i < cols; i++) colHeights[i] = 0;
+
+        cards.forEach(function (card) {
+          var minCol = 0;
+          var minH = colHeights[0];
+          for (var i = 1; i < cols; i++) {
+            if (colHeights[i] < minH) { minH = colHeights[i]; minCol = i; }
+          }
+
+          card.style.width = colWidth + 'px';
+          card.style.left = (minCol * (colWidth + GAP)) + 'px';
+          card.style.top = colHeights[minCol] + 'px';
+
+          colHeights[minCol] += card.offsetHeight + GAP;
+        });
+
+        var maxH = 0;
+        for (var j = 0; j < cols; j++) {
+          if (colHeights[j] > maxH) maxH = colHeights[j];
+        }
+        gridEl.style.height = (maxH - GAP) + 'px';
+      }
+
+      var resizeTimer = null;
+      window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(layoutMasonry, 150);
+      });
+
         if (displayedCount < filtered.length) {
           loadMoreWrap.hidden = false;
           loadMoreBtn.textContent = '继续加载（还剩 ' + (filtered.length - displayedCount) + ' 张）';
         } else {
           loadMoreWrap.hidden = true;
         }
+        scheduleMasonry();
       }
 
       function applyFilter() {
