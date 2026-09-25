@@ -211,17 +211,12 @@ export async function onRequestDelete(context) {
       'DELETE FROM forum_comments WHERE id IN (' + placeholders + ')'
     ).bind(...toDelete).run();
 
-    //  记录删除日志：按实际删除的评论数记 N 条
-    //    这样"删 1 条父评论 + 5 条子评论"= 6 条日志，频率限制按"评论条数"算
+    //  记录删除日志：1 次删除操作记 1 条
+    //    和"发评论按帖子条数限流"语义对齐 —— 不按子评论条数放大
     try {
-      var logStatements = toDelete.map(function () {
-        return env.DB.prepare(
-          'INSERT INTO forum_delete_log (user_id, deleted_at) VALUES (?, ?)'
-        ).bind(user.id, now);
-      });
-      if (logStatements.length > 0) {
-        await env.DB.batch(logStatements);
-      }
+      await env.DB.prepare(
+        'INSERT INTO forum_delete_log (user_id, deleted_at) VALUES (?, ?)'
+      ).bind(user.id, now).run();
     } catch (e) {
       console.warn('[forum delete] 记录日志失败:', e.message);
     }

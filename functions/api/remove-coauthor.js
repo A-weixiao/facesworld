@@ -25,7 +25,7 @@ export async function onRequestPost(context) {
   if (!pagePath || !targetName) {
     return json({ error: '参数不完整' }, 400);
   }
-  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
+  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath) || pagePath.indexOf('..') !== -1) {
     return json({ error: '路径不合法' }, 400);
   }
 

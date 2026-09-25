@@ -67,7 +67,9 @@ export async function onRequestPost(context) {
       // 只接受 avatars/ 开头的路径，防止误删
       var clean = avatarUrl.replace(/^\//, '').split('?')[0];
       // user-{数字}.{ext}：不给 .. 留任何空间
-      if (/^avatars\/user-\d+\.(png|jpe?g|gif|webp)$/i.test(clean)) {
+      var expectedPrefix = 'avatars/user-' + user.id + '.';
+      if (clean.indexOf(expectedPrefix) === 0 &&
+          /^avatars\/user-\d+\.(png|jpe?g|gif|webp)$/i.test(clean)) {
         const token = await getInstallationToken(env);
         const meta = await getFileMeta(token, clean);
         if (meta) {

@@ -35,7 +35,7 @@ export async function onRequestPost(context) {
   if (!coUsername && coUserId == null) {
     return json({ error: '请提供用户名或用户 ID' }, 400);
   }
-  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
+  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath) || pagePath.indexOf('..') !== -1) {
     return json({ error: '路径不合法' }, 400);
   }
   if (label.length < MIN_LABEL || label.length > MAX_LABEL) {
@@ -124,7 +124,7 @@ export async function onRequestPost(context) {
       label: label,
       coAuthors: normalized
     });
-    
+
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }
