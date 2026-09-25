@@ -125,6 +125,7 @@
               '<button type="button" class="acc-btn primary" id="paCoauthorSubmit">添加</button>' +
             '</div>' +
           '</div>' +
+        '</dev>'+
 
       container.insertAdjacentHTML('beforeend', html);
 
