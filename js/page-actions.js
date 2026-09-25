@@ -57,28 +57,24 @@
       // 讨论跳转到独立论坛页，带 path 参数
       var forumUrl = '/forum.html?path=' + encodeURIComponent(pagePath);
 
-      var cardsHtml;
+      //  统一生成同一套卡片，草稿模式用 hidden 隐藏不需要的
+      var draftHide = isDraft ? ' hidden' : '';
 
-      if (isDraft) {
-        //  草稿页：3 个卡片
-        cardsHtml =
-          '<div class="page-action-cards draft-mode">' +
-            '<button type="button" class="page-action-card" id="paRate">评分</button>' +
-            '<button type="button" class="page-action-card" id="paAuthor">作者</button>' +
-            '<button type="button" class="page-action-card" id="paSourceEdit">编辑源代码</button>' +
-          '</div>';
-      } else {
-        //  正式页面：6 个卡片
-        cardsHtml =
-          '<div class="page-action-cards">' +
-            '<button type="button" class="page-action-card" id="paRate">评分</button>' +
-            '<button type="button" class="page-action-card" id="paEdit">编辑</button>' +
-            '<button type="button" class="page-action-card" id="paAuthor">作者</button>' +
-            '<a href="' + esc(forumUrl) + '" class="page-action-card">讨论</a>' +
-            '<button type="button" class="page-action-card" id="paBacklinks">反向链接</button>' +
-            '<button type="button" class="page-action-card" id="paSource">展示源代码</button>' +
-          '</div>';
-      }
+      var cardsHtml =
+        '<div class="page-action-cards' + (isDraft ? ' draft-mode' : '') + '">' +
+          '<button type="button" class="page-action-card" id="paRate">评分</button>' +
+          '<button type="button" class="page-action-card" id="paEdit"' + draftHide + '>编辑</button>' +
+          '<button type="button" class="page-action-card" id="paAuthor">作者</button>' +
+          '<a href="' + esc(forumUrl) + '" class="page-action-card"' + draftHide + '>讨论</a>' +
+          '<button type="button" class="page-action-card" id="paBacklinks"' + draftHide + '>反向链接</button>' +
+          '<button type="button" class="page-action-card" id="paSource"' + draftHide + '>展示源代码</button>' +
+          (isDraft ? '<button type="button" class="page-action-card" id="paSourceEdit">编辑源代码</button>' : '') +
+        '</div>' +
+        //  正式页面：右下角小按钮
+        (isDraft ? '' :
+          '<div class="page-source-edit-toggle-wrap">' +
+            '<button type="button" class="page-source-edit-toggle" id="paSourceEditToggle">✎ 编辑源代码</button>' +
+          '</div>');
 
       var html = cardsHtml +
         '<div class="page-rate-panel" id="paRatePanel" hidden>' +
@@ -129,21 +125,6 @@
               '<button type="button" class="acc-btn primary" id="paCoauthorSubmit">添加</button>' +
             '</div>' +
           '</div>' +
-        '</div>'
-        '<div class="page-source-edit-toggle-wrap">' +
-          '<button type="button" class="page-source-edit-toggle" id="paSourceEditToggle">✎ 编辑源代码</button>' +
-        '</div>' +
-        '<div class="page-source-edit-panel" id="paSourceEditPanel" hidden>' +
-          '<div class="page-source-edit-header">' +
-            '<span class="page-source-edit-title">编辑 · ' + esc(pagePath) + '</span>' +
-            '<div class="page-source-edit-actions">' +
-              '<span class="page-source-edit-status" id="paSourceEditStatus"></span>' +
-              '<button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>' +
-              '<button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>' +
-            '</div>' +
-          '</div>' +
-          '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>' +
-        '</div>' +
 
       container.insertAdjacentHTML('beforeend', html);
 
@@ -1191,7 +1172,10 @@
 
       // ---------- 编辑源代码 ----------
       (function initSourceEditor() {
-        var btn = document.getElementById('paSourceEdit');
+        //  草稿页：卡片上的"编辑源代码"（id=paSourceEdit）
+        //  正式页面：右下角小按钮（id=paSourceEditToggle）
+        var btn = document.getElementById('paSourceEdit') ||
+                  document.getElementById('paSourceEditToggle');
         if (!btn) return;
 
         var panel = document.createElement('div');
