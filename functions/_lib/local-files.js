@@ -7,7 +7,9 @@ import { listPages } from './pages.js';
 import { getFileRaw } from './github.js';
 
 const IMG_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i;
-const REF_RE = /\/local--files\/([^"'\s<>)]+)/g;
+//  文件名可能含空格、单引号（比如 "Face's World板式头图.png"）
+//  只排除真正会"终止 URL"的字符：双引号、单引号、<、>、)、换行
+const REF_RE = /\/local--files\/([^"'<>)\n]+)/g;
 
 export function isImageFile(name) {
   return IMG_EXT_RE.test(name);
