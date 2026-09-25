@@ -81,17 +81,18 @@ export async function onRequestPost(context) {
       'Publish: ' + targetPath + ' (by ' + user.username + ')'
     );
 
-    // 7) 删草稿文件（失败不致命）
-    try {
-      const draftMeta = await getFileMeta(token, draftPath);
-      if (draftMeta) {
-        await deleteFile(token, draftPath, 'Remove draft: ' + draftPath, draftMeta.sha);
-      }
-    } catch (e) {
-      console.warn('[publish] 删草稿文件失败:', draftPath, e.message);
-    }
+    // 7) 写 D1（关键一步：写在这，后面任何失败都能通过手动重试恢复）
+    await upsertPage(env, {
+      path: '/' + targetPath,
+      title: record.title,
+      tags: record.tags || [],
+      author: record.author,
+      authorId: record.authorId,
+      date: record.date || formatBeijingDate()
+    });
 
-    // 8) 先删 drafts.json 记录（保证草稿列表干净）
+    // 8) 删 drafts.json 记录
+    //    放在 D1 之后 —— 如果这步失败，只留一个多余的草稿记录，管理员手动删即可
     await safeUpdate(
       token,
       DRAFTS_FILE,
@@ -103,17 +104,18 @@ export async function onRequestPost(context) {
       'Remove draft entry: ' + draftPath
     );
 
-    // 9) 写 D1
-    await upsertPage(env, {
-      path: '/' + targetPath,
-      title: record.title,
-      tags: record.tags || [],
-      author: record.author,
-      authorId: record.authorId,
-      date: record.date || formatBeijingDate()
-    });
+    // 9) 删草稿文件（最后一步）
+    //    失败只留一个"幽灵草稿文件"，不影响可用性
+    try {
+      const draftMeta = await getFileMeta(token, draftPath);
+      if (draftMeta) {
+        await deleteFile(token, draftPath, 'Remove draft: ' + draftPath, draftMeta.sha);
+      }
+    } catch (e) {
+      console.warn('[publish] 删草稿文件失败:', draftPath, e.message);
+    }
 
-    // 10) 异步镜像回 pages.json（前端读这个文件）
+    // 10) 异步镜像回 pages.json
     scheduleMirror(token, env, context);
 
     // 11) 异步重算反链（不阻塞响应）

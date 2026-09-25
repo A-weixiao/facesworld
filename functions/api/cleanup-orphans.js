@@ -4,7 +4,7 @@
 // Header: Authorization: Bearer <CLEANUP_TOKEN>
 //
 // 清理孤儿图片：
-//   1. 读 forums.json，收集所有被引用的 /forum-images/xxx
+//   1. 读 forum_comments 表，收集所有被引用的 /forum-images/xxx
 //   2. 读 upload_log，逐条判断
 //   3. 未被引用 且 已过 24h 宽限期 → 删 GitHub 文件 + D1 记录
 // ==============================================================
@@ -14,7 +14,6 @@ import {
   getInstallationToken, getFileRaw, getFileMeta, deleteFile, listDir
 } from '../_lib/github.js';
 
-const FORUM_FILE = 'forums.json';
 const GRACE_MS = 24 * 60 * 60 * 1000;      // 24 小时
 const MAX_DELETE_PER_RUN = 200;             // 单次上限，防超时
 const DELETE_CONCURRENCY = 8;               // 并发数

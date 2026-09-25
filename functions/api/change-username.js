@@ -81,6 +81,7 @@ export async function onRequestPost(context) {
     // ---- 2. 更新 D1 pages（批量）----
     const token = await getInstallationToken(env);
 
+    var partialFail = [];
     var pagesChanged = 0;
     try {
       const allPages = await listPages(env);
@@ -127,6 +128,7 @@ export async function onRequestPost(context) {
       }
     } catch (e) {
       console.warn('[change-username] pages 更新失败:', e.message);
+      partialFail.push('pages');
     }
 
     // ---- 2b. 更新 drafts.json ----
@@ -170,6 +172,7 @@ export async function onRequestPost(context) {
       }
     } catch (e) {
       console.warn('[change-username] drafts.json 更新失败:', e.message);
+      partialFail.push('drafts');
     }
 
     // ---- 3. 更新 forum_comments ----
@@ -181,6 +184,7 @@ export async function onRequestPost(context) {
       commentsChanged = (res.meta && res.meta.changes) || 0;
     } catch (e) {
       console.warn('[change-username] forum_comments 更新失败:', e.message);
+      partialFail.push('comments');
     }
 
     if (pagesChanged > 0) {
@@ -190,6 +194,8 @@ export async function onRequestPost(context) {
     return json({
       success: true,
       username: newUsername,
+      partial: partialFail.length > 0,
+      partialFail: partialFail,
       stats: {
         pagesChanged: pagesChanged,
         draftsChanged: draftsChanged,

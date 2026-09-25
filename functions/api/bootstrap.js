@@ -36,14 +36,19 @@ export async function onRequestGet(context) {
             "INSERT OR REPLACE INTO meta (key, value) VALUES ('last_cleanup', ?)"
           ).bind(String(now)).run();
 
-          // 清过期 session
+          //  用子查询代替 DELETE ... LIMIT
+          //   SQLite 默认不编译 SQLITE_ENABLE_UPDATE_DELETE_LIMIT，
+          //   DELETE ... LIMIT 语法可能不被支持（会静默抛错 → 清理永不执行）
           await env.DB.prepare(
-            "DELETE FROM sessions WHERE expires_at < ? LIMIT 100"
+            "DELETE FROM sessions WHERE token IN (" +
+            "  SELECT token FROM sessions WHERE expires_at < ? LIMIT 100" +
+            ")"
           ).bind(new Date().toISOString()).run();
 
-          // 清一周前的删除日志
           await env.DB.prepare(
-            "DELETE FROM forum_delete_log WHERE deleted_at < ? LIMIT 100"
+            "DELETE FROM forum_delete_log WHERE rowid IN (" +
+            "  SELECT rowid FROM forum_delete_log WHERE deleted_at < ? LIMIT 100" +
+            ")"
           ).bind(now - 7 * 24 * 60 * 60 * 1000).run();
         } catch (e) {
           console.error('[bootstrap] cleanup failed:', e.message);

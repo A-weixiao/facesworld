@@ -1,7 +1,7 @@
 // ==============================================================
 // functions/api/backlinks.js
 // GET /api/backlinks?path=/xxx.html
-// 读预计算好的 backlinks.json，按 authorId 查 D1 拿最新用户名，Cache 60s
+// 读预计算好的 backlinks.json，按 authorId 查 D1 拿最新用户名，Cache 30s
 // ==============================================================
 
 import { json } from '../_lib/auth.js';

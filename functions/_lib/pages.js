@@ -10,7 +10,7 @@
 //  前端仍读 /pages.json（静态文件），由 dumpToGitHub 保持同步。
 // ==============================================================
 
-import { getFileMeta, putFile} from './github.js';
+import { getFileMeta, putFile, safeUpdate } from './github.js';
 
 const PAGES_FILE = 'pages.json';
 
@@ -160,13 +160,16 @@ export async function dumpToGitHub(token, env) {
   const entries = pages.map(pageToJsonEntry);
   const content = formatJsonArray(entries);
 
-  const meta = await getFileMeta(token, PAGES_FILE);
-  await putFile(
+  //  用 safeUpdate 包一层：并发镜像时自动重试
+  //  scheduleMirror 是异步触发，多个写操作几乎同时跑会撞 sha
+  await safeUpdate(
     token,
     PAGES_FILE,
-    content,
-    'Sync pages.json from D1 (' + pages.length + ' entries)',
-    meta ? meta.sha : null
+    function () {
+      // 覆盖写：忽略现有内容，直接返回完整 JSON
+      return content;
+    },
+    'Sync pages.json from D1 (' + pages.length + ' entries)'
   );
 
   return { count: pages.length };

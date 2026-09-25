@@ -472,11 +472,13 @@
 
           if (r.ok && res.success) {
             close();
-            await fw.ui.alert(
-              '用户名已改为「' + res.username + '」\n\n' +
-              '页面将跳转到新地址。',
-              { type: 'success' }
-            );
+            var msg = '用户名已改为「' + res.username + '」\n\n';
+            if (res.partial) {
+              msg += '⚠️ 部分数据更新失败：' + (res.partialFail || []).join('、') +
+                     '\n\n请联系站长手动修复。\n\n';
+            }
+            msg += '页面将跳转到新地址。';
+            await fw.ui.alert(msg, { type: res.partial ? 'warn' : 'success' });
             location.href = '/users/' + encodeURIComponent(res.username);
           } else {
             errEl.textContent = (res && res.error) || '更改失败';

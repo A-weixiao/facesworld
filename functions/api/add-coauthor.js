@@ -88,9 +88,11 @@ export async function onRequestPost(context) {
       if (typeof ca === 'string' && ca) {
         normalized.push({ name: ca, label: DEFAULT_LABEL });
       } else if (ca && ca.name) {
+        var lbl = (ca.label || DEFAULT_LABEL).slice(0, MAX_LABEL);
+        if (lbl.length < MIN_LABEL) lbl = DEFAULT_LABEL;
         var entry = {
           name: ca.name,
-          label: (ca.label || DEFAULT_LABEL).slice(0, MAX_LABEL)
+          label: lbl
         };
         if (ca.id != null) entry.id = ca.id;
         if (ca.external) {

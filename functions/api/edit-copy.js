@@ -10,8 +10,7 @@ import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
   getInstallationToken, getFileRaw, putFile
 } from '../_lib/github.js';
-
-const PAGES_FILE = 'pages.json';
+import { getPage } from '../_lib/pages.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -31,19 +30,8 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    // 检查 pages.json 里这条记录的作者
-    const pagesRaw = await getFileRaw(token, PAGES_FILE);
-    if (!pagesRaw) return json({ error: 'pages.json 不存在' }, 500);
-    let pages;
-    try { pages = JSON.parse(pagesRaw); }
-    catch (e) { return json({ error: 'pages.json 格式错误' }, 500); }
-    if (!Array.isArray(pages)) return json({ error: 'pages.json 格式错误' }, 500);
-
-    var record = null;
-    for (var i = 0; i < pages.length; i++) {
-      var p = String(pages[i].path || '').replace(/^\//, '');
-      if (p === srcPath) { record = pages[i]; break; }
-    }
+    // 从 D1 读页面记录
+    const record = await getPage(env, srcPath);
     if (!record) return json({ error: '该页面不在索引中' }, 404);
 
     if (record.authorId == null) {
