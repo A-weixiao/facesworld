@@ -187,7 +187,7 @@ body {
   position: fixed;
   left: 0;
   top: 0;
-  width: 280px;
+  width: var(--sidebar-width);
   height: 100vh;
   height: 100dvh;
   background: var(--bg-sidebar);
@@ -963,8 +963,17 @@ html.sidebar-collapsed .sidebar-toggle {
   .left-sidebar { padding: 20px 12px; }
   .left-sidebar .section-title { font-size: 1rem; }
   :root { --sidebar-width: 220px; }
-  .left-sidebar .sidebar-section:nth-child(2) ul { grid-template-columns: 1fr; }
-  .left-sidebar .sidebar-section:nth-child(2) ul li a { font-size: 0.9rem; padding: 3px 0; text-align: left; }
+  .left-sidebar .sidebar-section:nth-child(2) ul {
+    grid-template-columns: 1fr 1fr;
+  }
+  .left-sidebar .sidebar-section:nth-child(2) ul li a {
+    font-size: 0.78rem;
+    padding: 3px 4px;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .header-center::after { padding-bottom: 15%; }
 }
 
