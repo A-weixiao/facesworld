@@ -1327,6 +1327,11 @@ html.sidebar-collapsed .sidebar-toggle {
   border-top: 1px solid var(--border-dashed);
 }
 
+/* 草稿页底部：3 个卡片 */
+.page-action-cards.draft-mode {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .page-action-card {
   display: flex;
   align-items: center;
@@ -2915,7 +2920,7 @@ html.theme-transitioning *::after {
 
 /* 编辑面板 */
 .page-source-edit-panel {
-  margin-top: 12px;
+  margin-top: 16px;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 4px;
@@ -2935,7 +2940,6 @@ html.theme-transitioning *::after {
   color: var(--text-muted);
   flex-wrap: wrap;
 }
-
 .page-source-edit-title {
   font-family: 'Courier New', Courier, monospace;
   letter-spacing: 1px;
@@ -2944,20 +2948,8 @@ html.theme-transitioning *::after {
   white-space: nowrap;
   min-width: 0;
 }
-
-.page-source-edit-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.page-source-edit-status {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  min-width: 0;
-}
-
+.page-source-edit-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.page-source-edit-status { font-size: 0.75rem; color: var(--text-muted); }
 .page-source-edit-btn {
   padding: 4px 14px;
   background: var(--bg-card);
@@ -2974,10 +2966,7 @@ html.theme-transitioning *::after {
   color: var(--text-link-hover);
   border-color: var(--border-hover);
 }
-.page-source-edit-btn.primary {
-  color: var(--text-primary);
-  border-color: var(--border-hover);
-}
+.page-source-edit-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
 .page-source-edit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .page-source-edit-textarea {
@@ -3001,8 +2990,5 @@ html.theme-transitioning *::after {
 }
 
 @media (max-width: 768px) {
-  .page-source-edit-toggle-wrap { margin-top: 10px; }
-  .page-source-edit-toggle { font-size: 0.72rem; padding: 5px 12px; }
-  .page-source-edit-header { padding: 6px 10px; }
-  .page-source-edit-textarea { min-height: 300px; font-size: 0.76rem; padding: 10px 12px; }
+  .page-source-edit-textarea { min-height: 300px; font-size: 0.76rem; }
 }

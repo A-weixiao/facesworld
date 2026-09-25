@@ -40,10 +40,15 @@
       .replace(/\.html?$/i, '');
   }
 
-  fetch('/api/pages?path=' + encodeURIComponent(pagePath))
+  var isDraft = /^\/drafts\//.test(pagePath);
+  var fetchUrl = isDraft
+    ? '/api/draft-meta?path=' + encodeURIComponent(pagePath.replace(/^\//, ''))
+    : '/api/pages?path=' + encodeURIComponent(pagePath);
+
+  fetch(fetchUrl)
     .then(function(r) { return r.json(); })
     .then(function(resp) {
-      var record = resp && resp.page;
+      var record = isDraft ? (resp && resp.record) : (resp && resp.page);
       if (!record) return;
 
       var container = document.querySelector('.page-container');
@@ -52,15 +57,30 @@
       // 讨论跳转到独立论坛页，带 path 参数
       var forumUrl = '/forum.html?path=' + encodeURIComponent(pagePath);
 
-      var html =
-        '<div class="page-action-cards">' +
-          '<button type="button" class="page-action-card" id="paRate">评分</button>' +
-          '<button type="button" class="page-action-card" id="paEdit">编辑</button>' +
-          '<button type="button" class="page-action-card" id="paAuthor">作者</button>' +
-          '<a href="' + esc(forumUrl) + '" class="page-action-card">讨论</a>' +
-          '<button type="button" class="page-action-card" id="paBacklinks">反向链接</button>' +
-          '<button type="button" class="page-action-card" id="paSource">展示源代码</button>' +
-        '</div>' +
+      var cardsHtml;
+
+      if (isDraft) {
+        //  草稿页：3 个卡片
+        cardsHtml =
+          '<div class="page-action-cards draft-mode">' +
+            '<button type="button" class="page-action-card" id="paRate">评分</button>' +
+            '<button type="button" class="page-action-card" id="paAuthor">作者</button>' +
+            '<button type="button" class="page-action-card" id="paSourceEdit">编辑源代码</button>' +
+          '</div>';
+      } else {
+        //  正式页面：6 个卡片
+        cardsHtml =
+          '<div class="page-action-cards">' +
+            '<button type="button" class="page-action-card" id="paRate">评分</button>' +
+            '<button type="button" class="page-action-card" id="paEdit">编辑</button>' +
+            '<button type="button" class="page-action-card" id="paAuthor">作者</button>' +
+            '<a href="' + esc(forumUrl) + '" class="page-action-card">讨论</a>' +
+            '<button type="button" class="page-action-card" id="paBacklinks">反向链接</button>' +
+            '<button type="button" class="page-action-card" id="paSource">展示源代码</button>' +
+          '</div>';
+      }
+
+      var html = cardsHtml +
         '<div class="page-rate-panel" id="paRatePanel" hidden>' +
           '<div class="rate-row">' +
             '<div class="rate-score" id="paRateScore">…</div>' +
@@ -1169,39 +1189,63 @@
         sourceBlock.hidden = true;
       });
 
-      // ---------- 编辑源代码（仅作者/站长）----------
+      // ---------- 编辑源代码 ----------
       (function initSourceEditor() {
-        var toggleBtn = document.getElementById('paSourceEditToggle');
-        var panel = document.getElementById('paSourceEditPanel');
-        var textarea = document.getElementById('paSourceEditTextarea');
-        var statusEl = document.getElementById('paSourceEditStatus');
-        var closeBtn = document.getElementById('paSourceEditClose');
-        var saveBtn = document.getElementById('paSourceEditSave');
-        if (!toggleBtn || !panel) return;
+        var btn = document.getElementById('paSourceEdit');
+        if (!btn) return;
 
-        //  权限确定前先隐藏
-        toggleBtn.hidden = true;
+        var panel = document.createElement('div');
+        panel.className = 'page-source-edit-panel';
+        panel.id = 'paSourceEditPanel';
+        panel.hidden = true;
+        panel.innerHTML =
+          '<div class="page-source-edit-header">' +
+            '<span class="page-source-edit-title">编辑 · ' + esc(pagePath) + '</span>' +
+            '<div class="page-source-edit-actions">' +
+              '<span class="page-source-edit-status" id="paSourceEditStatus"></span>' +
+              '<button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>' +
+              '<button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>' +
+            '</div>' +
+          '</div>' +
+          '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>';
+
+        //  插到卡片栏之后
+        var cardsEl = container.querySelector('.page-action-cards');
+        if (cardsEl && cardsEl.parentNode) {
+          cardsEl.parentNode.insertBefore(panel, cardsEl.nextSibling);
+        } else {
+          container.appendChild(panel);
+        }
+
+        var textarea = panel.querySelector('#paSourceEditTextarea');
+        var statusEl = panel.querySelector('#paSourceEditStatus');
+        var closeBtn = panel.querySelector('#paSourceEditClose');
+        var saveBtn = panel.querySelector('#paSourceEditSave');
 
         var isDirty = false;
         var isLoaded = false;
 
-        var ready = window.fw.rolesReady || Promise.resolve();
-        ready.then(function () {
-          var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-          var canEdit = cu && (
-            (record.authorId != null && record.authorId === cu.id) ||
-            cu.is_owner === true
-          );
-          if (!canEdit) return;
-          toggleBtn.hidden = false;
-        });
+        // 权限控制：非作者/站长隐藏
+        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        var canEdit = cu && (
+          (record.authorId != null && record.authorId === cu.id) ||
+          cu.is_owner === true
+        );
+        if (!canEdit) {
+          btn.hidden = true;
+          return;
+        }
+
+        function markDirty() {
+          isDirty = true;
+          statusEl.textContent = '未保存';
+        }
 
         // Tab → 空格
         textarea.addEventListener('keydown', function (e) {
           if (e.key === 'Tab') {
             e.preventDefault();
-            var cu2 = window.fw.getCurrentUser && window.fw.getCurrentUser();
-            var tabSize = (cu2 && cu2.tab_size) || 2;
+            var tabSize = (cu && cu.tab_size) || 2;
             var indent = new Array(tabSize + 1).join(' ');
             var start = this.selectionStart;
             var end = this.selectionEnd;
@@ -1211,7 +1255,7 @@
           }
         });
 
-        // Ctrl+S 保存
+        // Ctrl+S
         textarea.addEventListener('keydown', function (e) {
           if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
             e.preventDefault();
@@ -1221,26 +1265,16 @@
 
         textarea.addEventListener('input', markDirty);
 
-        function markDirty() {
-          isDirty = true;
-          statusEl.textContent = '未保存';
-        }
-
         function openPanel() {
           panel.hidden = false;
-          if (isLoaded) {
-            textarea.focus();
-            return;
-          }
+          if (isLoaded) { textarea.focus(); return; }
           statusEl.textContent = '加载中…';
           textarea.value = '';
 
           fetch('/api/page-content?path=' + encodeURIComponent(pagePath), {
             credentials: 'same-origin'
           })
-            .then(function (r) {
-              return r.json().then(function (d) { return { ok: r.ok, data: d }; });
-            })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
             .then(function (res) {
               if (res.ok && typeof res.data.content === 'string') {
                 textarea.value = res.data.content;
@@ -1249,13 +1283,10 @@
                 statusEl.textContent = '已加载';
                 textarea.focus();
               } else {
-                statusEl.textContent = '加载失败：' +
-                  ((res.data && res.data.error) || '未知错误');
+                statusEl.textContent = '加载失败：' + ((res.data && res.data.error) || '未知错误');
               }
             })
-            .catch(function (e) {
-              statusEl.textContent = '网络错误：' + e.message;
-            });
+            .catch(function (e) { statusEl.textContent = '网络错误：' + e.message; });
         }
 
         function closePanel(force) {
@@ -1291,10 +1322,7 @@
               );
               closePanel(true);
             } else {
-              await window.fw.ui.alert(
-                '保存失败：' + ((data && data.error) || '未知错误'),
-                { type: 'error' }
-              );
+              await window.fw.ui.alert('保存失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
             }
           } catch (e) {
             await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
@@ -1304,18 +1332,15 @@
           }
         }
 
-        toggleBtn.addEventListener('click', function () {
+        btn.addEventListener('click', function () {
           if (panel.hidden) openPanel();
           else closePanel(false);
         });
         closeBtn.addEventListener('click', function () { closePanel(false); });
         saveBtn.addEventListener('click', save);
 
-        // 关闭标签页时警告
         window.addEventListener('beforeunload', function (e) {
-          if (!panel.hidden && isDirty) {
-            e.preventDefault();
-          }
+          if (!panel.hidden && isDirty) e.preventDefault();
         });
       })();
 
