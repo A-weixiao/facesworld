@@ -57,7 +57,6 @@ function buildDraftHtml(title) {
     '    <div class="page-container">',
     '      <div class="region-content">',
     '        <div class="h3-title">' + titleEsc + '</div>',
-    '        <p>正文…</p>',
     '      </div>',
     '    </div>',
     '',
