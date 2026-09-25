@@ -57,7 +57,7 @@
       // 讨论跳转到独立论坛页，带 path 参数
       var forumUrl = '/forum.html?path=' + encodeURIComponent(pagePath);
 
-      //  统一生成同一套卡片，草稿模式用 hidden 隐藏不需要的
+      //  统一生成同一套卡片；草稿模式用 hidden 隐藏不需要的
       var draftHide = isDraft ? ' hidden' : '';
 
       var cardsHtml =
@@ -70,7 +70,6 @@
           '<button type="button" class="page-action-card" id="paSource"' + draftHide + '>展示源代码</button>' +
           (isDraft ? '<button type="button" class="page-action-card" id="paSourceEdit">编辑源代码</button>' : '') +
         '</div>' +
-        //  正式页面：右下角小按钮
         (isDraft ? '' :
           '<div class="page-source-edit-toggle-wrap">' +
             '<button type="button" class="page-source-edit-toggle" id="paSourceEditToggle">✎ 编辑源代码</button>' +
@@ -125,10 +124,9 @@
               '<button type="button" class="acc-btn primary" id="paCoauthorSubmit">添加</button>' +
             '</div>' +
           '</div>' +
-        '</dev>'+
+        '</div>';
 
       container.insertAdjacentHTML('beforeend', html);
-
 
       //  注入页面自定义的编辑面板按钮
       //   页面通过 window.fw.pageExtraEditActions = [{ id, label, danger? }] 声明
