@@ -51,11 +51,56 @@ export async function onRequestPost(context) {
       );
     }
 
-    // 删 D1 记录
-    await deletePage(env, pagePath);
+    const fullPath = '/' + pagePath;
+
+    //  原子级联删除：pages + 评论 + 点赞 + 评分
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM pages WHERE path = ?').bind(fullPath),
+
+      // 先删评论的点赞（子查询），再删评论
+      env.DB.prepare(
+        'DELETE FROM forum_likes WHERE comment_id IN (' +
+        '  SELECT id FROM forum_comments WHERE path = ?' +
+        ')'
+      ).bind(fullPath),
+      env.DB.prepare('DELETE FROM forum_comments WHERE path = ?').bind(fullPath),
+
+      env.DB.prepare('DELETE FROM page_ratings WHERE path = ?').bind(fullPath)
+    ]);
+
+    // 清 list-names.json 里的条目
+    try {
+      await safeUpdate(
+        token,
+        'list-names.json',
+        function(arr) {
+          if (!Array.isArray(arr)) return arr;
+          var filtered = arr.filter(function (item) {
+            return !(item && item.path === fullPath);
+          });
+          if (filtered.length === arr.length) return null;
+          return formatJsonArray(filtered);
+        },
+        'Remove list-name for deleted page: ' + pagePath
+      );
+    } catch (e) {
+      console.warn('[delete-page] list-names.json 清理失败:', e.message);
+    }
 
     // 异步镜像回 pages.json
     scheduleMirror(token, env, context);
+
+    // 异步重算反链（清掉指向这个页面的反链条目）
+    context.waitUntil(
+      (async function () {
+        try {
+          const { rebuildBacklinks } = await import('../_lib/backlinks.js');
+          await rebuildBacklinks(token, env);
+        } catch (e) {
+          console.error('[delete-page] 反链重算失败:', e.message);
+        }
+      })()
+    );
 
     return json({ success: true, deleted: pagePath });
   } catch (e) {

@@ -19,7 +19,8 @@ const MAX_DELETE_PER_RUN = 200;             // 单次上限，防超时
 const DELETE_CONCURRENCY = 8;               // 并发数
 
 function extractForumImageUrls(text) {
-  var re = /\/forum-images\/[a-zA-Z0-9_\-\.]+\.(?:png|jpe?g|gif|webp)/gi;
+  //  只匹配站内引用：前面是引号或空白，且不是某个域名的后缀
+  var re = /(?<=["'\s])\/forum-images\/[a-zA-Z0-9_\-\.]+\.(?:png|jpe?g|gif|webp)(?=["'\s]|$)/gi;
   var seen = {};
   var m;
   while ((m = re.exec(text)) !== null) {

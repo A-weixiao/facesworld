@@ -100,18 +100,6 @@ export async function getInstallationToken(env) {
     }
   );
   if (!tokenRes.ok) throw new Error('获取 access token 失败：' + tokenRes.status);
-  const tokenData = await tokenRes.json();
-
-  try {
-    _cachedToken = tokenData.token;
-    _cachedExpiry = now + 55 * 60 * 1000;
-    return _cachedToken;
-  } catch (e) {
-    // 极端情况下 tokenData 结构异常 → 清缓存，下次重新获取
-    _cachedToken = null;
-    _cachedExpiry = 0;
-    throw new Error('解析 access token 失败：' + e.message);
-  }
 }
 
 // ============================================================

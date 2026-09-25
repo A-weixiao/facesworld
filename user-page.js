@@ -64,7 +64,7 @@
           var file = input.files && input.files[0];
           if (!file) return;
           if (file.size > 5 * 1024 * 1024) {
-            alert('原图不能超过 5MB');
+            fw.ui.alert('原图不能超过 5MB');
             return;
           }
           var reader = new FileReader();
@@ -475,7 +475,7 @@
             var msg = '用户名已改为「' + res.username + '」\n\n';
             if (res.partial) {
               msg += '⚠️ 部分数据更新失败：' + (res.partialFail || []).join('、') +
-                     '\n\n请联系站长手动修复。\n\n';
+                     '\n\n请联系站长运行 /api/resync-username 手动修复。\n\n';
             }
             msg += '页面将跳转到新地址。';
             await fw.ui.alert(msg, { type: res.partial ? 'warn' : 'success' });

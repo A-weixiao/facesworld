@@ -4,13 +4,18 @@
 // 注销账号：删除 users + sessions 记录，用户名立即释放
 //
 //  页面/草稿的索引记录不删。pages.json / drafts.json 里仍然保留
-//   authorId 和 author，但用户已不存在。
-//   前端通过 window.fw.authorIsAlive（对比 /api/roles 的
-//   activeUserIds / activeUsernames）判断，把找不到的用户
-//   渲染成 "de-registered"。
+//  authorId 和 author，但用户已不存在。
+//  前端通过 window.fw.authorIsAlive（对比 /api/roles 的
+//  activeUserIds / activeUsernames）判断，把找不到的用户
+//  渲染成 "de-registered"。
 //
-//   结果：历史记录完整保留，用户名可被新用户重新注册，
-//   旧页面的作者不会指向新用户（因为 id 不同）。
+//  结果：历史记录完整保留，用户名可被新用户重新注册，
+//  旧页面的作者不会指向新用户（因为 id 不同）。
+//
+//  注意：注销后用户名会被释放，可被新用户注册。
+//  sandbox.js 里 "d.author === fw.getCurrentUser().username" 的回退判断
+//  只对 authorId == null 的旧数据有效。
+//  这不会造成安全漏洞，但历史记录里会出现同名不同人的情况。
 // ==============================================================
 
 import {

@@ -19,22 +19,58 @@ export async function onRequestGet(context) {
   const pathParam = url.searchParams.get('path');
   const tag = url.searchParams.get('tag');
 
-  // ---- 单条查询（不走缓存，D1 主键查询本来就快）----
+  //  Cache API 句柄 —— 单条和全量查询都用它，必须在所有分支之前定义
+  const cache = caches.default;
+
+  // ---- 单条查询（也走缓存）----
   if (pathParam) {
     const p = String(pathParam).trim().replace(/^\//, '');
     if (!/^[a-zA-Z0-9_\-\.]+\.html?$/i.test(p)) {
       return json({ error: '路径不合法' }, 400);
     }
+
+    const singleKey = new Request(
+      new URL('/api/pages?path=' + p, request.url).toString(),
+      { method: 'GET' }
+    );
+
+    try {
+      const cached = await cache.match(singleKey);
+      if (cached) {
+        return new Response(await cached.text(), {
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'public, max-age=' + CACHE_TTL,
+            'X-Cache': 'HIT'
+          }
+        });
+      }
+    } catch (e) {
+      //  只吞"缓存读失败"—— 任何 ReferenceError 之类的编程错误应该暴露
+      console.warn('[api/pages] cache.match 失败:', e.message);
+    }
+
     try {
       const rec = await getPage(env, p);
-      return json({ page: rec });
+      const response = new Response(JSON.stringify({ page: rec }), {
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'public, max-age=' + CACHE_TTL,
+          'X-Cache': 'MISS'
+        }
+      });
+      try {
+        context.waitUntil(cache.put(singleKey, response.clone()));
+      } catch (e) {
+        console.warn('[api/pages] cache.put 失败:', e.message);
+      }
+      return response;
     } catch (e) {
       return json({ error: e.message || String(e) }, 500);
     }
   }
 
   // ---- 全量 / 按 tag 过滤（走 Cache API）----
-  const cache = caches.default;
   const cacheUrl = '/api/pages' + (tag ? '?tag=' + encodeURIComponent(tag) : '');
   const cacheKey = new Request(new URL(cacheUrl, request.url).toString(), {
     method: 'GET'

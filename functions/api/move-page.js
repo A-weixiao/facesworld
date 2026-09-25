@@ -210,22 +210,39 @@ async function performMove(token, env, context, pagePath, target, user) {
   }
 
   const targetMeta = await getFileMeta(token, newPath);
-  if (targetMeta) {
-    return json({ error: '目标文件 ' + newPath + ' 已存在' }, 409);
-  }
 
   const srcMeta = await getFileMeta(token, pagePath);
   if (!srcMeta) return json({ error: '源文件不存在' }, 404);
   const srcContent = await getFileRaw(token, pagePath);
   if (srcContent === null) return json({ error: '源文件读取失败' }, 404);
 
+  //  目标已存在：
+  //    · 内容完全相同 → 视为上次移动的残留（D1 batch 失败留下的），继续
+  //    · 内容不同 → 拒绝，防止覆盖别人的文件
+  var targetExists = false;
+  if (targetMeta) {
+    try {
+      const targetContent = await getFileRaw(token, newPath);
+      if (targetContent === srcContent) {
+        //  内容一致 → 残留，允许继续（后面会覆盖写，但内容相同无副作用）
+        targetExists = true;
+      } else {
+        return json({ error: '目标文件 ' + newPath + ' 已存在且内容不同' }, 409);
+      }
+    } catch (e) {
+      return json({ error: '目标文件 ' + newPath + ' 已存在，读取失败' }, 409);
+    }
+  }
+
   // 1) 写新文件
+  //    如果目标已存在且内容相同（残留），带上 sha 覆盖；否则新建
   try {
     await putFile(
       token,
       newPath,
       srcContent,
-      'Move: ' + pagePath + ' → ' + newPath + ' (by ' + user.username + ')'
+      'Move: ' + pagePath + ' → ' + newPath + ' (by ' + user.username + ')',
+      targetExists && targetMeta ? targetMeta.sha : null
     );
   } catch (e) {
     if (e && e.name === 'ConflictError') {
@@ -234,7 +251,7 @@ async function performMove(token, env, context, pagePath, target, user) {
     throw e;
   }
 
-  // 2) 改 D1 记录
+  // 2) 改 D1 记录 —— 用 batch 保证原子性
   const rec = await getPage(env, pagePath);
   if (!rec) {
     return json({ error: '页面记录消失' }, 500);
@@ -259,13 +276,39 @@ async function performMove(token, env, context, pagePath, target, user) {
   rec.moveVoteTarget = null;
   rec.allowMoveByAdmin = false;
 
-  // 写回 D1（用 renamePage + upsert 二合一）
-  // renamePage 会改 path；upsert 会覆盖整行
-  // 但 upsert 要求 path 是主键，不能重复——所以直接 upsert 新 path 的记录，
-  // 然后删旧 path 的记录。分两步走。
-  await upsertPage(env, rec);
-  await env.DB.prepare('DELETE FROM pages WHERE path = ?')
-    .bind('/' + pagePath).run();
+  //  用 renamePage 单条 UPDATE 改 path，再用第二条 UPDATE 更新其他字段
+  //    · renamePage 是 `UPDATE pages SET path = ? WHERE path = ?`，单条 SQL 原子
+  //    · 其他字段用 upsertPage 会 INSERT OR REPLACE 新行 —— 会留下旧行
+  //    · 用两条 UPDATE 更准确
+  const oldFull = '/' + pagePath;
+  const newFull = '/' + newPath;
+
+  await env.DB.batch([
+    // 1. 改 path（原子）
+    env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?')
+      .bind(newFull, oldFull),
+    // 2. 更新其他字段（path 已经是新值）
+    env.DB.prepare(
+      'UPDATE pages SET title = ?, tags = ?, co_authors = ?, ' +
+      'move_votes = ?, move_vote_target = ?, allow_move_by_admin = ?, ' +
+      'last_moved_at = ? WHERE path = ?'
+    ).bind(
+      rec.title || '',
+      JSON.stringify(rec.tags || []),
+      JSON.stringify(rec.coAuthors || []),
+      JSON.stringify(rec.moveVotes || []),
+      rec.moveVoteTarget || null,
+      rec.allowMoveByAdmin ? 1 : 0,
+      rec.lastMovedAt || 0,
+      newFull
+    ),
+    // 3. 迁移评论
+    env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?')
+      .bind(newFull, oldFull),
+    // 4. 迁移评分
+    env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?')
+      .bind(newFull, oldFull)
+  ]);
 
   // 3) 删旧文件
   try {

@@ -24,13 +24,14 @@ export async function onRequestPost(context) {
 
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
+  if (!user.is_owner) return json({ error: '仅站长可发布页面' }, 403);
 
   let body;
   try { body = await request.json(); }
   catch (e) { return json({ error: '请求格式错误' }, 400); }
 
   const draftPath = (body.path || '').trim();
-  if (!draftPath || !/^drafts\/[a-z0-9-]+\.html$/.test(draftPath)) {
+  if (!draftPath || !/^drafts\/[a-z0-9-]+\.html?$/.test(draftPath)) {
     return json({ error: '草稿路径不合法' }, 400);
   }
 
