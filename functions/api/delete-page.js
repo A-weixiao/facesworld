@@ -26,7 +26,7 @@ export async function onRequestPost(context) {
   }
 
   //  限流：按用户，1 小时 5 次
-  const rl = await checkRateLimit(env, 'delacct:' + user.id, 60 * 60 * 1000, 5);
+  const rl = await checkRateLimit(env, 'delpage:' + user.id, 60 * 60 * 1000, 5);
   if (!rl.ok) {
     return json({ error: '操作过于频繁，请 1 小时后再试' }, 429);
   }

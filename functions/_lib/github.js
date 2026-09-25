@@ -66,42 +66,6 @@ function base64url(bytes) {
   return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export async function getInstallationToken(env) {
-  const now = Date.now();
-  if (_cachedToken && _cachedExpiry > now + 60000) {
-    return _cachedToken;
-  }
-  // 缓存过期或损坏 → 清掉，重新获取
-  _cachedToken = null;
-  _cachedExpiry = 0;
-
-  const jwt = await createJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY);
-  const instRes = await fetch('https://api.github.com/app/installations', {
-    headers: {
-      'Authorization': 'Bearer ' + jwt,
-      'Accept': 'application/vnd.github.v3+json',
-      'User-Agent': 'facesworld-site'
-    }
-  });
-  if (!instRes.ok) throw new Error('获取 installations 失败：' + instRes.status);
-  const installations = await instRes.json();
-  if (!installations.length) throw new Error('GitHub App 未安装到任何仓库');
-  const installationId = installations[0].id;
-
-  const tokenRes = await fetch(
-    'https://api.github.com/app/installations/' + installationId + '/access_tokens',
-    {
-      method: 'POST',
-      headers: {
-        'Authorization': 'Bearer ' + jwt,
-        'Accept': 'application/vnd.github.v3+json',
-        'User-Agent': 'facesworld-site'
-      }
-    }
-  );
-  if (!tokenRes.ok) throw new Error('获取 access token 失败：' + tokenRes.status);
-}
-
 // ============================================================
 // 编码工具
 // ============================================================
@@ -328,6 +292,62 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
 //   只读一次 meta（含 base64 content），避免双倍 API 配额
 //   只有在文件过大时（meta.content 为空）才 fallback 到 getFileRaw
 // ============================================================
+export async function safeUpdate(token, path, mutator, message, options) {
+  options = options || {};
+  var maxRetries = options.maxRetries || 3;
+  var defaultEmpty = options.defaultEmpty;
+  if (defaultEmpty === undefined) defaultEmpty = [];
+
+  for (var attempt = 0; attempt < maxRetries; attempt++) {
+    var meta = await getFileMeta(token, path);
+
+    var current;
+    if (!meta) {
+      current = Array.isArray(defaultEmpty)
+        ? defaultEmpty.slice()
+        : Object.assign({}, defaultEmpty);
+    } else {
+      var raw = null;
+      if (typeof meta.content === 'string' && meta.content.length > 0) {
+        try { raw = b64DecodeUnicode(meta.content); } catch (e) { raw = null; }
+      }
+      if (raw === null) {
+        raw = await getFileRaw(token, path);
+      }
+      if (raw === null) {
+        current = defaultEmpty;
+      } else {
+        try {
+          current = JSON.parse(raw);
+        } catch (e) {
+          throw new Error('解析 ' + path + ' 失败：' + e.message);
+        }
+      }
+    }
+
+    var next = await mutator(current);
+    if (next === null || next === undefined) {
+      return { success: true, skipped: true, value: current };
+    }
+
+    var content = typeof next === 'string' ? next : JSON.stringify(next, null, 2) + '\n';
+
+    try {
+      await putFile(token, path, content, message, meta ? meta.sha : null);
+      return { success: true, value: current, retries: attempt };
+    } catch (e) {
+      if (e.name === 'ConflictError' && attempt < maxRetries - 1) {
+        await new Promise(function(r) {
+          setTimeout(r, 80 + Math.random() * 250);
+        });
+        continue;
+      }
+      throw e;
+    }
+  }
+  throw new Error('并发冲突重试 ' + maxRetries + ' 次后仍失败，请稍后重试');
+}
+
 export async function getInstallationToken(env) {
   const now = Date.now();
   if (_cachedToken && _cachedExpiry > now + 60000) {

@@ -46,7 +46,10 @@ export async function onRequest(context) {
       if (origin === ALLOWED_ORIGINS[i]) { allowed = true; break; }
     }
     // 本地开发/预览兼容：允许 *.pages.dev 但仅限 facesworld 前缀
-    if (!allowed && /^https:\/\/facesworld[a-z0-9-]*\.pages\.dev$/.test(origin)) {
+    //  预览部署：<hash>.facesworld.pages.dev / <branch>.facesworld.pages.dev
+    //    必须是 facesworld.pages.dev 的子域，不能是 facesworld-xxx.pages.dev
+    //    （后者可被任意人注册）
+    if (!allowed && /^https:\/\/[a-z0-9-]+\.facesworld\.pages\.dev$/.test(origin)) {
       allowed = true;
     }
     if (!allowed) {
