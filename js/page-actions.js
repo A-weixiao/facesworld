@@ -69,11 +69,7 @@
           '<button type="button" class="page-action-card" id="paBacklinks"' + draftHide + '>反向链接</button>' +
           '<button type="button" class="page-action-card" id="paSource"' + draftHide + '>展示源代码</button>' +
           (isDraft ? '<button type="button" class="page-action-card" id="paSourceEdit">编辑源代码</button>' : '') +
-        '</div>' +
-        (isDraft ? '' :
-          '<div class="page-source-edit-toggle-wrap">' +
-            '<button type="button" class="page-source-edit-toggle" id="paSourceEditToggle">✎ 编辑源代码</button>' +
-          '</div>');
+        '</div>';
 
       var html = cardsHtml +
         '<div class="page-rate-panel" id="paRatePanel" hidden>' +
@@ -1171,10 +1167,8 @@
 
       // ---------- 编辑源代码 ----------
       (function initSourceEditor() {
-        //  草稿页：卡片上的"编辑源代码"（id=paSourceEdit）
-        //  正式页面：右下角小按钮（id=paSourceEditToggle）
-        var btn = document.getElementById('paSourceEdit') ||
-                  document.getElementById('paSourceEditToggle');
+        //  只有草稿页有这张卡片
+        var btn = document.getElementById('paSourceEdit');
         if (!btn) return;
 
         var panel = document.createElement('div');
