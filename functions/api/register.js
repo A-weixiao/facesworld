@@ -12,12 +12,6 @@ import {
 } from '../_lib/auth.js';
 import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
 
-const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-const rl = await checkRateLimit(env, 'register:' + ip, 60 * 60 * 1000, 5);
-if (!rl.ok) {
-  return json({ error: '注册过于频繁，请稍后再试' }, 429);
-}
-
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -32,7 +26,7 @@ export async function onRequestPost(context) {
   const ip = getClientIP(request);
   const rl = await checkRateLimit(env, 'register:' + ip, 60 * 60 * 1000, 5);
   if (!rl.ok) {
-    return json({ error: '注册过于频繁，请 1 小时后再试' }, 429);
+    return json({ error: '注册过于频繁，请稍后再试' }, 429);
   }
 
   let body;
