@@ -64,7 +64,12 @@ function buildDraftHtml(title) {
     '    <footer class="site-footer"></footer>',
     '  </div>',
     '',
-    '  ' + S + ' src="../common.js">' + E,
+    '  ' + S + ' src="../js/core.js">' + E,
+    '  ' + S + ' src="../js/layout.js">' + E,
+    '  ' + S + ' src="../js/content.js">' + E,
+    '  ' + S + ' src="../js/account.js">' + E,
+    '  ' + S + ' src="../js/page-actions.js">' + E,
+    '</body>',
     '</body>',
     '</html>',
     ''
