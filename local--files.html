@@ -3,14 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>本地文件 · Face's World维基</title>
-  <meta name="description" content="Face's World维基 - 本地文件库">
+  <title>网内图片 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - 网内图片">
   <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/common.css">
 
   <style>
-    /* ===== local--files.html 独有样式 ===== */
-
     .lf-bar {
       display: flex;
       align-items: center;
@@ -47,7 +45,6 @@
       border-color: var(--border-hover);
     }
 
-    /* 网格：和 themes.html 的卡片同样比例 */
     .lf-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -88,12 +85,9 @@
       display: block;
     }
 
-    /* 一行：左上传者 右引用量 */
     .lf-footer {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
       padding: 8px 12px;
       font-size: 0.78rem;
       color: var(--text-muted);
@@ -105,10 +99,6 @@
       white-space: nowrap;
       min-width: 0;
     }
-    .lf-refcount {
-      flex-shrink: 0;
-      font-variant-numeric: tabular-nums;
-    }
 
     .lf-empty {
       text-align: center;
@@ -118,7 +108,6 @@
       font-size: 0.92rem;
     }
 
-    /* Lightbox */
     .lf-lightbox {
       position: fixed;
       inset: 0;
@@ -216,7 +205,6 @@
     <footer class="site-footer"></footer>
   </div>
 
-  <!-- Lightbox -->
   <div class="lf-lightbox" id="lfLightbox">
     <div class="lf-lightbox-actions">
       <button type="button" id="lfCopyPath">复制路径</button>
@@ -227,7 +215,6 @@
     <div class="lf-lightbox-info" id="lfLightboxInfo"></div>
   </div>
 
-  <!-- 隐藏的文件选择器 -->
   <input type="file" id="lfUploadFile" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
 
   <script src="/js/core.js"></script>
@@ -272,7 +259,6 @@
               '<div class="lf-filename" title="' + escapeAttr(f.name) + '">' +
                 esc(f.name) +
               '</div>' +
-              '<div class="lf-refcount">引用 ' + (f.refCount || 0) + '</div>' +
             '</div>' +
           '</div>';
         }).join('');
@@ -308,7 +294,6 @@
         });
       }
 
-      // 点击卡片
       gridEl.addEventListener('click', function (e) {
         var card = e.target.closest && e.target.closest('.lf-card');
         if (!card) return;
@@ -362,14 +347,12 @@
         }
       });
 
-      // 搜索
       var searchTimer = null;
       searchEl.addEventListener('input', function () {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(applyFilter, 150);
       });
 
-      // 上传：点击按钮直接打开文件选择器
       uploadBtn.addEventListener('click', function () {
         uploadFile.click();
       });
@@ -377,22 +360,19 @@
       uploadFile.addEventListener('change', async function () {
         var file = uploadFile.files && uploadFile.files[0];
         if (!file) return;
-        uploadFile.value = '';   // 允许重复选同一文件
+        uploadFile.value = '';
 
-        // 大小检查
         if (file.size > 5 * 1024 * 1024) {
           await window.fw.ui.alert('图片不能超过 5MB（当前 ' +
             (file.size / 1024 / 1024).toFixed(1) + 'MB）', { type: 'warn' });
           return;
         }
 
-        // 类型检查
         if (!/^image\/(png|jpeg|jpg|gif|webp|svg\+xml)$/i.test(file.type)) {
           await window.fw.ui.alert('只支持 png / jpg / gif / webp / svg', { type: 'warn' });
           return;
         }
 
-        // 文件名直接用原名
         var fileName = file.name;
         if (!/\.(png|jpe?g|gif|webp|svg)$/i.test(fileName)) {
           await window.fw.ui.alert('文件名必须以图片扩展名结尾', { type: 'warn' });
@@ -437,7 +417,6 @@
         reader.readAsDataURL(file);
       });
 
-      // 加载列表
       function loadFiles() {
         statsEl.textContent = '正在加载…';
         fetch('/api/local--files?t=' + Date.now())
@@ -453,7 +432,6 @@
           });
       }
 
-      // 站长显示上传按钮
       var ready = window.fw.rolesReady || Promise.resolve();
       ready.then(function () {
         var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
