@@ -13,7 +13,6 @@ export function isImageFile(name) {
   return IMG_EXT_RE.test(name);
 }
 
-// 记录/更新单个文件的元数据
 export async function upsertMeta(env, name, uploader) {
   await env.DB.prepare(
     'INSERT INTO local_files (name, uploader_id, uploader_name, uploaded_at, ref_count, ref_updated_at) ' +
@@ -27,7 +26,6 @@ export async function upsertMeta(env, name, uploader) {
   ).run();
 }
 
-// 批量读取元数据
 export async function loadMeta(env, names) {
   if (!Array.isArray(names) || names.length === 0) return {};
   var map = {};
@@ -54,7 +52,6 @@ export async function loadMeta(env, names) {
   return map;
 }
 
-// 全量重算引用次数
 export async function recountAll(env, token) {
   var counts = {};
 
