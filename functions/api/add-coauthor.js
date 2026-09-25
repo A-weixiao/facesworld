@@ -38,13 +38,14 @@ export async function onRequestPost(context) {
   if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath) || pagePath.indexOf('..') !== -1) {
     return json({ error: '路径不合法' }, 400);
   }
-  if (label.length < MIN_LABEL || label.length > MAX_LABEL) {
+  //  用码点数（码点）而不是 UTF-16 码元
+  //    emoji 🙂 = 1 码点但 2 码元；扩展 CJK 𠮷 = 1 码点但 2 码元
+  var labelLen = Array.from(label).length;
+  if (labelLen < MIN_LABEL || labelLen > MAX_LABEL) {
     return json({ error: '标签长度需 ' + MIN_LABEL + '-' + MAX_LABEL + ' 个字' }, 400);
   }
 
   try {
-    const token = await getInstallationToken(env);
-
     // 读 D1
     const record = await getPage(env, pagePath);
     if (!record) return json({ error: '找不到该页面' }, 404);
@@ -88,8 +89,10 @@ export async function onRequestPost(context) {
       if (typeof ca === 'string' && ca) {
         normalized.push({ name: ca, label: DEFAULT_LABEL });
       } else if (ca && ca.name) {
-        var lbl = (ca.label || DEFAULT_LABEL).slice(0, MAX_LABEL);
-        if (lbl.length < MIN_LABEL) lbl = DEFAULT_LABEL;
+        var arr = Array.from(ca.label || DEFAULT_LABEL);
+        if (arr.length > MAX_LABEL) arr = arr.slice(0, MAX_LABEL);
+        var lbl = arr.join('');
+        if (Array.from(lbl).length < MIN_LABEL) lbl = DEFAULT_LABEL;
         var entry = {
           name: ca.name,
           label: lbl
@@ -117,6 +120,11 @@ export async function onRequestPost(context) {
     record.coAuthors = normalized;
 
     // 写回 D1
+    const token = await getInstallationToken(env);
+    //  ⚠️ 已知限制：这里的"读-改-写"没有乐观锁。
+    //     如果原作者在两个标签页同时添加共同创作者，后写的会覆盖前写的。
+    //     场景极罕见，未加版本号。如未来需要，可在 pages 表加 version 列，
+    //     upsertPage 加 WHERE version = ? 条件。
     await upsertPage(env, record);
     scheduleMirror(token, env, context);
 
