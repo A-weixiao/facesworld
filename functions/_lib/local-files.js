@@ -36,10 +36,13 @@ export async function loadMeta(env, names) {
     var slice = names.slice(i, i + BATCH);
     var ph = slice.map(function () { return '?'; }).join(',');
     try {
-      var res = await env.DB.prepare(
+      var stmt = env.DB.prepare(
         'SELECT name, uploader_id, uploader_name, uploaded_at, ref_count, ref_updated_at ' +
         'FROM local_files WHERE name IN (' + ph + ')'
-      ).bind.apply(null, slice).all();
+      );
+      //  spread 展开，等价于 stmt.bind(name1, name2, ...)
+      //  不要用 .bind.apply(null, slice) —— this 会变成 null
+      var res = await stmt.bind(...slice).all();
       (res.results || []).forEach(function (r) {
         map[r.name] = {
           uploader_id: r.uploader_id,
@@ -49,7 +52,10 @@ export async function loadMeta(env, names) {
           ref_updated_at: r.ref_updated_at
         };
       });
-    } catch (e) {}
+    } catch (e) {
+      //  不空吞 —— 下次出问题至少能在 Cloudflare 日志看到
+      console.warn('[loadMeta] 查询失败:', e.message);
+    }
   }
   return map;
 }
