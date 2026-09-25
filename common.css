@@ -2883,3 +2883,126 @@ html.theme-transitioning *::after {
     min-width: 72px;
   }
 }
+
+/* ================================================================
+   ★ 编辑源代码面板
+   ================================================================ */
+
+/* 触发按钮：底部卡片下方，右对齐 */
+.page-source-edit-toggle-wrap {
+  text-align: right;
+  margin-top: 12px;
+}
+
+.page-source-edit-toggle {
+  padding: 6px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  letter-spacing: 1px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.page-source-edit-toggle:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+}
+.page-source-edit-toggle[hidden] { display: none; }
+
+/* 编辑面板 */
+.page-source-edit-panel {
+  margin-top: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.page-source-edit-panel[hidden] { display: none; }
+
+.page-source-edit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-light);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+
+.page-source-edit-title {
+  font-family: 'Courier New', Courier, monospace;
+  letter-spacing: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.page-source-edit-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.page-source-edit-status {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  min-width: 0;
+}
+
+.page-source-edit-btn {
+  padding: 4px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-link);
+  font-family: inherit;
+  font-size: 0.78rem;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.page-source-edit-btn:hover:not(:disabled) {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+}
+.page-source-edit-btn.primary {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+.page-source-edit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.page-source-edit-textarea {
+  width: 100%;
+  min-height: 420px;
+  padding: 14px 16px;
+  background: var(--bg-body);
+  border: none;
+  color: var(--text-secondary);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+  tab-size: 2;
+  -moz-tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+  box-sizing: border-box;
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .page-source-edit-toggle-wrap { margin-top: 10px; }
+  .page-source-edit-toggle { font-size: 0.72rem; padding: 5px 12px; }
+  .page-source-edit-header { padding: 6px 10px; }
+  .page-source-edit-textarea { min-height: 300px; font-size: 0.76rem; padding: 10px 12px; }
+}

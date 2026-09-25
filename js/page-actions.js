@@ -110,6 +110,20 @@
             '</div>' +
           '</div>' +
         '</div>'
+        '<div class="page-source-edit-toggle-wrap">' +
+          '<button type="button" class="page-source-edit-toggle" id="paSourceEditToggle">✎ 编辑源代码</button>' +
+        '</div>' +
+        '<div class="page-source-edit-panel" id="paSourceEditPanel" hidden>' +
+          '<div class="page-source-edit-header">' +
+            '<span class="page-source-edit-title">编辑 · ' + esc(pagePath) + '</span>' +
+            '<div class="page-source-edit-actions">' +
+              '<span class="page-source-edit-status" id="paSourceEditStatus"></span>' +
+              '<button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>' +
+              '<button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>' +
+            '</div>' +
+          '</div>' +
+          '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>' +
+        '</div>' +
 
       container.insertAdjacentHTML('beforeend', html);
 
@@ -1154,6 +1168,157 @@
       sourceClose.addEventListener('click', function() {
         sourceBlock.hidden = true;
       });
+
+      // ---------- 编辑源代码（仅作者/站长）----------
+      (function initSourceEditor() {
+        var toggleBtn = document.getElementById('paSourceEditToggle');
+        var panel = document.getElementById('paSourceEditPanel');
+        var textarea = document.getElementById('paSourceEditTextarea');
+        var statusEl = document.getElementById('paSourceEditStatus');
+        var closeBtn = document.getElementById('paSourceEditClose');
+        var saveBtn = document.getElementById('paSourceEditSave');
+        if (!toggleBtn || !panel) return;
+
+        //  权限确定前先隐藏
+        toggleBtn.hidden = true;
+
+        var isDirty = false;
+        var isLoaded = false;
+
+        var ready = window.fw.rolesReady || Promise.resolve();
+        ready.then(function () {
+          var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+          var canEdit = cu && (
+            (record.authorId != null && record.authorId === cu.id) ||
+            cu.is_owner === true
+          );
+          if (!canEdit) return;
+          toggleBtn.hidden = false;
+        });
+
+        // Tab → 空格
+        textarea.addEventListener('keydown', function (e) {
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            var cu2 = window.fw.getCurrentUser && window.fw.getCurrentUser();
+            var tabSize = (cu2 && cu2.tab_size) || 2;
+            var indent = new Array(tabSize + 1).join(' ');
+            var start = this.selectionStart;
+            var end = this.selectionEnd;
+            this.value = this.value.slice(0, start) + indent + this.value.slice(end);
+            this.selectionStart = this.selectionEnd = start + indent.length;
+            markDirty();
+          }
+        });
+
+        // Ctrl+S 保存
+        textarea.addEventListener('keydown', function (e) {
+          if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+            e.preventDefault();
+            save();
+          }
+        });
+
+        textarea.addEventListener('input', markDirty);
+
+        function markDirty() {
+          isDirty = true;
+          statusEl.textContent = '未保存';
+        }
+
+        function openPanel() {
+          panel.hidden = false;
+          if (isLoaded) {
+            textarea.focus();
+            return;
+          }
+          statusEl.textContent = '加载中…';
+          textarea.value = '';
+
+          fetch('/api/page-content?path=' + encodeURIComponent(pagePath), {
+            credentials: 'same-origin'
+          })
+            .then(function (r) {
+              return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+            })
+            .then(function (res) {
+              if (res.ok && typeof res.data.content === 'string') {
+                textarea.value = res.data.content;
+                isLoaded = true;
+                isDirty = false;
+                statusEl.textContent = '已加载';
+                textarea.focus();
+              } else {
+                statusEl.textContent = '加载失败：' +
+                  ((res.data && res.data.error) || '未知错误');
+              }
+            })
+            .catch(function (e) {
+              statusEl.textContent = '网络错误：' + e.message;
+            });
+        }
+
+        function closePanel(force) {
+          if (isDirty && !force) {
+            window.fw.ui.confirm('有未保存的修改，确定关闭？', { type: 'warn' })
+              .then(function (ok) { if (ok) closePanel(true); });
+            return;
+          }
+          panel.hidden = true;
+          isDirty = false;
+        }
+
+        async function save() {
+          var content = textarea.value;
+          saveBtn.disabled = true;
+          saveBtn.textContent = '保存中…';
+          statusEl.textContent = '';
+
+          try {
+            var r = await fetch('/api/page-content', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: pagePath, content: content })
+            });
+            var data = await r.json();
+            if (r.ok && data.success) {
+              isDirty = false;
+              statusEl.textContent = '已保存';
+              await window.fw.ui.alert(
+                '已保存。\n\nCloudflare Pages 正在重新部署，约 1 分钟后刷新页面即可看到。',
+                { type: 'success' }
+              );
+              closePanel(true);
+            } else {
+              await window.fw.ui.alert(
+                '保存失败：' + ((data && data.error) || '未知错误'),
+                { type: 'error' }
+              );
+            }
+          } catch (e) {
+            await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = '保存';
+          }
+        }
+
+        toggleBtn.addEventListener('click', function () {
+          if (panel.hidden) openPanel();
+          else closePanel(false);
+        });
+        closeBtn.addEventListener('click', function () { closePanel(false); });
+        saveBtn.addEventListener('click', save);
+
+        // 关闭标签页时警告
+        window.addEventListener('beforeunload', function (e) {
+          if (!panel.hidden && isDirty) {
+            e.preventDefault();
+          }
+        });
+      })();
+
       // ---------- 评分 ----------
       var rateBtn = document.getElementById('paRate');
       var ratePanel = document.getElementById('paRatePanel');

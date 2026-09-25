@@ -33,7 +33,6 @@ async function checkAuth(env, pagePath, user) {
 
 export async function onRequestGet(context) {
   const { request, env } = context;
-
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
@@ -57,7 +56,6 @@ export async function onRequestGet(context) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
-
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
