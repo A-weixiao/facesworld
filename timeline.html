@@ -5,9 +5,122 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>时间线 · Face's World维基</title>
   <meta name="description" content="Face's World维基 - 时间线">
-    <script src="/theme-init.js"></script>
-
+  <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/common.css">
+
+  <style>
+    /* ===== timeline.html 独有样式 ===== */
+
+    .tl-scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 30px 0 50px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+    .tl-scroll::-webkit-scrollbar { height: 6px; }
+    .tl-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-light);
+      border-radius: 3px;
+    }
+
+    .tl-track {
+      display: flex;
+      justify-content: safe center;
+      padding: 60px 60px 40px;
+      min-width: min-content;
+      position: relative;
+    }
+
+    .tl-node {
+      position: relative;
+      flex: 0 0 auto;
+      padding: 0 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 1;
+    }
+    .tl-node:hover { transform: translateY(-4px); }
+
+    /* 节点之间的连线 */
+    .tl-node::before {
+      content: '';
+      position: absolute;
+      top: 8px;
+      left: -88px;
+      width: 88px;
+      height: 2px;
+      background: var(--border-light);
+      z-index: 0;
+      transition: background 0.25s;
+    }
+    .tl-node:first-child::before { display: none; }
+    .tl-node:hover::before,
+    .tl-node.tl-current::before {
+      background: var(--border-hover);
+    }
+
+    .tl-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 2px solid var(--border-hover);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      flex-shrink: 0;
+      box-sizing: border-box;
+    }
+    .tl-node:hover .tl-dot {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+      transform: scale(1.35);
+    }
+
+    .tl-year {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      letter-spacing: 2px;
+      white-space: nowrap;
+      transition: color 0.25s;
+      font-variant-numeric: tabular-nums;
+    }
+    .tl-node:hover .tl-year { color: var(--text-primary); }
+
+    /* 当前页高亮 */
+    .tl-node.tl-current .tl-dot {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+      box-shadow: 0 0 0 5px rgba(200, 200, 200, 0.12);
+    }
+    .tl-node.tl-current .tl-year {
+      color: var(--text-primary);
+      font-weight: bold;
+    }
+
+    .tl-loading,
+    .tl-empty {
+      flex: 1;
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-style: italic;
+    }
+
+    @media (max-width: 768px) {
+      .tl-track { padding: 50px 30px 30px; }
+      .tl-node { padding: 0 30px; gap: 14px; }
+      .tl-node::before { left: -60px; width: 60px; }
+      .tl-dot { width: 16px; height: 16px; }
+      .tl-node::before { top: 7px; }
+      .tl-year { font-size: 0.95rem; letter-spacing: 1px; }
+    }
+  </style>
 </head>
 <body>
 
@@ -27,7 +140,13 @@
     <div class="page-container">
       <div class="region-content">
         <div class="h3-title">时间线</div>
-        <p id="randomStatus">占位页面，我们正在等待有人来写这些条目</p>
+        <p>拖动或滑动查看全部时间点，点击节点进入对应年份。</p>
+
+        <div class="tl-scroll">
+          <div class="tl-track" id="tlTrack">
+            <div class="tl-loading">正在加载…</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -39,5 +158,57 @@
   <script src="/js/content.js"></script>
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
+  <script>
+    (function() {
+      'use strict';
+
+      var esc = window.fw.esc;
+      var escapeAttr = window.fw.escapeAttr;
+
+      var track = document.getElementById('tlTrack');
+      if (!track) return;
+
+      function render(nodes) {
+        if (!nodes.length) {
+          track.innerHTML = '<div class="tl-empty">暂无时间线数据</div>';
+          return;
+        }
+
+        var currentPath = location.pathname.replace(/\/+$/, '') || '/';
+
+        track.innerHTML = nodes.map(function(n) {
+          var path = String(n.page.path || '');
+          var isCurrent = path === currentPath;
+          return '<a class="tl-node' + (isCurrent ? ' tl-current' : '') + '" ' +
+            'href="' + escapeAttr(path) + '">' +
+            '<span class="tl-dot"></span>' +
+            '<span class="tl-year">' + esc(n.title) + '</span>' +
+          '</a>';
+        }).join('');
+      }
+
+      fetch('/api/pages?tag=' + encodeURIComponent('时间线'))
+        .then(function(r) { return r.json(); })
+        .then(function(resp) {
+          var pages = resp && Array.isArray(resp.pages) ? resp.pages : [];
+
+          var nodes = pages.map(function(p) {
+            var title = String(p.title || '').trim();
+            var m = title.match(/(\d{4})/);
+            var year = m ? parseInt(m[1], 10) : NaN;
+            return { page: p, year: year, title: title };
+          }).filter(function(n) {
+            return !isNaN(n.year);
+          });
+
+          nodes.sort(function(a, b) { return a.year - b.year; });
+
+          render(nodes);
+        })
+        .catch(function(e) {
+          track.innerHTML = '<div class="tl-empty">加载失败：' + esc(e.message) + '</div>';
+        });
+    })();
+  </script>
 </body>
 </html>
