@@ -24,11 +24,6 @@ import { checkRateLimit } from '../_lib/ratelimit.js';
 
 const DRAFTS_FILE = 'drafts.json';
 
-const rl = await checkRateLimit(env, 'chuname:' + user.id, 24 * 60 * 60 * 1000, 2);
-if (!rl.ok) {
-  return json({ error: '改用户名过于频繁，请稍后再试' }, 429);
-}
-
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -39,7 +34,7 @@ export async function onRequestPost(context) {
   //    改用户名触发大量 D1 + GitHub API 操作，必须限流
   const rl = await checkRateLimit(env, 'chuname:' + user.id, 24 * 60 * 60 * 1000, 2);
   if (!rl.ok) {
-    return json({ error: '改用户名过于频繁，24 小时内最多 2 次' }, 429);
+    return json({ error: '改用户名过于频繁，请稍后再试' }, 429);
   }
 
   let body;

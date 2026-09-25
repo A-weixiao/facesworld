@@ -8,11 +8,6 @@ import {
 } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
 
-const rl = await checkRateLimit(env, 'chuname:' + user.id, 24 * 60 * 60 * 1000, 2);
-if (!rl.ok) {
-  return json({ error: '改用户名过于频繁，请稍后再试' }, 429);
-}
-
 export async function onRequestPost(context) {
   const { request, env } = context;
 
