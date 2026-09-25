@@ -6,12 +6,24 @@
 import {
   getUserFromRequest, json, hashPassword, randomHex, validatePassword
 } from '../_lib/auth.js';
+import { checkRateLimit } from '../_lib/ratelimit.js';
+
+const rl = await checkRateLimit(env, 'chuname:' + user.id, 24 * 60 * 60 * 1000, 2);
+if (!rl.ok) {
+  return json({ error: '改用户名过于频繁，请稍后再试' }, 429);
+}
 
 export async function onRequestPost(context) {
   const { request, env } = context;
 
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
+
+  //  限流：按用户，1 小时 5 次
+  const rl = await checkRateLimit(env, 'chpwd:' + user.id, 60 * 60 * 1000, 5);
+  if (!rl.ok) {
+    return json({ error: '操作过于频繁，请 1 小时后再试' }, 429);
+  }
 
   let body;
   try { body = await request.json(); }

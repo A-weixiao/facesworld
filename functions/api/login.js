@@ -1,9 +1,16 @@
 import {
   json, makeSetCookie, hashPassword, createSession, SESSION_DAYS
 } from '../_lib/auth.js';
+import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
 
 // 用户不存在时用的假盐，用来消除时间差（防用户名枚举）
 const DUMMY_SALT = '00000000000000000000000000000000';  // 32 hex = 16 bytes
+
+const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+const rl = await checkRateLimit(env, 'login:' + ip + ':' + username, 5 * 60 * 1000, 10);
+if (!rl.ok) {
+  return json({ error: '尝试次数过多，请 5 分钟后再试' }, 429);
+}
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -17,6 +24,21 @@ export async function onRequestPost(context) {
 
   if (!username || !password) {
     return json({ error: '请填写用户名和密码' }, 400);
+  }
+
+  //  限流：按 IP + 用户名，5 分钟 10 次
+  //    按 IP 单独限流太严（同一 NAT 后的用户会互相影响）
+  //    按用户名单独限流可被换 IP 绕过
+  //    组合起来能挡住"针对某个账号的爆破"
+  const ip = getClientIP(request);
+  const rl = await checkRateLimit(
+    env,
+    'login:' + ip + ':' + username,
+    5 * 60 * 1000,
+    10
+  );
+  if (!rl.ok) {
+    return json({ error: '尝试次数过多，请 5 分钟后再试' }, 429);
   }
 
   const user = await env.DB.prepare(

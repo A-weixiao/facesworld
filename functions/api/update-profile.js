@@ -127,7 +127,7 @@ function sanitizeBioHtml(html) {
 // 属性名 + 值都必须在白名单内，否则该声明整体丢弃。
 // 用无原型对象，从根上杜绝 constructor / __proto__ / toString 等键
 var ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
-  'color': /^#[0-9a-f]{3,8}$|^rgb\(|^rgba\(|^hsl\(|^[a-z]+$/i,
+  'color': /^(#[0-9a-f]{3,8}|rgba?\([\d,.\s%]+\)|hsla?\([\d,.\s%]+\)|[a-z]+)$/i,
   'font-size': /^[\d.]+(px|em|rem|%|pt)$|^[a-z]+$/i,
   'font-weight': /^(normal|bold|bolder|lighter|[1-9]00)$/i,
   'font-style': /^(normal|italic|oblique)$/i,
@@ -137,7 +137,7 @@ var ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
   'text-align': /^(left|right|center|justify)$/i,
   'text-decoration': /^(none|underline|line-through|overline)$/i,
   'text-transform': /^(none|uppercase|lowercase|capitalize)$/i,
-  'background-color': /^#[0-9a-f]{3,8}$|^rgb\(|^rgba\(|^hsl\(|^[a-z]+$/i
+  'background-color': /^(#[0-9a-f]{3,8}|rgba?\([\d,.\s%]+\)|hsla?\([\d,.\s%]+\)|[a-z]+)$/i
 });
 
 function sanitizeBioCss(css) {
@@ -160,8 +160,13 @@ function sanitizeBioCss(css) {
       var pattern = ALLOWED_CSS_PROPS[prop];
       if (!(pattern instanceof RegExp)) return;
       if (!pattern.test(val)) return;
-      // 只挡真正的逃逸字符；() 要留给 rgb() / rgba() / hsl()
-      if (/[;{}\\]/.test(val)) return;
+      //  挡所有能"逃出 style 上下文"的字符
+      //    · ; { }   —— 声明分隔符
+      //    · \       —— 转义
+      //    · < >     —— 能构造 </style> 关闭标签
+      //    · " '     —— 属性值逃逸
+      //    · &       —— HTML 实体
+      if (/[;{}\\"'<>&]/.test(val)) return;
       out.push(prop + ': ' + val);
     });
   }

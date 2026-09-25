@@ -377,6 +377,13 @@ export async function onRequestGet(context) {
       ).bind(rawParam).first();
     }
 
+  if (!user) {
+    return new Response(renderNotFound(rawParam), {
+      status: 404,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' }
+    });
+  }
+
     const viewer = await getUserFromRequest(request, env);
     const isSelf = !!(viewer && viewer.id === user.id);
 

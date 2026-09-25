@@ -10,6 +10,13 @@ import {
   validateUsername, validatePassword,
   createSession, SESSION_DAYS
 } from '../_lib/auth.js';
+import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
+
+const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+const rl = await checkRateLimit(env, 'register:' + ip, 60 * 60 * 1000, 5);
+if (!rl.ok) {
+  return json({ error: '注册过于频繁，请稍后再试' }, 429);
+}
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -18,6 +25,14 @@ export async function onRequestPost(context) {
   var cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > 100 * 1024) {
     return json({ error: '请求过大' }, 413);
+  }
+
+  //  限流：按 IP，1 小时 5 次
+  //    放在 Turnstile 验证之前 —— 避免攻击者反复消耗 Turnstile 配额
+  const ip = getClientIP(request);
+  const rl = await checkRateLimit(env, 'register:' + ip, 60 * 60 * 1000, 5);
+  if (!rl.ok) {
+    return json({ error: '注册过于频繁，请 1 小时后再试' }, 429);
   }
 
   let body;

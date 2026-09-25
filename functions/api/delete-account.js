@@ -55,8 +55,10 @@ export async function onRequestPost(context) {
   var avatarUrl = row.avatar_url || null;
 
   try {
-    await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
-    await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id).run();
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
+      env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id)
+    ]);
   } catch (e) {
     return json({ error: '注销失败：' + e.message }, 500);
   }

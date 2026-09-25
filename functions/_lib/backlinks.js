@@ -15,14 +15,12 @@ const CONCURRENCY = 3;
 const LINK_RE = /href\s*=\s*["']\/?([a-zA-Z0-9_\-\.]+\.html?)(?:[#?][^"']*)?["']/gi;
 
 // 错误收集（每次 rebuild 前清空）
-const fetchErrors = [];
-
-async function fetchRaw(token, path) {
+async function fetchRaw(token, path, errors) {
   try {
     return await getFileRaw(token, path);
   } catch (e) {
-    if (fetchErrors.length < 5) {
-      fetchErrors.push({ path: path, error: String(e.message || e) });
+    if (errors && errors.length < 5) {
+      errors.push({ path: path, error: String(e.message || e) });
     }
     return null;
   }
@@ -69,6 +67,7 @@ function stripComments(html) {
 }
 
 export async function rebuildBacklinks(token, env) {
+  const fetchErrors = [];
   fetchErrors.length = 0;
 
   const pages = await listPages(env);
@@ -83,7 +82,7 @@ export async function rebuildBacklinks(token, env) {
   });
 
   const htmls = await mapLimit(paths, CONCURRENCY, function (p) {
-    return fetchRaw(token, p);
+    return fetchRaw(token, p, fetchErrors);
   });
 
   const incoming = {};

@@ -113,9 +113,13 @@ export async function onRequestPost(context) {
     // 父评论校验
     if (parentId) {
       const parent = await env.DB.prepare(
-        'SELECT id FROM forum_comments WHERE id = ? AND path = ?'
+        'SELECT id, parent_id FROM forum_comments WHERE id = ? AND path = ?'
       ).bind(parentId, fullPath).first();
       if (!parent) return json({ error: '父评论不存在' }, 404);
+      //  只允许两层：不能回复"已经是子评论"的评论
+      if (parent.parent_id != null) {
+        return json({ error: '只能回复顶级评论' }, 400);
+      }
     }
 
     var comment = {
