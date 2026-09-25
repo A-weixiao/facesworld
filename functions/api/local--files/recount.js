@@ -6,7 +6,7 @@
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
-import { recountAll } from '../../_lib/local-files.js';
+import { recountAll } from '../../_lib/local--files.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
