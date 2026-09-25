@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>本地文件 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - 本地文件库">
+  <script src="/theme-init.js"></script>
+  <link rel="stylesheet" href="/common.css">
+
+  <style>
+    /* ===== local--files.html 独有样式 ===== */
+
+    .lf-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 16px 0 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-dashed);
+    }
+    .lf-stats { font-size: 0.85rem; color: var(--text-muted); letter-spacing: 1px; }
+    .lf-bar-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .lf-search, .lf-upload-btn {
+      padding: 7px 12px;
+      background: var(--bg-content);
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.88rem;
+      border-radius: 4px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .lf-search { flex: 1 1 220px; min-width: 0; max-width: 360px; }
+    .lf-search:focus { border-color: var(--border-hover); }
+    .lf-upload-btn {
+      cursor: pointer;
+      color: var(--text-link);
+      white-space: nowrap;
+    }
+    .lf-upload-btn:hover {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+      border-color: var(--border-hover);
+    }
+
+    /* 网格：和 themes.html 的卡片同样比例 */
+    .lf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .lf-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.15s;
+      cursor: zoom-in;
+      display: flex;
+      flex-direction: column;
+    }
+    .lf-card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+    }
+
+    .lf-preview {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-bottom: 1px solid var(--border-light);
+      background: var(--bg-body);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .lf-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    /* 一行：左上传者 右引用量 */
+    .lf-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+    }
+    .lf-uploader {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .lf-uploader .role-tag {
+      font-size: 0.65rem;
+      height: 16px;
+      padding: 1px 5px 0;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    .lf-refcount {
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lf-empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 0.92rem;
+    }
+
+    /* Lightbox */
+    .lf-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+    .lf-lightbox.open { display: flex; }
+    .lf-lightbox img {
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+      object-fit: contain;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.8);
+    }
+    .lf-lightbox-info {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 40px);
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.75);
+      background: rgba(0, 0, 0, 0.65);
+      padding: 6px 14px;
+      border-radius: 3px;
+      font-family: 'Courier New', Courier, monospace;
+      text-align: center;
+      word-break: break-all;
+    }
+    .lf-lightbox-actions {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      display: flex;
+      gap: 8px;
+    }
+    .lf-lightbox-actions button {
+      padding: 6px 14px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.8rem;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .lf-lightbox-actions button:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* 上传弹窗 */
+    .lf-upload-modal {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-overlay);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lf-upload-modal.open { display: flex; }
+    .lf-upload-box {
+      background: var(--modal-bg);
+      border: 1px solid var(--modal-border);
+      border-radius: 4px;
+      padding: 22px 26px;
+      width: 100%;
+      max-width: 400px;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    .lf-upload-box h3 {
+      font-size: 1rem;
+      color: var(--text-primary);
+      font-weight: normal;
+      letter-spacing: 2px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--modal-border);
+      text-align: center;
+    }
+    .lf-upload-box input[type="text"] {
+      width: 100%;
+      padding: 8px 12px;
+      background: var(--bg-content);
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      border-radius: 4px;
+      outline: none;
+      box-sizing: border-box;
+      margin-bottom: 10px;
+    }
+    .lf-upload-box input[type="text"]:focus { border-color: var(--border-hover); }
+    .lf-upload-preview {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: var(--bg-content);
+      border: 1px dashed var(--border-light);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 12px;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .lf-upload-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .lf-upload-error {
+      font-size: 0.78rem;
+      color: #e05050;
+      min-height: 1em;
+      margin-bottom: 8px;
+    }
+    .lf-upload-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .lf-upload-actions button {
+      padding: 6px 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-link);
+      font-family: inherit;
+      font-size: 0.85rem;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .lf-upload-actions button:hover:not(:disabled) {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+      border-color: var(--border-hover);
+    }
+    .lf-upload-actions button.primary {
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+    }
+    .lf-upload-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    @media (max-width: 768px) {
+      .lf-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+      .lf-search { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+
+    <div class="page-container">
+      <div class="region-content">
+        <div class="h3-title">本地文件</div>
+        <p><code>/local--files/</code> 目录下的所有图片。点击查看大图，右上角可复制引用。</p>
+
+        <div class="lf-bar">
+          <div class="lf-stats" id="lfStats">正在加载…</div>
+          <div class="lf-bar-right">
+            <input type="text" class="lf-search" id="lfSearch" placeholder="搜索文件名…" autocomplete="off">
+            <button type="button" class="lf-upload-btn" id="lfUploadBtn" hidden>+ 上传</button>
+          </div>
+        </div>
+
+        <div class="lf-grid" id="lfGrid"></div>
+      </div>
+    </div>
+
+    <footer class="site-footer"></footer>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lf-lightbox" id="lfLightbox">
+    <div class="lf-lightbox-actions">
+      <button type="button" id="lfCopyPath">复制路径</button>
+      <button type="button" id="lfCopyMd">复制 Markdown</button>
+      <button type="button" id="lfLightboxClose">✕</button>
+    </div>
+    <img id="lfLightboxImg" src="" alt="">
+    <div class="lf-lightbox-info" id="lfLightboxInfo"></div>
+  </div>
+
+  <!-- 上传弹窗 -->
+  <div class="lf-upload-modal" id="lfUploadModal">
+    <div class="lf-upload-box">
+      <h3>上传图片</h3>
+      <input type="text" id="lfUploadName" placeholder="文件名（含扩展名，如 earth.jpg）" autocomplete="off">
+      <div class="lf-upload-preview" id="lfUploadPreview">点击选择图片</div>
+      <input type="file" id="lfUploadFile" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
+      <div class="lf-upload-error" id="lfUploadError"></div>
+      <div class="lf-upload-actions">
+        <button type="button" id="lfUploadCancel">取消</button>
+        <button type="button" class="primary" id="lfUploadSubmit">上传</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/core.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/content.js"></script>
+  <script src="/js/account.js"></script>
+  <script src="/js/page-actions.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var esc = window.fw.esc;
+      var escapeAttr = window.fw.escapeAttr;
+
+      var statsEl = document.getElementById('lfStats');
+      var searchEl = document.getElementById('lfSearch');
+      var gridEl = document.getElementById('lfGrid');
+      var uploadBtn = document.getElementById('lfUploadBtn');
+
+      var lightbox = document.getElementById('lfLightbox');
+      var lightboxImg = document.getElementById('lfLightboxImg');
+      var lightboxInfo = document.getElementById('lfLightboxInfo');
+
+      var uploadModal = document.getElementById('lfUploadModal');
+      var uploadName = document.getElementById('lfUploadName');
+      var uploadPreview = document.getElementById('lfUploadPreview');
+      var uploadFile = document.getElementById('lfUploadFile');
+      var uploadError = document.getElementById('lfUploadError');
+      var uploadCancel = document.getElementById('lfUploadCancel');
+      var uploadSubmit = document.getElementById('lfUploadSubmit');
+
+      var ALL = [];
+      var filtered = [];
+      var currentFile = null;
+      var pickedImage = null;   // { dataUrl, ext }
+
+      function render() {
+        if (!filtered.length) {
+          gridEl.innerHTML = '<div class="lf-empty">' +
+            (searchEl.value.trim() ? '没有匹配的图片' : '暂无图片') + '</div>';
+          return;
+        }
+        gridEl.innerHTML = filtered.map(function (f) {
+          var uploaderHtml = '';
+          if (f.uploader) {
+            var nameHtml = (typeof window.fw.displayName === 'function')
+              ? window.fw.displayName(f.uploader, f.uploaderId)
+              : esc(f.uploader);
+            uploaderHtml = nameHtml;
+          } else {
+            uploaderHtml = '<span style="opacity:.5">未知</span>';
+          }
+          return '<div class="lf-card" data-name="' + escapeAttr(f.name) + '">' +
+            '<div class="lf-preview">' +
+              '<img src="' + escapeAttr(f.url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
+            '</div>' +
+            '<div class="lf-footer">' +
+              '<div class="lf-uploader">' + uploaderHtml + '</div>' +
+              '<div class="lf-refcount">引用 ' + (f.refCount || 0) + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function applyFilter() {
+        var kw = searchEl.value.trim().toLowerCase();
+        filtered = kw
+          ? ALL.filter(function (f) { return f.name.toLowerCase().indexOf(kw) !== -1; })
+          : ALL.slice();
+        render();
+        statsEl.textContent = kw
+          ? '匹配 ' + filtered.length + ' / ' + ALL.length + ' 张'
+          : '共 ' + ALL.length + ' 张';
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text);
+        }
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            var ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            ok ? resolve() : reject(new Error('复制失败'));
+          } catch (e) { document.body.removeChild(ta); reject(e); }
+        });
+      }
+
+      // 点击卡片
+      gridEl.addEventListener('click', function (e) {
+        var card = e.target.closest && e.target.closest('.lf-card');
+        if (!card) return;
+        var name = card.getAttribute('data-name');
+        if (!name) return;
+        openLightbox(name);
+      });
+
+      function openLightbox(name) {
+        currentFile = name;
+        lightboxImg.src = '/local--files/' + encodeURIComponent(name);
+        lightboxImg.alt = name;
+        lightboxInfo.textContent = '/local--files/' + name;
+        lightbox.classList.add('open');
+      }
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+        lightboxImg.src = '';
+        lightboxInfo.textContent = '';
+        currentFile = null;
+      }
+
+      lightbox.addEventListener('click', function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.getElementById('lfLightboxClose').addEventListener('click', closeLightbox);
+      document.getElementById('lfCopyPath').addEventListener('click', function () {
+        if (!currentFile) return;
+        copyText('/local--files/' + currentFile).then(function () {
+          lightboxInfo.textContent = '已复制路径';
+          setTimeout(function () {
+            lightboxInfo.textContent = '/local--files/' + currentFile;
+          }, 1200);
+        }).catch(function (e) { window.fw.ui.alert('复制失败：' + e.message, { type: 'error' }); });
+      });
+      document.getElementById('lfCopyMd').addEventListener('click', function () {
+        if (!currentFile) return;
+        var alt = currentFile.replace(/\.[^.]+$/, '');
+        copyText('![' + alt + '](/local--files/' + currentFile + ')').then(function () {
+          lightboxInfo.textContent = '已复制 Markdown';
+          setTimeout(function () {
+            lightboxInfo.textContent = '/local--files/' + currentFile;
+          }, 1200);
+        }).catch(function (e) { window.fw.ui.alert('复制失败：' + e.message, { type: 'error' }); });
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          if (lightbox.classList.contains('open')) closeLightbox();
+          if (uploadModal.classList.contains('open')) closeUpload();
+        }
+      });
+
+      // 搜索
+      var searchTimer = null;
+      searchEl.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(applyFilter, 150);
+      });
+
+      // 上传
+      function openUpload() {
+        uploadName.value = '';
+        uploadError.textContent = '';
+        uploadPreview.innerHTML = '点击选择图片';
+        pickedImage = null;
+        uploadModal.classList.add('open');
+        uploadName.focus();
+      }
+      function closeUpload() {
+        uploadModal.classList.remove('open');
+        pickedImage = null;
+      }
+
+      uploadBtn.addEventListener('click', openUpload);
+      uploadCancel.addEventListener('click', closeUpload);
+      uploadModal.addEventListener('click', function (e) {
+        if (e.target === uploadModal) closeUpload();
+      });
+
+      uploadPreview.addEventListener('click', function () {
+        uploadFile.click();
+      });
+      uploadFile.addEventListener('change', function () {
+        var file = uploadFile.files && uploadFile.files[0];
+        if (!file) return;
+        uploadFile.value = '';
+
+        if (file.size > 5 * 1024 * 1024) {
+          uploadError.textContent = '原图不能超过 5MB';
+          return;
+        }
+        if (!/^image\/(png|jpeg|jpg|gif|webp|svg\+xml)$/i.test(file.type)) {
+          uploadError.textContent = '只支持 png / jpg / gif / webp / svg';
+          return;
+        }
+
+        // 自动填文件名（如果为空）
+        if (!uploadName.value.trim()) {
+          uploadName.value = file.name.replace(/[\/\\?%*:|"<>]/g, '_');
+        }
+
+        var reader = new FileReader();
+        reader.onload = function () {
+          pickedImage = { dataUrl: reader.result };
+          uploadPreview.innerHTML = '<img src="' + escapeAttr(reader.result) + '" alt="">';
+          uploadError.textContent = '';
+        };
+        reader.onerror = function () {
+          uploadError.textContent = '读取图片失败';
+        };
+        reader.readAsDataURL(file);
+      });
+
+      uploadSubmit.addEventListener('click', async function () {
+        var name = uploadName.value.trim();
+        if (!name) { uploadError.textContent = '请填写文件名'; return; }
+        if (!/\.(png|jpe?g|gif|webp|svg)$/i.test(name)) {
+          uploadError.textContent = '文件名必须以 .png/.jpg/.gif/.webp/.svg 结尾';
+          return;
+        }
+        if (!pickedImage) { uploadError.textContent = '请先选择图片'; return; }
+
+        uploadSubmit.disabled = true;
+        uploadSubmit.textContent = '上传中…';
+        uploadError.textContent = '';
+
+        try {
+          var r = await fetch('/api/local--files', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name, image: pickedImage.dataUrl })
+          });
+          var data = await r.json();
+          if (r.ok && data.success) {
+            closeUpload();
+            await window.fw.ui.alert('上传成功：' + data.name, { type: 'success' });
+            loadFiles();
+          } else {
+            uploadError.textContent = (data && data.error) || '上传失败';
+          }
+        } catch (e) {
+          uploadError.textContent = '网络错误：' + e.message;
+        } finally {
+          uploadSubmit.disabled = false;
+          uploadSubmit.textContent = '上传';
+        }
+      });
+
+      // 加载列表
+      function loadFiles() {
+        statsEl.textContent = '正在加载…';
+        fetch('/api/local--files?t=' + Date.now())
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok) throw new Error((res.data && res.data.error) || 'HTTP ' + res.status);
+            ALL = Array.isArray(res.data.files) ? res.data.files : [];
+            applyFilter();
+          })
+          .catch(function (e) {
+            statsEl.textContent = '⚠️ ' + e.message;
+            gridEl.innerHTML = '<div class="lf-empty">无法读取文件列表</div>';
+          });
+      }
+
+      // 站长显示上传按钮
+      var ready = window.fw.rolesReady || Promise.resolve();
+      ready.then(function () {
+        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        if (cu && cu.is_owner === true) {
+          uploadBtn.hidden = false;
+        }
+      });
+
+      loadFiles();
+    })();
+  </script>
+</body>
+</html>
