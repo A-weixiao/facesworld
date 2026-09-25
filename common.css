@@ -139,7 +139,6 @@ html {
 }
 
 html.sidebar-collapsed {
-  --sidebar-width: 0px;
   --sidebar-gap: 0px;
 }
 
