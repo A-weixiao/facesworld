@@ -217,38 +217,46 @@ async function performMove(token, env, context, pagePath, target, user) {
   if (srcContent === null) return json({ error: '源文件读取失败' }, 404);
 
   //  目标已存在：
-  //    · 内容完全相同 → 视为上次移动的残留（D1 batch 失败留下的），继续
+  //    · 内容完全相同 → 上次移动的残留（D1 batch 失败留下的），跳过写文件
   //    · 内容不同 → 拒绝，防止覆盖别人的文件
-  var targetExists = false;
+  //
+  //  ⚠️ 不能用"内容相同也带 sha 覆盖写"的方案 ——
+  //     GitHub Contents API 对"内容未变化"的提交可能返回
+  //     422 "No changes to commit"，而 read422Body 的 conflict
+  //     正则匹配不到它，会被抛成普通 Error 返回 500。
+  //     正确做法是：内容一致就跳过 putFile。
+  var fileAlreadyAtTarget = false;
   if (targetMeta) {
+    var targetContent;
     try {
-      const targetContent = await getFileRaw(token, newPath);
-      if (targetContent === srcContent) {
-        //  内容一致 → 残留，允许继续（后面会覆盖写，但内容相同无副作用）
-        targetExists = true;
-      } else {
-        return json({ error: '目标文件 ' + newPath + ' 已存在且内容不同' }, 409);
-      }
+      targetContent = await getFileRaw(token, newPath);
     } catch (e) {
-      return json({ error: '目标文件 ' + newPath + ' 已存在，读取失败' }, 409);
+      //  网络抖动更接近 500 而不是 409
+      return json({ error: '目标文件读取失败，请重试' }, 500);
+    }
+
+    if (targetContent === srcContent) {
+      fileAlreadyAtTarget = true;
+    } else {
+      return json({ error: '目标文件 ' + newPath + ' 已存在且内容不同' }, 409);
     }
   }
 
-  // 1) 写新文件
-  //    如果目标已存在且内容相同（残留），带上 sha 覆盖；否则新建
-  try {
-    await putFile(
-      token,
-      newPath,
-      srcContent,
-      'Move: ' + pagePath + ' → ' + newPath + ' (by ' + user.username + ')',
-      targetExists && targetMeta ? targetMeta.sha : null
-    );
-  } catch (e) {
-    if (e && e.name === 'ConflictError') {
-      return json({ error: '目标文件已被他人创建：' + newPath }, 409);
+  // 1) 写新文件 —— 只在目标不存在（或不是残留）时
+  if (!fileAlreadyAtTarget) {
+    try {
+      await putFile(
+        token,
+        newPath,
+        srcContent,
+        'Move: ' + pagePath + ' → ' + newPath + ' (by ' + user.username + ')'
+      );
+    } catch (e) {
+      if (e && e.name === 'ConflictError') {
+        return json({ error: '目标文件已被修改，请刷新重试' }, 409);
+      }
+      throw e;
     }
-    throw e;
   }
 
   // 2) 改 D1 记录 —— 用 batch 保证原子性
