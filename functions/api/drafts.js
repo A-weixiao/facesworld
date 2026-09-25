@@ -72,7 +72,6 @@ function buildDraftHtml(title) {
     '</body>',
     '</body>',
     '</html>',
-    ''
   ].join('\n');
 }
 
