@@ -110,7 +110,7 @@
             '</div>' +
           '</div>' +
         '</div>'
-        
+
       container.insertAdjacentHTML('beforeend', html);
 
 
@@ -529,32 +529,6 @@
         };
         document.addEventListener('keydown', onEsc);
       }
-
-      // ---------- 实时编辑器 ----------
-      (function initLiveEditor() {
-        //  立刻创建按钮但先隐藏 —— 不阻塞 UI
-        var fab = document.createElement('button');
-        fab.type = 'button';
-        fab.className = 'page-editor-fab';
-        fab.id = 'paEditorFab';
-        fab.title = '编辑本页';
-        fab.textContent = '✎';
-        fab.hidden = true;
-        document.body.appendChild(fab);
-
-        //  等权限确定后再显示 / 绑定
-        var ready = window.fw.rolesReady || Promise.resolve();
-        ready.then(function () {
-          var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-          var canEdit = cu && (
-            (record.authorId != null && record.authorId === cu.id) ||
-            cu.is_owner === true
-          );
-          if (!canEdit) return;
-          fab.hidden = false;
-          setupLiveEditor(fab);
-        });
-      })();
 
       function setupLiveEditor(fab) {
         // 编辑器面板
