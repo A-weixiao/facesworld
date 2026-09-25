@@ -2861,7 +2861,7 @@ html.theme-transitioning *::after {
 /* 右下角悬浮按钮 */
 .page-editor-fab {
   position: fixed;
-  right: 24px;
+  right: max(24px, calc((100vw - 1100px) / 2 + 24px));
   bottom: 24px;
   width: 48px;
   height: 48px;

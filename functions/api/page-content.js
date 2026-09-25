@@ -1,7 +1,7 @@
 // ==============================================================
 // functions/api/page-content.js
-// GET  /api/page-content?path=/xxx.html   读页面源码
-// POST /api/page-content  { path, content } 保存页面源码
+// GET  /api/page-content?path=/xxx.html
+// POST /api/page-content  { path, content }
 // 仅页面作者 / 站长可操作
 // ==============================================================
 
@@ -11,7 +11,7 @@ import {
 } from '../_lib/github.js';
 import { getPage } from '../_lib/pages.js';
 
-const MAX_CONTENT = 1024 * 1024;   // 1 MB
+const MAX_CONTENT = 1024 * 1024;
 
 function isValidPath(p) {
   return /^[a-zA-Z0-9_\-\.]+\.html?$/.test(p) && p.indexOf('..') === -1;
@@ -31,7 +31,6 @@ async function checkAuth(env, pagePath, user) {
   return { ok: true, record };
 }
 
-// ---------- GET ----------
 export async function onRequestGet(context) {
   const { request, env } = context;
 
@@ -56,7 +55,6 @@ export async function onRequestGet(context) {
   }
 }
 
-// ---------- POST ----------
 export async function onRequestPost(context) {
   const { request, env } = context;
 
