@@ -531,6 +531,189 @@
         document.addEventListener('keydown', onEsc);
       }
 
+      // ---------- 实时编辑器 ----------
+      (function initLiveEditor() {
+        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        var canEdit = cu && (
+          (record.authorId != null && record.authorId === cu.id) ||
+          cu.is_owner === true
+        );
+        if (!canEdit) return;
+
+        // 悬浮按钮
+        var fab = document.createElement('button');
+        fab.type = 'button';
+        fab.className = 'page-editor-fab';
+        fab.id = 'paEditorFab';
+        fab.title = '编辑本页';
+        fab.textContent = '✎';
+        document.body.appendChild(fab);
+
+        // 编辑器面板
+        var editor = document.createElement('div');
+        editor.className = 'page-editor';
+        editor.id = 'paLiveEditor';
+        editor.innerHTML =
+          '<div class="page-editor-header">' +
+            '<div class="page-editor-title">编辑 · ' + esc(pagePath) + '</div>' +
+            '<div class="page-editor-actions">' +
+              '<span class="page-editor-status" id="paEditorStatus"></span>' +
+              '<button type="button" class="page-editor-btn" id="paEditorClose">关闭</button>' +
+              '<button type="button" class="page-editor-btn primary" id="paEditorSave">保存</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="page-editor-body">' +
+            '<div class="page-editor-pane">' +
+              '<div class="page-editor-pane-label">预览</div>' +
+              '<iframe class="page-editor-iframe" id="paEditorFrame" ' +
+                'sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals">' +
+              '</iframe>' +
+            '</div>' +
+            '<div class="page-editor-pane">' +
+              '<div class="page-editor-pane-label">源码</div>' +
+              '<textarea class="page-editor-textarea" id="paEditorTextarea" spellcheck="false"></textarea>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(editor);
+
+        var frame = document.getElementById('paEditorFrame');
+        var textarea = document.getElementById('paEditorTextarea');
+        var statusEl = document.getElementById('paEditorStatus');
+
+        var isDirty = false;
+        var previewTimer = null;
+
+        // Tab → 空格
+        textarea.addEventListener('keydown', function (e) {
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            var cu2 = window.fw.getCurrentUser && window.fw.getCurrentUser();
+            var tabSize = (cu2 && cu2.tab_size) || 2;
+            var indent = new Array(tabSize + 1).join(' ');
+            var start = this.selectionStart;
+            var end = this.selectionEnd;
+            this.value = this.value.slice(0, start) + indent + this.value.slice(end);
+            this.selectionStart = this.selectionEnd = start + indent.length;
+            schedulePreview();
+          }
+        });
+
+        // Ctrl+S 保存
+        textarea.addEventListener('keydown', function (e) {
+          if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+            e.preventDefault();
+            save();
+          }
+        });
+
+        function schedulePreview() {
+          isDirty = true;
+          statusEl.textContent = '未保存';
+          clearTimeout(previewTimer);
+          previewTimer = setTimeout(updatePreview, 800);
+        }
+
+        function updatePreview() {
+          frame.srcdoc = textarea.value;
+        }
+
+        textarea.addEventListener('input', schedulePreview);
+
+        function openEditor() {
+          statusEl.textContent = '加载中…';
+          textarea.value = '';
+          frame.srcdoc = '';
+          editor.classList.add('open');
+
+          fetch('/api/page-content?path=' + encodeURIComponent(pagePath), {
+            credentials: 'same-origin'
+          })
+            .then(function (r) {
+              return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+            })
+            .then(function (res) {
+              if (res.ok && typeof res.data.content === 'string') {
+                textarea.value = res.data.content;
+                isDirty = false;
+                statusEl.textContent = '已加载';
+                frame.srcdoc = res.data.content;
+                textarea.focus();
+              } else {
+                statusEl.textContent = '加载失败：' +
+                  ((res.data && res.data.error) || '未知错误');
+              }
+            })
+            .catch(function (e) {
+              statusEl.textContent = '网络错误：' + e.message;
+            });
+        }
+
+        function closeEditor(force) {
+          if (isDirty && !force) {
+            fw.ui.confirm('有未保存的修改，确定关闭？', { type: 'warn' })
+              .then(function (ok) { if (ok) closeEditor(true); });
+            return;
+          }
+          editor.classList.remove('open');
+          isDirty = false;
+          setTimeout(function () {
+            if (!editor.classList.contains('open')) {
+              frame.srcdoc = '';
+            }
+          }, 400);
+        }
+
+        async function save() {
+          var content = textarea.value;
+          var btn = document.getElementById('paEditorSave');
+          btn.disabled = true;
+          btn.textContent = '保存中…';
+          statusEl.textContent = '';
+
+          try {
+            var r = await fetch('/api/page-content', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: pagePath, content: content })
+            });
+            var data = await r.json();
+            if (r.ok && data.success) {
+              isDirty = false;
+              statusEl.textContent = '已保存';
+              await fw.ui.alert(
+                '已保存。\n\nCloudflare Pages 正在重新部署，约 1 分钟后刷新页面即可看到。',
+                { type: 'success' }
+              );
+              closeEditor(true);
+            } else {
+              await fw.ui.alert(
+                '保存失败：' + ((data && data.error) || '未知错误'),
+                { type: 'error' }
+              );
+            }
+          } catch (e) {
+            await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '保存';
+          }
+        }
+
+        fab.addEventListener('click', openEditor);
+        document.getElementById('paEditorClose').addEventListener('click', function () {
+          closeEditor(false);
+        });
+        document.getElementById('paEditorSave').addEventListener('click', save);
+
+        // 关闭浏览器 / 刷新时提示
+        window.addEventListener('beforeunload', function (e) {
+          if (editor.classList.contains('open') && isDirty) {
+            e.preventDefault();
+          }
+        });
+      })();
+
       authorBtn.addEventListener('click', function() {
         var willOpen = authorBlock.hidden;
         closeAllBlocks('paAuthorBlock');
