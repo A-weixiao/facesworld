@@ -174,7 +174,10 @@
     }
     @media (max-width: 768px) {
       .lf-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
-      .lf-search { max-width: 100%; }
+      .lf-stats { flex: 1 1 100%; }
+      .lf-bar-right { flex: 1 1 100%; flex-wrap: nowrap; }
+      .lf-search { max-width: none; flex: 1 1 auto; min-width: 0; }
+      .lf-upload-btn { flex-shrink: 0; }
     }
   </style>
 </head>
@@ -196,7 +199,7 @@
     <div class="page-container">
       <div class="region-content">
         <div class="h3-title">本地文件</div>
-        <p><code>/local--files/</code> 目录下的所有图片。点击查看大图，右上角可复制引用。</p>
+        <p>本网站的所有图片。点击查看大图，右上角可复制引用。</p>
 
         <div class="lf-bar">
           <div class="lf-stats" id="lfStats">正在加载…</div>

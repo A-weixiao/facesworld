@@ -10,6 +10,7 @@ import {
   getInstallationToken, listDir, putBinaryFile, getFileMeta
 } from '../_lib/github.js';
 import { isImageFile, loadMeta, upsertMeta } from '../_lib/local-files.js';
+import { checkRateLimit } from '../_lib/ratelimit.js';
 
 const CACHE_TTL = 60;
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -82,7 +83,12 @@ export async function onRequestPost(context) {
 
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
-  if (!user.is_owner) return json({ error: '仅站长可上传' }, 403);
+
+  //  限流：每人每天 20 张
+  const rl = await checkRateLimit(env, 'lfup:' + user.id, 24 * 60 * 60 * 1000, 20);
+  if (!rl.ok) {
+    return json({ error: '今日上传已达上限（20 张/天）' }, 429);
+  }
 
   //  content-length 预检
   var cl = request.headers.get('content-length');
@@ -104,7 +110,7 @@ export async function onRequestPost(context) {
   // 扩展名白名单
   var m = rawName.match(/\.(png|jpe?g|gif|webp|svg)$/i);
   if (!m) {
-    return json({ error: '只支持 png / jpg / gif / webp / svg' }, 400);
+    return json({ error: '只支持图片文件' }, 400);
   }
   var ext = m[1].toLowerCase();
 
