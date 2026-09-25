@@ -208,6 +208,25 @@ body {
               background 0.3s;
 }
 
+.left-sidebar::-webkit-scrollbar {
+  width: 5px;
+}
+.left-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.left-sidebar::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: 3px;
+}
+.left-sidebar::-webkit-scrollbar-thumb:hover {
+  background: var(--border-hover);
+}
+
+.left-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-light) transparent;
+}
+
 html.sidebar-collapsed .left-sidebar {
   transform: translateX(-100%);
   border-right-color: transparent;

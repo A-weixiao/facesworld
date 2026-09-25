@@ -11,7 +11,6 @@
   <link rel="stylesheet" href="/common.css">
 
   <style>
-    /* ===== 404.html 独有样式 ===== */
     .sorry-content {
       text-align: center;
       padding: 50px 20px 20px;
@@ -163,13 +162,11 @@
   <script src="/js/page-actions.js"></script>
   <script>
     (function() {
-      // 显示当前路径
       var el = document.getElementById('sorryPath');
       if (el) {
         el.textContent = location.pathname + location.search;
       }
 
-      // 返回上一页
       var backBtn = document.getElementById('sorryBack');
       if (backBtn) {
         backBtn.addEventListener('click', function() {
