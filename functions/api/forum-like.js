@@ -39,26 +39,24 @@ export async function onRequestPost(context) {
     const comment = await checkComment(env, fullPath, id);
     if (!comment) return json({ error: '评论不存在' }, 404);
 
-    var now = Date.now();
-
-    //  INSERT + UPDATE + SELECT 三步合并成一次 batch
-    //  注意：batch 内语句是顺序执行的，SELECT 拿到的是 UPDATE 之后的值
+    //  INSERT + 重算 + 读回，三步合并成一次 batch
     const batchResults = await env.DB.batch([
       env.DB.prepare(
         'INSERT OR IGNORE INTO forum_likes (comment_id, user_id, created_at) VALUES (?, ?, ?)'
-      ).bind(id, user.id, now),
+      ).bind(id, user.id, Date.now()),
 
+      //  幂等：like_count 重算为 forum_likes 里的真实条数
       env.DB.prepare(
-        'UPDATE forum_comments SET like_count = like_count + 1 ' +
-        'WHERE id = ? AND (SELECT COUNT(*) FROM forum_likes WHERE comment_id = ? AND user_id = ?) > 0'
-      ).bind(id, id, user.id),
+        'UPDATE forum_comments SET like_count = (' +
+        '  SELECT COUNT(*) FROM forum_likes WHERE comment_id = ?' +
+        ') WHERE id = ?'
+      ).bind(id, id),
 
       env.DB.prepare(
         'SELECT like_count FROM forum_comments WHERE id = ?'
       ).bind(id)
     ]);
 
-    //  batchResults[2] 是 SELECT 的结果
     var row = batchResults[2] && batchResults[2].results && batchResults[2].results[0];
     var likeCount = (row && row.like_count) || 0;
 
@@ -93,12 +91,12 @@ export async function onRequestDelete(context) {
         'DELETE FROM forum_likes WHERE comment_id = ? AND user_id = ?'
       ).bind(id, user.id),
 
+      //  同一个 UPDATE，幂等
       env.DB.prepare(
-        'UPDATE forum_comments SET like_count = MAX(0, like_count - 1) ' +
-        'WHERE id = ? AND NOT EXISTS (' +
-        '  SELECT 1 FROM forum_likes WHERE comment_id = ? AND user_id = ?' +
-        ')'
-      ).bind(id, id, user.id),
+        'UPDATE forum_comments SET like_count = (' +
+        '  SELECT COUNT(*) FROM forum_likes WHERE comment_id = ?' +
+        ') WHERE id = ?'
+      ).bind(id, id),
 
       env.DB.prepare(
         'SELECT like_count FROM forum_comments WHERE id = ?'
