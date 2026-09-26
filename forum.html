@@ -1049,9 +1049,34 @@
       var id = btn.getAttribute('data-id');
       if (!id) return;
 
-      var isLiked = btn.classList.contains('liked');
-      btn.disabled = true;
+      //  防连点：上一个请求没回来时忽略
+      if (btn.dataset.pending === '1') return;
+      btn.dataset.pending = '1';
 
+      var isLiked = btn.classList.contains('liked');
+      var cntEl = btn.querySelector('.forum-like-count');
+      var oldCount = parseInt(cntEl.textContent, 10) || 0;
+      var newCount = isLiked ? Math.max(0, oldCount - 1) : oldCount + 1;
+      var c = comments.find(function(x) { return x.id === id; });
+
+      // ============================================================
+      //  乐观更新：立即改 UI（不等服务器）
+      // ============================================================
+      btn.classList.toggle('liked', !isLiked);
+      cntEl.textContent = String(newCount);
+      btn.title = !isLiked ? '取消点赞' : '点赞';
+      if (c) { c.likedByMe = !isLiked; c.likeCount = newCount; }
+
+      function rollback() {
+        btn.classList.toggle('liked', isLiked);
+        cntEl.textContent = String(oldCount);
+        btn.title = isLiked ? '取消点赞' : '点赞';
+        if (c) { c.likedByMe = isLiked; c.likeCount = oldCount; }
+      }
+
+      // ============================================================
+      //  后台请求
+      // ============================================================
       fetch('/api/forum-like', {
         method: isLiked ? 'DELETE' : 'POST',
         credentials: 'same-origin',
@@ -1063,21 +1088,23 @@
       })
       .then(function(res) {
         if (res.ok && res.data.success) {
-          var c = comments.find(function(x) { return x.id === id; });
-          if (c) {
-            c.likedByMe = res.data.liked;
-            c.likeCount = res.data.likeCount;
-          }
+          //  用服务器的真实值校正（可能和乐观值不同——别人同时点了）
           btn.classList.toggle('liked', res.data.liked);
-          var cntEl = btn.querySelector('.forum-like-count');
-          if (cntEl) cntEl.textContent = String(res.data.likeCount || 0);
+          cntEl.textContent = String(res.data.likeCount || 0);
           btn.title = res.data.liked ? '取消点赞' : '点赞';
+          if (c) { c.likedByMe = res.data.liked; c.likeCount = res.data.likeCount; }
         } else {
+          rollback();
           showError((res.data && res.data.error) || '操作失败');
         }
       })
-      .catch(function(e) { showError('网络错误：' + e.message); })
-      .finally(function() { btn.disabled = false; });
+      .catch(function(e) {
+        rollback();
+        showError('网络错误：' + e.message);
+      })
+      .finally(function() {
+        delete btn.dataset.pending;
+      });
     }
 
     function startReply(btn) {

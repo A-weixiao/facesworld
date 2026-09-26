@@ -39,21 +39,30 @@ export async function onRequestPost(context) {
     const comment = await checkComment(env, fullPath, id);
     if (!comment) return json({ error: '评论不存在' }, 404);
 
-    const ins = await env.DB.prepare(
-      'INSERT OR IGNORE INTO forum_likes (comment_id, user_id, created_at) VALUES (?, ?, ?)'
-    ).bind(id, user.id, Date.now()).run();
+    var now = Date.now();
 
-    if (ins.meta && ins.meta.changes > 0) {
-      await env.DB.prepare(
-        'UPDATE forum_comments SET like_count = like_count + 1 WHERE id = ?'
-      ).bind(id).run();
-    }
+    //  INSERT + UPDATE + SELECT 三步合并成一次 batch
+    //  注意：batch 内语句是顺序执行的，SELECT 拿到的是 UPDATE 之后的值
+    const batchResults = await env.DB.batch([
+      env.DB.prepare(
+        'INSERT OR IGNORE INTO forum_likes (comment_id, user_id, created_at) VALUES (?, ?, ?)'
+      ).bind(id, user.id, now),
 
-    const row = await env.DB.prepare(
-      'SELECT like_count FROM forum_comments WHERE id = ?'
-    ).bind(id).first();
+      env.DB.prepare(
+        'UPDATE forum_comments SET like_count = like_count + 1 ' +
+        'WHERE id = ? AND (SELECT COUNT(*) FROM forum_likes WHERE comment_id = ? AND user_id = ?) > 0'
+      ).bind(id, id, user.id),
 
-    return json({ success: true, liked: true, likeCount: (row && row.like_count) || 0 });
+      env.DB.prepare(
+        'SELECT like_count FROM forum_comments WHERE id = ?'
+      ).bind(id)
+    ]);
+
+    //  batchResults[2] 是 SELECT 的结果
+    var row = batchResults[2] && batchResults[2].results && batchResults[2].results[0];
+    var likeCount = (row && row.like_count) || 0;
+
+    return json({ success: true, liked: true, likeCount: likeCount });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }
@@ -79,21 +88,27 @@ export async function onRequestDelete(context) {
     const comment = await checkComment(env, fullPath, id);
     if (!comment) return json({ error: '评论不存在' }, 404);
 
-    const del = await env.DB.prepare(
-      'DELETE FROM forum_likes WHERE comment_id = ? AND user_id = ?'
-    ).bind(id, user.id).run();
+    const batchResults = await env.DB.batch([
+      env.DB.prepare(
+        'DELETE FROM forum_likes WHERE comment_id = ? AND user_id = ?'
+      ).bind(id, user.id),
 
-    if (del.meta && del.meta.changes > 0) {
-      await env.DB.prepare(
-        'UPDATE forum_comments SET like_count = MAX(0, like_count - 1) WHERE id = ?'
-      ).bind(id).run();
-    }
+      env.DB.prepare(
+        'UPDATE forum_comments SET like_count = MAX(0, like_count - 1) ' +
+        'WHERE id = ? AND NOT EXISTS (' +
+        '  SELECT 1 FROM forum_likes WHERE comment_id = ? AND user_id = ?' +
+        ')'
+      ).bind(id, id, user.id),
 
-    const row = await env.DB.prepare(
-      'SELECT like_count FROM forum_comments WHERE id = ?'
-    ).bind(id).first();
+      env.DB.prepare(
+        'SELECT like_count FROM forum_comments WHERE id = ?'
+      ).bind(id)
+    ]);
 
-    return json({ success: true, liked: false, likeCount: (row && row.like_count) || 0 });
+    var row = batchResults[2] && batchResults[2].results && batchResults[2].results[0];
+    var likeCount = (row && row.like_count) || 0;
+
+    return json({ success: true, liked: false, likeCount: likeCount });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }
