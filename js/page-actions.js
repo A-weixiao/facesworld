@@ -55,7 +55,7 @@
       if (!container) return;
 
       // 讨论跳转到独立论坛页，带 path 参数
-      var forumUrl = '/forum.html?path=' + encodeURIComponent(pagePath);
+      var forumUrl = '/forum#path=' + encodeURIComponent(pagePath);
 
       //  统一生成同一套卡片；草稿模式用 hidden 隐藏不需要的
       var draftHide = isDraft ? ' hidden' : '';
@@ -1441,10 +1441,12 @@
             rateLoaded = true;
             renderRate();
           } else {
-            alert('评分失败：' + ((res.data && res.data.error) || '未知错误'));
+            fw.ui.alert('评分失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
           }
         })
-        .catch(function(e) { alert('网络错误：' + e.message); });
+        .catch(function(e) {
+          fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+        });
       }
 
       rateUpBtn.addEventListener('click', function() { submitRating(1); });
