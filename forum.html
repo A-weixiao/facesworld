@@ -603,11 +603,14 @@
     var escapeAttr = window.fw.escapeAttr;
 
     // ---------- 读取 URL 里的 path ----------
+    //  从 hash 读路径：#path=xxx
     function getQueryPath() {
       try {
-        var sp = new URLSearchParams(location.search);
-        var p = sp.get('path') || '';
-        return p.replace(/^\//, '');
+        var hash = location.hash || '';
+        var m = hash.match(/^#path=(.+)$/);
+        if (!m) return '';
+        try { return decodeURIComponent(m[1]).replace(/^\//, ''); }
+        catch (e) { return m[1].replace(/^\//, ''); }
       } catch (e) {
         return '';
       }
