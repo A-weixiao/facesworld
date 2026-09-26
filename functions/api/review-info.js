@@ -8,6 +8,7 @@
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
+import { getDraft } from '../_lib/drafts.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -72,12 +73,7 @@ export async function onRequestGet(context) {
 
 async function readDraftTitle(env, draftPath) {
   try {
-    const { getInstallationToken, getFileRaw } = await import('../_lib/github.js');
-    const token = await getInstallationToken(env);
-    const raw = await getFileRaw(token, 'drafts.json');
-    if (!raw) return draftPath;
-    var drafts = JSON.parse(raw);
-    var rec = Array.isArray(drafts) ? drafts.find(function (d) { return d.path === draftPath; }) : null;
+    const rec = await getDraft(env, draftPath);
     return (rec && rec.title) || draftPath;
   } catch (e) {
     return draftPath;

@@ -1,14 +1,14 @@
 // ==============================================================
 // functions/api/review-list.js
 // GET /api/review-list
-// 列出所有待审核项（草稿 + 图片）
+// 列出所有待审核项（草稿 + 图片 + 举报）
 // 仅管理员 / 站长可见
+//
+//  草稿标题从 D1 读
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
-import { getInstallationToken, getFileRaw } from '../_lib/github.js';
-
-const DRAFTS_FILE = 'drafts.json';
+import { listDrafts } from '../_lib/drafts.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -31,20 +31,14 @@ export async function onRequestGet(context) {
         'WHERE status = ? ORDER BY created_at DESC LIMIT 200'
       ).bind('pending').all();
 
-      //  拿标题 + 作者名
+      //  从 D1 拿所有草稿的标题
+      const allDrafts = await listDrafts(env);
       var titleMap = {};
-      var token = await getInstallationToken(env);
-      const raw = await getFileRaw(token, DRAFTS_FILE);
-      if (raw) {
-        try {
-          var list = JSON.parse(raw);
-          if (Array.isArray(list)) {
-            list.forEach(function (d) {
-              if (d && d.path) titleMap[d.path] = d.title || d.path;
-            });
-          }
-        } catch (e) {}
-      }
+      var authorIdMap = {};
+      allDrafts.forEach(function (d) {
+        titleMap[d.path] = d.title || d.path;
+        authorIdMap[d.path] = d.authorId;
+      });
 
       //  拿作者名
       var authorIds = (rows.results || []).map(function (r) { return r.author_id; });
@@ -65,9 +59,7 @@ export async function onRequestGet(context) {
           title: titleMap[r.draft_path] || r.draft_path,
           authorId: r.author_id,
           author: authorMap[r.author_id] || null,
-          createdAt: r.created_at,
-          //  作者是站长？
-          isOwnerDraft: false
+          createdAt: r.created_at
         };
       });
     } catch (e) {

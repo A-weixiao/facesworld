@@ -4,14 +4,15 @@
 // 提交草稿审核：
 //   · 站长：直接过审（走 publishDraft），发"已通过审核"消息
 //   · 其他：选 1-2 位审核员，发消息通知
+//
+//  数据源：D1（drafts 表）
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
-import { getInstallationToken, getFileRaw } from '../_lib/github.js';
+import { getInstallationToken } from '../_lib/github.js';
 import { publishDraft } from '../_lib/publish-draft.js';
+import { getDraft } from '../_lib/drafts.js';
 import { sendMessage } from '../_lib/messages.js';
-
-const DRAFTS_FILE = 'drafts.json';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -29,25 +30,15 @@ export async function onRequestPost(context) {
   }
 
   try {
-    const token = await getInstallationToken(env);
-
-    // 读草稿，校验作者
-    const draftsRaw = await getFileRaw(token, DRAFTS_FILE);
-    if (!draftsRaw) return json({ error: 'drafts.json 不存在' }, 500);
-
-    let drafts;
-    try { drafts = JSON.parse(draftsRaw); }
-    catch (e) { return json({ error: 'drafts.json 格式错误' }, 500); }
-    if (!Array.isArray(drafts)) return json({ error: 'drafts.json 格式错误' }, 500);
-
-    const record = drafts.find(function (d) { return d.path === draftPath; });
+    // ---- 从 D1 读草稿 ----
+    const record = await getDraft(env, draftPath);
     if (!record) return json({ error: '找不到该草稿' }, 404);
     if (record.authorId == null) return json({ error: '草稿缺少 authorId' }, 400);
     if (record.authorId !== user.id) {
       return json({ error: '只能提交自己的草稿' }, 403);
     }
 
-    // 检查是否已有待审核记录
+    // ---- 检查是否已有待审核记录 ----
     const existing = await env.DB.prepare(
       'SELECT status FROM draft_reviews WHERE draft_path = ?'
     ).bind(draftPath).first();
@@ -57,28 +48,27 @@ export async function onRequestPost(context) {
 
     // ---- 站长：直接过审 ----
     if (user.is_owner) {
-      // 先删掉可能存在的旧审核记录
       await env.DB.prepare('DELETE FROM draft_reviews WHERE draft_path = ?')
         .bind(draftPath).run();
 
+      const token = await getInstallationToken(env);
+
       try {
         const result = await publishDraft(env, token, draftPath, user, context);
-        // 发消息给作者（自己）
         await sendMessage(env, user.id,
           '您的作品《' + (record.title || draftPath) + '》已通过审核。',
           null
         );
         return json({ success: true, direct: true, path: result.path });
       } catch (err) {
-        return json({ error: '提交失败：' + err.message }, 500);
+        return json({ error: '发布失败：' + err.message }, 500);
       }
     }
 
     // ---- 普通用户 / 管理员：走审核 ----
     const now = Date.now();
 
-    //  只找最近活跃的管理员（最多 2 个），排除作者自己。
-    //  站长不参与自动分配 —— 避免站长被审核任务淹没。
+    //  只找最近活跃的管理员（最多 2 个），排除作者自己
     const adminRows = await env.DB.prepare(
       'SELECT id, username FROM users ' +
       'WHERE is_admin = 1 AND id != ? ' +
