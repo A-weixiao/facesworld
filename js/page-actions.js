@@ -1167,7 +1167,6 @@
 
       // ---------- 编辑源代码 ----------
       (function initSourceEditor() {
-        //  只有草稿页有这张卡片
         var btn = document.getElementById('paSourceEdit');
         if (!btn) return;
 
@@ -1184,14 +1183,7 @@
               '<button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>' +
             '</div>' +
           '</div>' +
-          '<div class="page-source-edit-section" id="paStyleSection" hidden>' +
-            '<div class="page-source-edit-section-label">页面样式 · &lt;head&gt;</div>' +
-            '<textarea class="page-source-edit-textarea" id="paSourceEditStyle" spellcheck="false"></textarea>' +
-          '</div>' +
-          '<div class="page-source-edit-section" id="paEditSection">' +
-            '<div class="page-source-edit-section-label" id="paEditSectionLabel">页面内容 · &lt;body&gt;</div>' +
-            '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>' +
-          '</div>';
+          '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>';
 
         var cardsEl = container.querySelector('.page-action-cards');
         if (cardsEl && cardsEl.parentNode) {
@@ -1200,20 +1192,124 @@
           container.appendChild(panel);
         }
 
-        var styleSection = panel.querySelector('#paStyleSection');
-        var editSection  = panel.querySelector('#paEditSection');
-        var styleTa      = panel.querySelector('#paSourceEditStyle');
-        var editTa       = panel.querySelector('#paSourceEditTextarea');
-        var editLabel    = panel.querySelector('#paEditSectionLabel');
-        var statusEl     = panel.querySelector('#paSourceEditStatus');
-        var closeBtn     = panel.querySelector('#paSourceEditClose');
-        var saveBtn      = panel.querySelector('#paSourceEditSave');
+        var ta       = panel.querySelector('#paSourceEditTextarea');
+        var statusEl = panel.querySelector('#paSourceEditStatus');
+        var closeBtn = panel.querySelector('#paSourceEditClose');
+        var saveBtn  = panel.querySelector('#paSourceEditSave');
 
         var isDirty = false;
         var isLoaded = false;
-        var hasStyleBoundary = false;
-        var hasEditBoundary = false;
         var statusTimer = null;
+
+        // ============================================================
+        //  锁定区计算
+        //    · 可编辑段：STYLE_START..STYLE_END 之间，EDIT_START..EDIT_END 之间
+        //    · 锁定段：其他所有（含标记本身）
+        // ============================================================
+        var STYLE_START_MARK = '<!-- STYLE_START -->';
+        var STYLE_END_MARK   = '<!-- STYLE_END -->';
+        var EDIT_START_MARK  = '<!-- EDIT_START -->';
+        var EDIT_END_MARK    = '<!-- EDIT_END -->';
+
+        var lockedRanges = [];   //  [[start, end], ...]
+
+        function computeLockedRanges(text) {
+          var editables = [];
+
+          function findEditable(startMark, endMark) {
+            var a = text.indexOf(startMark);
+            if (a === -1) return;
+            var b = text.indexOf(endMark, a + startMark.length);
+            if (b === -1) return;
+            editables.push([a + startMark.length, b]);
+          }
+
+          findEditable(STYLE_START_MARK, STYLE_END_MARK);
+          findEditable(EDIT_START_MARK, EDIT_END_MARK);
+
+          editables.sort(function (x, y) { return x[0] - y[0]; });
+
+          var ranges = [];
+          var cursor = 0;
+          for (var i = 0; i < editables.length; i++) {
+            if (editables[i][0] > cursor) {
+              ranges.push([cursor, editables[i][0]]);
+            }
+            cursor = editables[i][1];
+          }
+          if (cursor < text.length) ranges.push([cursor, text.length]);
+
+          return ranges;
+        }
+
+        function isInsideLocked(pos) {
+          for (var i = 0; i < lockedRanges.length; i++) {
+            var r = lockedRanges[i];
+            if (pos > r[0] && pos < r[1]) return true;
+          }
+          return false;
+        }
+
+        function rangeHitsLocked(start, end) {
+          for (var i = 0; i < lockedRanges.length; i++) {
+            var r = lockedRanges[i];
+            if (start < r[1] && end > r[0]) return true;
+          }
+          return false;
+        }
+
+        // ============================================================
+        //  beforeinput 拦截
+        // ============================================================
+        ta.addEventListener('beforeinput', function (e) {
+          if (!lockedRanges.length) return;
+
+          var s  = this.selectionStart;
+          var en = this.selectionEnd;
+          var type = e.inputType || '';
+
+          //  有选区：任何操作都要看选区是否碰到锁定区
+          if (s !== en) {
+            if (rangeHitsLocked(s, en)) {
+              e.preventDefault();
+            }
+            return;
+          }
+
+          //  无选区（光标位置）：
+          //  · 删除类：看即将删除的字符是否在锁定区
+          //  · 插入类：看插入点是否在锁定区
+          if (type === 'deleteContentBackward') {
+            if (s > 0 && isInsideLocked(s - 1)) e.preventDefault();
+            return;
+          }
+          if (type === 'deleteContentForward') {
+            if (isInsideLocked(s)) e.preventDefault();
+            return;
+          }
+          if (type === 'deleteByCut' || type === 'deleteByDrag') {
+            //  剪切/拖拽：无选区理论上不会触发，但保守拦截
+            e.preventDefault();
+            return;
+          }
+
+          //  插入类
+          if (type.indexOf('insert') === 0) {
+            if (isInsideLocked(s)) e.preventDefault();
+          }
+        });
+
+        //  拖动选择时的保护：选区一旦落到锁定区内部，纠正到最近的边界
+        ta.addEventListener('select', function () {
+          //  不做强制纠正 —— 允许选中（用户能看到锁定内容），
+          //  但 beforeinput 会阻止实际修改
+        });
+
+        // ============================================================
+        //  IME + Tab + Ctrl+S + 自动高度
+        // ============================================================
+        var composing = false;
+        var previewTimer = null;
 
         function markDirty() {
           isDirty = true;
@@ -1223,55 +1319,65 @@
           }, 300);
         }
 
-        function autoResize(ta) {
+        function autoResize() {
           ta.style.height = 'auto';
-          ta.style.height = Math.min(ta.scrollHeight, 600) + 'px';
+          ta.style.height = Math.min(ta.scrollHeight, 800) + 'px';
         }
 
-        //  给两个 textarea 各自绑定 IME / Tab / Ctrl+S / input
-        function bindTextarea(ta) {
-          var composing = false;
+        ta.addEventListener('compositionstart', function () { composing = true; });
+        ta.addEventListener('compositionend', function () {
+          composing = false;
+          markDirty();
+        });
 
-          ta.addEventListener('compositionstart', function () { composing = true; });
-          ta.addEventListener('compositionend', function () { composing = false; markDirty(); });
+        ta.addEventListener('input', function () {
+          //  内容变化 → 重算锁定区
+          lockedRanges = computeLockedRanges(ta.value);
+          autoResize();
+          if (composing) return;
+          markDirty();
+        });
 
-          ta.addEventListener('input', function () {
-            autoResize(ta);
-            if (composing) return;
+        ta.addEventListener('keydown', function (e) {
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+            var tabSize = (cu && cu.tab_size) || 2;
+            var indent = new Array(tabSize + 1).join(' ');
+            var start = this.selectionStart;
+            var end = this.selectionEnd;
+
+            //  仅在可编辑区插入
+            if (start === end && isInsideLocked(start)) {
+              return;
+            }
+            if (start !== end && rangeHitsLocked(start, end)) {
+              return;
+            }
+
+            this.value = this.value.slice(0, start) + indent + this.value.slice(end);
+            this.selectionStart = this.selectionEnd = start + indent.length;
+            lockedRanges = computeLockedRanges(this.value);
+            autoResize();
             markDirty();
-          });
+          }
+        });
 
-          ta.addEventListener('keydown', function (e) {
-            if (e.key === 'Tab') {
-              e.preventDefault();
-              var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-              var tabSize = (cu && cu.tab_size) || 2;
-              var indent = new Array(tabSize + 1).join(' ');
-              var start = this.selectionStart;
-              var end = this.selectionEnd;
-              this.value = this.value.slice(0, start) + indent + this.value.slice(end);
-              this.selectionStart = this.selectionEnd = start + indent.length;
-              autoResize(this);
-              markDirty();
-            }
-          });
+        ta.addEventListener('keydown', function (e) {
+          if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+            e.preventDefault();
+            save();
+          }
+        });
 
-          ta.addEventListener('keydown', function (e) {
-            if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
-              e.preventDefault();
-              save();
-            }
-          });
-        }
-        bindTextarea(styleTa);
-        bindTextarea(editTa);
-
+        // ============================================================
+        //  打开 / 关闭 / 保存
+        // ============================================================
         function openPanel() {
           panel.hidden = false;
-          if (isLoaded) { editTa.focus(); return; }
+          if (isLoaded) { ta.focus(); return; }
           statusEl.textContent = '加载中…';
-          styleTa.value = '';
-          editTa.value = '';
+          ta.value = '';
 
           fetch('/api/page-content?path=' + encodeURIComponent(pagePath), {
             credentials: 'same-origin'
@@ -1286,38 +1392,17 @@
                 return;
               }
 
-              hasStyleBoundary = !!res.data.hasStyleBoundary;
-              hasEditBoundary  = !!res.data.hasEditBoundary;
-
-              //  样式区
-              if (hasStyleBoundary) {
-                styleSection.hidden = false;
-                styleTa.value = res.data.style || '';
-              } else {
-                styleSection.hidden = true;
-                styleTa.value = '';
-              }
-
-              //  内容区
-              if (hasEditBoundary) {
-                editLabel.textContent = '页面内容 · <body>';
-                editTa.value = res.data.editable || '';
-              } else {
-                //  无边界：显示完整源码
-                editLabel.textContent = '完整源码（此文件无标记，保存会覆盖整个文件）';
-                editTa.value = res.data.content || '';
-              }
-
+              ta.value = res.data.content;
+              lockedRanges = computeLockedRanges(ta.value);
               isLoaded = true;
               isDirty = false;
-              statusEl.textContent = (hasStyleBoundary || hasEditBoundary)
-                ? '已加载'
-                : '已加载（无标记）';
-              autoResize(styleTa);
-              autoResize(editTa);
-              editTa.focus();
+              statusEl.textContent = '已加载';
+              autoResize();
+              ta.focus();
             })
-            .catch(function (e) { statusEl.textContent = '网络错误：' + e.message; });
+            .catch(function (e) {
+              statusEl.textContent = '网络错误：' + e.message;
+            });
         }
 
         function closePanel(force) {
@@ -1335,16 +1420,30 @@
           saveBtn.textContent = '保存中…';
           statusEl.textContent = '';
 
-          var payload = { path: pagePath };
-          if (hasStyleBoundary) payload.style = styleTa.value;
-          if (hasEditBoundary)  payload.editable = editTa.value;
-
-          //  两个边界都没有 → 直接写完整内容
-          if (!hasStyleBoundary && !hasEditBoundary) {
-            payload.content = editTa.value;
-          }
-
           try {
+            //  提取可编辑段（STYLE 之间、EDIT 之间）
+            var text = ta.value;
+            var payload = { path: pagePath };
+
+            function extract(startMark, endMark) {
+              var a = text.indexOf(startMark);
+              if (a === -1) return null;
+              var b = text.indexOf(endMark, a + startMark.length);
+              if (b === -1) return null;
+              return text.slice(a + startMark.length, b);
+            }
+
+            var styleInner = extract(STYLE_START_MARK, STYLE_END_MARK);
+            var editInner  = extract(EDIT_START_MARK, EDIT_END_MARK);
+
+            if (styleInner !== null) payload.style = styleInner;
+            if (editInner !== null)  payload.editable = editInner;
+
+            //  无标记：发完整内容
+            if (styleInner === null && editInner === null) {
+              payload.content = text;
+            }
+
             var r = await fetch('/api/page-content', {
               method: 'POST',
               credentials: 'same-origin',
