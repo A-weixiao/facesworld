@@ -173,8 +173,10 @@
           esc(STATUS_LABEL[sk] || sk) + '</span></div>'
       ];
       if (d.author) {
-        metaLines.push('<div class="sb-meta-line">by ' +
-          window.fw.displayName(d.author, d.authorId) + '</div>');
+        var authorHtml = (typeof window.fw.displayNameById === 'function')
+          ? window.fw.displayNameById(d.authorId, d.author)
+          : window.fw.displayName(d.author, d.authorId);
+        metaLines.push('<div class="sb-meta-line">by ' + authorHtml + '</div>');
       }
       if (d.date) {
         metaLines.push('<div class="sb-meta-line">' + esc(d.date) + '</div>');

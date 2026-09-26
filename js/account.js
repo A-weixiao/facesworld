@@ -405,6 +405,16 @@
     return esc(name) + tag;
   };
 
+  //  获取当前用户名（纯文本）—— 用于拼链接
+  //    有 id 且能查到 → 返回当前名
+  //    否则 → 返回 fallback（快照名）
+  window.fw.liveUsername = function(userId, fallbackName) {
+    if (userId == null) return fallbackName || '';
+    var r = window.fw.roles || {};
+    var m = r.usernamesById || {};
+    return m[userId] || fallbackName || '';
+  };
+
   //  按 userId 渲染显示名 —— 用户名从 roles.usernamesById 实时查询
   //  这是"改名无需同步历史数据"的基础设施
   //    有 id：查当前名 + 角色标签

@@ -209,7 +209,9 @@
             }
 
             var authorLine = p.author
-              ? 'by ' + (window.fw.displayName ? window.fw.displayName(p.author) : esc(p.author))
+              ? 'by ' + ((typeof window.fw.displayNameById === 'function')
+                  ? window.fw.displayNameById(p.authorId, p.author)
+                  : (window.fw.displayName ? window.fw.displayName(p.author, p.authorId) : esc(p.author)))
               : '';
 
             return '<li class="trimmed-page-item">' +

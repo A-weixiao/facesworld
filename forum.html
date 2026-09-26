@@ -654,15 +654,20 @@
         ? window.fw.renderAvatar(c.author, avatarClass, isDeleted, c.authorId)
         : '<div class="' + avatarClass + '">' + esc((c.author || '?').charAt(0).toUpperCase()) + '</div>';
 
+      //  实时用户名（改名后立即可见，无需刷新）
+      var liveName = (typeof window.fw.liveUsername === 'function')
+        ? window.fw.liveUsername(c.authorId, c.author)
+        : c.author;
+
       var nameHtml = isDeleted
         ? 'de-registered'
         : ((typeof window.fw.displayName === 'function')
-            ? window.fw.displayName(c.author, c.authorId)
-            : esc(c.author));
+            ? window.fw.displayName(liveName, c.authorId)
+            : esc(liveName));
 
       var authorHtml = isDeleted
         ? '<span class="deleted-user">' + nameHtml + '</span>'
-        : '<a href="/users/' + encodeURIComponent(c.author) + '">' + nameHtml + '</a>';
+        : '<a href="/users/' + encodeURIComponent(liveName) + '">' + nameHtml + '</a>';
 
       var likedClass = c.likedByMe ? ' liked' : '';
       var likeCountText = String(c.likeCount || 0);

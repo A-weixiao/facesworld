@@ -175,7 +175,12 @@
         try {
           var authors = [];
           if (record.author) {
-            authors.push({ name: record.author, primary: true, label: '原作者' });
+            authors.push({
+              name: record.author,
+              primary: true,
+              label: '原作者',
+              id: record.authorId
+            });
           }
           if (Array.isArray(record.coAuthors)) {
             record.coAuthors.forEach(function(ca) {
@@ -278,7 +283,12 @@
             '<div class="page-author-list' + (removeMode ? ' remove-mode' : '') + '">';
 
           entries.forEach(function(a) {
-            var nameHtml = a.isDeleted ? 'de-registered' : esc(a.name);
+            //  实时用户名：优先从 id 查，回退快照
+            var liveName = (typeof window.fw.liveUsername === 'function')
+              ? window.fw.liveUsername(a.id, a.name)
+              : a.name;
+
+            var nameHtml = a.isDeleted ? 'de-registered' : esc(liveName);
 
             //  external 有头像 URL → 直接 <img>
             var avatarHtml;
@@ -287,11 +297,11 @@
                 esc(a.extAvatar) + '" alt="">';
             } else if (typeof window.fw.renderAvatar === 'function') {
               avatarHtml = window.fw.renderAvatar(
-                a.name, 'page-author-avatar', a.isDeleted, a.id
+                liveName, 'page-author-avatar', a.isDeleted, a.id
               );
             } else {
               avatarHtml = '<div class="page-author-avatar">' +
-                esc((a.name || '?').charAt(0).toUpperCase()) +
+                esc((liveName || '?').charAt(0).toUpperCase()) +
               '</div>';
             }
 
@@ -349,7 +359,7 @@
             } else {
               html += '<span class="page-author-item">' +
                 '<a class="page-author-inner" href="/users/' +
-                  encodeURIComponent(a.name) + '">' +
+                  encodeURIComponent(liveName) + '">' +
                   innerContent +
                 '</a>';
               //  共同创作者右侧的移除按钮（默认隐藏，remove-mode 时显示）
