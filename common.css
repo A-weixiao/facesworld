@@ -3301,3 +3301,15 @@ a[target="_blank"]::after {
   vertical-align: 1px;
   display: inline-block;
 }
+
+/* 评论 / 消息里的行内代码 */
+.forum-content code,
+.msg-detail code {
+  padding: 1px 6px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-light);
+  border-radius: 3px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.88em;
+  color: var(--text-primary);
+}

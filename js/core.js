@@ -90,18 +90,56 @@
 
   function renderUserContent(text) {
     var src = String(text == null ? '' : text);
-    var out = '';
-    var lastIdx = 0;
-    var m;
+    var out = esc(src);
 
+    // 1) 保护代码段 `code`
+    var codeStore = [];
+    out = out.replace(/`([^`\n]+)`/g, function (m, code) {
+      codeStore.push(code);
+      return '\u0000C' + (codeStore.length - 1) + '\u0000';
+    });
+
+    // 2) 图片 ![alt](url) —— 只允许站内图片
+    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
+      if (!/^\/(?:local--files|forum-images)\//.test(url)) return m;
+      var urlAttr = escapeAttr(url);
+      return '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
+        '<img src="' + urlAttr + '" alt="' + escapeAttr(alt) + '" loading="lazy" referrerpolicy="no-referrer">' +
+        '</a>';
+    });
+
+    // 3) 链接 [text](url) —— 允许 http(s) 和站内
+    out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, txt, url) {
+      var safe = /^https?:\/\//i.test(url) || /^\/(?:local--files|forum-images)\//.test(url);
+      if (!safe) return m;
+      return '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' +
+        txt + '</a>';
+    });
+
+    // 4) 加粗
+    out = out.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+
+    // 5) 斜体
+    out = out.replace(/(^|[^*\w])\*([^*\n]+)\*(?=[^*\w]|$)/g, '$1<em>$2</em>');
+
+    // 6) 删除线
+    out = out.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
+
+    // 7) 恢复代码
+    out = out.replace(/\u0000C(\d+)\u0000/g, function (m, idx) {
+      return '<code>' + (codeStore[parseInt(idx, 10)] || '') + '</code>';
+    });
+
+    // 8) 保护已生成的 HTML 标签（防裸 URL 逻辑二次处理）
+    var tagStore = [];
+    out = out.replace(/<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*\/?>/gi, function (m) {
+      tagStore.push(m);
+      return '\u0000T' + (tagStore.length - 1) + '\u0000';
+    });
+
+    // 9) 处理裸 URL（原有逻辑）
     USER_CONTENT_URL_RE.lastIndex = 0;
-    while ((m = USER_CONTENT_URL_RE.exec(src)) !== null) {
-      // URL 前的文本段：转义后拼接
-      out += esc(src.slice(lastIdx, m.index));
-
-      var url = m[0];
-
-      // 剥离尾部标点，还给后面的文本
+    out = out.replace(USER_CONTENT_URL_RE, function (url) {
       var trailing = '';
       while (url.length > 1 && TRAILING_PUNCT_RE.test(url)) {
         trailing = url.slice(-1) + trailing;
@@ -110,30 +148,26 @@
 
       var isExternal = /^https?:\/\//i.test(url);
       var isInternal = /^\/(?:forum-images|local--files)\//.test(url);
+      if (!isExternal && !isInternal) return esc(url) + esc(trailing);
 
-      if (isExternal || isInternal) {
-        var urlAttr = escapeAttr(url);
-
-        if (/\.(png|jpe?g|gif|webp)(\?[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*)?$/i.test(url)) {
-          out +=
-            '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
-              '<img src="' + urlAttr + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
-            '</a>';
-        } else {
-          out +=
-            '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
-              esc(url) +
-            '</a>';
-        }
+      var urlAttr = escapeAttr(url);
+      var html;
+      if (/\.(png|jpe?g|gif|webp)(\?[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*)?$/i.test(url)) {
+        html = '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
+          '<img src="' + urlAttr + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
+          '</a>';
       } else {
-        out += esc(url);
+        html = '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
+          esc(url) + '</a>';
       }
+      return html + esc(trailing);
+    });
 
-      out += esc(trailing);
-      lastIdx = m.index + m[0].length;
-    }
+    // 10) 恢复标签
+    out = out.replace(/\u0000T(\d+)\u0000/g, function (m, idx) {
+      return tagStore[parseInt(idx, 10)] || '';
+    });
 
-    out += esc(src.slice(lastIdx));
     return out;
   }
 
