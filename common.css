@@ -2080,16 +2080,16 @@ html.sidebar-collapsed .sidebar-toggle {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .user-tab-list {
+  .user-nav .user-tab-list {
     flex-direction: row;
     flex-wrap: nowrap;
     gap: 4px;
   }
   .user-nav .user-tab-list > .user-tab {
-    flex: 1;
+    flex: 1 1 0;
     min-width: 0;
-    padding: 10px 6px;
-    font-size: 0.85rem;
+    padding: 10px 4px;
+    font-size: 0.82rem;
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
