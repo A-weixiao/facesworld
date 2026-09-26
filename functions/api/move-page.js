@@ -40,6 +40,106 @@ function computeNewPath(srcPath, target) {
   return dir + wantedPrefix + base + ext;
 }
 
+// ============================================================
+//  级联下推
+//    old-xxx.html       → old-old-xxx.html
+//    old-old-xxx.html   → old-old-old-xxx.html
+//    trimmed-xxx.html   → trimmed-trimmed-xxx.html
+//    old-trimmed-xxx    → old-old-trimmed-xxx
+// ============================================================
+const MAX_CASCADE = 20;
+
+function pushDownName(path) {
+  var slashIdx = path.lastIndexOf('/');
+  var dir = slashIdx >= 0 ? path.slice(0, slashIdx + 1) : '';
+  var name = slashIdx >= 0 ? path.slice(slashIdx + 1) : path;
+
+  var m = name.match(/^((?:old-|trimmed-)+)(.+)\.(html?)$/i);
+  if (!m) {
+    //  没前缀（理论上不会发生）→ 加 old-
+    return dir + 'old-' + name;
+  }
+
+  var prefix = m[1];
+  var base = m[2];
+  var ext = '.' + m[3];
+  var firstSeg = prefix.match(/^(old-|trimmed-)/)[1];
+
+  return dir + firstSeg + prefix + base + ext;
+}
+
+//  探测从 path 出发的级联链
+//  返回：[{from, to}, ...] 从浅到深
+async function findCascadeMoves(token, path) {
+  var moves = [];
+  var current = path;
+
+  while (true) {
+    var meta = await getFileMeta(token, current);
+    if (!meta) break;   //  空位 → 停止
+    var next = pushDownName(current);
+    moves.push({ from: current, to: next });
+    current = next;
+
+    if (moves.length >= MAX_CASCADE) {
+      throw new Error('级联层数超过 ' + MAX_CASCADE + ' 层，可能有异常');
+    }
+  }
+
+  return moves;
+}
+
+//  重命名 GitHub 文件（读 + 写 + 删）
+async function renamePageFile(token, from, to) {
+  var content = await getFileRaw(token, from);
+  if (content === null) throw new Error('源文件不存在：' + from);
+
+  await putFile(token, to, content, 'Cascade rename: ' + from + ' → ' + to);
+
+  var meta = await getFileMeta(token, from);
+  if (meta) {
+    await deleteFile(token, from, 'Cascade remove: ' + from, meta.sha);
+  }
+}
+
+//  D1 里同步改 path
+async function renamePageInD1(env, from, to) {
+  var fromFull = '/' + from;
+  var toFull = '/' + to;
+
+  await env.DB.batch([
+    env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(toFull, fromFull),
+    env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?').bind(toFull, fromFull),
+    env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(toFull, fromFull)
+  ]);
+}
+
+//  list-names.json 里的 path 同步（失败不阻断）
+async function renameInListNames(token, from, to) {
+  try {
+    await safeUpdate(
+      token,
+      'list-names.json',
+      function (arr) {
+        if (!Array.isArray(arr)) return arr;
+        var oldKey = '/' + from;
+        var newKey = '/' + to;
+        var changed = false;
+        for (var i = 0; i < arr.length; i++) {
+          if (arr[i] && arr[i].path === oldKey) {
+            arr[i].path = newKey;
+            changed = true;
+          }
+        }
+        return changed ? formatJsonArray(arr) : null;
+      },
+      'Cascade rename: ' + from + ' → ' + to
+    );
+  } catch (e) {
+    console.warn('[cascade] list-names 更新失败:', e.message);
+  }
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -209,8 +309,33 @@ async function performMove(token, env, context, pagePath, target, user) {
     return json({ error: '无法计算目标路径（可能已在目标状态）' }, 400);
   }
 
-  const targetMeta = await getFileMeta(token, newPath);
+  //  级联下推 —— 探测链
+  var cascadeMoves;
+  try {
+    cascadeMoves = await findCascadeMoves(token, newPath);
+  } catch (e) {
+    return json({ error: '探测目标路径失败：' + e.message }, 500);
+  }
 
+  //  从最深往最浅推 —— 保证每一步的目标位都是空的
+  for (var ci = cascadeMoves.length - 1; ci >= 0; ci--) {
+    var mv = cascadeMoves[ci];
+    try {
+      await renamePageFile(token, mv.from, mv.to);
+      await renamePageInD1(env, mv.from, mv.to);
+      await renameInListNames(token, mv.from, mv.to);
+    } catch (e) {
+      return json({
+        error: '级联重命名失败（' + mv.from + ' → ' + mv.to + '）：' + e.message +
+               '\n\n已成功重命名 ' + (cascadeMoves.length - 1 - ci) + ' 个文件，' +
+               '剩余 ' + (ci + 1) + ' 个可能残留。',
+        cascadeDone: cascadeMoves.length - 1 - ci,
+        cascadeTotal: cascadeMoves.length
+      }, 500);
+    }
+  }
+
+  //  主文件移动
   const srcMeta = await getFileMeta(token, pagePath);
   if (!srcMeta) return json({ error: '源文件不存在' }, 404);
   const srcContent = await getFileRaw(token, pagePath);
