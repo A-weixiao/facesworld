@@ -1,13 +1,13 @@
 // ==============================================================
 // functions/api/review-info.js
 // GET /api/review-info?path=drafts/xxx.html
-// 返回审核详情（供 review.html 用）
+// 返回审核详情
+//   · 审核员 / 站长：返回完整信息
+//   · 作者：只返回状态（用于看自己的提交进度）
+//   · 其他登录用户：只返回"无权限"
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
-import { getInstallationToken, getFileRaw } from '../_lib/github.js';
-
-const DRAFTS_FILE = 'drafts.json';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -32,35 +32,64 @@ export async function onRequestGet(context) {
       catch (e) { reviewerIds = []; }
     }
 
-    var canReview = review && review.status === 'pending' && (
-      reviewerIds.indexOf(user.id) !== -1 || user.is_owner === true
-    );
-    if (review && review.author_id === user.id && !user.is_owner) {
-      canReview = false;
+    const isOwner = user.is_owner === true;
+    const isAdmin = user.is_admin === true;
+    const isReviewer = review && reviewerIds.indexOf(user.id) !== -1;
+    const isAuthor = review && review.author_id === user.id;
+
+    const status = review ? review.status : null;
+    const pending = status === 'pending';
+
+    //  审核员 / 站长：只有 pending 时才能审
+    var canReview = pending && (isReviewer || isOwner) && (!isAuthor || isOwner);
+
+    //  ---- 审核员 / 站长：返回完整信息 ----
+    if (isOwner || isReviewer) {
+      return json({
+        path: draftPath,
+        title: review ? (await readDraftTitle(env, draftPath)) : draftPath,
+        status: status,
+        authorId: review ? review.author_id : null,
+        canReview: canReview,
+        rejectReason: review ? review.reject_reason : null,
+        decidedAt: review ? review.decided_at : null,
+        type: 'draft'
+      });
     }
 
-    // 读草稿标题
-    var title = draftPath;
-    try {
-      const token = await getInstallationToken(env);
-      const raw = await getFileRaw(token, DRAFTS_FILE);
-      if (raw) {
-        var drafts = JSON.parse(raw);
-        var rec = Array.isArray(drafts) ? drafts.find(function (d) { return d.path === draftPath; }) : null;
-        if (rec && rec.title) title = rec.title;
-      }
-    } catch (e) {}
+    //  ---- 作者本人：只返回状态 ----
+    if (isAuthor) {
+      return json({
+        path: draftPath,
+        status: status,
+        canReview: false,
+        rejectReason: review && status === 'rejected' ? review.reject_reason : null,
+        decidedAt: review ? review.decided_at : null
+      });
+    }
 
+    //  ---- 其他用户：什么都不给 ----
     return json({
       path: draftPath,
-      title: title,
-      status: review ? review.status : null,
-      authorId: review ? review.author_id : null,
-      canReview: canReview,
-      rejectReason: review ? review.reject_reason : null,
-      decidedAt: review ? review.decided_at : null
+      status: null,
+      canReview: false,
+      forbidden: true
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
+  }
+}
+
+async function readDraftTitle(env, draftPath) {
+  try {
+    const { getInstallationToken, getFileRaw } = await import('../_lib/github.js');
+    const token = await getInstallationToken(env);
+    const raw = await getFileRaw(token, 'drafts.json');
+    if (!raw) return draftPath;
+    var drafts = JSON.parse(raw);
+    var rec = Array.isArray(drafts) ? drafts.find(function (d) { return d.path === draftPath; }) : null;
+    return (rec && rec.title) || draftPath;
+  } catch (e) {
+    return draftPath;
   }
 }

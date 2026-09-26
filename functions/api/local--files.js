@@ -27,7 +27,7 @@ export async function onRequestGet(context) {
   const { request, env } = context;
 
   const user = await getUserFromRequest(request, env);
-  const isModerator = user && (user.is_owner || user.is_admin);
+  void user;
 
   const cache = caches.default;
   const cacheKey = new Request(
@@ -69,28 +69,7 @@ export async function onRequestGet(context) {
     }
   }
 
-  //  待审核列表仅审核员可见（不走缓存）
-  var pending = [];
-  if (isModerator) {
-    try {
-      const rows = await env.DB.prepare(
-        'SELECT pending_path, final_name, uploader_id, uploader_name, created_at ' +
-        'FROM file_reviews WHERE status = ? ORDER BY created_at DESC LIMIT 100'
-      ).bind('pending').all();
-      pending = (rows.results || []).map(function (r) {
-        return {
-          pendingPath: r.pending_path,
-          url: '/' + r.pending_path,
-          name: r.final_name,
-          uploader: r.uploader_name,
-          uploaderId: r.uploader_id,
-          createdAt: r.created_at
-        };
-      });
-    } catch (e) {}
-  }
-
-  return json({ files: files, pending: pending });
+  return json({ files: files });
 }
 
 // ---------- POST ----------
@@ -181,9 +160,11 @@ export async function onRequestPost(context) {
     ).run();
 
     //  通知审核员
+    var origin = new URL(request.url).origin;
+    var reviewUrl = origin + '/review.html?path=' + encodeURIComponent(pendingPath);
     var msg = '有新的图片待审核：' + rawName + '\n' +
               '上传者：' + user.username + '\n' +
-              '请在「本地文件」页面审核。';
+              '审核链接：' + reviewUrl;
 
     for (var i = 0; i < reviewerIds.length; i++) {
       await sendMessage(env, reviewerIds[i], msg, null);

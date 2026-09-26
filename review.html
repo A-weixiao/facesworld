@@ -23,6 +23,7 @@
       font-size: 1.2rem;
       color: var(--text-primary);
       letter-spacing: 2px;
+      word-break: break-all;
     }
     .rv-status {
       font-size: 0.78rem;
@@ -42,6 +43,25 @@
       background: var(--bg-body);
       display: block;
       margin-bottom: 16px;
+    }
+
+    .rv-image-wrap {
+      width: 100%;
+      margin-bottom: 16px;
+      padding: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+    .rv-image-wrap img {
+      max-width: 100%;
+      max-height: 70vh;
+      display: block;
+      border-radius: 2px;
     }
 
     .rv-actions {
@@ -92,6 +112,19 @@
       color: var(--text-muted);
       font-style: italic;
     }
+    .rv-notice {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      line-height: 2;
+      font-size: 0.95rem;
+    }
+    .rv-notice .rv-notice-title {
+      font-size: 1.3rem;
+      color: var(--text-primary);
+      letter-spacing: 4px;
+      margin-bottom: 16px;
+    }
   </style>
 </head>
 <body>
@@ -134,12 +167,36 @@
       var contentEl = document.getElementById('rvContent');
 
       var params = new URLSearchParams(location.search);
-      var draftPath = (params.get('path') || '').trim().replace(/^\//, '');
+      var targetPath = (params.get('path') || '').trim().replace(/^\//, '');
 
-      if (!draftPath || !/^drafts\/[a-z0-9-]+\.html?$/i.test(draftPath)) {
-        contentEl.innerHTML = '<div class="rv-error">路径参数不正确。</div>';
+      if (!targetPath) {
+        contentEl.innerHTML =
+          '<div class="rv-notice">' +
+            '<div class="rv-notice-title">无效路径</div>' +
+            '请通过消息中的审核链接进入。' +
+          '</div>';
         return;
       }
+
+      var isDraft = /^drafts\/[a-z0-9-]+\.html?$/i.test(targetPath);
+      var isImage = /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath);
+
+      if (!isDraft && !isImage) {
+        contentEl.innerHTML =
+          '<div class="rv-notice">' +
+            '<div class="rv-notice-title">无效路径</div>' +
+            '无法识别的审核类型。' +
+          '</div>';
+        return;
+      }
+
+      var INFO_URL = isDraft
+        ? '/api/review-info?path=' + encodeURIComponent(targetPath)
+        : '/api/image-review-info?path=' + encodeURIComponent(targetPath);
+
+      var DECISION_URL = isDraft
+        ? '/api/review-decision'
+        : '/api/file-review-decision';
 
       var STATUS_LABEL = {
         pending: '待审核',
@@ -147,9 +204,36 @@
         rejected: '已拒绝'
       };
 
-      function render(info) {
+      function renderForbidden() {
+        contentEl.innerHTML =
+          '<div class="rv-notice">' +
+            '<div class="rv-notice-title">无权限</div>' +
+            '你没有权限查看此内容的审核详情。<br>' +
+            '只有指定的审核员和站长可以看到内容。' +
+          '</div>';
+      }
+
+      function renderStatusOnly(info) {
+        var label = info.status ? (STATUS_LABEL[info.status] || info.status) : '未提交审核';
+        var extra = '';
+        if (info.status === 'rejected' && info.rejectReason) {
+          extra = '<br><br>拒绝原因：' + esc(info.rejectReason);
+        } else if (info.status === 'approved') {
+          extra = '<br><br>已通过审核。';
+        } else if (info.status === 'pending') {
+          extra = '<br><br>审核中，请耐心等待。';
+        }
+        contentEl.innerHTML =
+          '<div class="rv-notice">' +
+            '<div class="rv-notice-title">' + esc(label) + '</div>' +
+            extra +
+          '</div>';
+      }
+
+      function renderFull(info) {
         var statusLabel = info.status ? (STATUS_LABEL[info.status] || info.status) : '无审核记录';
         var statusCls = info.status || '';
+        var displayTitle = info.title || info.name || targetPath;
 
         var actionsHtml = '';
         if (info.canReview) {
@@ -159,25 +243,39 @@
               '<button type="button" class="rv-btn reject" id="rvReject">拒绝</button>' +
             '</div>';
         } else if (info.status === 'approved') {
-          actionsHtml = '<div class="rv-error">该草稿已通过审核。</div>';
+          actionsHtml = '<div class="rv-error">已通过审核。</div>';
         } else if (info.status === 'rejected') {
-          actionsHtml = '<div class="rv-error">该草稿已被拒绝。' +
+          actionsHtml = '<div class="rv-error">已被拒绝。' +
             (info.rejectReason ? '<br>原因：' + esc(info.rejectReason) : '') +
           '</div>';
         } else if (info.status === 'pending') {
-          actionsHtml = '<div class="rv-error">你没有权限审核该草稿。</div>';
+          actionsHtml = '<div class="rv-error">你没有权限审核。</div>';
         } else {
-          actionsHtml = '<div class="rv-error">该草稿未提交审核。</div>';
+          actionsHtml = '<div class="rv-error">未提交审核。</div>';
+        }
+
+        //  预览
+        var previewHtml = '';
+        if (info.status === 'pending' && info.canReview) {
+          if (isImage) {
+            previewHtml =
+              '<div class="rv-image-wrap">' +
+                '<img src="/' + escapeAttr(targetPath) + '" alt="">' +
+              '</div>';
+          } else {
+            previewHtml =
+              '<iframe class="rv-preview-frame" src="/' + escapeAttr(targetPath) + '" ' +
+                'sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals">' +
+              '</iframe>';
+          }
         }
 
         contentEl.innerHTML =
           '<div class="rv-header">' +
-            '<div class="rv-title">' + esc(info.title || draftPath) + '</div>' +
+            '<div class="rv-title">' + esc(displayTitle) + '</div>' +
             '<div class="rv-status ' + esc(statusCls) + '">' + esc(statusLabel) + '</div>' +
           '</div>' +
-          '<iframe class="rv-preview-frame" src="/' + escapeAttr(draftPath) + '" ' +
-            'sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals">' +
-          '</iframe>' +
+          previewHtml +
           actionsHtml;
 
         var approveBtn = document.getElementById('rvApprove');
@@ -194,7 +292,7 @@
       async function decide(decision) {
         var reason = '';
         if (decision === 'reject') {
-          var ok = await window.fw.ui.confirm('确定拒绝该草稿？', { type: 'warn' });
+          var ok = await window.fw.ui.confirm('确定拒绝？', { type: 'warn' });
           if (!ok) return;
           var r = await window.fw.ui.prompt('拒绝原因（可选）', {
             placeholder: '例如：内容不符合要求',
@@ -203,7 +301,10 @@
           if (r === null) return;
           reason = r;
         } else {
-          var ok2 = await window.fw.ui.confirm('确定通过该草稿？通过后立即发布为正式页面。', { type: 'warn' });
+          var ok2 = await window.fw.ui.confirm(
+            isImage ? '确定通过？通过后图片进入正式目录。' : '确定通过？通过后立即发布为正式页面。',
+            { type: 'warn' }
+          );
           if (!ok2) return;
         }
 
@@ -211,11 +312,15 @@
         for (var i = 0; i < allBtns.length; i++) allBtns[i].disabled = true;
 
         try {
-          var resp = await fetch('/api/review-decision', {
+          var payload = isDraft
+            ? { path: targetPath, decision: decision, reason: reason }
+            : { pendingPath: targetPath, decision: decision, reason: reason };
+
+          var resp = await fetch(DECISION_URL, {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: draftPath, decision: decision, reason: reason })
+            body: JSON.stringify(payload)
           });
           var data = await resp.json();
           if (resp.ok && data.success) {
@@ -236,9 +341,7 @@
 
       function loadInfo() {
         contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-        fetch('/api/review-info?path=' + encodeURIComponent(draftPath), {
-          credentials: 'same-origin'
-        })
+        fetch(INFO_URL, { credentials: 'same-origin' })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
@@ -246,7 +349,26 @@
                 esc((res.data && res.data.error) || '加载失败') + '</div>';
               return;
             }
-            render(res.data);
+
+            var info = res.data;
+
+            if (info.forbidden) {
+              renderForbidden();
+              return;
+            }
+
+            //  非审核员、非上传者：只有状态
+            if (!info.canReview && info.title === undefined && info.name === undefined) {
+              renderStatusOnly(info);
+              return;
+            }
+            //  上传者（非审核员）：只有状态
+            if (!info.canReview && !info.title && info.name) {
+              renderStatusOnly(info);
+              return;
+            }
+
+            renderFull(info);
           })
           .catch(function (e) {
             contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
