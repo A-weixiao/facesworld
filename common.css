@@ -2076,16 +2076,24 @@ html.sidebar-collapsed .sidebar-toggle {
   }
   .user-nav {
     position: static;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
   .user-tab-list {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 4px;
   }
   .user-nav .user-tab-list > .user-tab {
     flex: 1;
-    min-width: 100px;
+    min-width: 0;
+    padding: 10px 6px;
+    font-size: 0.85rem;
     text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .user-header-block {
     padding: 16px;

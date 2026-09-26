@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>审核页 · Face's World维基</title>
+  <meta name="robots" content="noindex">
+  <script src="/theme-init.js"></script>
+  <link rel="stylesheet" href="/common.css">
+
+  <style>
+    .rv-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-dashed);
+      flex-wrap: wrap;
+    }
+    .rv-title {
+      font-size: 1.2rem;
+      color: var(--text-primary);
+      letter-spacing: 2px;
+    }
+    .rv-status {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+    .rv-status.pending { color: #f0a030; }
+    .rv-status.approved { color: #50c878; }
+    .rv-status.rejected { color: #e05050; }
+
+    .rv-preview-frame {
+      width: 100%;
+      min-height: 500px;
+      height: 70vh;
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      background: var(--bg-body);
+      display: block;
+      margin-bottom: 16px;
+    }
+
+    .rv-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .rv-btn {
+      flex: 1;
+      min-width: 140px;
+      padding: 12px 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-link);
+      font-family: inherit;
+      font-size: 0.95rem;
+      letter-spacing: 2px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .rv-btn:hover:not(:disabled) {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+      border-color: var(--border-hover);
+    }
+    .rv-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .rv-btn.approve {
+      color: #50c878;
+      border-color: rgba(80, 200, 120, 0.5);
+    }
+    .rv-btn.approve:hover:not(:disabled) {
+      background: rgba(80, 200, 120, 0.1);
+      border-color: rgba(80, 200, 120, 0.8);
+    }
+    .rv-btn.reject {
+      color: #e05050;
+      border-color: rgba(224, 80, 80, 0.5);
+    }
+    .rv-btn.reject:hover:not(:disabled) {
+      background: rgba(224, 80, 80, 0.1);
+      border-color: rgba(224, 80, 80, 0.8);
+    }
+
+    .rv-error {
+      padding: 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+
+    <div class="page-container">
+      <div class="region-content">
+        <div class="h3-title">审核页</div>
+        <div id="rvContent">
+          <div class="rv-error">正在加载…</div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/js/core.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/content.js"></script>
+  <script src="/js/account.js"></script>
+  <script src="/js/page-actions.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var esc = window.fw.esc;
+      var escapeAttr = window.fw.escapeAttr;
+      var contentEl = document.getElementById('rvContent');
+
+      var params = new URLSearchParams(location.search);
+      var draftPath = (params.get('path') || '').trim().replace(/^\//, '');
+
+      if (!draftPath || !/^drafts\/[a-z0-9-]+\.html?$/i.test(draftPath)) {
+        contentEl.innerHTML = '<div class="rv-error">路径参数不正确。</div>';
+        return;
+      }
+
+      var STATUS_LABEL = {
+        pending: '待审核',
+        approved: '已通过',
+        rejected: '已拒绝'
+      };
+
+      function render(info) {
+        var statusLabel = info.status ? (STATUS_LABEL[info.status] || info.status) : '无审核记录';
+        var statusCls = info.status || '';
+
+        var actionsHtml = '';
+        if (info.canReview) {
+          actionsHtml =
+            '<div class="rv-actions">' +
+              '<button type="button" class="rv-btn approve" id="rvApprove">通过</button>' +
+              '<button type="button" class="rv-btn reject" id="rvReject">拒绝</button>' +
+            '</div>';
+        } else if (info.status === 'approved') {
+          actionsHtml = '<div class="rv-error">该草稿已通过审核。</div>';
+        } else if (info.status === 'rejected') {
+          actionsHtml = '<div class="rv-error">该草稿已被拒绝。' +
+            (info.rejectReason ? '<br>原因：' + esc(info.rejectReason) : '') +
+          '</div>';
+        } else if (info.status === 'pending') {
+          actionsHtml = '<div class="rv-error">你没有权限审核该草稿。</div>';
+        } else {
+          actionsHtml = '<div class="rv-error">该草稿未提交审核。</div>';
+        }
+
+        contentEl.innerHTML =
+          '<div class="rv-header">' +
+            '<div class="rv-title">' + esc(info.title || draftPath) + '</div>' +
+            '<div class="rv-status ' + esc(statusCls) + '">' + esc(statusLabel) + '</div>' +
+          '</div>' +
+          '<iframe class="rv-preview-frame" src="/' + escapeAttr(draftPath) + '" ' +
+            'sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals">' +
+          '</iframe>' +
+          actionsHtml;
+
+        var approveBtn = document.getElementById('rvApprove');
+        var rejectBtn = document.getElementById('rvReject');
+
+        if (approveBtn) {
+          approveBtn.addEventListener('click', function () { decide('approve'); });
+        }
+        if (rejectBtn) {
+          rejectBtn.addEventListener('click', function () { decide('reject'); });
+        }
+      }
+
+      async function decide(decision) {
+        var reason = '';
+        if (decision === 'reject') {
+          var ok = await window.fw.ui.confirm('确定拒绝该草稿？', { type: 'warn' });
+          if (!ok) return;
+          var r = await window.fw.ui.prompt('拒绝原因（可选）', {
+            placeholder: '例如：内容不符合要求',
+            defaultValue: ''
+          });
+          if (r === null) return;
+          reason = r;
+        } else {
+          var ok2 = await window.fw.ui.confirm('确定通过该草稿？通过后立即发布为正式页面。', { type: 'warn' });
+          if (!ok2) return;
+        }
+
+        var allBtns = contentEl.querySelectorAll('.rv-btn');
+        for (var i = 0; i < allBtns.length; i++) allBtns[i].disabled = true;
+
+        try {
+          var resp = await fetch('/api/review-decision', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: draftPath, decision: decision, reason: reason })
+          });
+          var data = await resp.json();
+          if (resp.ok && data.success) {
+            await window.fw.ui.alert(
+              decision === 'approve' ? '已通过。' : '已拒绝。',
+              { type: 'success' }
+            );
+            loadInfo();
+          } else {
+            await window.fw.ui.alert('操作失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+            for (var j = 0; j < allBtns.length; j++) allBtns[j].disabled = false;
+          }
+        } catch (e) {
+          await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          for (var k = 0; k < allBtns.length; k++) allBtns[k].disabled = false;
+        }
+      }
+
+      function loadInfo() {
+        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
+        fetch('/api/review-info?path=' + encodeURIComponent(draftPath), {
+          credentials: 'same-origin'
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              contentEl.innerHTML = '<div class="rv-error">' +
+                esc((res.data && res.data.error) || '加载失败') + '</div>';
+              return;
+            }
+            render(res.data);
+          })
+          .catch(function (e) {
+            contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
+          });
+      }
+
+      window.fw.rolesReady.then(loadInfo).catch(loadInfo);
+    })();
+  </script>
+</body>
+</html>

@@ -100,13 +100,13 @@
     if (!await fw.ui.confirm(
       '上线后草稿文件将移动到站点根目录，并出现在主站导航中。\n\n' +
       '注意：上线后无法通过沙盒站撤回，需要手动操作 GitHub。',
-      { title: '发布上线', type: 'warn' }
+      { title: '提交审核', type: 'warn' }
     )) return;
 
     btn.disabled = true;
-    btn.textContent = '发布中…';
+    btn.textContent = '提交中…';
 
-    api('/api/publish', {
+    api('/api/submit-review', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ path: path })
@@ -117,20 +117,20 @@
     .then(async function(res) {
       if (res.ok) {
         await fw.ui.alert(
-          '已上线：' + res.data.path + '\n\nCloudflare Pages 正在重新部署，约 1 分钟后访问主站即可看到。',
+          '已提交：' + res.data.path + '\n\nCloudflare Pages 正在重新部署，约 1 分钟后访问主站即可看到。',
           { type: 'success' }
         );
         loadDrafts();
       } else {
-        await fw.ui.alert('发布失败：' + (res.data.error || '未知错误'), { type: 'error' });
+        await fw.ui.alert('提交失败：' + (res.data.error || '未知错误'), { type: 'error' });
         btn.disabled = false;
-        btn.textContent = '发布上线';
+        btn.textContent = '提交审核';
       }
     })
     .catch(async function(err) {
       await fw.ui.alert('网络错误：' + err.message, { type: 'error' });
       btn.disabled = false;
-      btn.textContent = '发布上线';
+      btn.textContent = '提交审核';
     });
   }
 
@@ -201,7 +201,7 @@
 
       var publishBtn = '';
       if (canPublish && d.status !== 'ready') {
-        publishBtn = '<button type="button" class="sb-publish-btn" data-path="' + esc(d.path) + '">发布上线</button>';
+        publishBtn = '<button type="button" class="sb-publish-btn" data-path="' + esc(d.path) + '">提交审核</button>';
       } else if (d.status === 'ready') {
         publishBtn = '<span class="sb-published-tag">已上线</span>';
       }

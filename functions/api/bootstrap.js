@@ -86,6 +86,14 @@ export async function onRequestGet(context) {
           tab_size: row.tab_size || 2
         };
       }
+
+      //  记录最后活跃时间（用于"最近活跃的审核员"）
+      if (user) {
+        context.waitUntil(
+          env.DB.prepare('UPDATE users SET last_active_at = ? WHERE id = ?')
+            .bind(Date.now(), user.id).run().catch(function () {})
+        );
+      }
     }
   } catch (e) {
     // 保持 null
