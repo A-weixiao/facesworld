@@ -39,6 +39,7 @@ export async function onRequestGet(context) {
   var roles = {
     activeUserIds:    [],
     activeUsernames:  [],
+    usernamesById:    {},
     avatars:          {},
     owners:           [],
     admins:           [],
@@ -59,6 +60,7 @@ export async function onRequestGet(context) {
     //  局部变量（不是对象属性）——必须重新声明
     var activeUserIds    = [];
     var activeUsernames  = [];
+    var usernamesById    = {};
     var avatars          = {};
     var avatarsById      = {};
     var owners           = [];
@@ -71,6 +73,7 @@ export async function onRequestGet(context) {
     users.forEach(function(u) {
       activeUserIds.push(u.id);
       activeUsernames.push(u.username);
+      usernamesById[u.id] = u.username;
 
       if (u.avatar_url) {
         avatars[u.username] = u.avatar_url;
@@ -92,6 +95,7 @@ export async function onRequestGet(context) {
     roles = {
       activeUserIds:    activeUserIds,
       activeUsernames:  activeUsernames,
+      usernamesById:    usernamesById,
       avatars:          avatars,
       owners:           owners,
       admins:           admins,

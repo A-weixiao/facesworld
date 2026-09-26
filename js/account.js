@@ -280,7 +280,7 @@
 
   // ---- 全局状态 ----
   window.fw.roles = {
-    activeUserIds: [], activeUsernames: [], avatars: {},
+    activeUserIds: [], activeUsernames: [], usernamesById: {}, avatars: {},
     owners: [], admins: [], formerOwners: [],
     avatarsById: {}, ownersById: [], adminsById: [], formerOwnersById: []
   };
@@ -312,6 +312,7 @@
         window.fw.roles = {
           activeUserIds:   r.activeUserIds || [],
           activeUsernames: r.activeUsernames || [],
+          usernamesById:   r.usernamesById || {},
           avatars:         r.avatars || {},
           owners:          r.owners || [],
           admins:          r.admins || [],
@@ -402,5 +403,30 @@
     }
 
     return esc(name) + tag;
+  };
+
+  //  按 userId 渲染显示名 —— 用户名从 roles.usernamesById 实时查询
+  //  这是"改名无需同步历史数据"的基础设施
+  //    有 id：查当前名 + 角色标签
+  //    id 查不到：视为已注销，用 fallbackName 快照 + de-registered 样式
+  //    没 id：退回用 fallbackName（老数据）
+  window.fw.displayNameById = function(userId, fallbackName) {
+    if (userId == null) {
+      //  无 id → 直接用快照名（不做 de-registered 判断）
+      return fallbackName ? esc(fallbackName) : '';
+    }
+
+    var r = window.fw.roles || {};
+    var usernamesById = r.usernamesById || {};
+    var username = usernamesById[userId];
+
+    if (!username) {
+      //  有 id 但查不到名字 → 用户已注销
+      var displayFallback = fallbackName || 'de-registered';
+      return '<span class="deleted-user">' + esc(displayFallback) + '</span>';
+    }
+
+    //  用当前用户名 + 角色标签
+    return window.fw.displayName(username, userId);
   };
 })();
