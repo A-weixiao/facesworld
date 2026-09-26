@@ -10,12 +10,6 @@
   <link rel="stylesheet" href="/common.css">
 
   <style>
-    /* ===== 修正 common.css 里默认头图的路径 ===== */
-    .header-center::after {
-      background-image: url('/local--files/Face\'s World板式头图.png') !important;
-    }
-
-    /* ===== 沙盒站独有样式 ===== */
     .sb-bar {
       display: flex;
       justify-content: space-between;
@@ -73,7 +67,6 @@
       .sb-search { width: 100%; }
     }
 
-    /* 新建表单 */
     .sb-form {
       background: var(--bg-card);
       border: 1px solid var(--border-light);
@@ -136,7 +129,6 @@
       border-top: 1px solid var(--border-light);
     }
 
-    /* 结果提示 */
     .sb-result {
       margin-top: 12px;
       padding: 10px 14px;
@@ -158,7 +150,6 @@
       background: rgba(224, 80, 80, 0.08);
     }
 
-    /* 草稿列表 */
     .sb-list { display: flex; flex-direction: column; gap: 10px; }
     .sb-card {
       padding: 14px 18px;
@@ -237,7 +228,6 @@
       color: var(--text-muted);
     }
 
-    /* 状态徽章 */
     .sb-badge {
       display: inline-block;
       padding: 1px 10px;
@@ -262,7 +252,6 @@
       border: 1px solid rgba(80, 200, 120, 0.4);
     }
 
-    /* 发布按钮 */
     .sb-publish-btn {
       display: inline-block;
       padding: 2px 10px;
@@ -315,120 +304,6 @@
       }
       .sb-form-actions { flex-direction: column-reverse; }
       .sb-form-actions .sb-btn { width: 100%; padding: 10px; }
-    }
-
-    /* ===== 草稿编辑器 ===== */
-    .sb-edit-btn {
-      display: inline-block;
-      padding: 2px 10px;
-      background: rgba(120, 170, 230, 0.10);
-      border: 1px solid rgba(120, 170, 230, 0.4);
-      color: #78a0dc;
-      font-family: inherit;
-      font-size: 0.75rem;
-      border-radius: 2px;
-      cursor: pointer;
-      margin-left: 6px;
-      transition: background 0.2s, border-color 0.2s;
-    }
-    .sb-edit-btn:hover:not(:disabled) {
-      background: rgba(120, 170, 230, 0.2);
-      border-color: rgba(120, 170, 230, 0.6);
-    }
-    .sb-edit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .draft-editor {
-      position: fixed;
-      top: 0; left: 0;
-      width: 100vw; height: 100vh;
-      background: var(--bg-body);
-      z-index: 9000;
-      display: none;
-      flex-direction: column;
-    }
-    .draft-editor.open { display: flex; }
-
-    .draft-editor-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 16px;
-      background: var(--bg-sidebar);
-      border-bottom: 1px solid var(--border-light);
-      flex-shrink: 0;
-      font-family: 'Courier New', Courier, monospace;
-    }
-
-    .draft-editor-title {
-      font-size: 0.9rem;
-      color: var(--text-primary);
-      letter-spacing: 1px;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .draft-editor-actions {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-shrink: 0;
-    }
-
-    .draft-editor-btn {
-      padding: 6px 16px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      color: var(--text-link);
-      font-family: inherit;
-      font-size: 0.82rem;
-      border-radius: 3px;
-      cursor: pointer;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
-    }
-    .draft-editor-btn:hover:not(:disabled) {
-      background: var(--nav-hover-bg);
-      color: var(--text-link-hover);
-      border-color: var(--border-hover);
-    }
-    .draft-editor-btn.primary {
-      color: var(--text-primary);
-      border-color: var(--border-hover);
-    }
-    .draft-editor-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .draft-editor-status {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      letter-spacing: 1px;
-    }
-
-    .draft-editor-textarea {
-      flex: 1;
-      width: 100%;
-      padding: 18px 22px;
-      background: var(--bg-body);
-      border: none;
-      color: var(--text-secondary);
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 0.85rem;
-      line-height: 1.6;
-      resize: none;
-      outline: none;
-      tab-size: 2;
-      -moz-tab-size: 2;
-      white-space: pre;
-      overflow: auto;
-      box-sizing: border-box;
-    }
-
-    @media (max-width: 768px) {
-      .draft-editor-header { padding: 8px 12px; flex-wrap: wrap; }
-      .draft-editor-title { width: 100%; }
-      .draft-editor-textarea { font-size: 0.78rem; padding: 12px; }
-      .draft-editor-btn { padding: 5px 12px; font-size: 0.78rem; }
     }
   </style>
 </head>

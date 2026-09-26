@@ -1,7 +1,7 @@
 /* ==============================================================
    sandbox.js — 沙盒站专属逻辑
-   依赖：主站 common.js（已注入 header / sidebar / footer / modal / 账号系统）
-        主站 common.css
+   依赖：/js/core.js、/js/layout.js、/js/account.js（已注入 header / sidebar / footer / modal / 账号系统）
+        /common.css
    ============================================================== */
 
 (function() {

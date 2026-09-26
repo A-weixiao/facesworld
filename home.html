@@ -9,8 +9,6 @@
   <link rel="stylesheet" href="/common.css">
 
   <style>
-    /* ===== home.html 独有样式 ===== */
-
     .earth-wrap {
       min-height: 60vh;
       display: flex;
@@ -22,7 +20,6 @@
       position: relative;
     }
 
-    /* 背景里那颗模糊的地球 */
     .earth-wrap::before {
       content: '';
       position: absolute;
@@ -58,7 +55,7 @@
       letter-spacing: 12px;
       color: var(--text-muted);
       margin-bottom: 40px;
-      padding-left: 12px;   /* 补 letter-spacing 的视觉偏移 */
+      padding-left: 12px;
     }
 
     .earth-line {
@@ -81,7 +78,6 @@
       font-weight: bold;
     }
 
-    /* 主按钮 */
     .earth-link {
       display: inline-flex;
       flex-direction: column;
@@ -99,7 +95,6 @@
       overflow: hidden;
     }
 
-    /* 悬停时的微光 */
     .earth-link::before {
       content: '';
       position: absolute;
@@ -147,7 +142,6 @@
       color: var(--text-link-hover);
     }
 
-    /* 落款 */
     .earth-sign {
       font-size: 0.82rem;
       color: var(--text-muted);

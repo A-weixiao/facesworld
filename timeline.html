@@ -9,8 +9,6 @@
   <link rel="stylesheet" href="/common.css">
 
   <style>
-    /* ===== timeline.html 独有样式 ===== */
-
     .tl-scroll {
       overflow-x: auto;
       overflow-y: hidden;
@@ -47,7 +45,6 @@
     }
     .tl-node:hover { transform: translateY(-4px); }
 
-    /* 节点之间的连线 */
     .tl-node::before {
       content: '';
       position: absolute;
@@ -91,7 +88,6 @@
     }
     .tl-node:hover .tl-year { color: var(--text-primary); }
 
-    /* 当前页高亮 */
     .tl-node.tl-current .tl-dot {
       background: var(--text-primary);
       border-color: var(--text-primary);

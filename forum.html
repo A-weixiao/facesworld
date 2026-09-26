@@ -9,9 +9,6 @@
   <link rel="stylesheet" href="/common.css">
 
   <style>
-    /* ===== forum.html 独有样式 ===== */
-
-    /* 编辑器 */
     .forum-form {
       background: var(--bg-card);
       border: 1px solid var(--border-light);
@@ -81,7 +78,6 @@
     }
     .forum-form-actions-right { display: flex; gap: 8px; }
 
-    /* 登录提示 */
     .forum-login-hint {
       text-align: center;
       padding: 20px;
@@ -111,7 +107,6 @@
       letter-spacing: 1px;
     }
 
-    /* 评论列表 */
     .forum-list {
       list-style: none;
       padding: 0 !important;
@@ -181,7 +176,6 @@
       margin-bottom: 8px;
     }
 
-    /* 操作栏 */
     .forum-actions {
       display: flex;
       gap: 18px;
@@ -203,23 +197,21 @@
       gap: 4px;
       transition: color 0.2s;
       line-height: 1;
-      height: 16px;              /* 固定高度，图标和文字都居中对齐 */
+      height: 16px;
       vertical-align: middle;
     }
     .forum-action-btn:hover:not(:disabled) { color: var(--text-link-hover); }
     .forum-action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* 图标 */
     .forum-icon {
       width: 14px;
       height: 14px;
       display: block;
       flex-shrink: 0;
-      transform: translateY(-2px);   /* 视觉重心修正 */
+      transform: translateY(-2px);
       transition: fill 0.15s ease, color 0.15s ease;
     }
 
-    /* 点赞：默认描边，已点赞时填充当前文字色 */
     .forum-like-btn {
       color: var(--text-muted);
     }
@@ -240,7 +232,6 @@
       min-width: 1ch;
     }
 
-    /* 子评论 */
     .forum-replies {
       margin-top: 12px;
       padding-left: 12px;
@@ -263,7 +254,6 @@
       font-size: 0.88rem;
     }
 
-    /* 名字和内容在同一行 */
     .forum-replies .forum-body {
       display: block;
     }
@@ -272,13 +262,12 @@
       display: inline;
       margin-right: 4px;
       margin-bottom: 0;
-      line-height: 1.65;          /* 和 content 一致，避免基线错位 */
+      line-height: 1.65;
     }
     .forum-replies .forum-meta .forum-author {
       font-size: 0.9rem;
       font-weight: bold;
     }
-    /* 站长/管理员标签在 inline 流里也保持对齐 */
     .forum-replies .forum-meta .forum-author .role-tag {
       display: inline-flex;
       vertical-align: 1px;
@@ -291,7 +280,6 @@
       line-height: 1.65;
       margin-bottom: 0;
     }
-    /* 图片仍然独立成行 */
     .forum-replies .forum-content img {
       display: block;
       margin: 6px 0;
@@ -301,7 +289,6 @@
       margin-top: 6px;
     }
 
-    /* 子评论的三个点更小 */
     .forum-replies .forum-more {
       top: 8px;
     }
@@ -310,7 +297,6 @@
       padding: 3px 5px;
     }
 
-    /* ===== 右上角三个点菜单 ===== */
     .forum-more {
       position: absolute;
       top: 12px;
@@ -382,7 +368,6 @@
       color: var(--text-link-hover);
     }
 
-    /* 锚点评论闪烁高亮 */
     .forum-item-flash {
       animation: forumFlash 2s ease-out;
     }
@@ -391,7 +376,6 @@
       100% { background: transparent; }
     }
 
-    /* 上传图片按钮 */
     .forum-upload-btn {
       background: transparent;
       border: 1px solid var(--border-light);
@@ -410,7 +394,6 @@
     }
     .forum-upload-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* 内容里的链接 / 图片 */
     .forum-content a {
       color: var(--text-link);
       text-decoration: none;
@@ -466,7 +449,6 @@
 
         <div class="forum-error" id="forumError" hidden></div>
 
-        <!-- 发评论区 -->
         <div class="forum-form" id="forumForm" hidden>
           <div class="forum-reply-hint" id="forumReplyHint" hidden>
             <span>回复 <strong id="forumReplyTo"></strong></span>
@@ -487,12 +469,10 @@
           </div>
         </div>
 
-        <!-- 未登录提示 -->
         <div class="forum-login-hint" id="forumLoginHint" hidden>
           请先<button type="button" id="forumLoginBtn">登录</button>后参与讨论。
         </div>
 
-        <!-- 评论列表 -->
         <div class="forum-count" id="forumCount">正在加载…</div>
         <ul class="forum-list" id="forumList"></ul>
 
@@ -552,7 +532,6 @@
       errEl.hidden = false;
     }
 
-    // ---------- 渲染一条评论（含子评论）----------
     function renderItem(c, replies, depth) {
       var isAuthor = currentUser && c.authorId === currentUser.id;
       var canDelete = currentUser && (isAuthor || isModerator);
@@ -647,7 +626,6 @@
         return;
       }
 
-      // 组装树
       var tops = [];
       var childMap = {};
       comments.forEach(function(c) {
@@ -659,7 +637,6 @@
         }
       });
 
-      // 顶级按时间倒序（新在上）；子评论按时间正序（旧在上）
       tops.sort(function(a, b) { return (b.ts || 0) - (a.ts || 0); });
       Object.keys(childMap).forEach(function(k) {
         childMap[k].sort(function(a, b) { return (a.ts || 0) - (b.ts || 0); });
@@ -672,7 +649,6 @@
       }).join('');
     }
 
-    // ---------- 加载评论 ----------
     function loadComments() {
       countEl.textContent = '正在加载…';
       fetch('/api/forum?path=' + encodeURIComponent('/' + TARGET))
@@ -691,7 +667,6 @@
         });
     }
 
-    // ---------- 登录 UI ----------
     function refreshUserUI() {
       var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
       currentUser = cu || null;
@@ -722,12 +697,10 @@
     }
     window.addEventListener('authchange', refreshUserUI);
 
-    // ---------- 输入计数 ----------
     inputEl.addEventListener('input', function() {
       charCountEl.textContent = inputEl.value.length;
     });
 
-    // ---------- 清空 / 取消回复 ----------
     cancelBtn.addEventListener('click', function() {
       inputEl.value = '';
       charCountEl.textContent = '0';
@@ -741,12 +714,10 @@
       inputEl.focus();
     });
 
-    // ---------- 登录按钮 ----------
     loginBtn.addEventListener('click', function() {
       if (window.fw.openAuth) window.fw.openAuth('login');
     });
 
-    // ---------- 提交评论 ----------
     submitBtn.addEventListener('click', function() {
       var content = inputEl.value.trim();
       if (!content) { showError('内容不能为空'); return; }
@@ -787,8 +758,6 @@
       });
     });
 
-    // ---------- 点击事件委托（点赞 / 回复 / 删除）----------
-    // 关闭所有已打开的 more 菜单
     function closeAllMoreMenus(except) {
       listEl.querySelectorAll('.forum-more.open').forEach(function (el) {
         if (el === except) return;
@@ -802,7 +771,6 @@
       var target = e.target;
       if (!target || !target.closest) return;
 
-      // 三个点按钮
       var moreBtn = target.closest('.forum-more-btn');
       if (moreBtn) {
         e.stopPropagation();
@@ -815,7 +783,6 @@
         return;
       }
 
-      // 复制评论链接
       var copyBtn = target.closest('.forum-copy-link-btn');
       if (copyBtn) {
         e.stopPropagation();
@@ -824,7 +791,6 @@
         return;
       }
 
-      // 举报（占位）
       var reportBtn = target.closest('.forum-report-btn');
       if (reportBtn) {
         e.stopPropagation();
@@ -833,7 +799,6 @@
         return;
       }
 
-      // 其它按钮点击时，先关菜单
       closeAllMoreMenus();
 
       var likeBtn = target.closest('.forum-like-btn');
@@ -846,21 +811,17 @@
       if (deleteBtn) { deleteComment(deleteBtn); return; }
     });
 
-    // 点击页面其他地方，关闭所有菜单
     document.addEventListener('click', function () {
       closeAllMoreMenus();
     });
 
-    // Esc 关闭
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeAllMoreMenus();
     });
 
-    // ---------- 复制评论链接 ----------
     function copyCommentLink(id) {
       if (!id) return;
 
-      // 形如：https://example.com/forum.html?path=/xxx.html#c-12345
       var base = location.origin + '/forum.html?path=' +
                  encodeURIComponent('/' + TARGET);
       var url = base + '#' + encodeURIComponent(id);
@@ -869,7 +830,6 @@
         window.fw.ui.alert('链接已复制', { type: 'success' });
       }
       function fail() {
-        // 降级：弹出输入框让用户手动复制
         window.fw.ui.prompt('自动复制失败，请手动复制：', {
           title: '评论链接',
           defaultValue: url
@@ -879,7 +839,6 @@
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(url).then(done).catch(fail);
       } else {
-        // 老浏览器降级
         var ta = document.createElement('textarea');
         ta.value = url;
         ta.style.position = 'fixed';
@@ -897,7 +856,6 @@
       }
     }
 
-    // ---------- 点赞 ----------
     function toggleLike(btn) {
       if (!currentUser) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
       var id = btn.getAttribute('data-id');
@@ -934,7 +892,6 @@
       .finally(function() { btn.disabled = false; });
     }
 
-    // ---------- 回复 ----------
     function startReply(btn) {
       if (!currentUser) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
       var id = btn.getAttribute('data-id');
@@ -945,12 +902,10 @@
       replyToEl.textContent = author;
       replyHint.hidden = false;
 
-      // 编辑器滚到视野内
       formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       setTimeout(function() { inputEl.focus(); }, 300);
     }
 
-    // ---------- 删除 ----------
     function deleteComment(btn) {
       var id = btn.getAttribute('data-id');
       if (!id) return;
@@ -977,7 +932,6 @@
         })
         .then(function(res) {
           if (res.ok && res.data.success) {
-            // 本地移除自己 + 所有子评论
             comments = comments.filter(function(c) {
               return c.id !== id && c.parentId !== id;
             });
@@ -996,7 +950,6 @@
       });
     }
 
-    // ---------- 上传图片 ----------
     var uploadBtn   = document.getElementById('forumUploadBtn');
     var uploadInput = document.getElementById('forumImageInput');
 
@@ -1062,7 +1015,6 @@
       reader.readAsDataURL(file);
     });
 
-    // ---------- 路径校验 ----------
     if (!TARGET) {
       countEl.textContent = '';
       listEl.innerHTML = '<div class="forum-empty">请从页面底部的「讨论」按钮进入</div>';
@@ -1078,7 +1030,6 @@
       return;
     }
 
-    // ---------- 高亮锚点评论 ----------
     function scrollToHashComment() {
       var hash = location.hash.replace(/^#/, '');
       if (!hash) return;
@@ -1094,7 +1045,6 @@
     }
 
     loadComments();
-    // 等评论渲染完后再滚
     setTimeout(scrollToHashComment, 400);
   })();
   </script>

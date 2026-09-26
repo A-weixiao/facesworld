@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="/common.css">
 
   <style>
-    /* ===== old-hub.html 独有样式 ===== */
     .old-hub-empty {
       text-align: center;
       padding: 48px 20px;
@@ -155,7 +154,6 @@
         return (tmp.textContent || tmp.innerText || '').trim();
       }
 
-      // 显示原始路径：old-hub.html → index.html
       function displayPath(path) {
         var p = String(path || '').replace(/^\//, '');
         var slashIdx = p.lastIndexOf('/');

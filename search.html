@@ -11,7 +11,6 @@
   <link rel="stylesheet" href="/common.css">
 
   <style>
-    /* ===== search.html 独有样式 ===== */
     .search-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--border-dashed); padding-bottom:12px; }
     .search-header h2 { font-size:1.6rem; font-weight:normal; letter-spacing:4px; color:var(--text-primary); }
     .search-boxes { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
@@ -131,13 +130,8 @@
         return { include, exclude };
       }
 
-      //  英文（a-z）优先，非英文（中文等）在后。
-      //   组内再用 localeCompare 排。
-      // 组 0：拉丁字母/数字/符号为主的标题（按 localeCompare 排）
-      // 组 1：含 CJK 字符的标题
       function langGroup(s) {
         var str = String(s || '');
-        // 含中日韩统一表意文字 → 组 1
         if (/[\u4e00-\u9fff\u3040-\u309f\u30a0-\u30ff\uac00-\ud7af]/.test(str)) {
           return 1;
         }
@@ -167,8 +161,6 @@
           resultsDiv.innerHTML = '<div class="no-result">没有匹配的页面</div>';
           return;
         }
-        // common.js 是同步加载，M1 一定先跑；不存在就是致命错误，
-        // 不 fallback 到恒等函数——那等于关闭转义。
         if (!window.fw || typeof window.fw.escapeAttr !== 'function' ||
             typeof window.fw.sanitizeHtml !== 'function') {
           console.error('[search] window.fw.escapeAttr / sanitizeHtml 未就绪，取消渲染');
@@ -193,7 +185,6 @@
         const parsed = parseTags(tagInput.value.trim().toLowerCase());
         let filtered = allPages.filter(p => {
           let match = true;
-          //  使用纯文本标题进行搜索匹配 ★
           if (keyword) match = match && p.textTitle.toLowerCase().includes(keyword);
           if (parsed.include.length) {
             const ptags = (p.tags||[]).map(t => t.toLowerCase());
@@ -219,13 +210,11 @@
       keywordInput.addEventListener('keydown', e => { if(e.key === 'Enter') search(); });
       tagInput.addEventListener('keydown', e => { if(e.key === 'Enter') search(); });
       sortSelect.addEventListener('change', function() {
-        // 直接重跑过滤 + 排序，不走缓存
         search();
       });
 
       statsDiv.textContent = '正在加载...';
 
-      //  会话级缓存
       var CACHE_KEY = 'fw:pages:search:cache';
       var CACHE_TTL = 60 * 1000;
 
