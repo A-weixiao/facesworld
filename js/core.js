@@ -99,31 +99,32 @@
       return '\u0000C' + (codeStore.length - 1) + '\u0000';
     });
 
-    // 2) 图片 ![alt](url) —— 只允许站内图片
+    // 2) 图片 ![alt](url) —— 只允许站内图片，无 target
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
       if (!/^\/(?:local--files|forum-images)\//.test(url)) return m;
       var urlAttr = escapeAttr(url);
-      return '<a class="md-img-link" href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
+      return '<a class="md-img-link" href="' + urlAttr + '">' +
         '<img src="' + urlAttr + '" alt="' + escapeAttr(alt) + '" loading="lazy" referrerpolicy="no-referrer">' +
         '</a>';
     });
 
     // 3) 链接 [text](url)
-    //    · 站内路径（/xxx）→ 允许
-    //    · 站外 http(s):// → 允许，但指向图片文件的拒绝
-    //    · 其他（javascript: / data: 等）→ 拒绝
+    //    · 站内路径 → 无 target（当前标签打开）
+    //    · 外链 http(s) → 有 target（新标签 + 箭头）
+    //    · 外链指向图片 → 拒绝
     out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, txt, url) {
       var isInternal = /^\/[a-zA-Z0-9_\-\.\/#?=&%]*$/.test(url);
       var isExternal = /^https?:\/\//i.test(url);
 
-      //  外链指向图片 → 拒绝（防止绕过站内图片限制）
       var looksLikeImage = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?[^\s]*)?$/i.test(url);
       if (isExternal && looksLikeImage) return m;
-
       if (!isInternal && !isExternal) return m;
 
-      return '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' +
-        txt + '</a>';
+      if (isExternal) {
+        return '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' +
+          txt + '</a>';
+      }
+      return '<a href="' + escapeAttr(url) + '">' + txt + '</a>';
     });
 
     // 4) 加粗
@@ -140,14 +141,14 @@
       return '<code>' + (codeStore[parseInt(idx, 10)] || '') + '</code>';
     });
 
-    // 8) 保护已生成的 HTML 标签（防裸 URL 逻辑二次处理）
+    // 8) 保护已生成的 HTML 标签
     var tagStore = [];
     out = out.replace(/<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*\/?>/gi, function (m) {
       tagStore.push(m);
       return '\u0000T' + (tagStore.length - 1) + '\u0000';
     });
 
-    // 9) 处理裸 URL（原有逻辑）
+    // 9) 处理裸 URL
     USER_CONTENT_URL_RE.lastIndex = 0;
     out = out.replace(USER_CONTENT_URL_RE, function (url) {
       var trailing = '';
@@ -161,14 +162,19 @@
       if (!isExternal && !isInternal) return esc(url) + esc(trailing);
 
       var urlAttr = escapeAttr(url);
+      var isImg = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*)?$/i.test(url);
+
       var html;
-      if (/\.(png|jpe?g|gif|webp)(\?[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*)?$/i.test(url)) {
-        html = '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
+      if (isImg) {
+        //  图片：站内直接渲染，无 target；站外仍然渲染但不带 ↗（用 class 排除）
+        html = '<a class="md-img-link" href="' + urlAttr + '">' +
           '<img src="' + urlAttr + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
           '</a>';
-      } else {
+      } else if (isExternal) {
         html = '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
           esc(url) + '</a>';
+      } else {
+        html = '<a href="' + urlAttr + '">' + esc(url) + '</a>';
       }
       return html + esc(trailing);
     });
