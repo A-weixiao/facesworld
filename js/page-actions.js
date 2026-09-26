@@ -1202,17 +1202,6 @@
         var isDirty = false;
         var isLoaded = false;
 
-        // 权限控制：非作者/站长隐藏
-        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-        var canEdit = cu && (
-          (record.authorId != null && record.authorId === cu.id) ||
-          cu.is_owner === true
-        );
-        if (!canEdit) {
-          btn.hidden = true;
-          return;
-        }
-
         function markDirty() {
           isDirty = true;
           statusEl.textContent = '未保存';
@@ -1222,7 +1211,8 @@
         textarea.addEventListener('keydown', function (e) {
           if (e.key === 'Tab') {
             e.preventDefault();
-            var tabSize = (cu && cu.tab_size) || 2;
+            var cu2 = window.fw.getCurrentUser && window.fw.getCurrentUser();
+            var tabSize = (cu2 && cu2.tab_size) || 2;
             var indent = new Array(tabSize + 1).join(' ');
             var start = this.selectionStart;
             var end = this.selectionEnd;
