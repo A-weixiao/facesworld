@@ -3293,7 +3293,7 @@ html.theme-transitioning *::after {
 }
 
 /* 站外链接：自动加 ↗ 标记 */
-a[target="_blank"]::after {
+a[target="_blank"]:not(.md-img-link)::after {
   content: ' ↗';
   font-size: 0.72em;
   color: var(--text-muted);

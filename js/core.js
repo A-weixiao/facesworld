@@ -103,15 +103,25 @@
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
       if (!/^\/(?:local--files|forum-images)\//.test(url)) return m;
       var urlAttr = escapeAttr(url);
-      return '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
+      return '<a class="md-img-link" href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
         '<img src="' + urlAttr + '" alt="' + escapeAttr(alt) + '" loading="lazy" referrerpolicy="no-referrer">' +
         '</a>';
     });
 
-    // 3) 链接 [text](url) —— 允许 http(s) 和站内
+    // 3) 链接 [text](url)
+    //    · 站内路径（/xxx）→ 允许
+    //    · 站外 http(s):// → 允许，但指向图片文件的拒绝
+    //    · 其他（javascript: / data: 等）→ 拒绝
     out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, txt, url) {
-      var safe = /^https?:\/\//i.test(url) || /^\/(?:local--files|forum-images)\//.test(url);
-      if (!safe) return m;
+      var isInternal = /^\/[a-zA-Z0-9_\-\.\/#?=&%]*$/.test(url);
+      var isExternal = /^https?:\/\//i.test(url);
+
+      //  外链指向图片 → 拒绝（防止绕过站内图片限制）
+      var looksLikeImage = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?[^\s]*)?$/i.test(url);
+      if (isExternal && looksLikeImage) return m;
+
+      if (!isInternal && !isExternal) return m;
+
       return '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' +
         txt + '</a>';
     });
