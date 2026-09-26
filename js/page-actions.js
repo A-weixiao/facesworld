@@ -1321,7 +1321,10 @@
 
         function autoResize() {
           ta.style.height = 'auto';
-          ta.style.height = Math.min(ta.scrollHeight, 800) + 'px';
+          //  强制 reflow —— 否则 scrollHeight 可能返回旧值
+          void ta.offsetHeight;
+          //  完全展开：不设上限
+          ta.style.height = ta.scrollHeight + 'px';
         }
 
         ta.addEventListener('compositionstart', function () { composing = true; });

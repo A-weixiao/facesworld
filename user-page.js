@@ -39,6 +39,137 @@
   });
 
   // ============================================================
+  // 消息（仅自己）
+  // ============================================================
+  if (isSelf) bindMessages();
+
+  function bindMessages() {
+    var tab = document.getElementById('userMessagesTab');
+    var badge = document.getElementById('userMessagesBadge');
+    var listEl = document.getElementById('userMessagesList');
+    if (!tab || !listEl) return;
+
+    var loaded = false;
+    var messages = [];
+
+    function esc(s) { return window.fw.esc(s); }
+
+    function formatTime(ts) {
+      if (!ts) return '';
+      var d = new Date(ts);
+      var pad = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+             ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function updateBadge(n) {
+      if (!badge) return;
+      if (n > 0) {
+        badge.textContent = n > 99 ? '99+' : String(n);
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    }
+
+    function renderList() {
+      if (!messages.length) {
+        listEl.innerHTML = '<div class="user-messages-empty">暂无消息</div>';
+        return;
+      }
+
+      listEl.innerHTML = messages.map(function (m) {
+        var isUnread = !m.read_at;
+        var senderHtml = '';
+        if (m.from_username) {
+          var nameHtml = (typeof window.fw.displayName === 'function')
+            ? window.fw.displayName(m.from_username, m.from_user_id)
+            : esc(m.from_username);
+          senderHtml = '<a class="msg-sender" href="/users/' +
+            encodeURIComponent(m.from_username) + '">' + nameHtml + '</a>';
+        } else {
+          senderHtml = '<span class="msg-sender msg-sender-system">系统</span>';
+        }
+
+        var contentHtml = (typeof window.fw.renderUserContent === 'function')
+          ? window.fw.renderUserContent(m.content)
+          : esc(m.content);
+
+        return '<div class="msg-item' + (isUnread ? ' msg-unread' : '') + '" ' +
+          'data-id="' + esc(m.id) + '">' +
+          '<div class="msg-head">' +
+            senderHtml +
+            '<span class="msg-time">' + esc(formatTime(m.created_at)) + '</span>' +
+          '</div>' +
+          '<div class="msg-content">' + contentHtml + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function fetchMessages() {
+      listEl.innerHTML = '<div class="user-messages-loading">正在加载…</div>';
+      fetch('/api/messages', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data || !Array.isArray(data.messages)) {
+            listEl.innerHTML = '<div class="user-messages-empty">加载失败</div>';
+            return;
+          }
+          messages = data.messages;
+          updateBadge(data.unread || 0);
+          renderList();
+          loaded = true;
+        })
+        .catch(function (e) {
+          listEl.innerHTML = '<div class="user-messages-empty">网络错误：' + esc(e.message) + '</div>';
+        });
+    }
+
+    //  点击消息 → 标记已读
+    listEl.addEventListener('click', function (e) {
+      var item = e.target.closest && e.target.closest('.msg-item');
+      if (!item) return;
+      if (!item.classList.contains('msg-unread')) return;
+
+      var id = item.getAttribute('data-id');
+      if (!id) return;
+
+      fetch('/api/messages', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: id })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.success) {
+            item.classList.remove('msg-unread');
+            var m = messages.find(function (x) { return x.id === id; });
+            if (m) m.read_at = Date.now();
+            updateBadge(res.unread || 0);
+          }
+        })
+        .catch(function () {});
+    });
+
+    //  打开 tab 时加载
+    tab.addEventListener('click', function () {
+      if (!loaded) fetchMessages();
+    });
+
+    //  进页面就拉一次，拿未读数
+    fetch('/api/messages', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && typeof data.unread === 'number') {
+          updateBadge(data.unread);
+        }
+      })
+      .catch(function () {});
+  }
+
+
+  // ============================================================
   // 设置功能（仅自己）
   // ============================================================
   if (isSelf) bindSettings();

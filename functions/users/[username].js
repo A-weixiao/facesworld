@@ -163,6 +163,24 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
       '</div>';
   }
 
+  //  消息 tab —— 仅本人可见
+  var messagesTabHtml = '';
+  var messagesPaneHtml = '';
+  if (isSelf) {
+    messagesTabHtml =
+      '<li class="user-tab" data-tab="messages" id="userMessagesTab">' +
+        '消息<span class="user-tab-badge" id="userMessagesBadge" hidden>0</span>' +
+      '</li>';
+    messagesPaneHtml =
+      '<div class="user-pane" data-pane="messages" hidden>' +
+        '<div class="user-pane-title">消息</div>' +
+        '<div class="user-messages" id="userMessagesList">' +
+          '<div class="user-messages-loading">正在加载…</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+
   // 设置 tab 仅自己可见
   var settingsTabHtml = '';
   var settingsPaneHtml = '';
@@ -267,6 +285,7 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
 '            <ul class="user-tab-list">\n' +
 '              <li class="user-tab active" data-tab="bio">个人简介</li>\n' +
 '              <li class="user-tab" data-tab="pages">创建的页面</li>\n' +
+              messagesTabHtml + '\n' +
               settingsTabHtml + '\n' +
               adminTabHtml + '\n' +
 '            </ul>\n' +
@@ -281,6 +300,7 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
 '              <div class="user-pane-title">创建的页面</div>\n' +
 '              <ul class="user-page-list">' + allItems + '</ul>\n' +
 '            </div>\n' +
+              messagesPaneHtml + '\n' +
               settingsPaneHtml + '\n' +
               adminPaneHtml + '\n' +
 '          </section>\n' +
