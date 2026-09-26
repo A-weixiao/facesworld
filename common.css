@@ -1914,9 +1914,11 @@ html.sidebar-collapsed .sidebar-toggle {
 }
 
 /* 悬停 */
-.user-nav .user-tab-list > .user-tab:hover {
-  background: var(--nav-hover-bg);
-  color: var(--text-link-hover);
+@media (hover: hover) and (pointer: fine) {
+  .user-nav .user-tab-list > .user-tab:hover {
+    background: var(--nav-hover-bg);
+    color: var(--text-link-hover);
+  }
 }
 
 .user-nav .user-tab-list > .user-tab.active {
