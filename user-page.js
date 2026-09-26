@@ -80,28 +80,26 @@
 
       listEl.innerHTML = messages.map(function (m) {
         var isUnread = !m.read_at;
-        var senderHtml = '';
+
+        var senderName;
         if (m.from_username) {
-          var nameHtml = (typeof window.fw.displayName === 'function')
+          senderName = (typeof window.fw.displayName === 'function')
             ? window.fw.displayName(m.from_username, m.from_user_id)
             : esc(m.from_username);
-          senderHtml = '<a class="msg-sender" href="/users/' +
-            encodeURIComponent(m.from_username) + '">' + nameHtml + '</a>';
         } else {
-          senderHtml = '<span class="msg-sender msg-sender-system">系统</span>';
+          senderName = '<span class="msg-sender-system">系统</span>';
         }
 
-        var contentHtml = (typeof window.fw.renderUserContent === 'function')
-          ? window.fw.renderUserContent(m.content)
-          : esc(m.content);
+        //  预览：折叠所有空白 + 截断
+        var flat = String(m.content || '').replace(/\s+/g, ' ').trim();
+        var preview = flat.length > 60 ? flat.slice(0, 60) + '…' : flat;
 
         return '<div class="msg-item' + (isUnread ? ' msg-unread' : '') + '" ' +
           'data-id="' + esc(m.id) + '">' +
-          '<div class="msg-head">' +
-            senderHtml +
-            '<span class="msg-time">' + esc(formatTime(m.created_at)) + '</span>' +
-          '</div>' +
-          '<div class="msg-content">' + contentHtml + '</div>' +
+          '<span class="msg-sender">' + senderName + '</span>' +
+          '<span class="msg-preview">' + esc(preview) + '</span>' +
+          '<span class="msg-time">' + esc(formatTime(m.created_at)) + '</span>' +
+          '<div class="msg-detail" hidden></div>' +
         '</div>';
       }).join('');
     }
@@ -125,31 +123,62 @@
         });
     }
 
-    //  点击消息 → 标记已读
+    //  点击消息 → 展开 / 折叠；展开时标记已读
     listEl.addEventListener('click', function (e) {
       var item = e.target.closest && e.target.closest('.msg-item');
       if (!item) return;
-      if (!item.classList.contains('msg-unread')) return;
+
+      //  点击详情区域的链接 → 不折叠
+      if (e.target.closest && e.target.closest('.msg-detail a')) return;
+
+      //  在详情区域选中文字（有选区） → 不折叠
+      if (item.classList.contains('msg-expanded')) {
+        var sel = window.getSelection();
+        if (sel && sel.toString().length > 0) return;
+      }
+      
+      var item = e.target.closest && e.target.closest('.msg-item');
+      if (!item) return;
 
       var id = item.getAttribute('data-id');
       if (!id) return;
+      var m = messages.find(function (x) { return x.id === id; });
+      if (!m) return;
 
-      fetch('/api/messages', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: id })
-      })
-        .then(function (r) { return r.json(); })
-        .then(function (res) {
-          if (res && res.success) {
-            item.classList.remove('msg-unread');
-            var m = messages.find(function (x) { return x.id === id; });
-            if (m) m.read_at = Date.now();
-            updateBadge(res.unread || 0);
-          }
+      var detailEl = item.querySelector('.msg-detail');
+
+      //  已展开 → 折叠
+      if (item.classList.contains('msg-expanded')) {
+        item.classList.remove('msg-expanded');
+        detailEl.hidden = true;
+        return;
+      }
+
+      //  展开：渲染完整内容
+      item.classList.add('msg-expanded');
+      detailEl.hidden = false;
+      detailEl.innerHTML = (typeof window.fw.renderUserContent === 'function')
+        ? window.fw.renderUserContent(m.content)
+        : esc(m.content).replace(/\n/g, '<br>');
+
+      //  标记已读（如果未读）
+      if (!m.read_at) {
+        fetch('/api/messages', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: id })
         })
-        .catch(function () {});
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res && res.success) {
+              m.read_at = Date.now();
+              item.classList.remove('msg-unread');
+              updateBadge(res.unread || 0);
+            }
+          })
+          .catch(function () {});
+      }
     });
 
     //  打开 tab 时加载

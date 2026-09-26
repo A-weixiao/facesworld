@@ -3125,7 +3125,6 @@ html.theme-transitioning *::after {
    ★ 用户消息
    ================================================================ */
 
-/* tab 上的未读徽章 */
 .user-tab-badge {
   display: inline-block;
   margin-left: 6px;
@@ -3143,11 +3142,10 @@ html.theme-transitioning *::after {
 }
 .user-tab-badge[hidden] { display: none; }
 
-/* 消息列表 */
 .user-messages {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .user-messages-loading,
@@ -3159,28 +3157,27 @@ html.theme-transitioning *::after {
   font-size: 0.9rem;
 }
 
+/* 折叠态：一行 */
 .msg-item {
-  padding: 12px 16px;
+  position: relative;
+  padding: 10px 14px;
   background: var(--bg-content);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  transition: border-color 0.2s, background 0.2s;
-  cursor: default;
-}
-
-.msg-item.msg-unread {
-  background: var(--bg-card);
-  border-color: var(--border-hover);
+  display: flex;
+  align-items: center;
+  gap: 10px;
   cursor: pointer;
-}
-.msg-item.msg-unread:hover {
-  background: var(--nav-hover-bg);
+  transition: border-color 0.2s, background 0.2s;
+  overflow: hidden;
 }
 
-/* 未读左边加一条竖线 */
-.msg-item.msg-unread {
-  position: relative;
+.msg-item:hover {
+  background: var(--nav-hover-bg);
+  border-color: var(--border-hover);
 }
+
+/* 未读：左侧红竖条 */
 .msg-item.msg-unread::before {
   content: '';
   position: absolute;
@@ -3192,26 +3189,30 @@ html.theme-transitioning *::after {
   border-radius: 0 2px 2px 0;
 }
 
-.msg-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 6px;
-  flex-wrap: wrap;
-}
-
 .msg-sender {
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: bold;
   color: var(--text-link);
-  text-decoration: none;
+  flex-shrink: 0;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.msg-sender:hover { color: var(--text-link-hover); }
 .msg-sender-system {
   color: var(--text-muted);
   font-weight: normal;
   letter-spacing: 1px;
+}
+
+.msg-preview {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .msg-time {
@@ -3220,23 +3221,53 @@ html.theme-transitioning *::after {
   flex-shrink: 0;
 }
 
-.msg-content {
+/* 展开态 */
+.msg-item.msg-expanded {
+  display: block;
+  padding: 12px 16px;
+}
+
+.msg-item.msg-expanded .msg-sender {
+  display: inline;
+  max-width: none;
+  margin-right: 8px;
+}
+
+.msg-item.msg-expanded .msg-preview {
+  display: inline;
+  white-space: normal;
+  overflow: visible;
+}
+
+.msg-item.msg-expanded .msg-time {
+  display: inline;
+  margin-left: 8px;
+}
+
+.msg-detail {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dotted var(--border-dotted);
   font-size: 0.9rem;
   color: var(--text-secondary);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
+  cursor: text;
 }
-.msg-content a {
+.msg-detail[hidden] { display: none; }
+
+.msg-detail a {
   color: var(--text-link);
   text-decoration: none;
   border-bottom: 1px dotted var(--border-dotted);
+  word-break: break-all;
 }
-.msg-content a:hover {
+.msg-detail a:hover {
   color: var(--text-link-hover);
   border-bottom-color: var(--border-hover);
 }
-.msg-content img {
+.msg-detail img {
   display: block;
   max-width: 100%;
   max-height: 300px;
@@ -3246,6 +3277,8 @@ html.theme-transitioning *::after {
 }
 
 @media (max-width: 768px) {
-  .msg-item { padding: 10px 12px; }
-  .user-tab-badge { margin-left: 4px; }
+  .msg-item { padding: 8px 12px; gap: 8px; }
+  .msg-sender { max-width: 80px; font-size: 0.82rem; }
+  .msg-preview { font-size: 0.84rem; }
+  .msg-time { font-size: 0.68rem; }
 }
