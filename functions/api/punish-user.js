@@ -6,6 +6,8 @@
 // ==============================================================
 
 import { json, getUserFromRequest } from '../_lib/auth.js';
+import { sendMessage } from '../_lib/messages.js';
+import { formatBeijingDate } from '../_lib/datetime.js';
 
 const MIN_DURATION_MS = 60 * 60 * 1000;           // 1 小时
 const MAX_DURATION_MS = 7 * 24 * 60 * 60 * 1000;  // 7 天
@@ -106,13 +108,16 @@ export async function onRequestPost(context) {
 
 async function applyPunishment(env, targetId, action, durationMs) {
   const now = Date.now();
+  var until = 0;
 
   if (action === 'mute') {
+    until = now + durationMs;
     await env.DB.prepare('UPDATE users SET mute_until = ? WHERE id = ?')
-      .bind(now + durationMs, targetId).run();
+      .bind(until, targetId).run();
   } else if (action === 'ban') {
+    until = now + durationMs;
     await env.DB.prepare('UPDATE users SET ban_until = ? WHERE id = ?')
-      .bind(now + durationMs, targetId).run();
+      .bind(until, targetId).run();
   } else if (action === 'unmute') {
     await env.DB.prepare('UPDATE users SET mute_until = 0 WHERE id = ?')
       .bind(targetId).run();
@@ -121,13 +126,37 @@ async function applyPunishment(env, targetId, action, durationMs) {
       .bind(targetId).run();
   }
 
-  // 清空该用户的所有投票
+  //  清空该用户的所有投票
   await env.DB.prepare('DELETE FROM punishment_votes WHERE target_id = ?')
     .bind(targetId).run();
 
   const row = await env.DB.prepare(
     'SELECT mute_until, ban_until FROM users WHERE id = ?'
   ).bind(targetId).first();
+
+  //  给被处理用户发消息（失败不影响主流程）
+  try {
+    var msg = '';
+    if (action === 'mute') {
+      msg = '你已被禁言。\n\n' +
+            '解除时间：' + formatBeijingDate(until) + '\n\n' +
+            '禁言期间你无法发表评论、上传图片、评分或编辑页面，但仍可浏览站点和修改个人设置。';
+    } else if (action === 'ban') {
+      msg = '你的账号已被封禁。\n\n' +
+            '解除时间：' + formatBeijingDate(until) + '\n\n' +
+            '封禁期间你无法执行任何写操作（评论、上传、编辑等），但仍可浏览站点。';
+    } else if (action === 'unmute') {
+      msg = '你的禁言已被解除。';
+    } else if (action === 'unban') {
+      msg = '你的封禁已被解除。';
+    }
+
+    if (msg) {
+      await sendMessage(env, targetId, msg, null);
+    }
+  } catch (e) {
+    console.warn('[punish-user] 发送通知失败:', e.message);
+  }
 
   return {
     muteUntil: (row && row.mute_until) || 0,

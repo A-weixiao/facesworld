@@ -426,6 +426,90 @@
       img.forum-avatar-sm { width: 28px; height: 28px; }
       .forum-actions { gap: 14px; }
     }
+
+    .report-modal {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-overlay);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .report-modal.open { display: flex; }
+    .report-box {
+      background: var(--modal-bg);
+      border: 1px solid var(--modal-border);
+      border-radius: 4px;
+      padding: 22px 26px;
+      width: 100%;
+      max-width: 400px;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    .report-box h3 {
+      font-size: 1rem;
+      color: var(--text-primary);
+      font-weight: normal;
+      letter-spacing: 2px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--modal-border);
+      text-align: center;
+    }
+    .report-reasons {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .report-reason {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-content);
+      border: 1px solid var(--border-light);
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .report-reason:hover { border-color: var(--border-hover); }
+    .report-reason input[type="radio"] { accent-color: var(--border-hover); }
+    .report-reason.checked {
+      background: var(--nav-hover-bg);
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+    }
+    .report-note {
+      width: 100%;
+      min-height: 60px;
+      padding: 8px 12px;
+      background: var(--bg-content);
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      outline: none;
+      resize: vertical;
+      box-sizing: border-box;
+      margin-bottom: 12px;
+    }
+    .report-note:focus { border-color: var(--border-hover); }
+    .report-error {
+      font-size: 0.78rem;
+      color: #e05050;
+      min-height: 1em;
+      margin-bottom: 8px;
+    }
+    .report-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
   </style>
 </head>
 <body>
@@ -481,6 +565,24 @@
     </div>
 
     <footer class="site-footer"></footer>
+    <div class="report-modal" id="reportModal">
+      <div class="report-box">
+        <h3>举报评论</h3>
+        <div class="report-reasons" id="reportReasons">
+          <label class="report-reason"><input type="radio" name="reportReason" value="垃圾广告"> 垃圾广告</label>
+          <label class="report-reason"><input type="radio" name="reportReason" value="骚扰辱骂"> 骚扰辱骂</label>
+          <label class="report-reason"><input type="radio" name="reportReason" value="违法违规"> 违法违规</label>
+          <label class="report-reason"><input type="radio" name="reportReason" value="色情低俗"> 色情低俗</label>
+          <label class="report-reason"><input type="radio" name="reportReason" value="其他"> 其他</label>
+        </div>
+        <textarea class="report-note" id="reportNote" placeholder="补充说明（可选）" maxlength="500"></textarea>
+        <div class="report-error" id="reportError"></div>
+        <div class="report-actions">
+          <button type="button" class="acc-btn" id="reportCancel">取消</button>
+          <button type="button" class="acc-btn primary" id="reportSubmit">提交举报</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="/js/core.js"></script>
@@ -796,7 +898,7 @@
       if (reportBtn) {
         e.stopPropagation();
         closeAllMoreMenus();
-        window.fw.ui.alert('举报功能开发中，敬请期待。', { type: 'info' });
+        openReportModal(reportBtn.getAttribute('data-id'));
         return;
       }
 
@@ -810,6 +912,91 @@
 
       var deleteBtn = target.closest('.forum-delete-btn');
       if (deleteBtn) { deleteComment(deleteBtn); return; }
+    });
+
+    var reportModal  = document.getElementById('reportModal');
+    var reportNote   = document.getElementById('reportNote');
+    var reportError  = document.getElementById('reportError');
+    var reportCancel = document.getElementById('reportCancel');
+    var reportSubmit = document.getElementById('reportSubmit');
+    var reportTargetId = null;
+
+    function openReportModal(commentId) {
+      var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+      if (!cu) {
+        if (window.fw.openAuth) window.fw.openAuth('login');
+        return;
+      }
+      reportTargetId = commentId;
+      reportNote.value = '';
+      reportError.textContent = '';
+      var radios = reportModal.querySelectorAll('input[name="reportReason"]');
+      for (var i = 0; i < radios.length; i++) {
+        radios[i].checked = false;
+        radios[i].parentNode.classList.remove('checked');
+      }
+      reportModal.classList.add('open');
+    }
+
+    function closeReportModal() {
+      reportModal.classList.remove('open');
+      reportTargetId = null;
+    }
+
+    reportModal.addEventListener('click', function (e) {
+      if (e.target === reportModal) closeReportModal();
+    });
+    reportCancel.addEventListener('click', closeReportModal);
+
+    reportModal.querySelectorAll('.report-reason').forEach(function (label) {
+      label.addEventListener('click', function () {
+        reportModal.querySelectorAll('.report-reason').forEach(function (l) {
+          l.classList.remove('checked');
+        });
+        label.classList.add('checked');
+      });
+    });
+
+    reportSubmit.addEventListener('click', async function () {
+      if (!reportTargetId) return;
+
+      var checked = reportModal.querySelector('input[name="reportReason"]:checked');
+      if (!checked) {
+        reportError.textContent = '请选择举报原因';
+        return;
+      }
+      var reason = checked.value;
+      var note = reportNote.value.trim();
+
+      reportSubmit.disabled = true;
+      reportSubmit.textContent = '提交中…';
+      reportError.textContent = '';
+
+      try {
+        var r = await fetch('/api/report-comment', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            path: '/' + TARGET,
+            commentId: reportTargetId,
+            reason: reason,
+            note: note
+          })
+        });
+        var data = await r.json();
+        if (r.ok && data.success) {
+          closeReportModal();
+          await window.fw.ui.alert('举报已提交，管理员会尽快处理。', { type: 'success' });
+        } else {
+          reportError.textContent = (data && data.error) || '提交失败';
+        }
+      } catch (e) {
+        reportError.textContent = '网络错误：' + e.message;
+      } finally {
+        reportSubmit.disabled = false;
+        reportSubmit.textContent = '提交举报';
+      }
     });
 
     document.addEventListener('click', function () {

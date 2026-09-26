@@ -97,10 +97,33 @@ export async function onRequestGet(context) {
       console.warn('[review-list] 读图片审核失败:', e.message);
     }
 
+    // ---- 举报 ----
+    var reports = [];
+    try {
+      const rRows = await env.DB.prepare(
+        'SELECT id, comment_id, comment_path, reporter_name, reason, note, created_at ' +
+        'FROM comment_reports WHERE status = ? ORDER BY created_at DESC LIMIT 200'
+      ).bind('pending').all();
+      reports = (rRows.results || []).map(function (r) {
+        return {
+          id: r.id,
+          commentId: r.comment_id,
+          path: r.comment_path,
+          reporter: r.reporter_name,
+          reason: r.reason,
+          note: r.note,
+          createdAt: r.created_at
+        };
+      });
+    } catch (e) {
+      console.warn('[review-list] 读举报失败:', e.message);
+    }
+
     return json({
       drafts: drafts,
       images: images,
-      total: drafts.length + images.length
+      reports: reports,
+      total: drafts.length + images.length + reports.length
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
