@@ -101,14 +101,10 @@ export async function onRequest(context) {
     return new Response(null, { headers: cors });
   }
 
-  // ---- 鉴权：必须已登录 ----
+  // ---- 鉴权：GET 不需要登录；POST 需要 ----
   const user = await getUserFromRequest(request, env);
-  if (!user) {
+  if (request.method !== 'GET' && !user) {
     return json({ error: '请先登录' }, 401, cors);
-  }
-  //  沙盒站仅站长可用 —— 服务端强制，不依赖前端
-  if (!user.is_owner) {
-    return json({ error: '仅站长可访问' }, 403, cors);
   }
 
   try {

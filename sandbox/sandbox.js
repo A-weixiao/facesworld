@@ -57,36 +57,10 @@
   // ============================================================
   // 加载并渲染草稿列表
   // ============================================================
-  //  非授权访问时，把整个页面替换成提示 —— 不露出沙盒骨架
-  function blockPage(msg) {
-    var container = document.querySelector('.page-container');
-    if (!container) return;
-    container.innerHTML =
-      '<div style="text-align:center;padding:60px 20px;">' +
-        '<div style="font-size:1.4rem;color:var(--text-primary);letter-spacing:4px;margin-bottom:16px;">' +
-          '沙盒站暂未开放' +
-        '</div>' +
-        '<div style="color:var(--text-muted);font-size:0.95rem;line-height:1.8;">' +
-          msg +
-        '</div>' +
-        '<div style="margin-top:24px;">' +
-          '<a href="/index.html" class="acc-btn primary" style="text-decoration:none;">返回主页</a>' +
-        '</div>' +
-      '</div>';
-  }
-
   function loadDrafts() {
     statsEl.textContent = '正在加载…';
     api('/api/drafts')
       .then(function(r) {
-        if (r.status === 401) {
-          blockPage('请先登录。');
-          throw new Error('__blocked__');
-        }
-        if (r.status === 403) {
-          blockPage('该功能尚未完成，目前仅对站长开放。');
-          throw new Error('__blocked__');
-        }
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })
@@ -96,7 +70,6 @@
         render(data);
       })
       .catch(function(e) {
-        if (e.message === '__blocked__') return;   // 已经整页替换，不再操作 DOM
         statsEl.textContent = '⚠️ ' + e.message;
         listEl.innerHTML = '<div class="sb-empty">无法读取草稿列表</div>';
       });
@@ -354,15 +327,8 @@
   // 监听登录状态变化
   // ============================================================
   window.addEventListener('authchange', function(e) {
-    //  authchange 触发时先检查 authchange 里的 user
-    //  如果没登录 → 整页替换；已登录 → 正常加载
-    var user = e.detail && e.detail.user;
-    if (user) {
-      //  重新跑一遍 loadDrafts（服务端会再做一次 is_owner 校验）
-      loadDrafts();
-    } else {
-      blockPage('请先登录。');
-    }
+    //  登录 / 登出后重载列表（草稿列表对所有人都一样）
+    loadDrafts();
   });
 
   // 初始加载

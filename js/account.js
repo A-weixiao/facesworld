@@ -324,18 +324,6 @@
         };
       }
       window.fw.rolesLoaded = true;
-
-      //  沙盒站暂时只对站长开放：登录用户是站长时才显示侧栏链接
-      //  抽成函数，挂到 authchange 事件里（登录/登出后都要更新）
-      function toggleSandboxNav() {
-        var item = document.getElementById('navSandboxItem');
-        if (!item) return;
-        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-        var isOwner = cu && cu.is_owner === true;
-        item.hidden = !isOwner;
-      }
-      toggleSandboxNav();   // 初始化时跑一次
-      window.addEventListener('authchange', toggleSandboxNav);
     })
     .catch(function() {
       currentUser = null;
