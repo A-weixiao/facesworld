@@ -101,8 +101,8 @@
             id="tlYearInput"
             class="tl-year-input"
             inputmode="numeric"
-            maxlength="5"
-            placeholder="输入年份，如 2019"
+            maxlength="20"
+            placeholder="输入年份"
             autocomplete="off">
           <button type="button" id="tlYearGo" class="tl-year-go">跳转</button>
         </div>
@@ -153,8 +153,7 @@
 
         if (!matches.length) {
           showError(
-            '未找到「' + year + '年」对应的页面。\n' +
-            '需要页面同时带有「' + year + '年」和「总览」标签。'
+            '未找到「' + year + '年」对应的页面。'
           );
           return;
         }
@@ -164,8 +163,8 @@
 
       goBtn.addEventListener('click', function () {
         var v = inputEl.value.trim().replace(/年$/, '');
-        if (!/^\d{4}$/.test(v)) {
-          showError('请输入时间');
+        if (!/^\d+$/.test(v)) {
+          showError('请输入年份');
           return;
         }
         goYear(v);
