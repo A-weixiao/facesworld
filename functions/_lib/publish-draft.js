@@ -7,7 +7,7 @@
 import {
   getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile, safeUpdate
 } from './github.js';
-import { upsertPage, scheduleMirror } from './pages.js';
+import { getPage, upsertPage, scheduleMirror } from './pages.js';
 import { formatBeijingDate } from './datetime.js';
 import { formatJsonArray } from './auth.js';
 
@@ -19,7 +19,7 @@ const DRAFTS_FILE = 'drafts.json';
  * @throws Error 任何步骤失败
  */
 export async function publishDraft(env, token, draftPath, user, context) {
-  // 1) 读 drafts.json
+  // ---- 1) 读 drafts.json ----
   const draftsRaw = await getFileRaw(token, DRAFTS_FILE);
   if (!draftsRaw) throw new Error('drafts.json 不存在');
 
@@ -29,36 +29,62 @@ export async function publishDraft(env, token, draftPath, user, context) {
   if (!Array.isArray(drafts)) throw new Error('drafts.json 格式错误');
 
   const idx = drafts.findIndex(function (d) { return d.path === draftPath; });
-  if (idx === -1) throw new Error('找不到该草稿');
+  const record = idx === -1 ? null : drafts[idx];
 
-  const record = drafts[idx];
-  if (record.authorId == null) throw new Error('草稿缺少 authorId');
-
-  // 2) 目标路径
+  // ---- 2) 目标路径 ----
   const fileName = draftPath.replace(/^drafts\//, '');
   const targetPath = fileName;
+  const targetFullPath = '/' + targetPath;
 
-  // 3) 检查根目录同名文件
-  const targetExists = await getFileMeta(token, targetPath);
-  if (targetExists) {
-    throw new Error('根目录已存在同名文件 ' + targetPath + '，请修改草稿文件名后重试');
+  // ---- 3) 探测现有状态 ----
+  const targetMeta = await getFileMeta(token, targetPath);
+
+  //  ★ 完整完成态：drafts.json 无记录 + 根目录有文件 + D1 有记录
+  //     说明上次跑完了但调用方没收到成功——直接返回
+  if (!record && targetMeta) {
+    const pageRec = await getPage(env, targetPath);
+    if (pageRec) {
+      return { success: true, path: targetFullPath, resumed: true };
+    }
   }
 
-  // 4) 读草稿内容
+  if (!record) throw new Error('找不到该草稿');
+  if (record.authorId == null) throw new Error('草稿缺少 authorId');
+
+  // ---- 4) 读草稿内容 ----
   const draftContent = await getFileRaw(token, draftPath);
-  if (!draftContent) throw new Error('草稿文件不存在');
 
-  // 5) 写根目录
-  await putFile(
-    token,
-    targetPath,
-    draftContent,
-    'Publish: ' + targetPath + ' (by ' + user.username + ')'
-  );
+  // ---- 5) 写根目录 HTML（幂等） ----
+  if (targetMeta) {
+    //  ★ 根目录已有文件：可能是"上次写到这步失败"的残留
+    if (draftContent === null) {
+      // 草稿文件已被删 → 认为"写文件"已完成，跳过
+      // （这是第 7 步之后的状态，但 drafts.json 没更新）
+    } else {
+      // 草稿文件还在 → 比较内容
+      let targetContent = null;
+      try { targetContent = await getFileRaw(token, targetPath); }
+      catch (e) { throw new Error('读取目标文件失败：' + e.message); }
 
-  // 6) 写 D1
+      if (targetContent !== draftContent) {
+        throw new Error('根目录已存在同名文件 ' + targetPath + '，且内容不同');
+      }
+      // 内容相同 → 跳过 putFile
+    }
+  } else {
+    // 正常路径：写文件
+    if (draftContent === null) throw new Error('草稿文件不存在');
+    await putFile(
+      token,
+      targetPath,
+      draftContent,
+      'Publish: ' + targetPath + ' (by ' + user.username + ')'
+    );
+  }
+
+  // ---- 6) 写 D1（upsertPage 是 INSERT OR REPLACE，幂等） ----
   await upsertPage(env, {
-    path: '/' + targetPath,
+    path: targetFullPath,
     title: record.title,
     tags: record.tags || [],
     author: record.author,
@@ -66,19 +92,20 @@ export async function publishDraft(env, token, draftPath, user, context) {
     date: record.date || formatBeijingDate()
   });
 
-  // 7) 删 drafts.json 记录
+  // ---- 7) 删 drafts.json 记录（幂等；无变化时跳过写） ----
   await safeUpdate(
     token,
     DRAFTS_FILE,
     function (draftsList) {
       var i = draftsList.findIndex(function (d) { return d.path === draftPath; });
-      if (i !== -1) draftsList.splice(i, 1);
+      if (i === -1) return null;   // ★ 没变化 → 跳过 GitHub 写入
+      draftsList.splice(i, 1);
       return formatJsonArray(draftsList);
     },
     'Remove draft entry: ' + draftPath
   );
 
-  // 8) 删草稿文件
+  // ---- 8) 删草稿文件（幂等：不存在则跳过） ----
   try {
     const draftMeta = await getFileMeta(token, draftPath);
     if (draftMeta) {
@@ -88,10 +115,10 @@ export async function publishDraft(env, token, draftPath, user, context) {
     console.warn('[publish-draft] 删草稿文件失败:', e.message);
   }
 
-  // 9) 异步镜像
+  // ---- 9) 异步镜像 ----
   if (context) scheduleMirror(token, env, context);
 
-  return { success: true, path: '/' + targetPath };
+  return { success: true, path: targetFullPath };
 }
 
 /** 便捷：从 user 或 D1 读 token */
