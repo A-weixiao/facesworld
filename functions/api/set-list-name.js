@@ -12,7 +12,6 @@ import {
 } from '../_lib/github.js';
 import { getPage } from '../_lib/pages.js';
 
-const PAGES_FILE = 'pages.json';
 const NAMES_FILE = 'list-names.json';
 
 //  允许的总览列表（白名单）
