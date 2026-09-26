@@ -1184,9 +1184,15 @@
               '<button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>' +
             '</div>' +
           '</div>' +
-          '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>';
+          '<div class="page-source-edit-section" id="paStyleSection" hidden>' +
+            '<div class="page-source-edit-section-label">页面样式 · &lt;head&gt;</div>' +
+            '<textarea class="page-source-edit-textarea" id="paSourceEditStyle" spellcheck="false"></textarea>' +
+          '</div>' +
+          '<div class="page-source-edit-section" id="paEditSection">' +
+            '<div class="page-source-edit-section-label" id="paEditSectionLabel">页面内容 · &lt;body&gt;</div>' +
+            '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>' +
+          '</div>';
 
-        //  插到卡片栏之后
         var cardsEl = container.querySelector('.page-action-cards');
         if (cardsEl && cardsEl.parentNode) {
           cardsEl.parentNode.insertBefore(panel, cardsEl.nextSibling);
@@ -1194,64 +1200,122 @@
           container.appendChild(panel);
         }
 
-        var textarea = panel.querySelector('#paSourceEditTextarea');
-        var statusEl = panel.querySelector('#paSourceEditStatus');
-        var closeBtn = panel.querySelector('#paSourceEditClose');
-        var saveBtn = panel.querySelector('#paSourceEditSave');
+        var styleSection = panel.querySelector('#paStyleSection');
+        var editSection  = panel.querySelector('#paEditSection');
+        var styleTa      = panel.querySelector('#paSourceEditStyle');
+        var editTa       = panel.querySelector('#paSourceEditTextarea');
+        var editLabel    = panel.querySelector('#paEditSectionLabel');
+        var statusEl     = panel.querySelector('#paSourceEditStatus');
+        var closeBtn     = panel.querySelector('#paSourceEditClose');
+        var saveBtn      = panel.querySelector('#paSourceEditSave');
 
         var isDirty = false;
         var isLoaded = false;
+        var hasStyleBoundary = false;
+        var hasEditBoundary = false;
+        var statusTimer = null;
 
         function markDirty() {
           isDirty = true;
-          statusEl.textContent = '未保存';
+          clearTimeout(statusTimer);
+          statusTimer = setTimeout(function () {
+            statusEl.textContent = '未保存';
+          }, 300);
         }
 
-        // Tab → 空格
-        textarea.addEventListener('keydown', function (e) {
-          if (e.key === 'Tab') {
-            e.preventDefault();
-            var cu2 = window.fw.getCurrentUser && window.fw.getCurrentUser();
-            var tabSize = (cu2 && cu2.tab_size) || 2;
-            var indent = new Array(tabSize + 1).join(' ');
-            var start = this.selectionStart;
-            var end = this.selectionEnd;
-            this.value = this.value.slice(0, start) + indent + this.value.slice(end);
-            this.selectionStart = this.selectionEnd = start + indent.length;
+        function autoResize(ta) {
+          ta.style.height = 'auto';
+          ta.style.height = Math.min(ta.scrollHeight, 600) + 'px';
+        }
+
+        //  给两个 textarea 各自绑定 IME / Tab / Ctrl+S / input
+        function bindTextarea(ta) {
+          var composing = false;
+
+          ta.addEventListener('compositionstart', function () { composing = true; });
+          ta.addEventListener('compositionend', function () { composing = false; markDirty(); });
+
+          ta.addEventListener('input', function () {
+            autoResize(ta);
+            if (composing) return;
             markDirty();
-          }
-        });
+          });
 
-        // Ctrl+S
-        textarea.addEventListener('keydown', function (e) {
-          if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
-            e.preventDefault();
-            save();
-          }
-        });
+          ta.addEventListener('keydown', function (e) {
+            if (e.key === 'Tab') {
+              e.preventDefault();
+              var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+              var tabSize = (cu && cu.tab_size) || 2;
+              var indent = new Array(tabSize + 1).join(' ');
+              var start = this.selectionStart;
+              var end = this.selectionEnd;
+              this.value = this.value.slice(0, start) + indent + this.value.slice(end);
+              this.selectionStart = this.selectionEnd = start + indent.length;
+              autoResize(this);
+              markDirty();
+            }
+          });
 
-        textarea.addEventListener('input', markDirty);
+          ta.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+              e.preventDefault();
+              save();
+            }
+          });
+        }
+        bindTextarea(styleTa);
+        bindTextarea(editTa);
 
         function openPanel() {
           panel.hidden = false;
-          if (isLoaded) { textarea.focus(); return; }
+          if (isLoaded) { editTa.focus(); return; }
           statusEl.textContent = '加载中…';
-          textarea.value = '';
+          styleTa.value = '';
+          editTa.value = '';
 
           fetch('/api/page-content?path=' + encodeURIComponent(pagePath), {
             credentials: 'same-origin'
           })
-            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (r) {
+              return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+            })
             .then(function (res) {
-              if (res.ok && typeof res.data.content === 'string') {
-                textarea.value = res.data.content;
-                isLoaded = true;
-                isDirty = false;
-                statusEl.textContent = '已加载';
-                textarea.focus();
-              } else {
-                statusEl.textContent = '加载失败：' + ((res.data && res.data.error) || '未知错误');
+              if (!res.ok || typeof res.data.content !== 'string') {
+                statusEl.textContent = '加载失败：' +
+                  ((res.data && res.data.error) || '未知错误');
+                return;
               }
+
+              hasStyleBoundary = !!res.data.hasStyleBoundary;
+              hasEditBoundary  = !!res.data.hasEditBoundary;
+
+              //  样式区
+              if (hasStyleBoundary) {
+                styleSection.hidden = false;
+                styleTa.value = res.data.style || '';
+              } else {
+                styleSection.hidden = true;
+                styleTa.value = '';
+              }
+
+              //  内容区
+              if (hasEditBoundary) {
+                editLabel.textContent = '页面内容 · <body>';
+                editTa.value = res.data.editable || '';
+              } else {
+                //  无边界：显示完整源码
+                editLabel.textContent = '完整源码（此文件无标记，保存会覆盖整个文件）';
+                editTa.value = res.data.content || '';
+              }
+
+              isLoaded = true;
+              isDirty = false;
+              statusEl.textContent = (hasStyleBoundary || hasEditBoundary)
+                ? '已加载'
+                : '已加载（无标记）';
+              autoResize(styleTa);
+              autoResize(editTa);
+              editTa.focus();
             })
             .catch(function (e) { statusEl.textContent = '网络错误：' + e.message; });
         }
@@ -1267,17 +1331,25 @@
         }
 
         async function save() {
-          var content = textarea.value;
           saveBtn.disabled = true;
           saveBtn.textContent = '保存中…';
           statusEl.textContent = '';
+
+          var payload = { path: pagePath };
+          if (hasStyleBoundary) payload.style = styleTa.value;
+          if (hasEditBoundary)  payload.editable = editTa.value;
+
+          //  两个边界都没有 → 直接写完整内容
+          if (!hasStyleBoundary && !hasEditBoundary) {
+            payload.content = editTa.value;
+          }
 
           try {
             var r = await fetch('/api/page-content', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: pagePath, content: content })
+              body: JSON.stringify(payload)
             });
             var data = await r.json();
             if (r.ok && data.success) {
@@ -1289,7 +1361,10 @@
               );
               closePanel(true);
             } else {
-              await window.fw.ui.alert('保存失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+              await window.fw.ui.alert(
+                '保存失败：' + ((data && data.error) || '未知错误'),
+                { type: 'error' }
+              );
             }
           } catch (e) {
             await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });

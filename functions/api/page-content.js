@@ -1,7 +1,9 @@
 // ==============================================================
 // functions/api/page-content.js
 // GET  /api/page-content?path=/xxx.html 或 drafts/xxx.html
-// POST /api/page-content  { path, content }
+// POST /api/page-content
+//   { path, content }               —— 直接写完整内容
+//   { path, style?, editable? }     —— 局部写（服务端拼回骨架）
 // 仅作者 / 站长可操作
 // ==============================================================
 
@@ -14,12 +16,25 @@ import { getPage } from '../_lib/pages.js';
 const DRAFTS_FILE = 'drafts.json';
 const MAX_CONTENT = 1024 * 1024;
 
+const STYLE_RE = /(<!--\s*STYLE_START\s*-->)([\s\S]*?)(<!--\s*STYLE_END\s*-->)/;
+const EDIT_RE  = /(<!--\s*EDIT_START\s*-->)([\s\S]*?)(<!--\s*EDIT_END\s*-->)/;
+
 function isValidPath(p) {
   return /^(drafts\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p) && p.indexOf('..') === -1;
 }
 
+function extractSection(content, re) {
+  var m = content.match(re);
+  return m ? m[2] : null;
+}
+
+function mergeSection(original, re, newInner) {
+  return original.replace(re, function (_, start, _old, end) {
+    return start + '\n' + String(newInner).replace(/^\n+|\n+$/g, '') + '\n' + end;
+  });
+}
+
 async function checkAuth(env, token, pagePath, user) {
-  // 草稿
   if (pagePath.indexOf('drafts/') === 0) {
     const raw = await getFileRaw(token, DRAFTS_FILE);
     if (!raw) return { ok: false, reason: '草稿索引不存在' };
@@ -40,7 +55,6 @@ async function checkAuth(env, token, pagePath, user) {
     return { ok: true, record: rec };
   }
 
-  // 正式页面
   const record = await getPage(env, pagePath);
   if (!record) return { ok: false, reason: '页面不在索引中' };
   if (record.authorId == null) {
@@ -71,7 +85,17 @@ export async function onRequestGet(context) {
     const content = await getFileRaw(token, pagePath);
     if (content === null) return json({ error: '文件不存在' }, 404);
 
-    return json({ path: '/' + pagePath, content: content });
+    const styleInner = extractSection(content, STYLE_RE);
+    const editInner  = extractSection(content, EDIT_RE);
+
+    return json({
+      path: '/' + pagePath,
+      content: content,               //  完整内容（向后兼容）
+      style: styleInner || '',
+      editable: editInner !== null ? editInner : content,
+      hasStyleBoundary: styleInner !== null,
+      hasEditBoundary:  editInner !== null
+    });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }
@@ -87,10 +111,20 @@ export async function onRequestPost(context) {
   catch (e) { return json({ error: '请求格式错误' }, 400); }
 
   const pagePath = String(body.path || '').trim().replace(/^\//, '');
-  const content = String(body.content == null ? '' : body.content);
-
   if (!isValidPath(pagePath)) return json({ error: '路径不合法' }, 400);
-  if (content.length > MAX_CONTENT) {
+
+  const hasStyle = typeof body.style === 'string';
+  const hasEditable = typeof body.editable === 'string';
+  const hasContent = typeof body.content === 'string';
+
+  if (!hasStyle && !hasEditable && !hasContent) {
+    return json({ error: '缺少内容' }, 400);
+  }
+
+  const incoming = hasStyle ? body.style
+                  : hasEditable ? body.editable
+                  : body.content;
+  if (incoming.length > MAX_CONTENT) {
     return json({ error: '内容过大（上限 1MB）' }, 413);
   }
 
@@ -102,10 +136,39 @@ export async function onRequestPost(context) {
     const meta = await getFileMeta(token, pagePath);
     if (!meta) return json({ error: '文件不存在' }, 404);
 
+    var finalContent;
+
+    //  直接写完整内容（老行为）
+    if (hasContent && !hasStyle && !hasEditable) {
+      finalContent = body.content;
+    } else {
+      //  局部写：读原文 + 拼接
+      const original = await getFileRaw(token, pagePath);
+      if (original === null) return json({ error: '读取原文件失败' }, 500);
+
+      var merged = original;
+
+      if (hasStyle) {
+        if (!STYLE_RE.test(merged)) {
+          return json({ error: '文件缺少 STYLE_START / STYLE_END 标记' }, 400);
+        }
+        merged = mergeSection(merged, STYLE_RE, body.style);
+      }
+
+      if (hasEditable) {
+        if (!EDIT_RE.test(merged)) {
+          return json({ error: '文件缺少 EDIT_START / EDIT_END 标记' }, 400);
+        }
+        merged = mergeSection(merged, EDIT_RE, body.editable);
+      }
+
+      finalContent = merged;
+    }
+
     await putFile(
       token,
       pagePath,
-      content,
+      finalContent,
       'Edit ' + pagePath + ' (by ' + user.username + ')',
       meta.sha
     );

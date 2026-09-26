@@ -3034,6 +3034,27 @@ html.theme-transitioning *::after {
 }
 .page-source-edit-panel[hidden] { display: none; }
 
+.page-source-edit-section {
+  display: flex;
+  flex-direction: column;
+}
+.page-source-edit-section[hidden] { display: none; }
+
+.page-source-edit-section + .page-source-edit-section {
+  border-top: 1px solid var(--border-light);
+}
+
+.page-source-edit-section-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+
 .page-source-edit-header {
   display: flex;
   align-items: center;
@@ -3077,7 +3098,7 @@ html.theme-transitioning *::after {
 
 .page-source-edit-textarea {
   width: 100%;
-  min-height: 420px;
+  min-height: 120px;
   padding: 14px 16px;
   background: var(--bg-body);
   border: none;
@@ -3085,7 +3106,7 @@ html.theme-transitioning *::after {
   font-family: 'Courier New', Courier, monospace;
   font-size: 0.82rem;
   line-height: 1.6;
-  resize: vertical;
+  resize: none;
   outline: none;
   tab-size: 2;
   -moz-tab-size: 2;
