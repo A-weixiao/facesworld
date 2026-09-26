@@ -48,9 +48,20 @@
   // ============================================================
   if (listEl) {
     listEl.addEventListener('click', function (e) {
+      //  1) 提交审核按钮优先
       var btn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
-      if (!btn) return;
-      onPublishClick(btn);
+      if (btn) {
+        e.stopPropagation();
+        onPublishClick(btn);
+        return;
+      }
+
+      //  2) 整卡点击 → 新标签打开草稿
+      var card = e.target && e.target.closest && e.target.closest('.sb-card');
+      if (!card) return;
+      var url = card.getAttribute('data-url');
+      if (!url) return;
+      window.open(url, '_blank', 'noopener,noreferrer');
     });
   }
 
@@ -190,12 +201,8 @@
         publishBtn = '<span class="sb-published-tag">已上线</span>';
       }
 
-      return '<div class="sb-card">' +
-        '<div class="sb-title">' +
-          '<a href="' + esc(draftUrl) + '" target="_blank" rel="noopener">' +
-            esc(stripHtml(d.title)) +
-          '</a>' +
-        '</div>' +
+      return '<div class="sb-card" data-url="' + esc(draftUrl) + '">' +
+        '<div class="sb-title">' + esc(stripHtml(d.title)) + '</div>' +
         '<div class="sb-meta">' + metaLines.join('') + '</div>' +
         '<div class="sb-tags-wrap">' + tagsHtml + '</div>' +
         '<div class="sb-actions-wrap">' + publishBtn + '</div>' +
