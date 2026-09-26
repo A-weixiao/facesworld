@@ -3233,10 +3233,9 @@ html.theme-transitioning *::after {
   margin-right: 8px;
 }
 
+/* 展开时隐藏预览 —— 详情区已经显示完整内容 */
 .msg-item.msg-expanded .msg-preview {
-  display: inline;
-  white-space: normal;
-  overflow: visible;
+  display: none;
 }
 
 .msg-item.msg-expanded .msg-time {
