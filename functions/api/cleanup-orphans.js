@@ -100,18 +100,15 @@ export async function onRequestPost(context) {
     // ---- 3.5 清理孤立的 drafts/*-edit-*.html ----
     var orphanDrafts = [];
     try {
-      // 读 drafts.json 拿到"正式"草稿列表
-      const draftsRaw = await getFileRaw(token, 'drafts.json');
+      // 从 D1 读草稿列表
       var officialDrafts = {};
-      if (draftsRaw) {
-        try {
-          var draftsArr = JSON.parse(draftsRaw);
-          if (Array.isArray(draftsArr)) {
-            draftsArr.forEach(function(d) {
-              if (d && d.path) officialDrafts[d.path] = 1;
-            });
-          }
-        } catch (e) {}
+      try {
+        const dRes = await env.DB.prepare('SELECT path FROM drafts').all();
+        (dRes.results || []).forEach(function (d) {
+          if (d && d.path) officialDrafts[d.path] = 1;
+        });
+      } catch (e) {
+        console.warn('[cleanup] 读 drafts 表失败:', e.message);
       }
 
       // 列出 drafts/ 目录
