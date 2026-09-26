@@ -8,8 +8,9 @@
 
 import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileRaw, safeUpdate
+  getInstallationToken, safeUpdate
 } from '../_lib/github.js';
+import { getPage } from '../_lib/pages.js';
 
 const PAGES_FILE = 'pages.json';
 const NAMES_FILE = 'list-names.json';
@@ -63,21 +64,9 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    //  确保页面确实存在（在 pages.json 里，沙盒站草稿不算）
-    const pagesRaw = await getFileRaw(token, PAGES_FILE);
-    if (!pagesRaw) return json({ error: 'pages.json 不存在' }, 500);
-
-    let pages;
-    try { pages = JSON.parse(pagesRaw); }
-    catch (e) { return json({ error: 'pages.json 格式错误' }, 500); }
-    if (!Array.isArray(pages)) return json({ error: 'pages.json 格式错误' }, 500);
-
-    var exists = false;
-    for (var i = 0; i < pages.length; i++) {
-      var p = String(pages[i].path || '').replace(/^\//, '');
-      if (p === barePath) { exists = true; break; }
-    }
-    if (!exists) {
+    //  确保页面在 D1 里存在（沙盒站草稿不算）
+    const record = await getPage(env, barePath);
+    if (!record) {
       return json({ error: '页面 /' + barePath + ' 尚未创建，请先在沙盒站发布该页面' }, 404);
     }
 

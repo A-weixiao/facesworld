@@ -112,7 +112,7 @@
               '<input type="text" id="paCoauthorInput" placeholder="用户名 或 用户 ID" autocomplete="off">' +
             '</div>' +
             '<div class="auth-row">' +
-              '<input type="text" id="paCoauthorLabel" placeholder="自定义标签（2-5 字）" autocomplete="off" maxlength="5">' +
+              '<input type="text" id="paCoauthorLabel" placeholder="自定义标签（2-5 字）" autocomplete="off" maxlength="10">' +
             '</div>' +
             '<div class="auth-error" id="paCoauthorError"></div>' +
             '<div class="auth-actions">' +
@@ -540,223 +540,6 @@
         document.addEventListener('keydown', onEsc);
       }
 
-      function setupLiveEditor(fab) {
-        // 编辑器面板
-        var editor = document.createElement('div');
-        editor.className = 'page-editor';
-        editor.id = 'paLiveEditor';
-        editor.innerHTML =
-          '<div class="page-editor-header">' +
-            '<div class="page-editor-title">编辑 · ' + esc(pagePath) + '</div>' +
-            '<div class="page-editor-actions">' +
-              '<span class="page-editor-status" id="paEditorStatus"></span>' +
-              '<button type="button" class="page-editor-btn" id="paEditorClose">关闭</button>' +
-              '<button type="button" class="page-editor-btn primary" id="paEditorSave">保存</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="page-editor-body">' +
-            '<div class="page-editor-pane">' +
-              '<div class="page-editor-pane-label">预览</div>' +
-              '<iframe class="page-editor-iframe" id="paEditorFrame" ' +
-                'sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals">' +
-              '</iframe>' +
-            '</div>' +
-            '<div class="page-editor-pane">' +
-              '<div class="page-editor-pane-label">源码</div>' +
-              '<textarea class="page-editor-textarea" id="paEditorTextarea" spellcheck="false"></textarea>' +
-            '</div>' +
-          '</div>';
-        document.body.appendChild(editor);
-
-        var frame = document.getElementById('paEditorFrame');
-        var textarea = document.getElementById('paEditorTextarea');
-        var statusEl = document.getElementById('paEditorStatus');
-
-        var isDirty = false;
-        var previewTimer = null;
-
-        // Tab → 空格
-        textarea.addEventListener('keydown', function (e) {
-          if (e.key === 'Tab') {
-            e.preventDefault();
-            var cu2 = window.fw.getCurrentUser && window.fw.getCurrentUser();
-            var tabSize = (cu2 && cu2.tab_size) || 2;
-            var indent = new Array(tabSize + 1).join(' ');
-            var start = this.selectionStart;
-            var end = this.selectionEnd;
-            this.value = this.value.slice(0, start) + indent + this.value.slice(end);
-            this.selectionStart = this.selectionEnd = start + indent.length;
-            schedulePreview();
-          }
-        });
-
-        // Ctrl+S 保存
-        textarea.addEventListener('keydown', function (e) {
-          if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
-            e.preventDefault();
-            save();
-          }
-        });
-
-        function schedulePreview() {
-          isDirty = true;
-          statusEl.textContent = '未保存';
-          clearTimeout(previewTimer);
-          previewTimer = setTimeout(updatePreview, 800);
-        }
-
-        function updatePreview() {
-          frame.srcdoc = textarea.value;
-        }
-
-        textarea.addEventListener('input', schedulePreview);
-
-        function openEditor() {
-          statusEl.textContent = '加载中…';
-          textarea.value = '';
-          frame.srcdoc = '';
-          editor.classList.add('open');
-
-          fetch('/api/page-content?path=' + encodeURIComponent(pagePath), {
-            credentials: 'same-origin'
-          })
-            .then(function (r) {
-              return r.json().then(function (d) { return { ok: r.ok, data: d }; });
-            })
-            .then(function (res) {
-              if (res.ok && typeof res.data.content === 'string') {
-                textarea.value = res.data.content;
-                isDirty = false;
-                statusEl.textContent = '已加载';
-                frame.srcdoc = res.data.content;
-                textarea.focus();
-              } else {
-                statusEl.textContent = '加载失败：' +
-                  ((res.data && res.data.error) || '未知错误');
-              }
-            })
-            .catch(function (e) {
-              statusEl.textContent = '网络错误：' + e.message;
-            });
-        }
-
-        function closeEditor(force) {
-          if (isDirty && !force) {
-            fw.ui.confirm('有未保存的修改，确定关闭？', { type: 'warn' })
-              .then(function (ok) { if (ok) closeEditor(true); });
-            return;
-          }
-          editor.classList.remove('open');
-          isDirty = false;
-          setTimeout(function () {
-            if (!editor.classList.contains('open')) {
-              frame.srcdoc = '';
-            }
-          }, 400);
-        }
-
-        // ============================================================
-        //  检测并移除站外图片
-        //    只允许引用 /local--files/ 和 /forum-images/ 目录下的图片
-        //    其他（http:// / https:// / // 开头）视为站外
-        // ============================================================
-        function stripExternalImages(html) {
-          var externalCount = 0;
-          var re = /<img\b[^>]*>/gi;
-
-          var cleaned = html.replace(re, function (tag) {
-            var m = tag.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-            if (!m) return tag;
-
-            var src = (m[1] != null ? m[1] : m[2]) || '';
-
-            //  站内路径：放行
-            if (/^\/(?:local--files|forum-images)\//.test(src)) {
-              return tag;
-            }
-
-            //  站外（含协议相对） → 删掉整个 img 标签
-            if (/^(?:https?:)?\/\//i.test(src)) {
-              externalCount++;
-              return '';
-            }
-
-            return tag;
-          });
-
-          //  顺手清理残留的连续空行
-          cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
-
-          return { count: externalCount, cleaned: cleaned };
-        }
-
-        async function save() {
-          //  先检查站外图片
-          var scan = stripExternalImages(editTa.value);
-          if (scan.count > 0) {
-            var ok = await window.fw.ui.confirm(
-              '检测到 ' + scan.count + ' 处站外图片链接。\n\n' +
-              '如需引用图片，请上传至 /local--files。\n\n' +
-              '确定移除这些图片并继续保存吗？',
-              { title: '站外图片', type: 'warn', okLabel: '移除并保存' }
-            );
-            if (!ok) return;
-
-            //  应用删除
-            editTa.value = scan.cleaned;
-            lockedRanges = computeLockedRanges(editTa.value);
-            autoResize();
-            markDirty();
-          }
-
-          saveBtn.disabled = true;
-          saveBtn.textContent = '保存中…';
-          statusEl.textContent = '';
-
-          try {
-            var r = await fetch('/api/page-content', {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: pagePath, content: content })
-            });
-            var data = await r.json();
-            if (r.ok && data.success) {
-              isDirty = false;
-              statusEl.textContent = '已保存';
-              await fw.ui.alert(
-                '已保存。\n\nCloudflare Pages 正在重新部署，约 1 分钟后刷新页面即可看到。',
-                { type: 'success' }
-              );
-              closeEditor(true);
-            } else {
-              await fw.ui.alert(
-                '保存失败：' + ((data && data.error) || '未知错误'),
-                { type: 'error' }
-              );
-            }
-          } catch (e) {
-            await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          } finally {
-            btn.disabled = false;
-            btn.textContent = '保存';
-          }
-        }
-
-        fab.addEventListener('click', openEditor);
-        document.getElementById('paEditorClose').addEventListener('click', function () {
-          closeEditor(false);
-        });
-        document.getElementById('paEditorSave').addEventListener('click', save);
-
-        // 关闭浏览器 / 刷新时提示
-        window.addEventListener('beforeunload', function (e) {
-          if (editor.classList.contains('open') && isDirty) {
-            e.preventDefault();
-          }
-        });
-      }
-
       authorBtn.addEventListener('click', function() {
         var willOpen = authorBlock.hidden;
         closeAllBlocks('paAuthorBlock');
@@ -802,8 +585,9 @@
         var label = coauthorLabel.value.trim();
 
         if (!input) { coauthorError.textContent = '请输入用户名或用户 ID'; return; }
-        if (label && (label.length < 2 || label.length > 5)) {
-          coauthorError.textContent = '标签长度需 2-5 个字';
+        var labelLen = Array.from(label).length;
+        if (label && (labelLen < 2 || labelLen > 5)) {
+          coauthorError.textContent = '标签长度为 2-5 个字';
           return;
         }
 

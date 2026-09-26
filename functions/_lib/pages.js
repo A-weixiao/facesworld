@@ -160,16 +160,15 @@ export async function dumpToGitHub(token, env) {
   const entries = pages.map(pageToJsonEntry);
   const content = formatJsonArray(entries);
 
-  //  用 safeUpdate 包一层：并发镜像时自动重试
-  //  scheduleMirror 是异步触发，多个写操作几乎同时跑会撞 sha
-  await safeUpdate(
+  //  直接覆盖写 —— content 是本地算好的完整 JSON，
+  //  不需要读旧文件做并发控制（谁先写谁后写都是同一份内容）
+  const meta = await getFileMeta(token, PAGES_FILE);
+  await putFile(
     token,
     PAGES_FILE,
-    function () {
-      // 覆盖写：忽略现有内容，直接返回完整 JSON
-      return content;
-    },
-    'Sync pages.json from D1 (' + pages.length + ' entries)'
+    content,
+    'Sync pages.json from D1 (' + pages.length + ' entries)',
+    meta ? meta.sha : null
   );
 
   return { count: pages.length };

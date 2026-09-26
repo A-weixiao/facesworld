@@ -77,12 +77,6 @@ export async function onRequestPost(context) {
 
   const token = await createSession(env, user.id);
 
-  //  直接用第一次查询拿到的完整记录 —— 不再查第二次
-  //  如果 full 为 null（注销竞态），返回 404 而不是 500
-  if (!user) {
-    return json({ error: '用户不存在' }, 404);
-  }
-
   return json(
     {
       user: {
