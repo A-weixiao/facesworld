@@ -9,119 +9,76 @@
   <link rel="stylesheet" href="/common.css">
 
   <style>
-    .tl-scroll {
-      overflow-x: auto;
-      overflow-y: hidden;
-      padding: 30px 0 50px;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: thin;
-    }
-    .tl-scroll::-webkit-scrollbar { height: 6px; }
-    .tl-scroll::-webkit-scrollbar-thumb {
-      background: var(--border-light);
-      border-radius: 3px;
-    }
-
-    .tl-track {
+    .tl-search {
       display: flex;
-      justify-content: safe center;
-      padding: 60px 60px 40px;
-      min-width: min-content;
-      position: relative;
+      gap: 8px;
+      max-width: 420px;
+      margin: 24px auto 16px;
     }
-
-    .tl-node {
-      position: relative;
-      flex: 0 0 auto;
-      padding: 0 44px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
-      text-decoration: none;
-      color: inherit;
-      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 1;
-    }
-    .tl-node:hover { transform: translateY(-4px); }
-
-    .tl-node::before {
-      content: '';
-      position: absolute;
-      top: 8px;
-      left: -88px;
-      width: 88px;
-      height: 2px;
-      background: var(--border-light);
-      z-index: 0;
-      transition: background 0.25s;
-    }
-    .tl-node:first-child::before { display: none; }
-    .tl-node:hover::before,
-    .tl-node.tl-current::before {
-      background: var(--border-hover);
-    }
-
-    .tl-dot {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--bg-card);
-      border: 2px solid var(--border-hover);
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-      flex-shrink: 0;
-      box-sizing: border-box;
-    }
-    .tl-node:hover .tl-dot {
-      background: var(--text-primary);
-      border-color: var(--text-primary);
-      transform: scale(1.35);
-    }
-
-    .tl-year {
-      font-size: 1.05rem;
-      color: var(--text-secondary);
-      letter-spacing: 2px;
-      white-space: nowrap;
-      transition: color 0.25s;
-      font-variant-numeric: tabular-nums;
-    }
-    .tl-node:hover .tl-year { color: var(--text-primary); }
-
-    .tl-node.tl-current .tl-dot {
-      background: var(--text-primary);
-      border-color: var(--text-primary);
-      box-shadow: 0 0 0 5px rgba(200, 200, 200, 0.12);
-    }
-    .tl-node.tl-current .tl-year {
-      color: var(--text-primary);
-      font-weight: bold;
-    }
-
-    .tl-loading,
-    .tl-empty {
+    .tl-year-input {
       flex: 1;
+      min-width: 0;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-primary);
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.1rem;
+      letter-spacing: 4px;
       text-align: center;
-      padding: 60px 20px;
-      color: var(--text-muted);
+      border-radius: 4px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .tl-year-input:focus {
+      border-color: var(--border-hover);
+    }
+    .tl-year-input::placeholder {
+      color: var(--text-placeholder);
+      letter-spacing: 2px;
       font-size: 0.95rem;
-      font-style: italic;
+    }
+    .tl-year-go {
+      padding: 12px 28px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hover);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.95rem;
+      letter-spacing: 2px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      white-space: nowrap;
+    }
+    .tl-year-go:hover:not(:disabled) {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+    }
+    .tl-year-go:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
-    @media (max-width: 768px) {
-      .tl-track { padding: 50px 30px 30px; }
-      .tl-node { padding: 0 30px; gap: 14px; }
-      .tl-node::before { left: -60px; width: 60px; }
-      .tl-dot { width: 16px; height: 16px; }
-      .tl-node::before { top: 7px; }
-      .tl-year { font-size: 0.95rem; letter-spacing: 1px; }
+    .tl-msg {
+      text-align: center;
+      min-height: 1.5em;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+      line-height: 1.6;
+    }
+    .tl-msg.err { color: #e05050; }
+    .tl-msg.info { color: var(--text-muted); }
+
+    @media (max-width: 480px) {
+      .tl-search { flex-direction: column; }
+      .tl-year-go { width: 100%; }
     }
   </style>
 </head>
 <body>
 
   <aside class="left-sidebar" id="leftSidebar"></aside>
-
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
     <span class="hamburger-box">
       <span class="hamburger-line"></span>
@@ -136,13 +93,21 @@
     <div class="page-container">
       <div class="region-content">
         <div class="h3-title">时间线</div>
-        <p>拖动或滑动查看全部时间点，点击节点进入对应年份。</p>
+        <p>输入年份，跳转到对应的页面。</p>
 
-        <div class="tl-scroll">
-          <div class="tl-track" id="tlTrack">
-            <div class="tl-loading">正在加载…</div>
-          </div>
+        <div class="tl-search">
+          <input
+            type="text"
+            id="tlYearInput"
+            class="tl-year-input"
+            inputmode="numeric"
+            maxlength="5"
+            placeholder="输入年份，如 2019"
+            autocomplete="off">
+          <button type="button" id="tlYearGo" class="tl-year-go">跳转</button>
         </div>
+
+        <div class="tl-msg" id="tlMsg"></div>
       </div>
     </div>
 
@@ -155,54 +120,75 @@
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
   <script>
-    (function() {
+    (function () {
       'use strict';
 
       var esc = window.fw.esc;
       var escapeAttr = window.fw.escapeAttr;
 
-      var track = document.getElementById('tlTrack');
-      if (!track) return;
+      var inputEl = document.getElementById('tlYearInput');
+      var goBtn = document.getElementById('tlYearGo');
+      var msgEl = document.getElementById('tlMsg');
 
-      function render(nodes) {
-        if (!nodes.length) {
-          track.innerHTML = '<div class="tl-empty">暂无时间线数据</div>';
+      var ALL_PAGES = [];
+
+      function findYearPages(year) {
+        var tag = year + '年';
+        return ALL_PAGES.filter(function (p) {
+          if (!Array.isArray(p.tags)) return false;
+          return p.tags.indexOf(tag) !== -1 && p.tags.indexOf('总览') !== -1;
+        });
+      }
+
+      function showError(msg) {
+        msgEl.textContent = msg;
+        msgEl.className = 'tl-msg err';
+      }
+
+      function goYear(year) {
+        msgEl.textContent = '';
+        msgEl.className = 'tl-msg';
+
+        var matches = findYearPages(year);
+
+        if (!matches.length) {
+          showError(
+            '未找到「' + year + '年」对应的页面。\n' +
+            '需要页面同时带有「' + year + '年」和「总览」标签。'
+          );
           return;
         }
 
-        var currentPath = location.pathname.replace(/\/+$/, '') || '/';
-
-        track.innerHTML = nodes.map(function(n) {
-          var path = String(n.page.path || '');
-          var isCurrent = path === currentPath;
-          return '<a class="tl-node' + (isCurrent ? ' tl-current' : '') + '" ' +
-            'href="' + escapeAttr(path) + '">' +
-            '<span class="tl-dot"></span>' +
-            '<span class="tl-year">' + esc(n.title) + '</span>' +
-          '</a>';
-        }).join('');
+        location.href = matches[0].path;
       }
 
-      fetch('/api/pages?tag=' + encodeURIComponent('时间线'))
-        .then(function(r) { return r.json(); })
-        .then(function(resp) {
-          var pages = resp && Array.isArray(resp.pages) ? resp.pages : [];
+      goBtn.addEventListener('click', function () {
+        var v = inputEl.value.trim().replace(/年$/, '');
+        if (!/^\d{4}$/.test(v)) {
+          showError('请输入时间');
+          return;
+        }
+        goYear(v);
+      });
 
-          var nodes = pages.map(function(p) {
-            var title = String(p.title || '').trim();
-            var m = title.match(/(\d{4})/);
-            var year = m ? parseInt(m[1], 10) : NaN;
-            return { page: p, year: year, title: title };
-          }).filter(function(n) {
-            return !isNaN(n.year);
-          });
+      inputEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          goBtn.click();
+        }
+      });
 
-          nodes.sort(function(a, b) { return a.year - b.year; });
+      inputEl.addEventListener('input', function () {
+        clearResults();
+      });
 
-          render(nodes);
+      fetch('/api/pages')
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+          ALL_PAGES = Array.isArray(resp.pages) ? resp.pages : [];
         })
-        .catch(function(e) {
-          track.innerHTML = '<div class="tl-empty">加载失败：' + esc(e.message) + '</div>';
+        .catch(function (e) {
+          showError('页面索引加载失败：' + e.message);
         });
     })();
   </script>
