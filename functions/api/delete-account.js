@@ -44,10 +44,20 @@ export async function onRequestPost(context) {
   ).bind(user.id).first();
   if (!row) return json({ error: '用户不存在' }, 404);
 
-  //  先判权限，再跑 PBKDF2 —— 站长直接拒绝，不浪费 10 万次迭代
+  //  现任站长不允许直接注销
   if (row.is_owner) {
     return json({
       error: '现任站长不能注销账号。请先到任一用户页面使用「接替站长身份」，把站长身份交给他人后再注销。'
+    }, 400);
+  }
+
+  //  最后一站长保护：即使 is_owner 被异常改成 0，只要站点还没有其他站长，就拒绝
+  const ownerCount = await env.DB.prepare(
+    'SELECT COUNT(*) AS c FROM users WHERE is_owner = 1'
+  ).first();
+  if (!ownerCount || ownerCount.c === 0) {
+    return json({
+      error: '当前站点没有其他站长，无法注销此账号。请先任命一位站长。'
     }, 400);
   }
 
