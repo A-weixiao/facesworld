@@ -125,6 +125,99 @@
       letter-spacing: 4px;
       margin-bottom: 16px;
     }
+
+    .rv-list-section {
+      margin-bottom: 28px;
+    }
+    .rv-list-section-title {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-dashed);
+    }
+    .rv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rv-list-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      text-decoration: none;
+      color: inherit;
+      transition: background 0.2s, border-color 0.2s, transform 0.1s;
+      cursor: pointer;
+    }
+    .rv-list-item:hover {
+      background: var(--nav-hover-bg);
+      border-color: var(--border-hover);
+      transform: translateX(3px);
+    }
+    .rv-list-type {
+      flex-shrink: 0;
+      font-size: 0.68rem;
+      letter-spacing: 1px;
+      padding: 2px 8px;
+      border-radius: 2px;
+      text-transform: uppercase;
+    }
+    .rv-list-type.draft {
+      color: #78a0dc;
+      background: rgba(120, 160, 220, 0.12);
+      border: 1px solid rgba(120, 160, 220, 0.4);
+    }
+    .rv-list-type.image {
+      color: #c878dc;
+      background: rgba(200, 120, 220, 0.12);
+      border: 1px solid rgba(200, 120, 220, 0.4);
+    }
+    .rv-list-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rv-list-meta {
+      flex-shrink: 0;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: right;
+      line-height: 1.5;
+    }
+    .rv-list-empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 0.9rem;
+    }
+    .rv-back-link {
+      display: inline-block;
+      margin-bottom: 16px;
+      font-size: 0.82rem;
+      color: var(--text-link);
+      text-decoration: none;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+    .rv-back-link:hover { color: var(--text-link-hover); }
+
+    @media (max-width: 768px) {
+      .rv-list-item { padding: 10px 12px; gap: 8px; }
+      .rv-list-title { font-size: 0.88rem; }
+      .rv-list-meta { font-size: 0.68rem; }
+    }
   </style>
 </head>
 <body>
@@ -166,7 +259,6 @@
       var escapeAttr = window.fw.escapeAttr;
       var contentEl = document.getElementById('rvContent');
 
-      //  优先从 hash 读，兼容旧格式 ?path=
       var targetPath = '';
       var hashMatch = (location.hash || '').match(/^#path=(.+)$/);
       if (hashMatch) {
@@ -180,11 +272,7 @@
       targetPath = targetPath.trim().replace(/^\//, '');
 
       if (!targetPath) {
-        contentEl.innerHTML =
-          '<div class="rv-notice">' +
-            '<div class="rv-notice-title">无效路径</div>' +
-            '请通过消息中的审核链接进入。' +
-          '</div>';
+        showList();
         return;
       }
 
@@ -200,19 +288,100 @@
         return;
       }
 
-      var INFO_URL = isDraft
-        ? '/api/review-info?path=' + encodeURIComponent(targetPath)
-        : '/api/image-review-info?path=' + encodeURIComponent(targetPath);
-
-      var DECISION_URL = isDraft
-        ? '/api/review-decision'
-        : '/api/file-review-decision';
-
       var STATUS_LABEL = {
         pending: '待审核',
         approved: '已通过',
         rejected: '已拒绝'
       };
+
+      function formatTime(ts) {
+        if (!ts) return '';
+        var d = new Date(ts);
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+               ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+
+      function showList() {
+        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
+        fetch('/api/review-list', { credentials: 'same-origin' })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              contentEl.innerHTML = '<div class="rv-notice">' +
+                '<div class="rv-notice-title">加载失败</div>' +
+                esc((res.data && res.data.error) || '未知错误') +
+              '</div>';
+              return;
+            }
+
+            var drafts = res.data.drafts || [];
+            var images = res.data.images || [];
+
+            if (!drafts.length && !images.length) {
+              contentEl.innerHTML = '<div class="rv-list-empty">暂无待审核项</div>';
+              return;
+            }
+
+            var html = '';
+
+            if (drafts.length) {
+              html += '<div class="rv-list-section">' +
+                '<div class="rv-list-section-title">草稿（' + drafts.length + '）</div>' +
+                '<div class="rv-list">' +
+                  drafts.map(function (d) {
+                    var authorHtml = d.author
+                      ? (typeof window.fw.displayName === 'function'
+                          ? window.fw.displayName(d.author, d.authorId)
+                          : esc(d.author))
+                      : '';
+                    return '<a class="rv-list-item" href="#path=' +
+                      encodeURIComponent(d.path) + '">' +
+                      '<span class="rv-list-type draft">草稿</span>' +
+                      '<span class="rv-list-title">' + esc(d.title) + '</span>' +
+                      '<span class="rv-list-meta">' +
+                        (authorHtml ? authorHtml + '<br>' : '') +
+                        esc(formatTime(d.createdAt)) +
+                      '</span>' +
+                    '</a>';
+                  }).join('') +
+                '</div>' +
+              '</div>';
+            }
+
+            if (images.length) {
+              html += '<div class="rv-list-section">' +
+                '<div class="rv-list-section-title">图片（' + images.length + '）</div>' +
+                '<div class="rv-list">' +
+                  images.map(function (d) {
+                    var authorHtml = d.author
+                      ? (typeof window.fw.displayName === 'function'
+                          ? window.fw.displayName(d.author, d.authorId)
+                          : esc(d.author))
+                      : '';
+                    return '<a class="rv-list-item" href="#path=' +
+                      encodeURIComponent(d.path) + '">' +
+                      '<span class="rv-list-type image">图片</span>' +
+                      '<span class="rv-list-title">' + esc(d.title) + '</span>' +
+                      '<span class="rv-list-meta">' +
+                        (authorHtml ? authorHtml + '<br>' : '') +
+                        esc(formatTime(d.createdAt)) +
+                      '</span>' +
+                    '</a>';
+                  }).join('') +
+                '</div>' +
+              '</div>';
+            }
+
+            contentEl.innerHTML = html;
+          })
+          .catch(function (e) {
+            contentEl.innerHTML = '<div class="rv-notice">' +
+              '<div class="rv-notice-title">网络错误</div>' +
+              esc(e.message) +
+            '</div>';
+          });
+      }
 
       function renderForbidden() {
         contentEl.innerHTML =
@@ -264,7 +433,6 @@
           actionsHtml = '<div class="rv-error">未提交审核。</div>';
         }
 
-        //  预览
         var previewHtml = '';
         if (info.status === 'pending' && info.canReview) {
           if (isImage) {
@@ -281,6 +449,7 @@
         }
 
         contentEl.innerHTML =
+          '<a class="rv-back-link" href="#">← 返回列表</a>' +
           '<div class="rv-header">' +
             '<div class="rv-title">' + esc(displayTitle) + '</div>' +
             '<div class="rv-status ' + esc(statusCls) + '">' + esc(statusLabel) + '</div>' +
@@ -326,7 +495,9 @@
             ? { path: targetPath, decision: decision, reason: reason }
             : { pendingPath: targetPath, decision: decision, reason: reason };
 
-          var resp = await fetch(DECISION_URL, {
+          var isDraftNow = /^drafts\//.test(targetPath);
+          var decisionUrl = isDraftNow ? '/api/review-decision' : '/api/file-review-decision';
+          var resp = await fetch(decisionUrl, {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -350,8 +521,28 @@
       }
 
       function loadInfo() {
+        if (!targetPath) {
+          showList();
+          return;
+        }
+
+        var isDraft = /^drafts\/[a-z0-9-]+\.html?$/i.test(targetPath);
+        var isImage = /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath);
+        if (!isDraft && !isImage) {
+          contentEl.innerHTML =
+            '<div class="rv-notice">' +
+              '<div class="rv-notice-title">无效路径</div>' +
+              '无法识别的审核类型。' +
+            '</div>';
+          return;
+        }
+
+        var infoUrl = isDraft
+          ? '/api/review-info?path=' + encodeURIComponent(targetPath)
+          : '/api/image-review-info?path=' + encodeURIComponent(targetPath);
+
         contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-        fetch(INFO_URL, { credentials: 'same-origin' })
+        fetch(infoUrl, { credentials: 'same-origin' })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
@@ -367,12 +558,10 @@
               return;
             }
 
-            //  非审核员、非上传者：只有状态
             if (!info.canReview && info.title === undefined && info.name === undefined) {
               renderStatusOnly(info);
               return;
             }
-            //  上传者（非审核员）：只有状态
             if (!info.canReview && !info.title && info.name) {
               renderStatusOnly(info);
               return;
@@ -384,6 +573,17 @@
             contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
           });
       }
+
+      window.addEventListener('hashchange', function () {
+        var m = (location.hash || '').match(/^#path=(.+)$/);
+        if (m) {
+          try { targetPath = decodeURIComponent(m[1]).trim().replace(/^\//, ''); }
+          catch (e) { targetPath = m[1].trim().replace(/^\//, ''); }
+        } else {
+          targetPath = '';
+        }
+        loadInfo();
+      });
 
       window.fw.rolesReady.then(loadInfo).catch(loadInfo);
     })();
