@@ -1,20 +1,23 @@
 // ==============================================================
 // functions/api/drafts.js
-// Pages Function —— 草稿 API
-// 路由：/api/drafts（GET 读取列表 / POST 创建草稿）
+// GET  /api/drafts              列出所有草稿（D1）
+// POST /api/drafts              创建草稿（D1 + GitHub 文件）
 //
-// 鉴权：基于 cookie session，未登录一律 401。
-// 不再使用任何客户端密钥。
+//  数据源已切换到 D1：
+//    · GET 从 D1 读
+//    · POST 写 D1 + 异步镜像回 drafts.json
+//    · 草稿 HTML 文件仍写 GitHub drafts/ 目录（内容存储不动）
 // ==============================================================
 
-import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
+import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileRaw, getFileMeta, putFile, safeUpdate
+  getInstallationToken, getFileMeta, putFile
 } from '../_lib/github.js';
-import { formatBeijingDate } from '../_lib/datetime.js';
+import {
+  listDrafts, upsertDraft, scheduleDraftsMirror
+} from '../_lib/drafts.js';
 
-const DRAFTS_DIR  = 'drafts';
-const DRAFTS_FILE = 'drafts.json';
+const DRAFTS_DIR = 'drafts';
 
 // ============================================================
 // 草稿 HTML 模板
@@ -73,9 +76,15 @@ function buildDraftHtml(title) {
     '  ' + S + ' src="/js/account.js">' + E,
     '  ' + S + ' src="/js/page-actions.js">' + E,
     '</body>',
-    '</body>',
     '</html>',
+    ''
   ].join('\n');
+}
+
+function formatDate(d) {
+  const pad = function(n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+         ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 
 // ============================================================
@@ -101,7 +110,7 @@ export async function onRequest(context) {
     return new Response(null, { headers: cors });
   }
 
-  // ---- 鉴权：GET 不需要登录；POST 需要 ----
+  //  GET 不需要登录；POST 需要
   const user = await getUserFromRequest(request, env);
   if (request.method !== 'GET' && !user) {
     return json({ error: '请先登录' }, 401, cors);
@@ -110,9 +119,8 @@ export async function onRequest(context) {
   try {
     // ---------- GET /api/drafts ----------
     if (request.method === 'GET') {
-      const token = await getInstallationToken(env);
-      const content = await getFileRaw(token, DRAFTS_FILE);
-      return new Response(content === null ? '[]' : content, {
+      const drafts = await listDrafts(env);
+      return new Response(JSON.stringify(drafts), {
         headers: Object.assign({}, cors, {
           'Content-Type': 'application/json; charset=utf-8'
         })
@@ -137,13 +145,21 @@ export async function onRequest(context) {
 
       const token = await getInstallationToken(env);
 
-      // 检查草稿文件是否已存在
+      // 检查草稿 HTML 文件是否已存在
       const existingFile = await getFileMeta(token, draftPath);
       if (existingFile) {
         return json({ error: '同名草稿已存在' }, 409, cors);
       }
 
-      // 写草稿 HTML
+      // 检查 D1 里是否已有同名记录
+      const existingDraft = await env.DB.prepare(
+        'SELECT path FROM drafts WHERE path = ?'
+      ).bind(draftPath).first();
+      if (existingDraft) {
+        return json({ error: '同名草稿已在索引中' }, 409, cors);
+      }
+
+      // 写草稿 HTML 到 GitHub
       const htmlContent = buildDraftHtml(title || baseName);
       await putFile(
         token,
@@ -152,7 +168,8 @@ export async function onRequest(context) {
         'Add draft: ' + finalName + ' (by ' + user.username + ')'
       );
 
-      const now = formatBeijingDate();
+      // 写 D1
+      const now = formatDate(new Date());
       const entry = {
         id: 'draft-' + baseName,
         path: draftPath,
@@ -164,19 +181,10 @@ export async function onRequest(context) {
         authorId: user.id
       };
 
-      //  用 safeUpdate 写 drafts.json（自动重试冲突）
-      await safeUpdate(
-        token,
-        DRAFTS_FILE,
-        function(index) {
-          if (index.some(function(d) { return d.path === draftPath; })) {
-            throw new Error('同名草稿已在索引中');
-          }
-          index.push(entry);
-          return formatJsonArray(index);
-        },
-        'Add draft entry: ' + baseName
-      );
+      await upsertDraft(env, entry);
+
+      // 异步镜像
+      scheduleDraftsMirror(token, env, context);
 
       return json({ success: true, entry: entry }, 200, cors);
     }

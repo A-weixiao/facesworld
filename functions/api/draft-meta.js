@@ -2,12 +2,11 @@
 // functions/api/draft-meta.js
 // GET /api/draft-meta?path=drafts/xxx.html
 // 返回草稿的元数据（page-actions.js 在草稿页显示卡片用）
+// 从 D1 读
 // ==============================================================
 
 import { json } from '../_lib/auth.js';
-import { getInstallationToken, getFileRaw } from '../_lib/github.js';
-
-const DRAFTS_FILE = 'drafts.json';
+import { getDraft } from '../_lib/drafts.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -19,16 +18,7 @@ export async function onRequestGet(context) {
   }
 
   try {
-    const token = await getInstallationToken(env);
-    const raw = await getFileRaw(token, DRAFTS_FILE);
-    if (!raw) return json({ record: null });
-
-    let drafts;
-    try { drafts = JSON.parse(raw); }
-    catch (e) { return json({ error: 'drafts.json 格式错误' }, 500); }
-    if (!Array.isArray(drafts)) return json({ record: null });
-
-    const rec = drafts.find(function (d) { return d && d.path === draftPath; });
+    const rec = await getDraft(env, draftPath);
     if (!rec) return json({ record: null });
 
     return json({
