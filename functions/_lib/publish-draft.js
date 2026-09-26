@@ -83,11 +83,22 @@ export async function publishDraft(env, token, draftPath, user, context) {
   }
 
   // ---- 6) 写 D1（upsertPage 是 INSERT OR REPLACE，幂等） ----
+  //  用 D1 里的当前用户名，而不是草稿里的历史快照
+  var currentAuthor = record.author;
+  try {
+    const uRow = await env.DB.prepare(
+      'SELECT username FROM users WHERE id = ?'
+    ).bind(record.authorId).first();
+    if (uRow && uRow.username) currentAuthor = uRow.username;
+  } catch (e) {
+    console.warn('[publish-draft] 查当前用户名失败:', e.message);
+  }
+
   await upsertPage(env, {
     path: targetFullPath,
     title: record.title,
     tags: record.tags || [],
-    author: record.author,
+    author: currentAuthor,
     authorId: record.authorId,
     date: record.date || formatBeijingDate()
   });

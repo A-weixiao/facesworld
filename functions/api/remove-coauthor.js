@@ -41,7 +41,14 @@ export async function onRequestPost(context) {
     if (record.authorId !== user.id) {
       return json({ error: '只有原作者可以移除共同创作者' }, 403);
     }
-    if (record.author === targetName) {
+
+    //  不能移除原作者
+    //    优先用 id 判断（改名后 record.author 快照会过时）
+    //    无 targetId 时退回用名字快照
+    if (targetId != null && record.authorId === targetId) {
+      return json({ error: '不能移除原作者' }, 400);
+    }
+    if (targetId == null && record.author === targetName) {
       return json({ error: '不能移除原作者' }, 400);
     }
 
