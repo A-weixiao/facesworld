@@ -20,6 +20,28 @@ import {
 const DRAFTS_DIR = 'drafts';
 
 // ============================================================
+//  把标题里的 =) =( =| =∫ 转成脸图案的 HTML
+//  只在 <h3-title> 里用 —— <title> 标签里不能放 HTML
+// ============================================================
+function renderFaceInTitle(escapedTitle) {
+  return escapedTitle.replace(/=(\)|\(|\||∫)/g, function (m, sym) {
+    if (sym === ')') {
+      return '<span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span>';
+    }
+    if (sym === '(') {
+      return '<span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span>';
+    }
+    if (sym === '|') {
+      return '<span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span>';
+    }
+    if (sym === '∫') {
+      return '<span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span>';
+    }
+    return m;
+  });
+}
+
+// ============================================================
 // 草稿 HTML 模板
 // ============================================================
 function buildDraftHtml(title) {
@@ -61,7 +83,7 @@ function buildDraftHtml(title) {
     '',
     '    <div class="page-container">',
     '      <div class="region-content">',
-    '        <div class="h3-title">' + titleEsc + '</div>',
+    '        <div class="h3-title">' + renderFaceInTitle(titleEsc) + '</div>',
     '        <!-- EDIT_START -->',
     '        <!-- EDIT_END -->',
     '      </div>',
