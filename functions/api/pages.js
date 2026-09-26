@@ -87,7 +87,9 @@ export async function onRequestGet(context) {
         }
       });
     }
-  } catch (e) {}
+  } catch (e) {
+    console.warn('[api/backlinks] cache.match 失败:', e.message);
+  }
 
   let pages;
   try {
@@ -110,7 +112,11 @@ export async function onRequestGet(context) {
     }
   });
 
-  try { context.waitUntil(cache.put(cacheKey, response.clone())); } catch (e) {}
+  try {
+    context.waitUntil(cache.put(cacheKey, response.clone()));
+  } catch (e) {
+    console.warn('[api/backlinks] cache.put 失败:', e.message);
+  }
 
   return response;
 }

@@ -14,10 +14,7 @@ export async function onRequestPost(context) {
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
-  const caller = await env.DB.prepare(
-    'SELECT is_owner FROM users WHERE id = ?'
-  ).bind(user.id).first();
-  if (!caller || !caller.is_owner) {
+  if (!user.is_owner) {
     return json({ error: '只有站长可以操作' }, 403);
   }
 

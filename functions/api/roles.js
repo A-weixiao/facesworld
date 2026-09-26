@@ -31,7 +31,9 @@ export async function onRequestGet(context) {
         }
       });
     }
-  } catch (e) {}
+  } catch (e) {
+    console.warn('[api/roles] cache.match 失败:', e.message);
+  }
 
   // ---- 默认空结构 ----
   var roles = {
@@ -114,7 +116,9 @@ export async function onRequestGet(context) {
 
   try {
     context.waitUntil(cache.put(cacheKey, response.clone()));
-  } catch (e) {}
+  } catch (e) {
+    console.warn('[api/roles] cache.put 失败:', e.message);
+  }
 
   return response;
 }

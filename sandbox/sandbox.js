@@ -189,10 +189,8 @@
       // 同源，草稿链接用绝对路径
       var draftUrl = '/' + String(d.path).replace(/^\//, '');
 
-      var canPublish = fw.getCurrentUser &&
-                       fw.getCurrentUser() &&
-                       (d.authorId === fw.getCurrentUser().id ||
-                        (d.authorId == null && d.author === fw.getCurrentUser().username));
+      var cu = fw.getCurrentUser && fw.getCurrentUser();
+      var canPublish = cu && d.authorId === cu.id;
 
       var publishBtn = '';
       if (canPublish && d.status !== 'ready') {
