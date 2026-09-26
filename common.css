@@ -3199,16 +3199,6 @@ html.theme-transitioning *::after {
   .msg-time { font-size: 0.68rem; }
 }
 
-/* 站外链接：自动加 ↗ 标记 */
-a[target="_blank"]:not(.md-img-link)::after {
-  content: ' ↗';
-  font-size: 0.72em;
-  color: var(--text-muted);
-  margin-left: 3px;
-  vertical-align: 1px;
-  display: inline-block;
-}
-
 /* 评论 / 消息里的行内代码 */
 .forum-content code,
 .msg-detail code {
