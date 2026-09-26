@@ -3028,6 +3028,16 @@ html.theme-transitioning *::after {
   .page-source-edit-textarea { min-height: 300px; font-size: 0.76rem; }
 }
 
+.page-source-edit-btn.danger {
+  color: #e05050;
+  border-color: rgba(224, 80, 80, 0.5);
+}
+.page-source-edit-btn.danger:hover:not(:disabled) {
+  background: rgba(224, 80, 80, 0.1);
+  color: #ff6060;
+  border-color: rgba(224, 80, 80, 0.8);
+}
+
 /* ================================================================
    ★ 用户消息
    ================================================================ */

@@ -1024,6 +1024,7 @@
             '<span class="page-source-edit-title">编辑 · ' + esc(pagePath) + '</span>' +
             '<div class="page-source-edit-actions">' +
               '<span class="page-source-edit-status" id="paSourceEditStatus"></span>' +
+              '<button type="button" class="page-source-edit-btn danger" id="paSourceEditDelete">删除草稿</button>' +
               '<button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>' +
               '<button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>' +
             '</div>' +
@@ -1321,12 +1322,56 @@
           }
         }
 
-        btn.addEventListener('click', function () {
-          if (panel.hidden) openPanel();
-          else closePanel(false);
-        });
-        closeBtn.addEventListener('click', function () { closePanel(false); });
-        saveBtn.addEventListener('click', save);
+        //  ---------- 删除草稿 ----------
+        var deleteBtn = document.getElementById('paSourceEditDelete');
+        if (deleteBtn) {
+          deleteBtn.addEventListener('click', async function () {
+            var ok = await window.fw.ui.confirm(
+              '确定删除这个草稿？\n\n' +
+              '草稿文件会被永久删除，无法恢复。',
+              { title: '删除草稿', type: 'danger', okLabel: '删除' }
+            );
+            if (!ok) return;
+
+            //  二次确认：如果正在编辑，提醒未保存的内容会一起丢
+            if (isDirty) {
+              var ok2 = await window.fw.ui.confirm(
+                '你还有未保存的修改，删除后将一并丢失。',
+                { title: '再次确认', type: 'danger', okLabel: '确认删除' }
+              );
+              if (!ok2) return;
+            }
+
+            deleteBtn.disabled = true;
+            deleteBtn.textContent = '删除中…';
+
+            try {
+              var r = await fetch('/api/delete-page', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ path: pagePath })
+              });
+              var data = await r.json();
+              if (r.ok && data.success) {
+                isDirty = false;   // 阻止 beforeunload 弹窗
+                await window.fw.ui.alert('草稿已删除。', { type: 'success' });
+                location.href = '/sandbox.html';
+              } else {
+                await window.fw.ui.alert(
+                  '删除失败：' + ((data && data.error) || '未知错误'),
+                  { type: 'error' }
+                );
+                deleteBtn.disabled = false;
+                deleteBtn.textContent = '删除草稿';
+              }
+            } catch (e) {
+              await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+              deleteBtn.disabled = false;
+              deleteBtn.textContent = '删除草稿';
+            }
+          });
+        }
 
         window.addEventListener('beforeunload', function (e) {
           if (!panel.hidden && isDirty) e.preventDefault();
