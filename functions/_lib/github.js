@@ -393,3 +393,26 @@ export async function getInstallationToken(env) {
   _cachedExpiry = now + 55 * 60 * 1000;
   return _cachedToken;
 }
+
+export async function getFileBinary(token, path) {
+  const res = await fetch(
+    'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH,
+    {
+      headers: {
+        'Authorization': 'token ' + token,
+        'Accept': 'application/vnd.github.v3.raw',
+        'User-Agent': 'facesworld-site'
+      }
+    }
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('读取二进制 ' + path + ' 失败：' + res.status);
+  const buf = await res.arrayBuffer();
+  return b64EncodeBytes(new Uint8Array(buf));
+}
+
+function b64EncodeBytes(bytes) {
+  var s = '';
+  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
