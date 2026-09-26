@@ -655,11 +655,62 @@
           }, 400);
         }
 
+        // ============================================================
+        //  检测并移除站外图片
+        //    只允许引用 /local--files/ 和 /forum-images/ 目录下的图片
+        //    其他（http:// / https:// / // 开头）视为站外
+        // ============================================================
+        function stripExternalImages(html) {
+          var externalCount = 0;
+          var re = /<img\b[^>]*>/gi;
+
+          var cleaned = html.replace(re, function (tag) {
+            var m = tag.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+            if (!m) return tag;
+
+            var src = (m[1] != null ? m[1] : m[2]) || '';
+
+            //  站内路径：放行
+            if (/^\/(?:local--files|forum-images)\//.test(src)) {
+              return tag;
+            }
+
+            //  站外（含协议相对） → 删掉整个 img 标签
+            if (/^(?:https?:)?\/\//i.test(src)) {
+              externalCount++;
+              return '';
+            }
+
+            return tag;
+          });
+
+          //  顺手清理残留的连续空行
+          cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
+
+          return { count: externalCount, cleaned: cleaned };
+        }
+
         async function save() {
-          var content = textarea.value;
-          var btn = document.getElementById('paEditorSave');
-          btn.disabled = true;
-          btn.textContent = '保存中…';
+          //  先检查站外图片
+          var scan = stripExternalImages(editTa.value);
+          if (scan.count > 0) {
+            var ok = await window.fw.ui.confirm(
+              '检测到 ' + scan.count + ' 处站外图片链接。\n\n' +
+              '如需引用图片，请上传至 /local--files。\n\n' +
+              '确定移除这些图片并继续保存吗？',
+              { title: '站外图片', type: 'warn', okLabel: '移除并保存' }
+            );
+            if (!ok) return;
+
+            //  应用删除
+            editTa.value = scan.cleaned;
+            lockedRanges = computeLockedRanges(editTa.value);
+            autoResize();
+            markDirty();
+          }
+
+          saveBtn.disabled = true;
+          saveBtn.textContent = '保存中…';
           statusEl.textContent = '';
 
           try {

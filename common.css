@@ -3291,3 +3291,13 @@ html.theme-transitioning *::after {
   .msg-preview { font-size: 0.84rem; }
   .msg-time { font-size: 0.68rem; }
 }
+
+/* 站外链接：自动加 ↗ 标记 */
+a[target="_blank"]::after {
+  content: ' ↗';
+  font-size: 0.72em;
+  color: var(--text-muted);
+  margin-left: 3px;
+  vertical-align: 1px;
+  display: inline-block;
+}
