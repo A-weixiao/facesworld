@@ -166,8 +166,18 @@
       var escapeAttr = window.fw.escapeAttr;
       var contentEl = document.getElementById('rvContent');
 
-      var params = new URLSearchParams(location.search);
-      var targetPath = (params.get('path') || '').trim().replace(/^\//, '');
+      //  优先从 hash 读，兼容旧格式 ?path=
+      var targetPath = '';
+      var hashMatch = (location.hash || '').match(/^#path=(.+)$/);
+      if (hashMatch) {
+        try { targetPath = decodeURIComponent(hashMatch[1]); }
+        catch (e) { targetPath = hashMatch[1]; }
+      }
+      if (!targetPath) {
+        var params = new URLSearchParams(location.search);
+        targetPath = (params.get('path') || '');
+      }
+      targetPath = targetPath.trim().replace(/^\//, '');
 
       if (!targetPath) {
         contentEl.innerHTML =

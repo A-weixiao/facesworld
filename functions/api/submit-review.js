@@ -113,7 +113,7 @@ export async function onRequestPost(context) {
     ).run();
 
     // 给审核员发消息
-    var reviewUrl = '/review.html?path=' + encodeURIComponent(draftPath);
+    var reviewUrl = '/review#path=' + encodeURIComponent(draftPath);
     var msgContent = '有新的草稿待审核：《' + (record.title || draftPath) + '》\n' +
                      '作者：' + user.username + '\n' +
                      '审核链接：' + reviewUrl;

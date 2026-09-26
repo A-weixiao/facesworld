@@ -161,7 +161,7 @@ export async function onRequestPost(context) {
 
     //  通知审核员
     var origin = new URL(request.url).origin;
-    var reviewUrl = origin + '/review.html?path=' + encodeURIComponent(pendingPath);
+    var reviewUrl = origin + '/review#path=' + encodeURIComponent(pendingPath);
     var msg = '有新的图片待审核：' + rawName + '\n' +
               '上传者：' + user.username + '\n' +
               '审核链接：' + reviewUrl;
