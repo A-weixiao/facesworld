@@ -47,14 +47,16 @@ export async function onRequestPost(context) {
       return json({ error: '该图片已被审核' }, 409);
     }
 
-    var reviewerIds = [];
-    try { reviewerIds = JSON.parse(review.reviewer_ids || '[]'); } catch (e) {}
-
-    var isReviewer = reviewerIds.indexOf(user.id) !== -1;
+    //  任何管理员 / 站长都能审
     var isOwner = user.is_owner === true;
-    if (!isReviewer && !isOwner) {
-      return json({ error: '你没有权限审核这张图片' }, 403);
+    var isAdmin = user.is_admin === true;
+    var isModerator = isOwner || isAdmin;
+
+    if (!isModerator) {
+      return json({ error: '只有管理员或站长可以审核' }, 403);
     }
+
+    //  不能审核自己的（站长例外）
     if (review.uploader_id === user.id && !isOwner) {
       return json({ error: '不能审核自己上传的图片' }, 403);
     }

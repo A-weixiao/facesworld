@@ -2,6 +2,9 @@
 // functions/api/image-review-info.js
 // GET /api/image-review-info?path=local--files-pending/xxx
 // 图片审核详情
+//   · 站长 / 管理员：完整信息 + canReview
+//   · 上传者本人（非管理员）：只看状态
+//   · 其他登录用户：无权限
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
@@ -24,22 +27,19 @@ export async function onRequestGet(context) {
     ).bind(pendingPath).first();
 
     if (!review) {
-      return json({ forbidden: true, status: null });
+      return json({ forbidden: true, status: null, type: 'image' });
     }
 
-    var reviewerIds = [];
-    try { reviewerIds = JSON.parse(review.reviewer_ids || '[]'); }
-    catch (e) { reviewerIds = []; }
-
     const isOwner = user.is_owner === true;
-    const isReviewer = reviewerIds.indexOf(user.id) !== -1;
+    const isAdmin = user.is_admin === true;
+    const isModerator = isOwner || isAdmin;
     const isUploader = review.uploader_id === user.id;
 
     const pending = review.status === 'pending';
-    var canReview = pending && (isReviewer || isOwner) && (!isUploader || isOwner);
+    var canReview = pending && isModerator && (!isUploader || isOwner);
 
-    //  审核员 / 站长：完整信息
-    if (isOwner || isReviewer) {
+    //  站长 / 管理员：完整信息
+    if (isModerator) {
       return json({
         path: pendingPath,
         url: '/' + pendingPath,
@@ -67,7 +67,7 @@ export async function onRequestGet(context) {
     }
 
     //  其他用户
-    return json({ forbidden: true, status: null });
+    return json({ forbidden: true, status: null, type: 'image' });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

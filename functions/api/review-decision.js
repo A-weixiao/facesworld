@@ -43,19 +43,16 @@ export async function onRequestPost(context) {
       return json({ error: '该草稿已被审核（状态：' + review.status + '）' }, 409);
     }
 
-    // 校验审核员身份
-    var reviewerIds = [];
-    try { reviewerIds = JSON.parse(review.reviewer_ids || '[]'); }
-    catch (e) { reviewerIds = []; }
-
-    var isReviewer = reviewerIds.indexOf(user.id) !== -1;
+    //  任何管理员 / 站长都能审（不限被点名的 reviewer）
     var isOwner = user.is_owner === true;
+    var isAdmin = user.is_admin === true;
+    var isModerator = isOwner || isAdmin;
 
-    if (!isReviewer && !isOwner) {
-      return json({ error: '你没有权限审核草稿' }, 403);
+    if (!isModerator) {
+      return json({ error: '只有管理员或站长可以审核' }, 403);
     }
 
-    // 不能审核自己的
+    //  不能审核自己的（站长例外）
     if (review.author_id === user.id && !isOwner) {
       return json({ error: '不能审核自己的草稿' }, 403);
     }
