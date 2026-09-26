@@ -68,6 +68,7 @@
       <div class="section-title">功能与管理</div>
       <ul>
         <li><a href="/search.html">页面搜索</a></li>
+        <li><a href="/users.html">用户搜索</a></li>
         <li><a href="/themes.html">原创板式</a></li>
         <li><a href="/review.html">审核页</a></li>
       </ul>
