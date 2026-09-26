@@ -6,6 +6,7 @@
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
+import { sendMessage } from '../_lib/messages.js';
 import { formatBeijingDate } from '../_lib/datetime.js';
 
 const MAX_LENGTH = 2000;
@@ -22,6 +23,22 @@ function normalizePath(p) {
 
 function isValidPath(p) {
   return /^[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
+}
+
+//  从评论内容提取 @提及（最多 5 个，去重）
+function extractMentions(text) {
+  const re = /@([a-zA-Z0-9_]{3,20})/g;
+  const seen = {};
+  const out = [];
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const name = m[1];
+    if (seen[name]) continue;
+    seen[name] = 1;
+    out.push(name);
+    if (out.length >= 5) break;
+  }
+  return out;
 }
 
 // ---------- GET ----------
@@ -142,6 +159,37 @@ export async function onRequestPost(context) {
       comment.authorId, comment.author, comment.content,
       comment.ts, comment.date
     ).run();
+
+    //  @ 提及通知
+    try {
+      const mentions = extractMentions(content);
+      if (mentions.length) {
+        const placeholders = mentions.map(function () { return '?'; }).join(',');
+        const uStmt = env.DB.prepare(
+          'SELECT id, username FROM users WHERE username IN (' + placeholders + ')'
+        );
+        const uRes = await uStmt.bind(...mentions).all();
+        const users = uRes.results || [];
+
+        if (users.length) {
+          const forumUrl = '/forum#path=' + encodeURIComponent(fullPath);
+          const preview = content.length > 80
+            ? content.slice(0, 80) + '…'
+            : content;
+          const msg = '有人在评论中提到了你：\n\n' + preview + '\n\n查看：' + forumUrl;
+
+          for (let i = 0; i < users.length; i++) {
+            if (users[i].id === user.id) continue;   // 不通知自己
+            await sendMessage(env, users[i].id, msg, {
+              id: user.id,
+              username: user.username
+            });
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[forum] @ 通知失败:', e.message);
+    }
 
     return json({ success: true, comment: comment });
   } catch (e) {

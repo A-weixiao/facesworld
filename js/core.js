@@ -142,6 +142,13 @@
     // 6) 删除线
     out = out.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
 
+    // 6.5) @ 提及 —— @username（3-20 位字母数字下划线）
+    //      前面不能是字母数字（避免 email 里的 @ 被误伤）
+    out = out.replace(/(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})/g, function (m, prefix, name) {
+      return prefix + '<a class="mention" href="/users/' +
+        encodeURIComponent(name) + '">@' + name + '</a>';
+    });
+
     // 7) 恢复代码
     out = out.replace(/\u0000C(\d+)\u0000/g, function (m, idx) {
       return '<code>' + (codeStore[parseInt(idx, 10)] || '') + '</code>';

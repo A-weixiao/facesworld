@@ -152,11 +152,29 @@ export async function dumpToGitHub(token, env) {
 // 便捷：写操作后异步镜像
 // ============================================================
 
+const MIRROR_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
 export function scheduleDraftsMirror(token, env, context) {
   if (!context || typeof context.waitUntil !== 'function') return;
   context.waitUntil(
-    dumpToGitHub(token, env).catch(function (e) {
-      console.error('[drafts] 镜像 drafts.json 失败:', e.message);
-    })
+    (async function () {
+      try {
+        const now = Date.now();
+        const row = await env.DB.prepare(
+          "SELECT value FROM meta WHERE key = 'last_drafts_mirror'"
+        ).first();
+        const last = row ? Number(row.value) || 0 : 0;
+
+        if (now - last < MIRROR_INTERVAL_MS) return;
+
+        await env.DB.prepare(
+          "INSERT OR REPLACE INTO meta (key, value) VALUES ('last_drafts_mirror', ?)"
+        ).bind(String(now)).run();
+
+        await dumpToGitHub(token, env);
+      } catch (e) {
+        console.error('[drafts] 镜像失败:', e.message);
+      }
+    })()
   );
 }
