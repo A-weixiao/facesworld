@@ -408,10 +408,6 @@
         try { reportId = decodeURIComponent(mReport[1]); }
         catch (e) { reportId = mReport[1]; }
       }
-      if (!targetPath && !reportId) {
-        var params = new URLSearchParams(location.search);
-        targetPath = (params.get('path') || '');
-      }
       targetPath = targetPath.trim().replace(/^\//, '');
       reportId = reportId.trim();
 
