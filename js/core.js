@@ -99,9 +99,15 @@
       return '\u0000C' + (codeStore.length - 1) + '\u0000';
     });
 
-    // 2) 图片 ![alt](url) —— 只允许站内图片，无 target
+    //  被拒绝的 Markdown 放这里 —— 避免后续裸 URL 二次处理
+    var rawStore = [];
+
+    // 2) 图片 ![alt](url) —— 只允许站内图片
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
-      if (!/^\/(?:local--files|forum-images)\//.test(url)) return m;
+      if (!/^\/(?:local--files|forum-images)\//.test(url)) {
+        rawStore.push(m);
+        return '\u0000R' + (rawStore.length - 1) + '\u0000';
+      }
       var urlAttr = escapeAttr(url);
       return '<a class="md-img-link" href="' + urlAttr + '">' +
         '<img src="' + urlAttr + '" alt="' + escapeAttr(alt) + '" loading="lazy" referrerpolicy="no-referrer">' +
@@ -109,16 +115,16 @@
     });
 
     // 3) 链接 [text](url)
-    //    · 站内路径 → 无 target（当前标签打开）
-    //    · 外链 http(s) → 有 target（新标签 + 箭头）
-    //    · 外链指向图片 → 拒绝
     out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, txt, url) {
       var isInternal = /^\/[a-zA-Z0-9_\-\.\/#?=&%]*$/.test(url);
       var isExternal = /^https?:\/\//i.test(url);
 
       var looksLikeImage = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?[^\s]*)?$/i.test(url);
-      if (isExternal && looksLikeImage) return m;
-      if (!isInternal && !isExternal) return m;
+
+      if ((isExternal && looksLikeImage) || (!isInternal && !isExternal)) {
+        rawStore.push(m);
+        return '\u0000R' + (rawStore.length - 1) + '\u0000';
+      }
 
       if (isExternal) {
         return '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' +
@@ -182,6 +188,11 @@
     // 10) 恢复标签
     out = out.replace(/\u0000T(\d+)\u0000/g, function (m, idx) {
       return tagStore[parseInt(idx, 10)] || '';
+    });
+
+    // 11) 恢复被拒绝的 Markdown（原样显示，不渲染）
+    out = out.replace(/\u0000R(\d+)\u0000/g, function (m, idx) {
+      return rawStore[parseInt(idx, 10)] || '';
     });
 
     return out;
