@@ -54,18 +54,17 @@ function pushDownName(path) {
   var dir = slashIdx >= 0 ? path.slice(0, slashIdx + 1) : '';
   var name = slashIdx >= 0 ? path.slice(slashIdx + 1) : path;
 
-  var m = name.match(/^((?:old-|trimmed-)+)(.+)\.(html?)$/i);
-  if (!m) {
-    //  没前缀（理论上不会发生）→ 加 old-
-    return dir + 'old-' + name;
+  //  trimmed-xxx.html → old-xxx.html
+  var m = name.match(/^trimmed-(.+)\.(html?)$/i);
+  if (m) {
+    return dir + 'old-' + m[1] + '.' + m[2];
   }
 
-  var prefix = m[1];
-  var base = m[2];
-  var ext = '.' + m[3];
-  var firstSeg = prefix.match(/^(old-|trimmed-)/)[1];
-
-  return dir + firstSeg + prefix + base + ext;
+  //  其他一律叠一层 old-
+  //    old-xxx.html      → old-old-xxx.html
+  //    old-old-xxx.html  → old-old-old-xxx.html
+  //    xxx.html          → old-xxx.html
+  return dir + 'old-' + name;
 }
 
 //  探测从 path 出发的级联链
