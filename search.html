@@ -131,11 +131,18 @@
       }
 
       function langGroup(s) {
-        var str = String(s || '');
-        if (/[\u4e00-\u9fff\u3040-\u309f\u30a0-\u30ff\uac00-\ud7af]/.test(str)) {
-          return 1;
-        }
-        return 0;
+        var str = String(s || '').trim();
+        if (!str) return 1;
+
+        var i = 0;
+        while (i < str.length && /[\s"'`(\[【（「『“‘]/.test(str.charAt(i))) i++;
+        if (i >= str.length) return 1;
+
+        var first = str.charAt(i);
+
+        if (/[A-Za-z0-9]/.test(first)) return 0;
+
+        return 1;
       }
 
       function compareTitle(a, b) {
