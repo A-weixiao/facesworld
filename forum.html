@@ -606,7 +606,7 @@
       font-weight: bold;
     }
 
-    .forum-content input[type="checkbox"] {
+    .forum-content input[disabled] {
       appearance: none;
       -webkit-appearance: none;
       width: 14px !important;
@@ -629,8 +629,8 @@
       position: relative;
     }
 
-    /* 已勾选：显示一个对勾 */
-    .forum-content input[type="checkbox"]:checked::after {
+    /* 已勾选：显示对勾 */
+    .forum-content input[disabled]:checked::after {
       content: '';
       position: absolute;
       left: 4px;
