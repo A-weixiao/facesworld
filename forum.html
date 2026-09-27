@@ -723,13 +723,13 @@
   (function() {
     'use strict';
 
-    var esc = window.fw.esc;
-    var escapeAttr = window.fw.escapeAttr;
+    const esc = window.fw.esc;
+    const escapeAttr = window.fw.escapeAttr;
 
     function getQueryPath() {
       try {
-        var hash = location.hash || '';
-        var m = hash.match(/^#path=(.+)$/);
+        const hash = location.hash || '';
+        const m = hash.match(/^#path=(.+)$/);
         if (!m) return '';
         try { return decodeURIComponent(m[1]).replace(/^\//, ''); }
         catch (e) { return m[1].replace(/^\//, ''); }
@@ -738,26 +738,26 @@
       }
     }
 
-    var TARGET = getQueryPath();
+    const TARGET = getQueryPath();
 
-    var errEl        = document.getElementById('forumError');
-    var formEl       = document.getElementById('forumForm');
-    var replyHint    = document.getElementById('forumReplyHint');
-    var replyToEl    = document.getElementById('forumReplyTo');
-    var replyCancel  = document.getElementById('forumReplyCancel');
-    var inputEl      = document.getElementById('forumInput');
-    var charCountEl  = document.getElementById('forumCharCount');
-    var cancelBtn    = document.getElementById('forumCancel');
-    var submitBtn    = document.getElementById('forumSubmit');
-    var loginHint    = document.getElementById('forumLoginHint');
-    var loginBtn     = document.getElementById('forumLoginBtn');
-    var countEl      = document.getElementById('forumCount');
-    var listEl       = document.getElementById('forumList');
+    const errEl        = document.getElementById('forumError');
+    const formEl       = document.getElementById('forumForm');
+    const replyHint    = document.getElementById('forumReplyHint');
+    const replyToEl    = document.getElementById('forumReplyTo');
+    const replyCancel  = document.getElementById('forumReplyCancel');
+    const inputEl      = document.getElementById('forumInput');
+    const charCountEl  = document.getElementById('forumCharCount');
+    const cancelBtn    = document.getElementById('forumCancel');
+    const submitBtn    = document.getElementById('forumSubmit');
+    const loginHint    = document.getElementById('forumLoginHint');
+    const loginBtn     = document.getElementById('forumLoginBtn');
+    const countEl      = document.getElementById('forumCount');
+    const listEl       = document.getElementById('forumList');
 
-    var comments = [];
-    var currentUser = null;
-    var isModerator = false;
-    var replyTo = null;
+    let comments = [];
+    let currentUser = null;
+    let isModerator = false;
+    let replyTo = null;
 
     function showError(msg) {
       if (!msg) { errEl.hidden = true; errEl.textContent = ''; return; }
@@ -766,44 +766,44 @@
     }
 
     function renderItem(c, replies, depth) {
-      var isAuthor = currentUser && c.authorId === currentUser.id;
-      var canDelete = currentUser && (isAuthor || isModerator);
+      const isAuthor = currentUser && c.authorId === currentUser.id;
+      const canDelete = currentUser && (isAuthor || isModerator);
 
-      var alive = (typeof window.fw.authorIsAlive === 'function')
+      const alive = (typeof window.fw.authorIsAlive === 'function')
         ? window.fw.authorIsAlive({ authorId: c.authorId, author: c.author })
         : true;
-      var isDeleted = !alive;
+      const isDeleted = !alive;
 
-      var avatarClass = depth ? 'forum-avatar forum-avatar-sm' : 'forum-avatar';
-      var avatar = (typeof window.fw.renderAvatar === 'function')
+      const avatarClass = depth ? 'forum-avatar forum-avatar-sm' : 'forum-avatar';
+      const avatar = (typeof window.fw.renderAvatar === 'function')
         ? window.fw.renderAvatar(c.author, avatarClass, isDeleted, c.authorId)
         : '<div class="' + avatarClass + '">' + esc((c.author || '?').charAt(0).toUpperCase()) + '</div>';
 
-      var liveName = (typeof window.fw.liveUsername === 'function')
+      const liveName = (typeof window.fw.liveUsername === 'function')
         ? window.fw.liveUsername(c.authorId, c.author)
         : c.author;
 
-      var nameHtml = isDeleted
+      const nameHtml = isDeleted
         ? 'de-registered'
         : ((typeof window.fw.displayName === 'function')
             ? window.fw.displayName(liveName, c.authorId)
             : esc(liveName));
 
-      var authorHtml = isDeleted
+      const authorHtml = isDeleted
         ? '<span class="deleted-user">' + nameHtml + '</span>'
         : '<a href="/users/' + encodeURIComponent(liveName) + '">' + nameHtml + '</a>';
 
-      var likedClass = c.likedByMe ? ' liked' : '';
-      var likeCountText = String(c.likeCount || 0);
+      const likedClass = c.likedByMe ? ' liked' : '';
+      const likeCountText = String(c.likeCount || 0);
 
-      var repliesHtml = '';
+      let repliesHtml = '';
       if (replies.length && depth === 0) {
         repliesHtml = '<div class="forum-replies">' +
           replies.map(function(r) { return renderItem(r, [], 1); }).join('') +
         '</div>';
       }
 
-      var tag = depth ? 'div' : 'li';
+      const tag = depth ? 'div' : 'li';
 
       return '<' + tag + ' class="forum-item" data-id="' + esc(c.id) + '">' +
         avatar +
@@ -860,8 +860,8 @@
         return;
       }
 
-      var tops = [];
-      var childMap = {};
+      const tops = [];
+      const childMap = {};
       comments.forEach(function(c) {
         if (c.parentId) {
           if (!childMap[c.parentId]) childMap[c.parentId] = [];
@@ -902,12 +902,12 @@
     }
 
     function refreshUserUI() {
-      var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+      const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
       currentUser = cu || null;
       isModerator = false;
 
       if (cu && window.fw.roles) {
-        var r = window.fw.roles;
+        const r = window.fw.roles;
         if (r.owners.indexOf(cu.username) !== -1) isModerator = true;
         else if (r.admins.indexOf(cu.username) !== -1) isModerator = true;
       }
@@ -953,7 +953,7 @@
     });
 
     submitBtn.addEventListener('click', function() {
-      var content = inputEl.value.trim();
+      const content = inputEl.value.trim();
       if (!content) { showError('内容不能为空'); return; }
       if (content.length > 2000) { showError('内容不能超过 2000 字符'); return; }
       showError('');
@@ -961,7 +961,7 @@
       submitBtn.disabled = true;
       submitBtn.textContent = '发表中…';
 
-      var payload = { path: '/' + TARGET, content: content };
+      const payload = { path: '/' + TARGET, content: content };
       if (replyTo) payload.parentId = replyTo.id;
 
       fetch('/api/forum', {
@@ -996,28 +996,28 @@
       listEl.querySelectorAll('.forum-more.open').forEach(function(el) {
         if (el === except) return;
         el.classList.remove('open');
-        var m = el.querySelector('.forum-more-menu');
+        const m = el.querySelector('.forum-more-menu');
         if (m) m.hidden = true;
       });
     }
 
     listEl.addEventListener('click', function(e) {
-      var target = e.target;
+      const target = e.target;
       if (!target || !target.closest) return;
 
-      var moreBtn = target.closest('.forum-more-btn');
+      const moreBtn = target.closest('.forum-more-btn');
       if (moreBtn) {
         e.stopPropagation();
-        var wrap = moreBtn.parentNode;
-        var menu = wrap.querySelector('.forum-more-menu');
-        var willOpen = !wrap.classList.contains('open');
+        const wrap = moreBtn.parentNode;
+        const menu = wrap.querySelector('.forum-more-menu');
+        const willOpen = !wrap.classList.contains('open');
         closeAllMoreMenus(wrap);
         wrap.classList.toggle('open', willOpen);
         if (menu) menu.hidden = !willOpen;
         return;
       }
 
-      var copyBtn = target.closest('.forum-copy-link-btn');
+      const copyBtn = target.closest('.forum-copy-link-btn');
       if (copyBtn) {
         e.stopPropagation();
         copyCommentLink(copyBtn.getAttribute('data-id'));
@@ -1025,7 +1025,7 @@
         return;
       }
 
-      var reportBtn = target.closest('.forum-report-btn');
+      const reportBtn = target.closest('.forum-report-btn');
       if (reportBtn) {
         e.stopPropagation();
         closeAllMoreMenus();
@@ -1035,25 +1035,25 @@
 
       closeAllMoreMenus();
 
-      var likeBtn = target.closest('.forum-like-btn');
+      const likeBtn = target.closest('.forum-like-btn');
       if (likeBtn) { toggleLike(likeBtn); return; }
 
-      var replyBtn = target.closest('.forum-reply-btn');
+      const replyBtn = target.closest('.forum-reply-btn');
       if (replyBtn) { startReply(replyBtn); return; }
 
-      var deleteBtn = target.closest('.forum-delete-btn');
+      const deleteBtn = target.closest('.forum-delete-btn');
       if (deleteBtn) { deleteComment(deleteBtn); return; }
     });
 
-    var reportModal  = document.getElementById('reportModal');
-    var reportNote   = document.getElementById('reportNote');
-    var reportError  = document.getElementById('reportError');
-    var reportCancel = document.getElementById('reportCancel');
-    var reportSubmit = document.getElementById('reportSubmit');
-    var reportTargetId = null;
+    const reportModal  = document.getElementById('reportModal');
+    const reportNote   = document.getElementById('reportNote');
+    const reportError  = document.getElementById('reportError');
+    const reportCancel = document.getElementById('reportCancel');
+    const reportSubmit = document.getElementById('reportSubmit');
+    let reportTargetId = null;
 
     function openReportModal(commentId) {
-      var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+      const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
       if (!cu) {
         if (window.fw.openAuth) window.fw.openAuth('login');
         return;
@@ -1061,8 +1061,8 @@
       reportTargetId = commentId;
       reportNote.value = '';
       reportError.textContent = '';
-      var radios = reportModal.querySelectorAll('input[name="reportReason"]');
-      for (var i = 0; i < radios.length; i++) {
+      const radios = reportModal.querySelectorAll('input[name="reportReason"]');
+      for (let i = 0; i < radios.length; i++) {
         radios[i].checked = false;
         radios[i].parentNode.classList.remove('checked');
       }
@@ -1091,20 +1091,20 @@
     reportSubmit.addEventListener('click', async function() {
       if (!reportTargetId) return;
 
-      var checked = reportModal.querySelector('input[name="reportReason"]:checked');
+      const checked = reportModal.querySelector('input[name="reportReason"]:checked');
       if (!checked) {
         reportError.textContent = '请选择举报原因';
         return;
       }
-      var reason = checked.value;
-      var note = reportNote.value.trim();
+      const reason = checked.value;
+      const note = reportNote.value.trim();
 
       reportSubmit.disabled = true;
       reportSubmit.textContent = '提交中…';
       reportError.textContent = '';
 
       try {
-        var r = await fetch('/api/report-comment', {
+        const r = await fetch('/api/report-comment', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
@@ -1115,7 +1115,7 @@
             note: note
           })
         });
-        var data = await r.json();
+        const data = await r.json();
         if (r.ok && data.success) {
           closeReportModal();
           await window.fw.ui.alert('举报已提交，管理员会尽快处理。', { type: 'success' });
@@ -1141,9 +1141,9 @@
     function copyCommentLink(id) {
       if (!id) return;
 
-      var base = location.origin + '/forum.html?path=' +
+      const base = location.origin + '/forum.html?path=' +
                  encodeURIComponent('/' + TARGET);
-      var url = base + '#' + encodeURIComponent(id);
+      const url = base + '#' + encodeURIComponent(id);
 
       function done() {
         window.fw.ui.alert('链接已复制', { type: 'success' });
@@ -1158,17 +1158,17 @@
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(url).then(done).catch(fail);
       } else {
-        var ta = document.createElement('textarea');
+        const ta = document.createElement('textarea');
         ta.value = url;
         ta.style.position = 'fixed';
         ta.style.left = '-9999px';
         document.body.appendChild(ta);
         ta.select();
         try {
-          var ok = document.execCommand('copy');
+          const ok = document.execCommand('copy');
           document.body.removeChild(ta);
           ok ? done() : fail();
-        } catch (e) {
+        } catch (err) {
           document.body.removeChild(ta);
           fail();
         }
@@ -1177,17 +1177,17 @@
 
     function toggleLike(btn) {
       if (!currentUser) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
-      var id = btn.getAttribute('data-id');
+      const id = btn.getAttribute('data-id');
       if (!id) return;
 
       if (btn.dataset.pending === '1') return;
       btn.dataset.pending = '1';
 
-      var isLiked = btn.classList.contains('liked');
-      var cntEl = btn.querySelector('.forum-like-count');
-      var oldCount = parseInt(cntEl.textContent, 10) || 0;
-      var newCount = isLiked ? Math.max(0, oldCount - 1) : oldCount + 1;
-      var c = comments.find(function(x) { return x.id === id; });
+      const isLiked = btn.classList.contains('liked');
+      const cntEl = btn.querySelector('.forum-like-count');
+      const oldCount = parseInt(cntEl.textContent, 10) || 0;
+      const newCount = isLiked ? Math.max(0, oldCount - 1) : oldCount + 1;
+      const c = comments.find(function(x) { return x.id === id; });
 
       btn.classList.toggle('liked', !isLiked);
       cntEl.textContent = String(newCount);
@@ -1232,8 +1232,8 @@
 
     function startReply(btn) {
       if (!currentUser) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
-      var id = btn.getAttribute('data-id');
-      var author = btn.getAttribute('data-author');
+      const id = btn.getAttribute('data-id');
+      const author = btn.getAttribute('data-author');
       if (!id || !author) return;
 
       replyTo = { id: id, author: author };
@@ -1245,11 +1245,11 @@
     }
 
     function deleteComment(btn) {
-      var id = btn.getAttribute('data-id');
+      const id = btn.getAttribute('data-id');
       if (!id) return;
 
-      var hasChildren = comments.some(function(c) { return c.parentId === id; });
-      var msg = hasChildren
+      const hasChildren = comments.some(function(c) { return c.parentId === id; });
+      const msg = hasChildren
         ? '确定删除这条评论？\n\n该评论下的所有回复也会一并删除。'
         : '确定删除这条评论？';
 
@@ -1288,17 +1288,17 @@
       });
     }
 
-    var uploadBtn   = document.getElementById('forumUploadBtn');
-    var uploadInput = document.getElementById('forumImageInput');
+    const uploadBtn   = document.getElementById('forumUploadBtn');
+    const uploadInput = document.getElementById('forumImageInput');
 
     uploadBtn.addEventListener('click', function() {
-      var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+      const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
       if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
       uploadInput.click();
     });
 
     uploadInput.addEventListener('change', function() {
-      var file = uploadInput.files && uploadInput.files[0];
+      const file = uploadInput.files && uploadInput.files[0];
       if (!file) return;
       uploadInput.value = '';
 
@@ -1309,11 +1309,11 @@
       }
 
       uploadBtn.disabled = true;
-      var oldText = uploadBtn.textContent;
+      const oldText = uploadBtn.textContent;
       uploadBtn.textContent = '上传中…';
       showError('');
 
-      var reader = new FileReader();
+      const reader = new FileReader();
       reader.onload = function() {
         fetch('/api/upload-forum-image', {
           method: 'POST',
@@ -1326,7 +1326,7 @@
         })
         .then(function(res) {
           if (res.ok && res.data.success) {
-            var insertion = (inputEl.value.length > 0 && !/\s$/.test(inputEl.value) ? ' ' : '') +
+            const insertion = (inputEl.value.length > 0 && !/\s$/.test(inputEl.value) ? ' ' : '') +
                             res.data.url + ' ';
             if (inputEl.value.length + insertion.length > 2000) {
               showError('图片已上传，但插入后会超过 2000 字符限制。URL：' + res.data.url);
@@ -1369,10 +1369,10 @@
     }
 
     function scrollToHashComment() {
-      var hash = location.hash.replace(/^#/, '');
+      const hash = location.hash.replace(/^#/, '');
       if (!hash) return;
-      var id = decodeURIComponent(hash);
-      var item = listEl.querySelector('.forum-item[data-id="' + id + '"]');
+      const id = decodeURIComponent(hash);
+      const item = listEl.querySelector('.forum-item[data-id="' + id + '"]');
       if (!item) return;
 
       item.scrollIntoView({ behavior: 'smooth', block: 'center' });

@@ -118,10 +118,12 @@
       const sortSelect = document.getElementById('sortSelect');
       const resultsDiv = document.getElementById('results');
       const statsDiv = document.getElementById('stats');
-      let allPages = [], currentFiltered = [];
+      let allPages = [];
+      let currentFiltered = [];
 
       function parseTags(input) {
-        const include = [], exclude = [];
+        const include = [];
+        const exclude = [];
         input.split(/[,，]/).map(s => s.trim()).filter(Boolean).forEach(part => {
           const lower = part.toLowerCase();
           if (lower.startsWith('not:')) { const t = lower.slice(4).trim(); if(t) exclude.push(t); }
@@ -131,14 +133,14 @@
       }
 
       function langGroup(s) {
-        var str = String(s || '').trim();
+        const str = String(s || '').trim();
         if (!str) return 1;
 
-        var i = 0;
+        let i = 0;
         while (i < str.length && /[\s"'`(\[【（「『“‘]/.test(str.charAt(i))) i++;
         if (i >= str.length) return 1;
 
-        var first = str.charAt(i);
+        const first = str.charAt(i);
 
         if (/[A-Za-z0-9]/.test(first)) return 0;
 
@@ -146,8 +148,8 @@
       }
 
       function compareTitle(a, b) {
-        var ga = langGroup(a.textTitle);
-        var gb = langGroup(b.textTitle);
+        const ga = langGroup(a.textTitle);
+        const gb = langGroup(b.textTitle);
         if (ga !== gb) return ga - gb;
         return a.textTitle.localeCompare(b.textTitle);
       }
@@ -174,8 +176,8 @@
           resultsDiv.innerHTML = '<div class="no-result">⚠️ 渲染模块未加载，请刷新页面</div>';
           return;
         }
-        var escapeAttr   = window.fw.escapeAttr;
-        var sanitizeHtml = window.fw.sanitizeHtml;
+        const escapeAttr   = window.fw.escapeAttr;
+        const sanitizeHtml = window.fw.sanitizeHtml;
 
         resultsDiv.innerHTML = pages.map(function(p) {
           return '<a href="' + escapeAttr(p.path) + '" class="result-item">' +
@@ -190,7 +192,7 @@
       function search() {
         const keyword = keywordInput.value.trim().toLowerCase();
         const parsed = parseTags(tagInput.value.trim().toLowerCase());
-        let filtered = allPages.filter(p => {
+        const filtered = allPages.filter(p => {
           let match = true;
           if (keyword) match = match && p.textTitle.toLowerCase().includes(keyword);
           if (parsed.include.length) {
@@ -222,22 +224,22 @@
 
       statsDiv.textContent = '正在加载...';
 
-      var CACHE_KEY = 'fw:pages:search:cache';
-      var CACHE_TTL = 60 * 1000;
+      const CACHE_KEY = 'fw:pages:search:cache';
+      const CACHE_TTL = 60 * 1000;
 
       function buildAllPages(data) {
         return data.map(function(p) {
-          var doc = new DOMParser().parseFromString(String(p.title || ''), 'text/html');
-          var textTitle = (doc.body.textContent || '').trim();
+          const doc = new DOMParser().parseFromString(String(p.title || ''), 'text/html');
+          const textTitle = (doc.body.textContent || '').trim();
           return Object.assign({}, p, { textTitle: textTitle });
         });
       }
 
       function getCached() {
         try {
-          var raw = sessionStorage.getItem(CACHE_KEY);
+          const raw = sessionStorage.getItem(CACHE_KEY);
           if (!raw) return null;
-          var obj = JSON.parse(raw);
+          const obj = JSON.parse(raw);
           if (!obj || !obj.ts || !Array.isArray(obj.data)) return null;
           if (Date.now() - obj.ts > CACHE_TTL) return null;
           return obj.data;
@@ -255,7 +257,7 @@
         } catch (e) {}
       }
 
-      var cached = getCached();
+      const cached = getCached();
       if (cached) {
         allPages = buildAllPages(cached);
         statsDiv.textContent = `共 ${allPages.length} 个页面`;
@@ -266,7 +268,7 @@
       fetch('/api/pages')
         .then(r => r.json())
         .then(resp => {
-          var data = resp && Array.isArray(resp.pages) ? resp.pages : [];
+          const data = resp && Array.isArray(resp.pages) ? resp.pages : [];
           setCached(data);
           allPages = buildAllPages(data);
           statsDiv.textContent = `共 ${allPages.length} 个页面`;

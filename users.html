@@ -191,18 +191,18 @@
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
   <script>
-    (function() {
+    (function () {
       'use strict';
 
-      var esc = window.fw.esc;
-      var escapeAttr = window.fw.escapeAttr;
+      const esc = window.fw.esc;
+      const escapeAttr = window.fw.escapeAttr;
 
-      var searchEl = document.getElementById('usrSearch');
-      var clearBtn = document.getElementById('usrSearchClear');
-      var statsEl = document.getElementById('usrStats');
-      var listEl = document.getElementById('usrList');
+      const searchEl = document.getElementById('usrSearch');
+      const clearBtn = document.getElementById('usrSearchClear');
+      const statsEl = document.getElementById('usrStats');
+      const listEl = document.getElementById('usrList');
 
-      var ALL = [];
+      let ALL = [];
 
       function roleTag(u) {
         if (u.is_owner) return '<span class="role-tag owner">站长</span>';
@@ -215,10 +215,10 @@
         if (u.avatar_url) {
           return '<img class="usr-avatar" src="' + escapeAttr(u.avatar_url) + '" alt="">';
         }
-        var name = String(u.username || '?');
-        var initial = name.charAt(0).toUpperCase();
-        var hue = 0;
-        for (var i = 0; i < name.length; i++) {
+        const name = String(u.username || '?');
+        const initial = name.charAt(0).toUpperCase();
+        let hue = 0;
+        for (let i = 0; i < name.length; i++) {
           hue = (hue * 31 + name.charCodeAt(i)) % 360;
         }
         return '<div class="usr-avatar" style="background:hsl(' + hue + ',55%,38%)">' +
@@ -227,7 +227,7 @@
 
       function bioSnippet(bio) {
         // 去掉 HTML 标签 + 折叠空白
-        var s = String(bio || '')
+        const s = String(bio || '')
           .replace(/<[^>]*>/g, '')
           .replace(/\s+/g, ' ')
           .trim();
@@ -247,7 +247,7 @@
 
         statsEl.textContent = '共 ' + users.length + ' 位用户';
 
-        listEl.innerHTML = users.map(function(u) {
+        listEl.innerHTML = users.map(function (u) {
           return '<a class="usr-card" href="/users/' + encodeURIComponent(u.username) + '">' +
             avatarHtml(u) +
             '<div class="usr-info">' +
@@ -263,34 +263,34 @@
       }
 
       function applyFilter() {
-        var kw = searchEl.value.trim().toLowerCase();
+        const kw = searchEl.value.trim().toLowerCase();
         if (!kw) { render(ALL); return; }
 
-        var filtered = ALL.filter(function(u) {
+        const filtered = ALL.filter(function (u) {
           return u.username.toLowerCase().indexOf(kw) !== -1 ||
                  String(u.bio || '').toLowerCase().indexOf(kw) !== -1;
         });
         render(filtered);
       }
 
-      var timer = null;
-      searchEl.addEventListener('input', function() {
+      let timer = null;
+      searchEl.addEventListener('input', function () {
         clearTimeout(timer);
         timer = setTimeout(applyFilter, 150);
       });
-      clearBtn.addEventListener('click', function() {
+      clearBtn.addEventListener('click', function () {
         searchEl.value = '';
         searchEl.focus();
         applyFilter();
       });
 
       fetch('/api/users-list')
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
           ALL = Array.isArray(data.users) ? data.users : [];
           render(ALL);
         })
-        .catch(function(e) {
+        .catch(function (e) {
           statsEl.textContent = '⚠️ ' + e.message;
           listEl.innerHTML = '<div class="usr-empty">无法读取用户列表</div>';
         });

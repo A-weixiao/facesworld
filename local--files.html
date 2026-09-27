@@ -239,32 +239,32 @@
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
   <script>
-    (function() {
+    (function () {
       'use strict';
 
-      var esc = window.fw.esc;
-      var escapeAttr = window.fw.escapeAttr;
+      const esc = window.fw.esc;
+      const escapeAttr = window.fw.escapeAttr;
 
-      var statsEl = document.getElementById('lfStats');
-      var searchEl = document.getElementById('lfSearch');
-      var gridEl = document.getElementById('lfGrid');
-      var uploadBtn = document.getElementById('lfUploadBtn');
+      const statsEl = document.getElementById('lfStats');
+      const searchEl = document.getElementById('lfSearch');
+      const gridEl = document.getElementById('lfGrid');
+      const uploadBtn = document.getElementById('lfUploadBtn');
 
-      var lightbox = document.getElementById('lfLightbox');
-      var lightboxImg = document.getElementById('lfLightboxImg');
-      var lightboxInfo = document.getElementById('lfLightboxInfo');
+      const lightbox = document.getElementById('lfLightbox');
+      const lightboxImg = document.getElementById('lfLightboxImage');
+      const lightboxInfo = document.getElementById('lfLightboxInfo');
 
-      var uploadFile = document.getElementById('lfUploadFile');
+      const uploadFile = document.getElementById('lfUploadFile');
 
-      var ALL = [];
-      var filtered = [];
-      var currentFile = null;
+      let ALL = [];
+      let filtered = [];
+      let currentFile = null;
 
-      var PAGE_SIZE = 50;
-      var displayedCount = PAGE_SIZE;
+      const PAGE_SIZE = 50;
+      let displayedCount = PAGE_SIZE;
 
-      var loadMoreWrap = document.querySelector('.lf-load-more-wrap');
-      var loadMoreBtn = document.getElementById('lfLoadMore');
+      const loadMoreWrap = document.querySelector('.lf-load-more-wrap');
+      const loadMoreBtn = document.getElementById('lfLoadMore');
 
       function render() {
         if (!filtered.length) {
@@ -274,9 +274,9 @@
           return;
         }
 
-        var slice = filtered.slice(0, displayedCount);
+        const slice = filtered.slice(0, displayedCount);
 
-        gridEl.innerHTML = slice.map(function(f) {
+        gridEl.innerHTML = slice.map(function (f) {
           return '<div class="lf-card" data-name="' + escapeAttr(f.name) + '">' +
             '<div class="lf-preview">' +
               '<img src="' + escapeAttr(f.url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
@@ -289,75 +289,75 @@
           '</div>';
         }).join('');
 
-      var masonryTimer = null;
-      var masonryPending = 0;
+        let masonryTimer = null;
+        let masonryPending = 0;
 
-      function scheduleMasonry() {
-        clearTimeout(masonryTimer);
-        masonryTimer = setTimeout(layoutMasonry, 60);
-
-        masonryPending = 0;
-        gridEl.querySelectorAll('.lf-preview img').forEach(function(img) {
-          if (img.complete) return;
-          masonryPending++;
-          img.addEventListener('load', onImgReady, { once: true });
-          img.addEventListener('error', onImgReady, { once: true });
-        });
-      }
-
-      function onImgReady() {
-        masonryPending--;
-        if (masonryPending <= 0) {
+        function scheduleMasonry() {
           clearTimeout(masonryTimer);
-          masonryTimer = setTimeout(layoutMasonry, 30);
+          masonryTimer = setTimeout(layoutMasonry, 60);
+
+          masonryPending = 0;
+          gridEl.querySelectorAll('.lf-preview img').forEach(function (img) {
+            if (img.complete) return;
+            masonryPending++;
+            img.addEventListener('load', onImgReady, { once: true });
+            img.addEventListener('error', onImgReady, { once: true });
+          });
         }
-      }
 
-      function layoutMasonry() {
-        var cards = Array.prototype.slice.call(gridEl.querySelectorAll('.lf-card'));
-        if (!cards.length) {
-          gridEl.style.height = '';
-          return;
+        function onImgReady() {
+          masonryPending--;
+          if (masonryPending <= 0) {
+            clearTimeout(masonryTimer);
+            masonryTimer = setTimeout(layoutMasonry, 30);
+          }
         }
 
-        var containerWidth = gridEl.clientWidth;
-        if (containerWidth <= 0) return;
-
-        var GAP = 16;
-        var MIN_COL = containerWidth < 600 ? 150 : 220;
-
-        var cols = Math.max(1, Math.floor((containerWidth + GAP) / (MIN_COL + GAP)));
-        var colWidth = (containerWidth - GAP * (cols - 1)) / cols;
-
-        var colHeights = new Array(cols);
-        for (var i = 0; i < cols; i++) colHeights[i] = 0;
-
-        cards.forEach(function(card) {
-          var minCol = 0;
-          var minH = colHeights[0];
-          for (var i = 1; i < cols; i++) {
-            if (colHeights[i] < minH) { minH = colHeights[i]; minCol = i; }
+        function layoutMasonry() {
+          const cards = Array.prototype.slice.call(gridEl.querySelectorAll('.lf-card'));
+          if (!cards.length) {
+            gridEl.style.height = '';
+            return;
           }
 
-          card.style.width = colWidth + 'px';
-          card.style.left = (minCol * (colWidth + GAP)) + 'px';
-          card.style.top = colHeights[minCol] + 'px';
+          const containerWidth = gridEl.clientWidth;
+          if (containerWidth <= 0) return;
 
-          colHeights[minCol] += card.offsetHeight + GAP;
-        });
+          const GAP = 16;
+          const MIN_COL = containerWidth < 600 ? 150 : 220;
 
-        var maxH = 0;
-        for (var j = 0; j < cols; j++) {
-          if (colHeights[j] > maxH) maxH = colHeights[j];
+          const cols = Math.max(1, Math.floor((containerWidth + GAP) / (MIN_COL + GAP)));
+          const colWidth = (containerWidth - GAP * (cols - 1)) / cols;
+
+          const colHeights = new Array(cols);
+          for (let i = 0; i < cols; i++) colHeights[i] = 0;
+
+          cards.forEach(function (card) {
+            let minCol = 0;
+            let minH = colHeights[0];
+            for (let i = 1; i < cols; i++) {
+              if (colHeights[i] < minH) { minH = colHeights[i]; minCol = i; }
+            }
+
+            card.style.width = colWidth + 'px';
+            card.style.left = (minCol * (colWidth + GAP)) + 'px';
+            card.style.top = colHeights[minCol] + 'px';
+
+            colHeights[minCol] += card.offsetHeight + GAP;
+          });
+
+          let maxH = 0;
+          for (let j = 0; j < cols; j++) {
+            if (colHeights[j] > maxH) maxH = colHeights[j];
+          }
+          gridEl.style.height = (maxH - GAP) + 'px';
         }
-        gridEl.style.height = (maxH - GAP) + 'px';
-      }
 
-      var resizeTimer = null;
-      window.addEventListener('resize', function() {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(layoutMasonry, 150);
-      });
+        let resizeTimer = null;
+        window.addEventListener('resize', function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(layoutMasonry, 150);
+        });
 
         if (displayedCount < filtered.length) {
           loadMoreWrap.hidden = false;
@@ -369,9 +369,9 @@
       }
 
       function applyFilter() {
-        var kw = searchEl.value.trim().toLowerCase();
+        const kw = searchEl.value.trim().toLowerCase();
         filtered = kw
-          ? ALL.filter(function(f) { return f.name.toLowerCase().indexOf(kw) !== -1; })
+          ? ALL.filter(function (f) { return f.name.toLowerCase().indexOf(kw) !== -1; })
           : ALL.slice();
         render();
         statsEl.textContent = kw
@@ -383,25 +383,25 @@
         if (navigator.clipboard && navigator.clipboard.writeText) {
           return navigator.clipboard.writeText(text);
         }
-        return new Promise(function(resolve, reject) {
-          var ta = document.createElement('textarea');
+        return new Promise(function (resolve, reject) {
+          const ta = document.createElement('textarea');
           ta.value = text;
           ta.style.position = 'fixed';
           ta.style.left = '-9999px';
           document.body.appendChild(ta);
           ta.select();
           try {
-            var ok = document.execCommand('copy');
+            const ok = document.execCommand('copy');
             document.body.removeChild(ta);
             ok ? resolve() : reject(new Error('复制失败'));
           } catch (e) { document.body.removeChild(ta); reject(e); }
         });
       }
 
-      gridEl.addEventListener('click', function(e) {
-        var card = e.target.closest && e.target.closest('.lf-card');
+      gridEl.addEventListener('click', function (e) {
+        const card = e.target.closest && e.target.closest('.lf-card');
         if (!card) return;
-        var name = card.getAttribute('data-name');
+        const name = card.getAttribute('data-name');
         if (!name) return;
         openLightbox(name);
       });
@@ -420,48 +420,48 @@
         currentFile = null;
       }
 
-      lightbox.addEventListener('click', function(e) {
+      lightbox.addEventListener('click', function (e) {
         if (e.target === lightbox) closeLightbox();
       });
       document.getElementById('lfLightboxClose').addEventListener('click', closeLightbox);
-      document.getElementById('lfCopyPath').addEventListener('click', function() {
+      document.getElementById('lfCopyPath').addEventListener('click', function () {
         if (!currentFile) return;
-        copyText('/local--files/' + currentFile).then(function() {
+        copyText('/local--files/' + currentFile).then(function () {
           lightboxInfo.textContent = '已复制路径';
-          setTimeout(function() {
+          setTimeout(function () {
             lightboxInfo.textContent = '/local--files/' + currentFile;
           }, 1200);
-        }).catch(function(e) { window.fw.ui.alert('复制失败：' + e.message, { type: 'error' }); });
+        }).catch(function (e) { window.fw.ui.alert('复制失败：' + e.message, { type: 'error' }); });
       });
-      document.getElementById('lfCopyMd').addEventListener('click', function() {
+      document.getElementById('lfCopyMd').addEventListener('click', function () {
         if (!currentFile) return;
-        var alt = currentFile.replace(/\.[^.]+$/, '');
-        copyText('![' + alt + '](/local--files/' + currentFile + ')').then(function() {
+        const alt = currentFile.replace(/\.[^.]+$/, '');
+        copyText('![' + alt + '](/local--files/' + currentFile + ')').then(function () {
           lightboxInfo.textContent = '已复制 Markdown';
-          setTimeout(function() {
+          setTimeout(function () {
             lightboxInfo.textContent = '/local--files/' + currentFile;
           }, 1200);
-        }).catch(function(e) { window.fw.ui.alert('复制失败：' + e.message, { type: 'error' }); });
+        }).catch(function (e) { window.fw.ui.alert('复制失败：' + e.message, { type: 'error' }); });
       });
 
-      document.addEventListener('keydown', function(e) {
+      document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && lightbox.classList.contains('open')) {
           closeLightbox();
         }
       });
 
-      var searchTimer = null;
-      searchEl.addEventListener('input', function() {
+      let searchTimer = null;
+      searchEl.addEventListener('input', function () {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(applyFilter, 150);
       });
 
-      uploadBtn.addEventListener('click', function() {
+      uploadBtn.addEventListener('click', function () {
         uploadFile.click();
       });
 
-      uploadFile.addEventListener('change', async function() {
-        var file = uploadFile.files && uploadFile.files[0];
+      uploadFile.addEventListener('change', async function () {
+        const file = uploadFile.files && uploadFile.files[0];
         if (!file) return;
         uploadFile.value = '';
 
@@ -476,26 +476,26 @@
           return;
         }
 
-        var fileName = file.name;
+        const fileName = file.name;
         if (!/\.(png|jpe?g|gif|webp|svg)$/i.test(fileName)) {
           await window.fw.ui.alert('文件名必须以图片扩展名结尾', { type: 'warn' });
           return;
         }
 
         uploadBtn.disabled = true;
-        var oldText = uploadBtn.textContent;
+        const oldText = uploadBtn.textContent;
         uploadBtn.textContent = '上传中…';
 
-        var reader = new FileReader();
-        reader.onload = async function() {
+        const reader = new FileReader();
+        reader.onload = async function () {
           try {
-            var r = await fetch('/api/local--files', {
+            const r = await fetch('/api/local--files', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ name: fileName, image: reader.result })
             });
-            var data = await r.json();
+            const data = await r.json();
             if (r.ok && data.success) {
               await window.fw.ui.alert('上传成功：' + data.name, { type: 'success' });
               loadFiles();
@@ -512,7 +512,7 @@
             uploadBtn.textContent = oldText;
           }
         };
-        reader.onerror = async function() {
+        reader.onerror = async function () {
           await window.fw.ui.alert('读取文件失败', { type: 'error' });
           uploadBtn.disabled = false;
           uploadBtn.textContent = oldText;
@@ -523,21 +523,21 @@
       function loadFiles() {
         statsEl.textContent = '正在加载…';
         fetch('/api/local--files?t=' + Date.now())
-          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-          .then(function(res) {
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
             if (!res.ok) throw new Error((res.data && res.data.error) || 'HTTP ' + res.status);
             ALL = Array.isArray(res.data.files) ? res.data.files : [];
             applyFilter();
           })
-          .catch(function(e) {
+          .catch(function (e) {
             statsEl.textContent = '⚠️ ' + e.message;
             gridEl.innerHTML = '<div class="lf-empty">无法读取文件列表</div>';
           });
       }
 
-      var ready = window.fw.rolesReady || Promise.resolve();
-      ready.then(function() {
-        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+      const ready = window.fw.rolesReady || Promise.resolve();
+      ready.then(function () {
+        const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
         if (cu && cu.is_owner === true) {
           uploadBtn.hidden = false;
         }

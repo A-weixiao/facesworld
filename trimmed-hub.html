@@ -145,23 +145,23 @@
     (function() {
       'use strict';
 
-      var esc = window.fw.esc;
-      var statsEl = document.getElementById('trimmedHubStats');
-      var listEl  = document.getElementById('trimmedHubList');
+      const esc = window.fw.esc;
+      const statsEl = document.getElementById('trimmedHubStats');
+      const listEl  = document.getElementById('trimmedHubList');
 
       function stripHtml(html) {
-        var tmp = document.createElement('div');
+        const tmp = document.createElement('div');
         tmp.innerHTML = html || '';
         return (tmp.textContent || tmp.innerText || '').trim();
       }
 
       function displayPath(path) {
-        var p = String(path || '').replace(/^\//, '');
-        var slashIdx = p.lastIndexOf('/');
-        var dir  = slashIdx >= 0 ? p.slice(0, slashIdx + 1) : '';
-        var name = slashIdx >= 0 ? p.slice(slashIdx + 1) : p;
+        const p = String(path || '').replace(/^\//, '');
+        const slashIdx = p.lastIndexOf('/');
+        const dir  = slashIdx >= 0 ? p.slice(0, slashIdx + 1) : '';
+        const name = slashIdx >= 0 ? p.slice(slashIdx + 1) : p;
 
-        var m = name.match(/^trimmed-(.+)\.(html?)$/i);
+        const m = name.match(/^trimmed-(.+)\.(html?)$/i);
         if (m) {
           return dir + m[1] + '.' + m[2];
         }
@@ -173,10 +173,10 @@
       fetch('/api/pages')
         .then(function(r) { return r.json(); })
         .then(function(resp) {
-          var pages = resp && Array.isArray(resp.pages) ? resp.pages : [];
+          const pages = resp && Array.isArray(resp.pages) ? resp.pages : [];
           if (!Array.isArray(pages)) throw new Error('格式错误');
 
-          var trimmed = pages.filter(function(p) {
+          const trimmed = pages.filter(function(p) {
             return Array.isArray(p.tags) && p.tags.indexOf('保留页') !== -1;
           });
 
@@ -193,22 +193,22 @@
           statsEl.textContent = '共 ' + trimmed.length + ' 个保留页';
 
           listEl.innerHTML = trimmed.map(function(p) {
-            var path = String(p.path || '').replace(/^\//, '');
-            var title = stripHtml(p.title || path);
-            var date = p.date || '';
-            var originalPath = displayPath(path);
+            const path = String(p.path || '').replace(/^\//, '');
+            const title = stripHtml(p.title || path);
+            const date = p.date || '';
+            const originalPath = displayPath(path);
 
-            var tagsHtml = '';
+            let tagsHtml = '';
             if (Array.isArray(p.tags) && p.tags.length) {
               tagsHtml = '<div class="trimmed-page-tags">' +
                 p.tags.map(function(t) {
-                  var cls = t === '保留页' ? 'trimmed' : '';
+                  const cls = t === '保留页' ? 'trimmed' : '';
                   return '<span class="' + cls + '">' + esc(t) + '</span>';
                 }).join('') +
               '</div>';
             }
 
-            var authorLine = p.author
+            const authorLine = p.author
               ? 'by ' + ((typeof window.fw.displayNameById === 'function')
                   ? window.fw.displayNameById(p.authorId, p.author)
                   : (window.fw.displayName ? window.fw.displayName(p.author, p.authorId) : esc(p.author)))

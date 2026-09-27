@@ -144,23 +144,23 @@
     (function() {
       'use strict';
 
-      var esc = window.fw.esc;
-      var statsEl = document.getElementById('oldHubStats');
-      var listEl  = document.getElementById('oldHubList');
+      const esc = window.fw.esc;
+      const statsEl = document.getElementById('oldHubStats');
+      const listEl  = document.getElementById('oldHubList');
 
       function stripHtml(html) {
-        var tmp = document.createElement('div');
+        const tmp = document.createElement('div');
         tmp.innerHTML = html || '';
         return (tmp.textContent || tmp.innerText || '').trim();
       }
 
       function displayPath(path) {
-        var p = String(path || '').replace(/^\//, '');
-        var slashIdx = p.lastIndexOf('/');
-        var dir  = slashIdx >= 0 ? p.slice(0, slashIdx + 1) : '';
-        var name = slashIdx >= 0 ? p.slice(slashIdx + 1) : p;
+        const p = String(path || '').replace(/^\//, '');
+        const slashIdx = p.lastIndexOf('/');
+        const dir  = slashIdx >= 0 ? p.slice(0, slashIdx + 1) : '';
+        const name = slashIdx >= 0 ? p.slice(slashIdx + 1) : p;
 
-        var m = name.match(/^old-(.+)\.(html?)$/i);
+        const m = name.match(/^old-(.+)\.(html?)$/i);
         if (m) {
           return dir + m[1] + '.' + m[2];
         }
@@ -172,10 +172,10 @@
       fetch('/api/pages')
         .then(function(r) { return r.json(); })
         .then(function(resp) {
-          var pages = resp && Array.isArray(resp.pages) ? resp.pages : [];
+          const pages = resp && Array.isArray(resp.pages) ? resp.pages : [];
           if (!Array.isArray(pages)) throw new Error('格式错误');
 
-          var archived = pages.filter(function(p) {
+          const archived = pages.filter(function(p) {
             return Array.isArray(p.tags) && p.tags.indexOf('旧页面') !== -1;
           });
 
@@ -192,22 +192,22 @@
           statsEl.textContent = '共 ' + archived.length + ' 个旧页面';
 
           listEl.innerHTML = archived.map(function(p) {
-            var path = String(p.path || '').replace(/^\//, '');
-            var title = stripHtml(p.title || path);
-            var date = p.date || '';
-            var originalPath = displayPath(path);
+            const path = String(p.path || '').replace(/^\//, '');
+            const title = stripHtml(p.title || path);
+            const date = p.date || '';
+            const originalPath = displayPath(path);
 
-            var tagsHtml = '';
+            let tagsHtml = '';
             if (Array.isArray(p.tags) && p.tags.length) {
               tagsHtml = '<div class="old-page-tags">' +
                 p.tags.map(function(t) {
-                  var cls = t === '旧页面' ? 'archived' : '';
+                  const cls = t === '旧页面' ? 'archived' : '';
                   return '<span class="' + cls + '">' + esc(t) + '</span>';
                 }).join('') +
               '</div>';
             }
 
-            var authorLine = p.author
+            const authorLine = p.author
               ? 'by ' + ((typeof window.fw.displayNameById === 'function')
                   ? window.fw.displayNameById(p.authorId, p.author)
                   : (window.fw.displayName ? window.fw.displayName(p.author, p.authorId) : esc(p.author)))

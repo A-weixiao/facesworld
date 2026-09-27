@@ -388,18 +388,18 @@
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
   <script>
-    (function() {
+    (function () {
       'use strict';
 
-      var esc = window.fw.esc;
-      var escapeAttr = window.fw.escapeAttr;
-      var contentEl = document.getElementById('rvContent');
+      const esc = window.fw.esc;
+      const escapeAttr = window.fw.escapeAttr;
+      const contentEl = document.getElementById('rvContent');
 
-      var targetPath = '';
-      var reportId = '';
-      var hash = location.hash || '';
-      var mPath = hash.match(/^#path=(.+)$/);
-      var mReport = hash.match(/^#report=(.+)$/);
+      let targetPath = '';
+      let reportId = '';
+      const hash = location.hash || '';
+      const mPath = hash.match(/^#path=(.+)$/);
+      const mReport = hash.match(/^#report=(.+)$/);
 
       if (mPath) {
         try { targetPath = decodeURIComponent(mPath[1]); }
@@ -416,8 +416,8 @@
         return;
       }
 
-      var isDraft = /^drafts\/[a-z0-9-]+\.html?$/i.test(targetPath);
-      var isImage = /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath);
+      const isDraft = /^drafts\/[a-z0-9-]+\.html?$/i.test(targetPath);
+      const isImage = /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath);
 
       if (!isDraft && !isImage) {
         contentEl.innerHTML =
@@ -428,7 +428,7 @@
         return;
       }
 
-      var STATUS_LABEL = {
+      const STATUS_LABEL = {
         pending: '待审核',
         approved: '已通过',
         rejected: '已拒绝',
@@ -438,8 +438,8 @@
 
       function formatTime(ts) {
         if (!ts) return '';
-        var d = new Date(ts);
-        var pad = function(n) { return String(n).padStart(2, '0'); };
+        const d = new Date(ts);
+        const pad = function(n) { return String(n).padStart(2, '0'); };
         return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
                ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
       }
@@ -472,16 +472,16 @@
       }
 
       function renderReport(info) {
-        var comment = info.comment;
-        var commentHtml = '';
+        const comment = info.comment;
+        let commentHtml = '';
         if (comment) {
-          var authorHtml = comment.author
+          const authorHtml = comment.author
             ? (typeof window.fw.displayName === 'function'
                 ? window.fw.displayName(comment.author, comment.authorId)
                 : esc(comment.author))
             : '<span class="deleted-user">de-registered</span>';
 
-          var contentHtml = (typeof window.fw.renderUserContent === 'function')
+          const contentHtml = (typeof window.fw.renderUserContent === 'function')
             ? window.fw.renderUserContent(comment.content)
             : esc(comment.content);
 
@@ -497,10 +497,10 @@
           commentHtml = '<div class="rv-error">评论已被删除</div>';
         }
 
-        var actionsHtml = '';
+        let actionsHtml = '';
         if (info.canDecide) {
-          var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-          var canBan = comment && comment.authorId != null && cu && comment.authorId !== cu.id;
+          const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+          const canBan = comment && comment.authorId != null && cu && comment.authorId !== cu.id;
 
           actionsHtml =
             '<div class="rv-actions">' +
@@ -527,9 +527,9 @@
           commentHtml +
           actionsHtml;
 
-        var delBtn = document.getElementById('rpDelete');
-        var ignBtn = document.getElementById('rpIgnore');
-        var banBtn = document.getElementById('rpBan');
+        const delBtn = document.getElementById('rpDelete');
+        const ignBtn = document.getElementById('rpIgnore');
+        const banBtn = document.getElementById('rpBan');
         if (delBtn) delBtn.addEventListener('click', function() { reportDecide('delete'); });
         if (ignBtn) ignBtn.addEventListener('click', function() { reportDecide('ignore'); });
         if (banBtn) banBtn.addEventListener('click', function() {
@@ -538,8 +538,8 @@
       }
 
       async function reportDecide(decision) {
-        var label = decision === 'delete' ? '删除评论' : '忽略举报';
-        var ok = await window.fw.ui.confirm(
+        const label = decision === 'delete' ? '删除评论' : '忽略举报';
+        const ok = await window.fw.ui.confirm(
           decision === 'delete'
             ? '确定删除该评论？此操作不可撤销。'
             : '确定忽略这条举报？',
@@ -547,32 +547,32 @@
         );
         if (!ok) return;
 
-        var btns = contentEl.querySelectorAll('.rv-btn');
-        for (var i = 0; i < btns.length; i++) btns[i].disabled = true;
+        const btns = contentEl.querySelectorAll('.rv-btn');
+        for (let i = 0; i < btns.length; i++) btns[i].disabled = true;
 
         try {
-          var r = await fetch('/api/report-decision', {
+          const r = await fetch('/api/report-decision', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: reportId, decision: decision })
           });
-          var data = await r.json();
+          const data = await r.json();
           if (r.ok && data.success) {
             await window.fw.ui.alert('已' + label + '。', { type: 'success' });
             loadReport();
           } else {
             await window.fw.ui.alert('操作失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
-            for (var j = 0; j < btns.length; j++) btns[j].disabled = false;
+            for (let j = 0; j < btns.length; j++) btns[j].disabled = false;
           }
         } catch (e) {
           await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          for (var k = 0; k < btns.length; k++) btns[k].disabled = false;
+          for (let k = 0; k < btns.length; k++) btns[k].disabled = false;
         }
       }
 
-      var banModalEl = null;
-      var banTargetId = null;
+      let banModalEl = null;
+      let banTargetId = null;
 
       function ensureBanModal() {
         if (banModalEl) return banModalEl;
@@ -607,7 +607,7 @@
 
         banModalEl.querySelectorAll('.ban-option').forEach(function(label) {
           label.addEventListener('click', function() {
-            var name = label.querySelector('input').name;
+            const name = label.querySelector('input').name;
             banModalEl.querySelectorAll('input[name="' + name + '"]').forEach(function(inp) {
               inp.parentNode.classList.remove('checked');
             });
@@ -648,20 +648,20 @@
       async function submitBan() {
         if (!banTargetId) return;
 
-        var typeEl = banModalEl.querySelector('input[name="banType"]:checked');
-        var durEl = banModalEl.querySelector('input[name="banDuration"]:checked');
-        var errEl = document.getElementById('banError');
+        const typeEl = banModalEl.querySelector('input[name="banType"]:checked');
+        const durEl = banModalEl.querySelector('input[name="banDuration"]:checked');
+        const errEl = document.getElementById('banError');
 
         if (!typeEl) { errEl.textContent = '请选择类型'; return; }
         if (!durEl) { errEl.textContent = '请选择时长'; return; }
 
-        var submitBtn = document.getElementById('banSubmit');
+        const submitBtn = document.getElementById('banSubmit');
         submitBtn.disabled = true;
         submitBtn.textContent = '提交中…';
         errEl.textContent = '';
 
         try {
-          var r = await fetch('/api/punish-user', {
+          const r = await fetch('/api/punish-user', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -671,13 +671,13 @@
               durationMs: Number(durEl.value)
             })
           });
-          var data = await r.json();
+          const data = await r.json();
 
           if (r.ok && data.success) {
             closeBanModal();
 
             if (data.applied) {
-              var label = typeEl.value === 'mute' ? '禁言' : '封禁';
+              const label = typeEl.value === 'mute' ? '禁言' : '封禁';
               await window.fw.ui.alert('已执行：' + label + '。', { type: 'success' });
               loadReport();
             } else {
@@ -711,23 +711,23 @@
               return;
             }
 
-            var drafts = res.data.drafts || [];
-            var images = res.data.images || [];
-            var reports = res.data.reports || [];
+            const drafts = res.data.drafts || [];
+            const images = res.data.images || [];
+            const reports = res.data.reports || [];
 
             if (!drafts.length && !images.length && !reports.length) {
               contentEl.innerHTML = '<div class="rv-list-empty">暂无待审核项</div>';
               return;
             }
 
-            var html = '';
+            let html = '';
 
             if (drafts.length) {
               html += '<div class="rv-list-section">' +
                 '<div class="rv-list-section-title">草稿（' + drafts.length + '）</div>' +
                 '<div class="rv-list">' +
                   drafts.map(function(d) {
-                    var authorHtml = d.author
+                    const authorHtml = d.author
                       ? (typeof window.fw.displayName === 'function'
                           ? window.fw.displayName(d.author, d.authorId)
                           : esc(d.author))
@@ -751,7 +751,7 @@
                 '<div class="rv-list-section-title">图片（' + images.length + '）</div>' +
                 '<div class="rv-list">' +
                   images.map(function(d) {
-                    var authorHtml = d.author
+                    const authorHtml = d.author
                       ? (typeof window.fw.displayName === 'function'
                           ? window.fw.displayName(d.author, d.authorId)
                           : esc(d.author))
@@ -810,8 +810,8 @@
       }
 
       function renderStatusOnly(info) {
-        var label = info.status ? (STATUS_LABEL[info.status] || info.status) : '未提交审核';
-        var extra = '';
+        const label = info.status ? (STATUS_LABEL[info.status] || info.status) : '未提交审核';
+        let extra = '';
         if (info.status === 'rejected' && info.rejectReason) {
           extra = '<br><br>拒绝原因：' + esc(info.rejectReason);
         } else if (info.status === 'approved') {
@@ -827,11 +827,11 @@
       }
 
       function renderFull(info) {
-        var statusLabel = info.status ? (STATUS_LABEL[info.status] || info.status) : '无审核记录';
-        var statusCls = info.status || '';
-        var displayTitle = info.title || info.name || targetPath;
+        const statusLabel = info.status ? (STATUS_LABEL[info.status] || info.status) : '无审核记录';
+        const statusCls = info.status || '';
+        const displayTitle = info.title || info.name || targetPath;
 
-        var actionsHtml = '';
+        let actionsHtml = '';
         if (info.canReview) {
           actionsHtml =
             '<div class="rv-actions">' +
@@ -850,7 +850,7 @@
           actionsHtml = '<div class="rv-error">未提交审核。</div>';
         }
 
-        var previewHtml = '';
+        let previewHtml = '';
         if (info.status === 'pending' && info.canReview) {
           if (isImage) {
             previewHtml =
@@ -874,8 +874,8 @@
           previewHtml +
           actionsHtml;
 
-        var approveBtn = document.getElementById('rvApprove');
-        var rejectBtn = document.getElementById('rvReject');
+        const approveBtn = document.getElementById('rvApprove');
+        const rejectBtn = document.getElementById('rvReject');
 
         if (approveBtn) {
           approveBtn.addEventListener('click', function() { decide('approve'); });
@@ -886,41 +886,41 @@
       }
 
       async function decide(decision) {
-        var reason = '';
+        let reason = '';
         if (decision === 'reject') {
-          var ok = await window.fw.ui.confirm('确定拒绝？', { type: 'warn' });
+          const ok = await window.fw.ui.confirm('确定拒绝？', { type: 'warn' });
           if (!ok) return;
-          var r = await window.fw.ui.prompt('拒绝原因（可选）', {
+          const r = await window.fw.ui.prompt('拒绝原因（可选）', {
             placeholder: '例如：内容不符合要求',
             defaultValue: ''
           });
           if (r === null) return;
           reason = r;
         } else {
-          var ok2 = await window.fw.ui.confirm(
+          const ok2 = await window.fw.ui.confirm(
             isImage ? '确定通过？通过后图片进入正式目录。' : '确定通过？通过后立即发布为正式页面。',
             { type: 'warn' }
           );
           if (!ok2) return;
         }
 
-        var allBtns = contentEl.querySelectorAll('.rv-btn');
-        for (var i = 0; i < allBtns.length; i++) allBtns[i].disabled = true;
+        const allBtns = contentEl.querySelectorAll('.rv-btn');
+        for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = true;
 
         try {
-          var payload = isDraft
+          const payload = isDraft
             ? { path: targetPath, decision: decision, reason: reason }
             : { pendingPath: targetPath, decision: decision, reason: reason };
 
-          var isDraftNow = /^drafts\//.test(targetPath);
-          var decisionUrl = isDraftNow ? '/api/review-decision' : '/api/file-review-decision';
-          var resp = await fetch(decisionUrl, {
+          const isDraftNow = /^drafts\//.test(targetPath);
+          const decisionUrl = isDraftNow ? '/api/review-decision' : '/api/file-review-decision';
+          const resp = await fetch(decisionUrl, {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
-          var data = await resp.json();
+          const data = await resp.json();
           if (resp.ok && data.success) {
             await window.fw.ui.alert(
               decision === 'approve' ? '已通过。' : '已拒绝。',
@@ -929,11 +929,11 @@
             loadInfo();
           } else {
             await window.fw.ui.alert('操作失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
-            for (var j = 0; j < allBtns.length; j++) allBtns[j].disabled = false;
+            for (let j = 0; j < allBtns.length; j++) allBtns[j].disabled = false;
           }
         } catch (e) {
           await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          for (var k = 0; k < allBtns.length; k++) allBtns[k].disabled = false;
+          for (let k = 0; k < allBtns.length; k++) allBtns[k].disabled = false;
         }
       }
 
@@ -947,8 +947,8 @@
           return;
         }
 
-        var isDraft = /^drafts\/[a-z0-9-]+\.html?$/i.test(targetPath);
-        var isImage = /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath);
+        const isDraft = /^drafts\/[a-z0-9-]+\.html?$/i.test(targetPath);
+        const isImage = /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath);
         if (!isDraft && !isImage) {
           contentEl.innerHTML =
             '<div class="rv-notice">' +
@@ -958,7 +958,7 @@
           return;
         }
 
-        var infoUrl = isDraft
+        const infoUrl = isDraft
           ? '/api/review-info?path=' + encodeURIComponent(targetPath)
           : '/api/image-review-info?path=' + encodeURIComponent(targetPath);
 
@@ -972,7 +972,7 @@
               return;
             }
 
-            var info = res.data;
+            const info = res.data;
 
             if (info.forbidden) {
               renderForbidden();
@@ -996,9 +996,9 @@
       }
 
       window.addEventListener('hashchange', function() {
-        var hash = location.hash || '';
-        var mPath = hash.match(/^#path=(.+)$/);
-        var mReport = hash.match(/^#report=(.+)$/);
+        const hash = location.hash || '';
+        const mPath = hash.match(/^#path=(.+)$/);
+        const mReport = hash.match(/^#report=(.+)$/);
 
         targetPath = '';
         reportId = '';
