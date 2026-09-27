@@ -621,25 +621,20 @@
       padding: 0;
       border: 1px solid var(--border-hover);
       border-radius: 3px;
-      background: transparent;
+      background-color: transparent;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 11px 11px;
       cursor: default;
       pointer-events: none;
       flex-shrink: 0;
       box-sizing: border-box;
-      position: relative;
     }
 
-    /* 已勾选：显示对勾 */
-    .forum-content input[disabled]:checked::after {
-      content: '';
-      position: absolute;
-      left: 4px;
-      top: 1px;
-      width: 3px;
-      height: 7px;
-      border: solid var(--text-link-hover);
-      border-width: 0 2px 2px 0;
-      transform: rotate(45deg);
+    /* 已勾选：SVG 对勾 + 边框变亮 */
+    .forum-content input[disabled]:checked {
+      border-color: var(--text-link-hover);
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23d4d4d4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3 8l3.5 3.5L13 5'/%3E%3C/svg%3E");
     }
   </style>
 </head>
