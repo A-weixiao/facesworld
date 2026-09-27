@@ -6,8 +6,8 @@
   'use strict';
 
   // Header（页面自带 data-custom-header 时不注入）
-  var headerEl = document.querySelector('.site-header');
-  var isCustomHeader = headerEl && headerEl.hasAttribute('data-custom-header');
+  const headerEl = document.querySelector('.site-header');
+  const isCustomHeader = headerEl && headerEl.hasAttribute('data-custom-header');
   if (headerEl && !isCustomHeader) {
     headerEl.innerHTML = `
       <div class="header-center">
@@ -24,7 +24,7 @@
   }
 
   // 侧栏
-  var sidebarHTML = `
+  const sidebarHTML = `
     <div class="sidebar-section">
       <div class="section-title">站点导航</div>
       <ul>
@@ -63,13 +63,13 @@
       </ul>
     </div>
   `;
-  var sidebarEl = document.getElementById('leftSidebar');
+  const sidebarEl = document.getElementById('leftSidebar');
   if (sidebarEl && !sidebarEl.innerHTML.trim()) {
     sidebarEl.innerHTML = sidebarHTML;
   }
 
   // 页脚
-  var footerEl = document.querySelector('.site-footer');
+  const footerEl = document.querySelector('.site-footer');
   if (footerEl && !footerEl.innerHTML.trim()) {
     footerEl.innerHTML = `
       <div class="footer-notice">
@@ -90,25 +90,25 @@
 (function M4_theme() {
   'use strict';
 
-  var html = document.documentElement;
-  var currentTheme = html.getAttribute('data-theme');
-  var isSpecialTheme = currentTheme && currentTheme !== 'dark' && currentTheme !== 'light';
+  const html = document.documentElement;
+  const currentTheme = html.getAttribute('data-theme');
+  const isSpecialTheme = currentTheme && currentTheme !== 'dark' && currentTheme !== 'light';
   if (isSpecialTheme) return;
 
-  var themeTransitionTimer = null;
+  let themeTransitionTimer = null;
 
   function updateThemeSwitchUI() {
-    var current = html.getAttribute('data-theme');
-    var opts = document.querySelectorAll('.theme-switch .option');
-    for (var i = 0; i < opts.length; i++) {
+    const current = html.getAttribute('data-theme');
+    const opts = document.querySelectorAll('.theme-switch .option');
+    for (let i = 0; i < opts.length; i++) {
       opts[i].classList.toggle('active', opts[i].getAttribute('data-theme') === current);
     }
   }
 
   document.addEventListener('click', function(e) {
-    var opt = e.target.closest && e.target.closest('.theme-switch .option');
+    const opt = e.target.closest && e.target.closest('.theme-switch .option');
     if (!opt) return;
-    var theme = opt.getAttribute('data-theme');
+    const theme = opt.getAttribute('data-theme');
     if (theme !== 'light' && theme !== 'dark') return;
     e.preventDefault();
 
@@ -134,25 +134,25 @@
 (function M5_sidebar() {
   'use strict';
 
-  var html = document.documentElement;
-  var sidebarEl = document.getElementById('leftSidebar');
-  var sidebarToggle = document.getElementById('sidebarToggle');
+  const html = document.documentElement;
+  const sidebarEl = document.getElementById('leftSidebar');
+  const sidebarToggle = document.getElementById('sidebarToggle');
 
   if (sidebarToggle) {
     sidebarToggle.addEventListener('click', function(e) {
       e.preventDefault();
-      var isCollapsed = html.classList.toggle('sidebar-collapsed');
+      const isCollapsed = html.classList.toggle('sidebar-collapsed');
       try { localStorage.setItem('sidebarCollapsed', isCollapsed ? 'true' : 'false'); } catch (e) {}
     });
   }
 
   // 窄屏下点击侧栏外部自动收起
   document.addEventListener('click', function(e) {
-    var isNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
+    const isNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
     if (isNarrow && sidebarEl && sidebarToggle) {
-      var isCollapsed = html.classList.contains('sidebar-collapsed');
+      const isCollapsed = html.classList.contains('sidebar-collapsed');
       if (!isCollapsed) {
-        var target = e.target;
+        const target = e.target;
         if (!sidebarEl.contains(target) && target !== sidebarToggle && !sidebarToggle.contains(target)) {
           html.classList.add('sidebar-collapsed');
         }
@@ -161,13 +161,13 @@
   });
 
   // 视口跨越窄/宽边界时切默认状态
-  var resizeTimer;
-  var wasNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
+  let resizeTimer;
+  let wasNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
 
   window.addEventListener('resize', function() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function() {
-      var isNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
+      const isNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
 
       if (isNarrow === wasNarrow) return;
       wasNarrow = isNarrow;
@@ -175,7 +175,7 @@
       if (isNarrow) {
         html.classList.add('sidebar-collapsed');
       } else {
-        var sc = null;
+        let sc = null;
         try { sc = localStorage.getItem('sidebarCollapsed'); } catch (e) {}
         if (sc === 'false') {
           html.classList.remove('sidebar-collapsed');

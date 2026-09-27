@@ -4,22 +4,22 @@
 (function M10_spa() {
   'use strict';
 
-  var mainNav = document.querySelector('.main-nav');
+  const mainNav = document.querySelector('.main-nav');
   if (!mainNav) return;
 
-  var esc          = window.fw.esc;
-  var sanitizeHtml = window.fw.sanitizeHtml;
-  var escapeAttr   = window.fw.escapeAttr;
+  const esc          = window.fw.esc;
+  const sanitizeHtml = window.fw.sanitizeHtml;
+  const escapeAttr   = window.fw.escapeAttr;
 
-  var pages = {
+  const pages = {
     explore:  document.getElementById('page-explore'),
     world:    document.getElementById('page-world'),
     things:   document.getElementById('page-things'),
     story:    document.getElementById('page-story'),
     archives: document.getElementById('page-archives')
   };
-  var links = mainNav.querySelectorAll('a');
-  var valid = ['explore', 'world', 'things', 'story', 'archives'];
+  const links = mainNav.querySelectorAll('a');
+  const valid = ['explore', 'world', 'things', 'story', 'archives'];
 
   function switchPage(id) {
     if (valid.indexOf(id) !== -1 && pages[id]) {
@@ -45,20 +45,20 @@
   });
 
   window.addEventListener('hashchange', function() {
-    var h = location.hash.replace('#', '');
+    const h = location.hash.replace('#', '');
     switchPage(h || 'explore');
   });
   if (location.hash) switchPage(location.hash.replace('#', '') || 'explore');
 
   // 随机卡片字符动画
-  var randomCard = document.getElementById('randomCard');
+  const randomCard = document.getElementById('randomCard');
   if (randomCard) {
-    var l1 = document.getElementById('randomCard1');
-    var l2 = document.getElementById('randomCard2');
+    const l1 = document.getElementById('randomCard1');
+    const l2 = document.getElementById('randomCard2');
 
-    var rafId = null;
-    var lastUpdate = 0;
-    var ANIM_INTERVAL = 100;
+    let rafId = null;
+    let lastUpdate = 0;
+    const ANIM_INTERVAL = 100;
 
     function stopAnim() {
       if (rafId !== null) {
@@ -68,11 +68,11 @@
     }
 
     if (l1 && l2) {
-      var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,.?;!@#$%^&*()_-+=[]{}';
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,.?;!@#$%^&*()_-+=[]{}';
 
       function randStr() {
-        var s = '';
-        for (var i = 0; i < 12; i++) s += chars[Math.floor(Math.random() * chars.length)];
+        let s = '';
+        for (let i = 0; i < 12; i++) s += chars[Math.floor(Math.random() * chars.length)];
         return s;
       }
 
@@ -122,7 +122,7 @@
     fetch('/api/pages')
       .then(function(r) { return r.json(); })
       .then(function(resp) {
-        var data = resp && Array.isArray(resp.pages) ? resp.pages : [];
+        const data = resp && Array.isArray(resp.pages) ? resp.pages : [];
         function makeFilter(tag) {
           return function(p) {
             if (!Array.isArray(p.tags)) return false;
@@ -133,16 +133,16 @@
           };
         }
 
-        var cats = [
+        const cats = [
           { id: 'new-region-list', filter: makeFilter('区域') },
           { id: 'new-entity-list', filter: makeFilter('生物') },
           { id: 'new-object-list', filter: makeFilter('物品') },
           { id: 'new-story-list',  filter: makeFilter('故事') }
         ];
         cats.forEach(function(cat) {
-          var ul = document.getElementById(cat.id);
+          const ul = document.getElementById(cat.id);
           if (!ul) return;
-          var items = data.filter(cat.filter).sort(function(a, b) {
+          const items = data.filter(cat.filter).sort(function(a, b) {
             return (b.date || '').localeCompare(a.date || '');
           }).slice(0, 6);
           ul.innerHTML = items.length ? items.map(function(p) {
@@ -156,12 +156,12 @@
 
   // 精品区占位切换
   document.querySelectorAll('.featured-item').forEach(function(item) {
-    var content     = item.querySelector('.featured-content');
-    var placeholder = item.querySelector('.placeholder-empty');
-    var title       = item.querySelector('.featured-title');
-    var excerpt     = item.querySelector('.featured-excerpt');
+    const content     = item.querySelector('.featured-content');
+    const placeholder = item.querySelector('.placeholder-empty');
+    const title       = item.querySelector('.featured-title');
+    const excerpt     = item.querySelector('.featured-excerpt');
     if (!content || !placeholder || !title || !excerpt) return;
-    var hasData = (title.textContent.trim() || excerpt.textContent.trim());
+    const hasData = (title.textContent.trim() || excerpt.textContent.trim());
     if (hasData) {
       content.classList.add('has-data');
       placeholder.classList.add('hidden');

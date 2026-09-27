@@ -1,27 +1,27 @@
 // 账号系统 + 角色缓存
 // 提供：fw.getCurrentUser / openAuth / roles / rolesReady / rolesLoaded
-// fw.authorIsAlive / renderAvatar / displayName / liveUsername / displayNameById
+//       fw.authorIsAlive / renderAvatar / displayName / liveUsername / displayNameById
 // 依赖：fw.esc（core.js）
 // 副作用：在 .site-header 内注入 .account-area，注册 window authchange 事件
 
 (function M8_account() {
   'use strict';
 
-  var esc = window.fw.esc;
+  const esc = window.fw.esc;
 
-  var header = document.querySelector('.site-header');
+  const header = document.querySelector('.site-header');
   if (!header) return;
 
-  var currentUser = null;
-  var authMode = 'login';
+  let currentUser = null;
+  let authMode = 'login';
 
-  var accountArea = document.createElement('div');
+  const accountArea = document.createElement('div');
   accountArea.className = 'account-area';
   accountArea.id = 'accountArea';
   header.appendChild(accountArea);
 
   if (!document.getElementById('authModal')) {
-    var modalHTML =
+    const modalHTML =
       '<div class="auth-modal" id="authModal" hidden>' +
         '<div class="auth-box">' +
           '<h3 id="authTitle">登录</h3>' +
@@ -51,17 +51,17 @@
     document.body.insertAdjacentHTML('beforeend', modalHTML);
   }
 
-  var authModal  = document.getElementById('authModal');
-  var authTitle  = document.getElementById('authTitle');
-  var authUser   = document.getElementById('authUsername');
-  var authPass   = document.getElementById('authPassword');
-  var authError  = document.getElementById('authError');
-  var authCancel = document.getElementById('authCancel');
-  var authSubmit = document.getElementById('authSubmit');
+  const authModal  = document.getElementById('authModal');
+  const authTitle  = document.getElementById('authTitle');
+  const authUser   = document.getElementById('authUsername');
+  const authPass   = document.getElementById('authPassword');
+  const authError  = document.getElementById('authError');
+  const authCancel = document.getElementById('authCancel');
+  const authSubmit = document.getElementById('authSubmit');
 
   function renderAccountArea() {
     if (currentUser) {
-      var avatarHtml;
+      let avatarHtml;
       if (currentUser.avatar_url) {
         avatarHtml = '<img class="acc-avatar" src="' + esc(currentUser.avatar_url) + '" alt="">';
       } else {
@@ -97,23 +97,23 @@
       openAuth(mode === 'login' ? 'register' : 'login');
     });
 
-    var agreeRow   = document.getElementById('authAgreeRow');
-    var agreeCheck = document.getElementById('authAgreeCheck');
+    const agreeRow   = document.getElementById('authAgreeRow');
+    const agreeCheck = document.getElementById('authAgreeCheck');
 
-    var oldTS = document.getElementById('authTurnstileRow');
+    const oldTS = document.getElementById('authTurnstileRow');
     if (oldTS) oldTS.remove();
 
     if (mode === 'register') {
       // Turnstile 脚本只在注册时加载
       if (!document.getElementById('cf-turnstile-script')) {
-        var s = document.createElement('script');
+        const s = document.createElement('script');
         s.id = 'cf-turnstile-script';
         s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
         s.async = true;
         s.defer = true;
         document.head.appendChild(s);
       }
-      var tsRow = document.createElement('div');
+      const tsRow = document.createElement('div');
       tsRow.className = 'auth-row';
       tsRow.id = 'authTurnstileRow';
       tsRow.innerHTML =
@@ -124,7 +124,7 @@
           'data-error-callback="onTurnstileError">' +
         '</div>';
 
-      var passRow = authPass.parentNode;
+      const passRow = authPass.parentNode;
       passRow.parentNode.insertBefore(tsRow, passRow.nextSibling);
 
       // 通知 Turnstile 脚本渲染新容器
@@ -150,7 +150,7 @@
 
   // 注册时勾选 + Turnstile 状态控制提交按钮
   (function bindRegisterControls() {
-    var agreeCheck = document.getElementById('authAgreeCheck');
+    const agreeCheck = document.getElementById('authAgreeCheck');
 
     function updateSubmitState() {
       if (authMode !== 'register') return;
@@ -192,8 +192,8 @@
   }
 
   authSubmit.addEventListener('click', function() {
-    var u = authUser.value.trim();
-    var p = authPass.value;
+    const u = authUser.value.trim();
+    const p = authPass.value;
 
     if (authMode === 'login') {
       if (!u || !p) { authError.textContent = '请填写用户名和密码'; return; }
@@ -228,7 +228,7 @@
     if (!window._turnstileToken) { authError.textContent = '请完成人机验证'; return; }
     if (Date.now() - (window._authOpenedAt || 0) < 1500) { authError.textContent = '操作过快，请稍后再试'; return; }
 
-    var honeypot = document.getElementById('authHoneypot').value;
+    const honeypot = document.getElementById('authHoneypot').value;
     if (honeypot) { authError.textContent = '注册失败'; return; }
 
     authSubmit.disabled = true;
@@ -282,13 +282,13 @@
       .catch(function() { return { roles: null }; })
   ])
     .then(function(results) {
-      var bootstrapData = results[0] || {};
-      var rolesData     = results[1] || {};
+      const bootstrapData = results[0] || {};
+      const rolesData     = results[1] || {};
 
       currentUser = bootstrapData.user || null;
       renderAccountArea();
 
-      var r = rolesData.roles;
+      const r = rolesData.roles;
       if (!r) {
         window.fw.rolesLoadFailed = true;
       } else {
@@ -316,11 +316,11 @@
     });
 
   // 判断记录的作者是否还活着
-  // record.authorId 存在 → 查 activeUserIds
-  // record.author 存在 → 查 activeUsernames（旧数据无 id）
+  //   record.authorId 存在 → 查 activeUserIds
+  //   record.author 存在 → 查 activeUsernames（旧数据无 id）
   window.fw.authorIsAlive = function(record) {
     if (!record) return false;
-    var r = window.fw.roles || { activeUserIds: [], activeUsernames: [] };
+    const r = window.fw.roles || { activeUserIds: [], activeUsernames: [] };
     if (record.authorId != null) {
       return r.activeUserIds.indexOf(record.authorId) !== -1;
     }
@@ -332,13 +332,13 @@
 
   // 渲染头像：优先按 id 查；没有 id 再按用户名
   window.fw.renderAvatar = function(name, cssClass, isDeleted, userId) {
-    var r = window.fw.roles || { avatars: {}, avatarsById: {} };
+    const r = window.fw.roles || { avatars: {}, avatarsById: {} };
 
     if (isDeleted) {
       return '<div class="' + cssClass + ' is-deleted" style="background:#333;color:#666;">×</div>';
     }
 
-    var avatarUrl = null;
+    let avatarUrl = null;
     if (userId != null && r.avatarsById && r.avatarsById[userId]) {
       avatarUrl = r.avatarsById[userId];
     } else if (r.avatars && r.avatars[name]) {
@@ -350,10 +350,10 @@
     }
 
     // 首字母 + 色相由用户名哈希决定
-    var safeName = name || '?';
-    var initial = safeName.charAt(0).toUpperCase();
-    var hue = 0;
-    for (var i = 0; i < safeName.length; i++) {
+    const safeName = name || '?';
+    const initial = safeName.charAt(0).toUpperCase();
+    let hue = 0;
+    for (let i = 0; i < safeName.length; i++) {
       hue = (hue * 31 + safeName.charCodeAt(i)) % 360;
     }
     return '<div class="' + cssClass + '" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>';
@@ -362,12 +362,12 @@
   // 用户名 + 角色标签：有 id 优先按 id 匹配（避免同名误伤）
   window.fw.displayName = function(name, userId) {
     if (!name) return '';
-    var r = window.fw.roles || {
+    const r = window.fw.roles || {
       owners: [], admins: [], formerOwners: [],
       ownersById: [], adminsById: [], formerOwnersById: []
     };
 
-    var tag = '';
+    let tag = '';
 
     if (userId != null) {
       if (r.ownersById && r.ownersById.indexOf(userId) !== -1) {
@@ -394,27 +394,27 @@
   // 有 id 且能查到 → 返回当前名；否则返回 fallback（快照名）
   window.fw.liveUsername = function(userId, fallbackName) {
     if (userId == null) return fallbackName || '';
-    var r = window.fw.roles || {};
-    var m = r.usernamesById || {};
+    const r = window.fw.roles || {};
+    const m = r.usernamesById || {};
     return m[userId] || fallbackName || '';
   };
 
   // 按 userId 渲染显示名：查 roles.usernamesById 拿实时用户名
   // 这是"改名无需同步历史数据"的基础设施
-  // 有 id 且查到 → 当前名 + 角色标签
-  // 有 id 但查不到 → 视为已注销，用 fallbackName 快照 + de-registered 样式
-  // 无 id → 退回用 fallbackName（老数据）
+  //   有 id 且查到 → 当前名 + 角色标签
+  //   有 id 但查不到 → 视为已注销，用 fallbackName 快照 + de-registered 样式
+  //   无 id → 退回用 fallbackName（老数据）
   window.fw.displayNameById = function(userId, fallbackName) {
     if (userId == null) {
       return fallbackName ? esc(fallbackName) : '';
     }
 
-    var r = window.fw.roles || {};
-    var usernamesById = r.usernamesById || {};
-    var username = usernamesById[userId];
+    const r = window.fw.roles || {};
+    const usernamesById = r.usernamesById || {};
+    const username = usernamesById[userId];
 
     if (!username) {
-      var displayFallback = fallbackName || 'de-registered';
+      const displayFallback = fallbackName || 'de-registered';
       return '<span class="deleted-user">' + esc(displayFallback) + '</span>';
     }
 

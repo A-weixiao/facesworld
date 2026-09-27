@@ -5,18 +5,18 @@
 (function M6_content() {
   'use strict';
 
-  var tabGroups = document.querySelectorAll('.wiki-tabs');
+  const tabGroups = document.querySelectorAll('.wiki-tabs');
   if (tabGroups.length) {
     tabGroups.forEach(function(group) {
-      var links = group.querySelectorAll('.wiki-tabs-nav a');
-      var panes = group.querySelectorAll('.wiki-tab-pane');
+      const links = group.querySelectorAll('.wiki-tabs-nav a');
+      const panes = group.querySelectorAll('.wiki-tab-pane');
 
       if (!links.length) return;
 
       links.forEach(function(link) {
         link.addEventListener('click', function(e) {
           e.preventDefault();
-          var targetKey = this.getAttribute('data-tab');
+          const targetKey = this.getAttribute('data-tab');
           if (!targetKey) return;
 
           group.querySelectorAll('.wiki-tabs-nav li').forEach(function(li) {
@@ -37,13 +37,13 @@
   }
 
   // 折叠块（.collapsible-block）
-  var blocks = document.querySelectorAll('.collapsible-block');
+  const blocks = document.querySelectorAll('.collapsible-block');
   if (blocks.length) {
     blocks.forEach(function(block) {
-      var foldedLink   = block.querySelector('.collapsible-block-folded a');
-      var unfoldedLink = block.querySelector('.collapsible-block-unfolded-link a');
-      var foldedDiv    = block.querySelector('.collapsible-block-folded');
-      var unfoldedDiv  = block.querySelector('.collapsible-block-unfolded');
+      const foldedLink   = block.querySelector('.collapsible-block-folded a');
+      const unfoldedLink = block.querySelector('.collapsible-block-unfolded-link a');
+      const foldedDiv    = block.querySelector('.collapsible-block-folded');
+      const unfoldedDiv  = block.querySelector('.collapsible-block-unfolded');
 
       if (foldedLink && unfoldedDiv && foldedDiv) {
         foldedLink.addEventListener('click', function(e) {
@@ -73,7 +73,7 @@
 
   window.fw.randomRedirect = function(requiredTag, statusEl) {
     if (!requiredTag) return;
-    var el = (typeof statusEl === 'string')
+    const el = (typeof statusEl === 'string')
       ? document.getElementById(statusEl)
       : statusEl;
 
@@ -82,7 +82,7 @@
     }
 
     function pickAndRedirect(data) {
-      var list = data.filter(function(p) {
+      const list = data.filter(function(p) {
         return Array.isArray(p.tags)
           && p.tags.indexOf(requiredTag) !== -1
           && p.tags.indexOf('管理') === -1
@@ -93,19 +93,19 @@
         setStatus('暂无可用' + requiredTag + '。');
         return;
       }
-      var index = Math.floor(Math.random() * list.length);
+      const index = Math.floor(Math.random() * list.length);
       window.location.replace(list[index].path);
     }
 
     // 会话级缓存 60 秒
-    var CACHE_KEY = 'fw:pages:random:cache';
-    var CACHE_TTL = 60 * 1000;
+    const CACHE_KEY = 'fw:pages:random:cache';
+    const CACHE_TTL = 60 * 1000;
 
     function getCachedPages() {
       try {
-        var raw = sessionStorage.getItem(CACHE_KEY);
+        const raw = sessionStorage.getItem(CACHE_KEY);
         if (!raw) return null;
-        var obj = JSON.parse(raw);
+        const obj = JSON.parse(raw);
         if (!obj || !obj.ts || !Array.isArray(obj.data)) return null;
         if (Date.now() - obj.ts > CACHE_TTL) return null;
         return obj.data;
@@ -123,7 +123,7 @@
       } catch (e) {}
     }
 
-    var cached = getCachedPages();
+    const cached = getCachedPages();
     if (cached) {
       pickAndRedirect(cached);
       return;
@@ -132,7 +132,7 @@
     fetch('/api/pages')
       .then(function(r) { return r.json(); })
       .then(function(resp) {
-        var data = resp && Array.isArray(resp.pages) ? resp.pages : [];
+        const data = resp && Array.isArray(resp.pages) ? resp.pages : [];
         if (!Array.isArray(data)) throw new Error('索引格式错误');
         setCachedPages(data);
         pickAndRedirect(data);

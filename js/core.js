@@ -7,17 +7,17 @@
   window.fw = window.fw || {};
 
   function sanitizeHtml(html) {
-    var parser = new DOMParser();
-    var doc = parser.parseFromString('<div>' + html + '</div>', 'text/html');
-    var root = doc.body.firstChild;
+    const parser = new DOMParser();
+    const doc = parser.parseFromString('<div>' + html + '</div>', 'text/html');
+    const root = doc.body.firstChild;
     if (!root) return '';
 
-    var allowed = { SPAN: 1, B: 1, I: 1, EM: 1, STRONG: 1, DEL: 1 };
+    const allowed = { SPAN: 1, B: 1, I: 1, EM: 1, STRONG: 1, DEL: 1 };
 
     // 非白名单标签拆开保留子节点
-    var all = root.querySelectorAll('*');
-    var toUnwrap = [];
-    for (var i = 0; i < all.length; i++) {
+    const all = root.querySelectorAll('*');
+    const toUnwrap = [];
+    for (let i = 0; i < all.length; i++) {
       if (!allowed[all[i].tagName]) toUnwrap.push(all[i]);
     }
     toUnwrap.forEach(function(el) {
@@ -27,12 +27,12 @@
     });
 
     // 剥掉所有事件属性和 style / href / src
-    var kept = root.querySelectorAll('*');
-    for (var j = 0; j < kept.length; j++) {
-      var el = kept[j];
-      var attrs = el.attributes;
-      for (var k = attrs.length - 1; k >= 0; k--) {
-        var name = attrs[k].name.toLowerCase();
+    const kept = root.querySelectorAll('*');
+    for (let j = 0; j < kept.length; j++) {
+      const el = kept[j];
+      const attrs = el.attributes;
+      for (let k = attrs.length - 1; k >= 0; k--) {
+        const name = attrs[k].name.toLowerCase();
         if (name.indexOf('on') === 0 || name === 'style' || name === 'href' || name === 'src') {
           el.removeAttribute(attrs[k].name);
         }
@@ -60,33 +60,33 @@
 
   // 用户长文本渲染：转义 + 自动识别 URL / 图片 / 提及 / 加粗等
   // 责任边界：
-  // 长文本（评论、简介正文）→ renderUserContent
-  // 短文本 / 纯展示          → esc
-  // HTML 属性值              → escapeAttr
-  // 用户自写 HTML            → 不处理（服务端白名单已过滤）
+  //   长文本（评论、简介正文）→ renderUserContent
+  //   短文本 / 纯展示          → esc
+  //   HTML 属性值              → escapeAttr
+  //   用户自写 HTML            → 不处理（服务端白名单已过滤）
   // 任何显示用户输入的地方都必须用其中之一
 
   // URL 字符集：RFC 3986 允许的 ASCII + 百分号编码
   // 不含中文、不含全角标点、不含空格
-  var USER_CONTENT_URL_RE =
+  const USER_CONTENT_URL_RE =
     /(https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+|\/(?:forum-images|local--files)\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+)/g;
 
   // 尾部标点：匹配到这些字符就剥离，还给文本
-  var TRAILING_PUNCT_RE = /[.,;:!?）】》。，；：！？]$/;
+  const TRAILING_PUNCT_RE = /[.,;:!?）】》。，；：！？]$/;
 
   function renderUserContent(text) {
-    var src = String(text == null ? '' : text);
-    var out = esc(src);
+    const src = String(text == null ? '' : text);
+    let out = esc(src);
 
     // 保护代码段 `code`
-    var codeStore = [];
+    const codeStore = [];
     out = out.replace(/`([^`\n]+)`/g, function(m, code) {
       codeStore.push(code);
       return '\uE000C' + (codeStore.length - 1) + '\uE000';
     });
 
     // 被拒绝的 Markdown 存这里 —— 避免后续裸 URL 二次处理
-    var rawStore = [];
+    const rawStore = [];
 
     // 图片 ![alt](url) —— 只允许站内图片
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function(m, alt, url) {
@@ -94,7 +94,7 @@
         rawStore.push(m);
         return '\uE000R' + (rawStore.length - 1) + '\uE000';
       }
-      var urlAttr = escapeAttr(url);
+      const urlAttr = escapeAttr(url);
       return '<a class="md-img-link" href="' + urlAttr + '">' +
         '<img src="' + urlAttr + '" alt="' + escapeAttr(alt) + '" loading="lazy" referrerpolicy="no-referrer">' +
         '</a>';
@@ -102,10 +102,10 @@
 
     // 链接 [text](url)
     out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function(m, txt, url) {
-      var isInternal = /^\/[a-zA-Z0-9_\-\.\/#?=&%]*$/.test(url);
-      var isExternal = /^https?:\/\//i.test(url);
+      const isInternal = /^\/[a-zA-Z0-9_\-\.\/#?=&%]*$/.test(url);
+      const isExternal = /^https?:\/\//i.test(url);
 
-      var looksLikeImage = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?[^\s]*)?$/i.test(url);
+      const looksLikeImage = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?[^\s]*)?$/i.test(url);
 
       if ((isExternal && looksLikeImage) || (!isInternal && !isExternal)) {
         rawStore.push(m);
@@ -136,7 +136,7 @@
     });
 
     // 保护已生成的 HTML 标签
-    var tagStore = [];
+    const tagStore = [];
     out = out.replace(/<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*\/?>/gi, function(m) {
       tagStore.push(m);
       return '\uE000T' + (tagStore.length - 1) + '\uE000';
@@ -145,20 +145,20 @@
     // 处理裸 URL
     USER_CONTENT_URL_RE.lastIndex = 0;
     out = out.replace(USER_CONTENT_URL_RE, function(url) {
-      var trailing = '';
+      let trailing = '';
       while (url.length > 1 && TRAILING_PUNCT_RE.test(url)) {
         trailing = url.slice(-1) + trailing;
         url = url.slice(0, -1);
       }
 
-      var isExternal = /^https?:\/\//i.test(url);
-      var isInternal = /^\/(?:forum-images|local--files)\//.test(url);
+      const isExternal = /^https?:\/\//i.test(url);
+      const isInternal = /^\/(?:forum-images|local--files)\//.test(url);
       if (!isExternal && !isInternal) return esc(url) + esc(trailing);
 
-      var urlAttr = escapeAttr(url);
-      var isImg = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*)?$/i.test(url);
+      const urlAttr = escapeAttr(url);
+      const isImg = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*)?$/i.test(url);
 
-      var html;
+      let html;
       if (isImg) {
         html = '<a class="md-img-link" href="' + urlAttr + '">' +
           '<img src="' + urlAttr + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
@@ -189,7 +189,7 @@
   // 依赖 vendor/marked.min.js + purify.min.js，未加载则 fallback 到纯文本
   // 安全策略：marked → DOMPurify 清洗；图片只允许站内；外链自动加 noopener
 
-  var MARKDOWN_READY = false;
+  let MARKDOWN_READY = false;
 
   function setupMarkdown() {
     if (MARKDOWN_READY) return true;
@@ -209,7 +209,7 @@
     try {
       window.DOMPurify.addHook('afterSanitizeAttributes', function(node) {
         if (node.tagName === 'IMG') {
-          var src = node.getAttribute('src') || '';
+          const src = node.getAttribute('src') || '';
           if (!/^\/(?:local--files|forum-images)\//.test(src)) {
             if (node.parentNode) node.parentNode.removeChild(node);
           } else {
@@ -218,7 +218,7 @@
           }
         }
         if (node.tagName === 'A') {
-          var href = node.getAttribute('href') || '';
+          const href = node.getAttribute('href') || '';
           if (/^https?:\/\//i.test(href)) {
             node.setAttribute('target', '_blank');
             node.setAttribute('rel', 'noopener noreferrer');
@@ -231,7 +231,7 @@
     return true;
   }
 
-  var MD_ALLOWED_TAGS = [
+  const MD_ALLOWED_TAGS = [
     'p', 'br',
     'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
     'strong', 'em', 'del', 'mark',
@@ -245,7 +245,7 @@
     'sup', 'sub'
   ];
 
-  var MD_ALLOWED_ATTR = [
+  const MD_ALLOWED_ATTR = [
     'href', 'src', 'alt', 'title',
     'type', 'checked', 'disabled'
   ];
@@ -253,10 +253,10 @@
   // 只拦真正的危险协议（javascript: / data: / vbscript: 等）
   // 站内路径 / 相对路径 / 锚点 / mailto / tel 全部放行
   // 图片的严格白名单由 hook 单独管
-  var MD_URI_REGEXP = /^(?:https?:\/\/|\/(?!\/)|#|mailto:|tel:)/i;
+  const MD_URI_REGEXP = /^(?:https?:\/\/|\/(?!\/)|#|mailto:|tel:)/i;
 
   function renderMarkdown(text) {
-    var src = String(text == null ? '' : text);
+    let src = String(text == null ? '' : text);
 
     // 库未就绪 → fallback
     if (!setupMarkdown()) {
@@ -264,7 +264,7 @@
     }
 
     // 预处理 1：==高亮== → 占位符
-    var highlights = [];
+    const highlights = [];
     src = src.replace(/==([^=\n]+)==/g, function(m, content) {
       highlights.push(content);
       return '\uE100HL' + (highlights.length - 1) + '\uE100';
@@ -276,13 +276,13 @@
       /(^|[\s。，、；：！？!?])?(\/(?:local--files|forum-images)\/[^\s<>"'）】\)\]，。；！？]+)/g,
       function(m, pre, url, offset, full) {
         // 匹配位置前两个字符是 "](" → 已在 Markdown 语法里 → 不动
-        var before = full.slice(Math.max(0, offset - 2), offset);
+        const before = full.slice(Math.max(0, offset - 2), offset);
         if (before === '](') return m;
         return (pre || '') + '![图片](' + url + ')';
       }
     );
 
-    var html;
+    let html;
     try {
       html = window.marked.parse(src);
     } catch (e) {
@@ -291,8 +291,8 @@
 
     // 恢复高亮（内容 escape，不解析嵌套 Markdown）
     html = html.replace(/\uE100HL(\d+)\uE100/g, function(m, idx) {
-      var c = highlights[parseInt(idx, 10)] || '';
-      var safe = c.replace(/[&<>"']/g, function(ch) {
+      const c = highlights[parseInt(idx, 10)] || '';
+      const safe = c.replace(/[&<>"']/g, function(ch) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
       });
       return '<mark>' + safe + '</mark>';
@@ -321,14 +321,14 @@
 (function M2_modal() {
   'use strict';
 
-  var overlay = null;
-  var msgEl   = null;
-  var btnEl   = null;
+  let overlay = null;
+  let msgEl   = null;
+  let btnEl   = null;
 
   function ensure() {
     if (overlay) return;
 
-    var modalHTML =
+    const modalHTML =
       '<div class="modal-overlay" id="modalOverlay">' +
         '<div class="modal-box">' +
           '<div class="modal-title">提示</div>' +
@@ -378,7 +378,7 @@
 (function M2_5_ui() {
   'use strict';
 
-  var esc = window.fw.esc;
+  const esc = window.fw.esc;
 
   function formatMessage(msg) {
     if (!msg) return '';
@@ -386,7 +386,7 @@
   }
 
   function defaultTitle(type) {
-    var map = {
+    const map = {
       info: '提示',
       success: '成功',
       warn: '注意',
@@ -398,14 +398,14 @@
 
   function createModal(config) {
     return new Promise(function(resolve) {
-      var overlay = document.createElement('div');
+      const overlay = document.createElement('div');
       overlay.className = 'ui-modal' + (config.type ? ' ui-modal-' + config.type : '');
 
-      var titleHtml = config.title
+      const titleHtml = config.title
         ? '<div class="ui-modal-title">' + esc(config.title) + '</div>'
         : '';
 
-      var inputHtml = '';
+      let inputHtml = '';
       if (config.input) {
         inputHtml =
           '<div class="ui-modal-input-wrap">' +
@@ -418,8 +418,8 @@
           '</div>';
       }
 
-      var buttonsHtml = '';
-      var buttons = config.buttons || [];
+      let buttonsHtml = '';
+      const buttons = config.buttons || [];
       buttons.forEach(function(b, i) {
         buttonsHtml +=
           '<button type="button" class="ui-modal-btn ' + (b.className || '') + '" ' +
@@ -437,14 +437,14 @@
       document.body.appendChild(overlay);
       requestAnimationFrame(function() { overlay.classList.add('show'); });
 
-      var inputEl = overlay.querySelector('.ui-modal-input');
-      var errorEl = overlay.querySelector('[data-role="error"]');
+      const inputEl = overlay.querySelector('.ui-modal-input');
+      const errorEl = overlay.querySelector('[data-role="error"]');
 
       if (inputEl) {
         setTimeout(function() { inputEl.focus(); inputEl.select(); }, 60);
       }
 
-      var settled = false;
+      let settled = false;
       function close(value) {
         if (settled) return;
         settled = true;
@@ -457,15 +457,15 @@
 
       overlay.querySelectorAll('.ui-modal-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
-          var idx = parseInt(btn.getAttribute('data-index'), 10);
-          var b = buttons[idx];
-          var value = b.value;
+          const idx = parseInt(btn.getAttribute('data-index'), 10);
+          const b = buttons[idx];
+          let value = b.value;
           if (b.fromInput && inputEl) value = inputEl.value;
 
           if (b.validate) {
-            var e = b.validate(value);
-            if (e) {
-              if (errorEl) errorEl.textContent = e;
+            const err = b.validate(value);
+            if (err) {
+              if (errorEl) errorEl.textContent = err;
               if (inputEl) inputEl.focus();
               return;
             }
@@ -477,7 +477,7 @@
       if (inputEl) {
         inputEl.addEventListener('keydown', function(e) {
           if (e.key === 'Enter') {
-            var primary = overlay.querySelector('.ui-modal-btn.primary');
+            const primary = overlay.querySelector('.ui-modal-btn.primary');
             if (primary) primary.click();
           }
         });
@@ -490,7 +490,7 @@
         overlay.addEventListener('click', function(e) {
           if (e.target === overlay) close(config.dismissValue);
         });
-        var onEsc = function(e) {
+        const onEsc = function(e) {
           if (e.key === 'Escape' && overlay.parentNode) {
             document.removeEventListener('keydown', onEsc);
             close(config.dismissValue);
@@ -504,7 +504,7 @@
   window.fw.ui = {
     alert: function(message, options) {
       options = options || {};
-      var type = options.type || 'info';
+      const type = options.type || 'info';
       return createModal({
         title: options.title || defaultTitle(type),
         message: message,
@@ -518,7 +518,7 @@
 
     confirm: function(message, options) {
       options = options || {};
-      var type = options.type || 'info';
+      const type = options.type || 'info';
       return createModal({
         title: options.title || defaultTitle(type),
         message: message,
@@ -537,7 +537,7 @@
 
     prompt: function(message, options) {
       options = options || {};
-      var type = options.type || 'info';
+      const type = options.type || 'info';
       return createModal({
         title: options.title || defaultTitle(type),
         message: message,
