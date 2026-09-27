@@ -136,9 +136,6 @@
         var sel = window.getSelection();
         if (sel && sel.toString().length > 0) return;
       }
-      
-      var item = e.target.closest && e.target.closest('.msg-item');
-      if (!item) return;
 
       var id = item.getAttribute('data-id');
       if (!id) return;
