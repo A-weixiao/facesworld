@@ -136,10 +136,22 @@ export async function publishDraft(env, token, draftPath, user, context) {
     console.warn('[publish-draft] 删草稿文件失败:', e.message);
   }
 
-  // ---- 9) 异步镜像 ----
+  // ---- 9) 异步：镜像 + 反链重算 ----
   if (context) {
     scheduleMirror(token, env, context);        // pages.json
     scheduleDraftsMirror(token, env, context);  // drafts.json
+
+    //  反链重算 —— 页面/归档改名后，反链目标也变了
+    context.waitUntil(
+      (async function () {
+        try {
+          const { rebuildBacklinks } = await import('./backlinks.js');
+          await rebuildBacklinks(token, env);
+        } catch (e) {
+          console.error('[publish-draft] 反链重算失败:', e.message);
+        }
+      })()
+    );
   }
 
   return { success: true, path: targetFullPath };
