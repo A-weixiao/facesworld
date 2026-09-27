@@ -127,27 +127,33 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
 
     var btns = '';
 
-    // 仅站长：设为/取消管理员
-    if (isOwnerViewing) {
-      btns += '<button type="button" class="user-admin-btn" id="uaToggleAdmin"' +
-        ' data-mode="' + (user.is_admin ? 'remove' : 'add') + '">' +
-        (user.is_admin ? '取消管理员' : '设为管理员') +
-      '</button>';
-    }
-
-    // 禁言（站长 + 管理员都能操作）
+    // 1. 禁言
     btns += '<button type="button" class="user-admin-btn" id="uaToggleMute"' +
       ' data-mode="' + (targetMuted ? 'unmute' : 'mute') + '">' +
       (targetMuted ? '解除禁言' : '禁言') +
     '</button>';
 
-    // 封禁
+    // 2. 封禁
     btns += '<button type="button" class="user-admin-btn" id="uaToggleBan"' +
       ' data-mode="' + (targetBanned ? 'unban' : 'ban') + '">' +
       (targetBanned ? '解除封禁' : '封禁') +
     '</button>';
 
-    // 仅站长：接替站长身份
+    // 3. 设为/取消管理员（仅站长）
+    if (isOwnerViewing) {
+      btns += '<button type="button" class="user-admin-btn" id="uaToggleAdmin">' +
+        (user.is_admin ? '取消管理员' : '设为管理员') +
+      '</button>';
+    }
+
+    // 4. 信任此用户 / 取消信任（仅站长）
+    if (isOwnerViewing) {
+      btns += '<button type="button" class="user-admin-btn" id="uaToggleTrust">' +
+        (user.trusted ? '不再信任此用户' : '信任此用户') +
+      '</button>';
+    }
+
+    // 5. 接替站长身份（仅站长）
     if (isOwnerViewing) {
       btns += '<button type="button" class="user-admin-btn danger" id="uaTransferOwner">接替站长身份</button>';
     }
@@ -395,11 +401,11 @@ export async function onRequestGet(context) {
     var user;
     if (numericId !== null) {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size FROM users WHERE id = ?'
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, trusted FROM users WHERE id = ?'
       ).bind(numericId).first();
     } else {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size FROM users WHERE username = ?'
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, trusted FROM users WHERE username = ?'
       ).bind(rawParam).first();
     }
 

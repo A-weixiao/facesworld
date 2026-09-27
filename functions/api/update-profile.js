@@ -181,6 +181,12 @@ export async function onRequestPost(context) {
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
+  //  站长 / 管理员 / 被信任用户 → 跳过 bio HTML / CSS 过滤
+  const trustRow = await env.DB.prepare(
+    'SELECT is_owner, is_admin, trusted FROM users WHERE id = ?'
+  ).bind(user.id).first();
+  const trusted = !!(trustRow && (trustRow.is_owner || trustRow.is_admin || trustRow.trusted));
+
   let body;
   try { body = await request.json(); }
   catch (e) { return json({ error: '请求格式错误' }, 400); }
@@ -200,7 +206,7 @@ export async function onRequestPost(context) {
     if (newBio.length > MAX_BIO_LENGTH) {
       return json({ error: '个人简介不能超过 ' + MAX_BIO_LENGTH + ' 字符' }, 400);
     }
-    newBio = sanitizeBioHtml(newBio);
+    if (!trusted) newBio = sanitizeBioHtml(newBio);
   }
 
   // ---- bio_css ----
@@ -210,7 +216,7 @@ export async function onRequestPost(context) {
     if (newCss.length > MAX_CSS_LENGTH) {
       return json({ error: 'CSS 不能超过 ' + MAX_CSS_LENGTH + ' 字符' }, 400);
     }
-    newCss = sanitizeBioCss(newCss);
+    if (!trusted) newCss = sanitizeBioCss(newCss);
   }
 
   // ---- avatar ----

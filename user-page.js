@@ -908,6 +908,38 @@
         btn.textContent = oldText;
       });
     }
+    
+    // ============================================================
+    // 禁言
+    // ============================================================
+    var muteBtn = el('uaToggleMute');
+    if (muteBtn) {
+      muteBtn.addEventListener('click', async function() {
+        var mode = muteBtn.getAttribute('data-mode');
+        if (mode === 'unmute') {
+          if (!await fw.ui.confirm('确定解除「' + username + '」的禁言？', { type: 'warn' })) return;
+          submitPunishment(muteBtn, 'unmute', 0);
+        } else {
+          openPunishModal(muteBtn, 'mute');
+        }
+      });
+    }
+
+    // ============================================================
+    // 封禁
+    // ============================================================
+    var banBtn = el('uaToggleBan');
+    if (banBtn) {
+      banBtn.addEventListener('click', async function() {
+        var mode = banBtn.getAttribute('data-mode');
+        if (mode === 'unban') {
+          if (!await fw.ui.confirm('确定解除「' + username + '」的封禁？', { type: 'warn' })) return;
+          submitPunishment(banBtn, 'unban', 0);
+        } else {
+          openPunishModal(banBtn, 'ban');
+        }
+      });
+    }
 
     // ============================================================
     // 设为/取消管理员（合并后）
@@ -956,33 +988,54 @@
     }
 
     // ============================================================
-    // 禁言
+    // 信任此用户
     // ============================================================
-    var muteBtn = el('uaToggleMute');
-    if (muteBtn) {
-      muteBtn.addEventListener('click', async function() {
-        var mode = muteBtn.getAttribute('data-mode');
-        if (mode === 'unmute') {
-          if (!await fw.ui.confirm('确定解除「' + username + '」的禁言？', { type: 'warn' })) return;
-          submitPunishment(muteBtn, 'unmute', 0);
-        } else {
-          openPunishModal(muteBtn, 'mute');
-        }
-      });
-    }
+    var trustToggle = el('uaToggleTrust');
+    if (trustToggle) {
+      trustToggle.addEventListener('click', async function () {
+        var isCurrentlyTrusted = trustToggle.textContent.trim() === '取消信任';
+        var makeTrusted = !isCurrentlyTrusted;
 
-    // ============================================================
-    // 封禁
-    // ============================================================
-    var banBtn = el('uaToggleBan');
-    if (banBtn) {
-      banBtn.addEventListener('click', async function() {
-        var mode = banBtn.getAttribute('data-mode');
-        if (mode === 'unban') {
-          if (!await fw.ui.confirm('确定解除「' + username + '」的封禁？', { type: 'warn' })) return;
-          submitPunishment(banBtn, 'unban', 0);
-        } else {
-          openPunishModal(banBtn, 'ban');
+        var ok = await fw.ui.confirm(
+          makeTrusted
+            ? '确定信任「' + username + '」？\n\n' +
+              '该用户修改个人简介时可以绕过 HTML / CSS 白名单过滤。\n\n' +
+              '只应信任你完全信赖的人。'
+            : '确定取消信任「' + username + '」？',
+          { title: makeTrusted ? '信任此用户' : '不再信任此用户', type: 'warn' }
+        );
+        if (!ok) return;
+
+        trustToggle.disabled = true;
+        var oldText = trustToggle.textContent;
+        trustToggle.textContent = '处理中…';
+
+        try {
+          var r = await fetch('/api/set-trusted', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              targetId: targetUserId,
+              trusted: makeTrusted
+            })
+          });
+          var data = await r.json();
+          if (r.ok && data.success) {
+            await fw.ui.alert(
+              '已' + (makeTrusted ? '信任' : '取消信任') + '「' + username + '」。',
+              { type: 'success' }
+            );
+            location.reload();
+          } else {
+            await fw.ui.alert('失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+            trustToggle.disabled = false;
+            trustToggle.textContent = oldText;
+          }
+        } catch (e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          trustToggle.disabled = false;
+          trustToggle.textContent = oldText;
         }
       });
     }
