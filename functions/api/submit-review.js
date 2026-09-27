@@ -102,9 +102,14 @@ export async function onRequestPost(context) {
       now
     ).run();
 
+    //  识别编辑副本
+    var isEditCopy = /-edit-\d+\.html?$/i.test(draftPath);
+    var titleText = record.title || draftPath;
+    var verb = isEditCopy ? '更新' : '新草稿';
+
     // 给审核员发消息
     var reviewUrl = '/review#path=' + encodeURIComponent(draftPath);
-    var msgContent = '有新的草稿待审核：《' + (record.title || draftPath) + '》\n' +
+    var msgContent = '有新的' + verb + '待审核：《' + titleText + '》\n' +
                      '作者：' + user.username + '\n' +
                      '审核链接：' + reviewUrl;
 
@@ -114,7 +119,7 @@ export async function onRequestPost(context) {
 
     // 给作者发"已提交"消息
     await sendMessage(env, user.id,
-      '您的作品《' + (record.title || draftPath) + '》已提交审核，请等待。',
+      '您的' + (isEditCopy ? '更新' : '作品') + '《' + titleText + '》已提交审核，请等待。',
       null
     );
 

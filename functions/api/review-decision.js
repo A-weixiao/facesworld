@@ -58,11 +58,14 @@ export async function onRequestPost(context) {
       return json({ error: '不能审核自己的草稿' }, 403);
     }
 
-    // 从 D1 读草稿标题
+    // 从 D1 读草稿标题（去掉"（编辑副本）"后缀）
     var draftTitle = draftPath;
     try {
       const rec = await getDraft(env, draftPath);
-      if (rec && rec.title) draftTitle = rec.title;
+      if (rec && rec.title) {
+        draftTitle = String(rec.title).replace(/（编辑副本）\s*$/, '');
+        if (!draftTitle) draftTitle = rec.title;
+      }
     } catch (e) {}
 
     const now = Date.now();
@@ -91,12 +94,20 @@ export async function onRequestPost(context) {
         ).bind('approved', user.id, now, draftPath).run();
 
         // 给作者发消息
-        await sendMessage(env, review.author_id,
-          '您的作品《' + draftTitle + '》已通过审核。',
-          null
-        );
+        var approvedMsg;
+        if (result.overwrite) {
+          approvedMsg = '您的作品《' + draftTitle + '》已更新。';
+        } else {
+          approvedMsg = '您的作品《' + draftTitle + '》已通过审核。';
+        }
+        await sendMessage(env, review.author_id, approvedMsg, null);
 
-        return json({ success: true, decision: 'approve', path: result.path });
+        return json({
+          success: true,
+          decision: 'approve',
+          path: result.path,
+          overwrite: result.overwrite || false
+        });
       } catch (err) {
         // 提交失败：把审核记录回滚为 pending
         await env.DB.prepare(

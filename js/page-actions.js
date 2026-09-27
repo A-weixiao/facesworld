@@ -674,36 +674,47 @@
       // ---------- 在沙盒站内编辑 ----------
       var editInSandboxBtn = document.getElementById('paEditInSandbox');
 
-      editInSandboxBtn.addEventListener('click', async function() {
-        editInSandboxBtn.disabled = true;
-        var oldText = editInSandboxBtn.textContent;
-        editInSandboxBtn.textContent = '创建副本中…';
+      if (editInSandboxBtn) {
+        editInSandboxBtn.addEventListener('click', async function() {
+          editInSandboxBtn.disabled = true;
+          var oldText = editInSandboxBtn.textContent;
+          editInSandboxBtn.textContent = '创建副本中…';
 
-        fetch('/api/edit-copy', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: pagePath })
-        })
-        .then(function(r) {
-          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-        })
-        .then(async function(res) {
-          if (res.ok && res.data.success) {
-            var editUrl = '/sandbox?edit=' + encodeURIComponent(res.data.draftPath);
-            location.href = editUrl;
-          } else {
-            await fw.ui.alert('创建副本失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+          fetch('/api/edit-copy', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath })
+          })
+          .then(function(r) {
+            return r.json().then(function(d) { return { ok: r.ok, data: d }; });
+          })
+          .then(async function(res) {
+            if (res.ok && res.data.success) {
+              var draftPath = res.data.draftPath;
+              await fw.ui.alert(
+                '副本已创建。\n\n' +
+                '即将跳转到沙盒站——副本会出现在草稿列表中。\n\n' +
+                '编辑完成后点"提交审核"即可发布。',
+                { type: 'success' }
+              );
+              location.href = '/sandbox.html';
+            } else {
+              await fw.ui.alert(
+                '创建副本失败：' + ((res.data && res.data.error) || '未知错误'),
+                { type: 'error' }
+              );
+              editInSandboxBtn.disabled = false;
+              editInSandboxBtn.textContent = oldText;
+            }
+          })
+          .catch(async function(e) {
+            await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
             editInSandboxBtn.disabled = false;
             editInSandboxBtn.textContent = oldText;
-          }
-        })
-        .catch(async function(e) {
-          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          editInSandboxBtn.disabled = false;
-          editInSandboxBtn.textContent = oldText;
+          });
         });
-      });
+      }
 
       // ---------- 原作者：移至旧页面 ----------
       var authorArchiveBtn = document.getElementById('paAuthorArchive');

@@ -481,6 +481,50 @@
       });
     }
 
+    // ---- 特殊选项：重建反链（仅站长） ----
+    var rebuildBtn = el('usRebuildBacklinks');
+    if (rebuildBtn) {
+      rebuildBtn.addEventListener('click', async function () {
+        var ok = await fw.ui.confirm(
+          '重建反链会扫描所有页面 HTML，可能需要几秒到几十秒。\n\n' +
+          '用于修复：手动改 GitHub 上的 HTML 后反链没更新。\n\n' +
+          '确定继续？',
+          { title: '重建反链', type: 'warn' }
+        );
+        if (!ok) return;
+
+        rebuildBtn.disabled = true;
+        var oldText = rebuildBtn.textContent;
+        rebuildBtn.textContent = '重建中…';
+
+        try {
+          var r = await fetch('/api/rebuild-backlinks', {
+            method: 'POST',
+            credentials: 'same-origin'
+          });
+          var data = await r.json();
+          if (r.ok && data.success) {
+            await fw.ui.alert(
+              '反链重建完成。\n\n' +
+              '扫描页面：' + (data.pageCount || 0) + ' 个\n' +
+              '目标页面：' + (data.targetCount || 0) + ' 个',
+              { type: 'success' }
+            );
+          } else {
+            await fw.ui.alert(
+              '重建失败：' + ((data && data.error) || '未知错误'),
+              { type: 'error' }
+            );
+          }
+        } catch (e) {
+          await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+        } finally {
+          rebuildBtn.disabled = false;
+          rebuildBtn.textContent = oldText;
+        }
+      });
+    }
+
     // ---- 退出登录 ----
     var logoutBtn = el('usLogout');
     if (logoutBtn) {
