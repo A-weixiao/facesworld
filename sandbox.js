@@ -3,29 +3,29 @@
 
 (function() {
   'use strict';
-  var fw = window.fw || {};
-  var esc = fw.esc;
-  var statsEl        = document.getElementById('sbStats');
-  var listEl         = document.getElementById('sbList');
-  var toggleBtn      = document.getElementById('sbToggleForm');
-  var formEl         = document.getElementById('sbForm');
-  var cancelBtn      = document.getElementById('sbCancel');
-  var submitBtn      = document.getElementById('sbSubmit');
-  var resultEl       = document.getElementById('sbResult');
-  var fileNameInput  = document.getElementById('sbFileName');
-  var fileNameErr    = document.getElementById('sbFileNameError');
-  var titleInput     = document.getElementById('sbTitle');
-  var tagsInput      = document.getElementById('sbTags');
-  var searchInput    = document.getElementById('sbSearch');
+  const fw = window.fw || {};
+  const esc = fw.esc;
+  const statsEl        = document.getElementById('sbStats');
+  const listEl         = document.getElementById('sbList');
+  const toggleBtn      = document.getElementById('sbToggleForm');
+  const formEl         = document.getElementById('sbForm');
+  const cancelBtn      = document.getElementById('sbCancel');
+  const submitBtn      = document.getElementById('sbSubmit');
+  const resultEl       = document.getElementById('sbResult');
+  const fileNameInput  = document.getElementById('sbFileName');
+  const fileNameErr    = document.getElementById('sbFileNameError');
+  const titleInput     = document.getElementById('sbTitle');
+  const tagsInput      = document.getElementById('sbTags');
+  const searchInput    = document.getElementById('sbSearch');
 
-  var STATUS_LABEL = {
+  const STATUS_LABEL = {
     pending:  '待审',
     revision: '修改中',
     ready:    '可上线'
   };
 
   function stripHtml(html) {
-    var tmp = document.createElement('div');
+    const tmp = document.createElement('div');
     tmp.innerHTML = html || '';
     return (tmp.textContent || tmp.innerText || '').trim();
   }
@@ -39,16 +39,16 @@
   // 事件委托：提交审核按钮优先，整卡点击 → 新标签打开草稿
   if (listEl) {
     listEl.addEventListener('click', function(e) {
-      var btn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
+      const btn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
       if (btn) {
         e.stopPropagation();
         onPublishClick(btn);
         return;
       }
 
-      var card = e.target && e.target.closest && e.target.closest('.sb-card');
+      const card = e.target && e.target.closest && e.target.closest('.sb-card');
       if (!card) return;
-      var url = card.getAttribute('data-url');
+      const url = card.getAttribute('data-url');
       if (!url) return;
       window.open(url, '_blank', 'noopener,noreferrer');
     });
@@ -73,7 +73,7 @@
   }
 
   async function onPublishClick(btn) {
-    var path = btn.getAttribute('data-path');
+    const path = btn.getAttribute('data-path');
     if (!path) return;
     if (!await fw.ui.confirm(
       '上线后草稿文件将移动到站点根目录，并出现在主站导航中。\n\n' +
@@ -113,11 +113,11 @@
   }
 
   function render(drafts) {
-    var kw = (searchInput && searchInput.value || '').trim().toLowerCase();
-    var filtered = drafts;
+    const kw = (searchInput && searchInput.value || '').trim().toLowerCase();
+    let filtered = drafts;
     if (kw) {
       filtered = drafts.filter(function(d) {
-        var hay = [
+        const hay = [
           d.title || '',
           d.path || '',
           d.author || '',
@@ -146,13 +146,13 @@
       : '共 ' + drafts.length + ' 个草稿';
 
     listEl.innerHTML = filtered.map(function(d) {
-      var sk = d.status || 'pending';
-      var metaLines = [
+      const sk = d.status || 'pending';
+      const metaLines = [
         '<div class="sb-meta-line"><span class="sb-badge ' + esc(sk) + '">' +
           esc(STATUS_LABEL[sk] || sk) + '</span></div>'
       ];
       if (d.author) {
-        var authorHtml = (typeof window.fw.displayNameById === 'function')
+        const authorHtml = (typeof window.fw.displayNameById === 'function')
           ? window.fw.displayNameById(d.authorId, d.author)
           : window.fw.displayName(d.author, d.authorId);
         metaLines.push('<div class="sb-meta-line">by ' + authorHtml + '</div>');
@@ -161,18 +161,18 @@
         metaLines.push('<div class="sb-meta-line">' + esc(d.date) + '</div>');
       }
 
-      var tagsHtml = (d.tags && d.tags.length)
+      const tagsHtml = (d.tags && d.tags.length)
         ? '<div class="sb-tags">' +
             d.tags.map(function(t) { return '<span>' + esc(t) + '</span>'; }).join('') +
           '</div>'
         : '';
 
-      var draftUrl = '/' + String(d.path).replace(/^\//, '');
+      const draftUrl = '/' + String(d.path).replace(/^\//, '');
 
-      var cu = fw.getCurrentUser && fw.getCurrentUser();
-      var canPublish = cu && d.authorId === cu.id;
+      const cu = fw.getCurrentUser && fw.getCurrentUser();
+      const canPublish = cu && d.authorId === cu.id;
 
-      var publishBtn = '';
+      let publishBtn = '';
       if (canPublish && d.status !== 'ready') {
         publishBtn = '<button type="button" class="sb-publish-btn" data-path="' + esc(d.path) + '">提交审核</button>';
       } else if (d.status === 'ready') {
@@ -190,7 +190,7 @@
 
   // 搜索框实时过滤（防抖 200ms）
   if (searchInput) {
-    var searchTimer = null;
+    let searchTimer = null;
     searchInput.addEventListener('input', function() {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(function() {
@@ -234,9 +234,9 @@
       return;
     }
 
-    var fname   = fileNameInput.value.trim();
-    var title   = titleInput.value.trim();
-    var tagsRaw = tagsInput.value.trim();
+    let fname   = fileNameInput.value.trim();
+    let title   = titleInput.value.trim();
+    const tagsRaw = tagsInput.value.trim();
 
     if (!fname) { showFileError('请填写文件名'); return; }
 
@@ -258,7 +258,7 @@
 
     if (!title) title = fname.replace(/\.html?$/i, '');
 
-    var tags = tagsRaw
+    const tags = tagsRaw
       ? tagsRaw.split(/[,，]/).map(function(s) { return s.trim(); }).filter(Boolean)
       : [];
 
@@ -287,13 +287,13 @@
         tagsInput.value = '';
         loadDrafts();
       } else {
-        resultEl.className = 'sb-result e';
+        resultEl.className = 'sb-result err';
         resultEl.textContent = '❌ ' + (res.data && res.data.error ? res.data.error : '提交失败（HTTP ' + res.status + '）');
       }
     })
     .catch(function(e) {
       resultEl.hidden = false;
-      resultEl.className = 'sb-result e';
+      resultEl.className = 'sb-result err';
       resultEl.textContent = '❌ 网络错误：' + e.message;
     })
     .finally(function() {
@@ -303,7 +303,7 @@
   });
 
   // 登录/登出后重载列表
-  window.addEventListener('authchange', function(e) {
+  window.addEventListener('authchange', function() {
     loadDrafts();
   });
 

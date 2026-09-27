@@ -1,26 +1,26 @@
 // 总览页面的编号列表 + 名称编辑
 //
 // 单组用法：
-// window.fw.initListPage({
-// prefix, listKey, itemLabel, listContainerId,
-// toggleId, modalId, pathId, nameId, errId, cancelId, submitId,
-// modalTitle, placeholders: { path, name }
-// })
+//   window.fw.initListPage({
+//     prefix, listKey, itemLabel, listContainerId,
+//     toggleId, modalId, pathId, nameId, errId, cancelId, submitId,
+//     modalTitle, placeholders: { path, name }
+//   })
 //
 // 多组用法：cfg.groups = [{ prefix, listContainerId, labelPrefix, faceClass, faceParts, linkClass }, ...]
-// 多组时不使用 cfg.prefix / cfg.listContainerId
+//   多组时不使用 cfg.prefix / cfg.listContainerId
 
 (function() {
   'use strict';
 
-  var NAMES_URL = '/list-names.json';
-  var MAX_NUM = 99;
+  const NAMES_URL = '/list-names.json';
+  const MAX_NUM = 99;
 
   window.fw.initListPage = function(cfg) {
     if (!cfg || !cfg.listKey) return;
 
     // 归一化：单组 / 多组
-    var groups = cfg.groups;
+    let groups = cfg.groups;
     if (!Array.isArray(groups) || !groups.length) {
       if (!cfg.prefix || !cfg.listContainerId) return;
       groups = [{
@@ -33,26 +33,26 @@
       }];
     }
 
-    var listKey   = cfg.listKey;
-    var itemLabel = cfg.itemLabel || '条目';
-    var toggleId  = cfg.toggleId;
-    var modalId   = cfg.modalId;
-    var pathId    = cfg.pathId;
-    var nameId    = cfg.nameId;
-    var errId     = cfg.errId;
-    var cancelId  = cfg.cancelId;
-    var submitId  = cfg.submitId;
-    var modalTitle = cfg.modalTitle || ('添加' + itemLabel + '名称');
-    var placeholders = cfg.placeholders || {};
+    const listKey   = cfg.listKey;
+    const itemLabel = cfg.itemLabel || '条目';
+    const toggleId  = cfg.toggleId;
+    const modalId   = cfg.modalId;
+    const pathId    = cfg.pathId;
+    const nameId    = cfg.nameId;
+    const errId     = cfg.errId;
+    const cancelId  = cfg.cancelId;
+    const submitId  = cfg.submitId;
+    const modalTitle = cfg.modalTitle || ('添加' + itemLabel + '名称');
+    const placeholders = cfg.placeholders || {};
 
     // 1. 生成列表
     function renderGroup(g) {
-      var ul = document.getElementById(g.listContainerId);
+      const ul = document.getElementById(g.listContainerId);
       if (!ul) return;
 
       ul.setAttribute('data-list-key', listKey);
-      var labelPrefix = g.labelPrefix || '';
-      var faceHtml = '';
+      const labelPrefix = g.labelPrefix || '';
+      let faceHtml = '';
       if (g.faceClass) {
         faceHtml = '<span class="' + g.faceClass + '">';
         (g.faceParts || []).forEach(function(p) {
@@ -61,16 +61,16 @@
         faceHtml += '</span>';
       }
 
-      var buf = [];
-      for (var i = 1; i <= MAX_NUM; i++) {
-        var path = '/' + g.prefix + '-' + i + '.html';
-        var label;
+      const buf = [];
+      for (let i = 1; i <= MAX_NUM; i++) {
+        const path = '/' + g.prefix + '-' + i + '.html';
+        let label;
         if (g.faceClass) {
           label = labelPrefix + faceHtml + ' -' + i + ' - ';
         } else {
           label = g.prefix + '-' + i + ' - ';
         }
-        var aClass = g.linkClass ? ' class="' + g.linkClass + '"' : '';
+        const aClass = g.linkClass ? ' class="' + g.linkClass + '"' : '';
         buf.push(
           '<li><a href="' + path + '"' + aClass + '>' +
             label +
@@ -85,7 +85,7 @@
     // 2. 动态插入弹窗 HTML
     (function ensureModal() {
       if (!modalId || document.getElementById(modalId)) return;
-      var html =
+      const html =
         '<div class="auth-modal" id="' + modalId + '" hidden>' +
           '<div class="auth-box">' +
             '<h3>' + modalTitle + '</h3>' +
@@ -110,17 +110,17 @@
     })();
 
     // 3. 名字缓存 / 渲染
-    var NAMES = {};
+    const NAMES = {};
 
     function normalizePath(p) {
       p = String(p || '').replace(/^\//, '').replace(/\.html?$/i, '');
       return '/' + p + '.html';
     }
     function applyNames() {
-      var scope = '[data-list-key="' + listKey + '"] .list-item-name[data-path]';
+      const scope = '[data-list-key="' + listKey + '"] .list-item-name[data-path]';
       document.querySelectorAll(scope).forEach(function(el) {
-        var path = normalizePath(el.getAttribute('data-path'));
-        var name = NAMES[path];
+        const path = normalizePath(el.getAttribute('data-path'));
+        const name = NAMES[path];
         el.textContent = (name && String(name).length) ? name : '[No Data]';
       });
     }
@@ -142,12 +142,12 @@
 
     // 4. 弹窗逻辑
     (function bindModal() {
-      var modalEl   = document.getElementById(modalId);
-      var pathInput = document.getElementById(pathId);
-      var nameInput = document.getElementById(nameId);
-      var errEl     = document.getElementById(errId);
-      var cancelBtn = document.getElementById(cancelId);
-      var submitBtn = document.getElementById(submitId);
+      const modalEl   = document.getElementById(modalId);
+      const pathInput = document.getElementById(pathId);
+      const nameInput = document.getElementById(nameId);
+      const errEl     = document.getElementById(errId);
+      const cancelBtn = document.getElementById(cancelId);
+      const submitBtn = document.getElementById(submitId);
 
       if (!modalEl) return;
 
@@ -169,10 +169,10 @@
 
       document.addEventListener('click', function(e) {
         if (!toggleId) return;
-        var btn = e.target && e.target.closest && e.target.closest('#' + toggleId);
+        const btn = e.target && e.target.closest && e.target.closest('#' + toggleId);
         if (!btn) return;
         e.preventDefault();
-        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
         if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
         openModal();
       });
@@ -195,11 +195,11 @@
       });
 
       submitBtn.addEventListener('click', function() {
-        var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
         if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
 
-        var rawPath = pathInput.value.trim().replace(/\.html?$/i, '');
-        var name    = nameInput.value.trim();
+        const rawPath = pathInput.value.trim().replace(/\.html?$/i, '');
+        const name    = nameInput.value.trim();
 
         if (!rawPath) { showError('请填写文件名', 'path'); pathInput.focus(); return; }
         if (!/^[a-zA-Z0-9_\-\.]+$/.test(rawPath)) {
@@ -211,7 +211,7 @@
           nameInput.focus(); return;
         }
 
-        var fullPath = '/' + rawPath + '.html';
+        const fullPath = '/' + rawPath + '.html';
 
         submitBtn.disabled = true;
         submitBtn.textContent = '保存中…';
@@ -228,7 +228,7 @@
         })
         .then(function(res) {
           if (res.ok && res.data.success) {
-            var np = normalizePath(fullPath);
+            const np = normalizePath(fullPath);
             if (name) { NAMES[np] = name; } else { delete NAMES[np]; }
             applyNames();
             closeModal();
