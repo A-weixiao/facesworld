@@ -1,11 +1,17 @@
-// POST /api/review-decision  { path, decision: 'approve'|'reject', reason? }
-// 审核员通过或拒绝草稿
+// POST /api/review-decision
+// { type: 'draft'|'file', path, decision: 'approve'|'reject', reason? }
+// 审核员通过或拒绝草稿 / 上传的图片
+// 原 file-review-decision.js 已合并到此
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
-import { getInstallationToken } from '../_lib/github.js';
+import {
+  getInstallationToken, getFileMeta, putBinaryFile, deleteFile
+} from '../_lib/github.js';
 import { getDraft } from '../_lib/drafts.js';
 import { publishDraft } from '../_lib/publish-draft.js';
 import { sendMessage } from '../_lib/messages.js';
+
+const MAX_REASON = 500;
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -17,16 +23,36 @@ export async function onRequestPost(context) {
   try { body = await request.json(); }
   catch (e) { return json({ error: '请求格式错误' }, 400); }
 
-  const draftPath = (body.path || '').trim();
+  const type = String(body.type || 'draft').trim();
   const decision = String(body.decision || '').trim();
-  const reason = String(body.reason || '').trim().slice(0, 500);
+  const reason = String(body.reason || '').trim().slice(0, MAX_REASON);
 
-  if (!draftPath || !/^drafts\/[a-z0-9-]+\.html$/.test(draftPath)) {
-    return json({ error: '草稿路径不合法' }, 400);
+  if (type !== 'draft' && type !== 'file') {
+    return json({ error: 'type 必须是 draft 或 file' }, 400);
   }
   if (decision !== 'approve' && decision !== 'reject') {
     return json({ error: 'decision 必须是 approve 或 reject' }, 400);
   }
+
+  // draft: path = drafts/xxx.html
+  // file:  path = local--files-pending/xxx
+  const rawPath = String(body.path || body.pendingPath || '').trim().replace(/^\//, '');
+
+  if (type === 'draft') {
+    if (!/^drafts\/[a-z0-9-]+\.html$/.test(rawPath)) {
+      return json({ error: '草稿路径不合法' }, 400);
+    }
+    return handleDraftDecision(context, user, rawPath, decision, reason);
+  }
+
+  if (!/^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(rawPath)) {
+    return json({ error: '图片路径不合法' }, 400);
+  }
+  return handleFileDecision(context, user, rawPath, decision, reason);
+}
+
+async function handleDraftDecision(context, user, draftPath, decision, reason) {
+  const { env } = context;
 
   try {
     const review = await env.DB.prepare(
@@ -38,15 +64,11 @@ export async function onRequestPost(context) {
       return json({ error: '该草稿已被审核（状态：' + review.status + '）' }, 409);
     }
 
-    // 任何管理员 / 站长都能审，不限被点名的 reviewer
     const isOwner = user.is_owner === true;
     const isAdmin = user.is_admin === true;
-    const isModerator = isOwner || isAdmin;
-
-    if (!isModerator) {
+    if (!isOwner && !isAdmin) {
       return json({ error: '只有管理员或站长可以审核' }, 403);
     }
-
     // 不能审核自己的（站长例外）
     if (review.author_id === user.id && !isOwner) {
       return json({ error: '不能审核自己的草稿' }, 403);
@@ -64,59 +86,138 @@ export async function onRequestPost(context) {
 
     const now = Date.now();
 
-    if (decision === 'approve') {
-      const token = await getInstallationToken(env);
-
-      const authorRow = await env.DB.prepare(
-        'SELECT id, username FROM users WHERE id = ?'
-      ).bind(review.author_id).first();
-
-      if (!authorRow) {
-        return json({ error: '草稿作者不存在' }, 404);
-      }
-
-      const authorUser = { id: authorRow.id, username: authorRow.username };
-
-      try {
-        const result = await publishDraft(env, token, draftPath, authorUser, context);
-
-        await env.DB.prepare(
-          'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE draft_path = ?'
-        ).bind('approved', user.id, now, draftPath).run();
-
-        let approvedMsg;
-        if (result.overwrite) {
-          approvedMsg = '您的作品《' + draftTitle + '》已更新。';
-        } else {
-          approvedMsg = '您的作品《' + draftTitle + '》已通过审核。';
-        }
-        await sendMessage(env, review.author_id, approvedMsg, null);
-
-        return json({
-          success: true,
-          decision: 'approve',
-          path: result.path,
-          overwrite: result.overwrite || false
-        });
-      } catch (e) {
-        // 发布失败：审核记录回滚为 pending
-        await env.DB.prepare(
-          'UPDATE draft_reviews SET status = ?, decided_by = NULL, decided_at = NULL WHERE draft_path = ?'
-        ).bind('pending', draftPath).run();
-        return json({ error: '提交失败：' + e.message }, 500);
-      }
-    } else {
+    if (decision === 'reject') {
       await env.DB.prepare(
         'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ?, reject_reason = ? WHERE draft_path = ?'
       ).bind('rejected', user.id, now, reason || null, draftPath).run();
 
       let msg = '您的作品《' + draftTitle + '》未通过审核。';
       if (reason) msg += '\n\n原因：' + reason;
-
       await sendMessage(env, review.author_id, msg, null);
 
       return json({ success: true, decision: 'reject' });
     }
+
+    // approve
+    const token = await getInstallationToken(env);
+
+    const authorRow = await env.DB.prepare(
+      'SELECT id, username FROM users WHERE id = ?'
+    ).bind(review.author_id).first();
+    if (!authorRow) return json({ error: '草稿作者不存在' }, 404);
+
+    const authorUser = { id: authorRow.id, username: authorRow.username };
+
+    try {
+      const result = await publishDraft(env, token, draftPath, authorUser, context);
+
+      await env.DB.prepare(
+        'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE draft_path = ?'
+      ).bind('approved', user.id, now, draftPath).run();
+
+      const approvedMsg = result.overwrite
+        ? '您的作品《' + draftTitle + '》已更新。'
+        : '您的作品《' + draftTitle + '》已通过审核。';
+      await sendMessage(env, review.author_id, approvedMsg, null);
+
+      return json({
+        success: true,
+        decision: 'approve',
+        path: result.path,
+        overwrite: result.overwrite || false
+      });
+    } catch (err) {
+      // 发布失败：审核记录回滚为 pending
+      await env.DB.prepare(
+        'UPDATE draft_reviews SET status = ?, decided_by = NULL, decided_at = NULL WHERE draft_path = ?'
+      ).bind('pending', draftPath).run();
+      return json({ error: '提交失败：' + err.message }, 500);
+    }
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
+  }
+}
+
+async function handleFileDecision(context, user, pendingPath, decision, reason) {
+  const { env } = context;
+
+  try {
+    const review = await env.DB.prepare(
+      'SELECT * FROM file_reviews WHERE pending_path = ?'
+    ).bind(pendingPath).first();
+
+    if (!review) return json({ error: '找不到审核记录' }, 404);
+    if (review.status !== 'pending') {
+      return json({ error: '该图片已被审核' }, 409);
+    }
+
+    const isOwner = user.is_owner === true;
+    const isAdmin = user.is_admin === true;
+    if (!isOwner && !isAdmin) {
+      return json({ error: '只有管理员或站长可以审核' }, 403);
+    }
+    if (review.uploader_id === user.id && !isOwner) {
+      return json({ error: '不能审核自己上传的图片' }, 403);
+    }
+
+    const token = await getInstallationToken(env);
+    const now = Date.now();
+
+    if (decision === 'reject') {
+      try {
+        const pm = await getFileMeta(token, pendingPath);
+        if (pm) await deleteFile(token, pendingPath, 'Reject: ' + pendingPath, pm.sha);
+      } catch (e) {}
+
+      await env.DB.prepare(
+        'UPDATE file_reviews SET status = ?, decided_by = ?, decided_at = ?, reject_reason = ? WHERE pending_path = ?'
+      ).bind('rejected', user.id, now, reason || null, pendingPath).run();
+
+      let msg = '您上传的图片「' + review.final_name + '」未通过审核。';
+      if (reason) msg += '\n\n原因：' + reason;
+      await sendMessage(env, review.uploader_id, msg, null);
+
+      return json({ success: true, decision: 'reject' });
+    }
+
+    // approve
+    const finalPath = 'local--files/' + review.final_name;
+
+    const existing = await getFileMeta(token, finalPath);
+    if (existing) {
+      return json({ error: '正式目录已有同名文件，无法通过' }, 409);
+    }
+
+    // 用 Contents API 返回的 base64 content 搬运
+    // 上传上限 5MB，GitHub 会在 meta.content 里返回完整 base64
+    const meta = await getFileMeta(token, pendingPath);
+    if (!meta || !meta.content) {
+      return json({ error: '无法读取待审核文件' }, 500);
+    }
+    const b64 = meta.content.replace(/\n/g, '');
+
+    await putBinaryFile(
+      token,
+      finalPath,
+      b64,
+      'Approve file: ' + review.final_name + ' (by ' + user.username + ')'
+    );
+
+    try {
+      const pm = await getFileMeta(token, pendingPath);
+      if (pm) await deleteFile(token, pendingPath, 'Remove pending: ' + pendingPath, pm.sha);
+    } catch (e) {}
+
+    await env.DB.prepare(
+      'UPDATE file_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE pending_path = ?'
+    ).bind('approved', user.id, now, pendingPath).run();
+
+    await sendMessage(env, review.uploader_id,
+      '您上传的图片「' + review.final_name + '」已通过审核。',
+      null
+    );
+
+    return json({ success: true, decision: 'approve', name: review.final_name });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

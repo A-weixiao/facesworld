@@ -1,7 +1,9 @@
-// GET /api/review-info?path=drafts/xxx.html
-// 站长 / 管理员：完整信息 + canReview
-// 作者本人（非管理员）：只看状态
-// 其他登录用户：无权限
+// GET /api/review-info?type=draft|file&path=xxx
+// 返回审核详情
+//   · 站长 / 管理员：完整信息 + canReview
+//   · 作者 / 上传者本人（非管理员）：只看状态
+//   · 其他登录用户：无权限
+// 原 image-review-info.js 已合并到此
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getDraft } from '../_lib/drafts.js';
@@ -13,10 +15,28 @@ export async function onRequestGet(context) {
   if (!user) return json({ error: '请先登录' }, 401);
 
   const url = new URL(request.url);
-  const draftPath = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
-  if (!/^drafts\/[a-z0-9-]+\.html?$/i.test(draftPath)) {
+  const type = (url.searchParams.get('type') || 'draft').trim();
+  const rawPath = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
+
+  if (type !== 'draft' && type !== 'file') {
+    return json({ error: 'type 必须是 draft 或 file' }, 400);
+  }
+
+  if (type === 'draft') {
+    if (!/^drafts\/[a-z0-9-]+\.html?$/i.test(rawPath)) {
+      return json({ error: '路径不合法' }, 400);
+    }
+    return handleDraftInfo(context, user, rawPath);
+  }
+
+  if (!/^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(rawPath)) {
     return json({ error: '路径不合法' }, 400);
   }
+  return handleFileInfo(context, user, rawPath);
+}
+
+async function handleDraftInfo(context, user, draftPath) {
+  const { env } = context;
 
   try {
     const review = await env.DB.prepare(
@@ -31,16 +51,22 @@ export async function onRequestGet(context) {
     const status = review ? review.status : null;
     const pending = status === 'pending';
 
-    // 任何管理员 / 站长都能审；不能审自己的（站长例外）
     const canReview = pending && isModerator && (!isAuthor || isOwner);
 
     if (isModerator) {
+      let title = draftPath;
+      if (review) {
+        try {
+          const rec = await getDraft(env, draftPath);
+          if (rec && rec.title) title = rec.title;
+        } catch (e) {}
+      }
       return json({
         path: draftPath,
-        title: review ? (await readDraftTitle(env, draftPath)) : draftPath,
-        status: status,
+        title,
+        status,
         authorId: review ? review.author_id : null,
-        canReview: canReview,
+        canReview,
         rejectReason: review ? review.reject_reason : null,
         decidedAt: review ? review.decided_at : null,
         type: 'draft'
@@ -50,7 +76,7 @@ export async function onRequestGet(context) {
     if (isAuthor) {
       return json({
         path: draftPath,
-        status: status,
+        status,
         canReview: false,
         rejectReason: review && status === 'rejected' ? review.reject_reason : null,
         decidedAt: review ? review.decided_at : null,
@@ -64,11 +90,54 @@ export async function onRequestGet(context) {
   }
 }
 
-async function readDraftTitle(env, draftPath) {
+async function handleFileInfo(context, user, pendingPath) {
+  const { env } = context;
+
   try {
-    const rec = await getDraft(env, draftPath);
-    return (rec && rec.title) || draftPath;
+    const review = await env.DB.prepare(
+      'SELECT * FROM file_reviews WHERE pending_path = ?'
+    ).bind(pendingPath).first();
+
+    if (!review) {
+      return json({ forbidden: true, status: null, type: 'image' });
+    }
+
+    const isOwner = user.is_owner === true;
+    const isAdmin = user.is_admin === true;
+    const isModerator = isOwner || isAdmin;
+    const isUploader = review.uploader_id === user.id;
+
+    const pending = review.status === 'pending';
+    const canReview = pending && isModerator && (!isUploader || isOwner);
+
+    if (isModerator) {
+      return json({
+        path: pendingPath,
+        url: '/' + pendingPath,
+        name: review.final_name,
+        status: review.status,
+        uploaderId: review.uploader_id,
+        canReview,
+        rejectReason: review.reject_reason,
+        decidedAt: review.decided_at,
+        type: 'image'
+      });
+    }
+
+    if (isUploader) {
+      return json({
+        path: pendingPath,
+        name: review.final_name,
+        status: review.status,
+        canReview: false,
+        rejectReason: review.status === 'rejected' ? review.reject_reason : null,
+        decidedAt: review.decided_at,
+        type: 'image'
+      });
+    }
+
+    return json({ forbidden: true, status: null, type: 'image' });
   } catch (e) {
-    return draftPath;
+    return json({ error: e.message || String(e) }, 500);
   }
 }

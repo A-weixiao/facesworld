@@ -7,6 +7,10 @@ import {
   getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile, safeUpdate
 } from '../_lib/github.js';
 import {
+  findCascadeMoves, renamePageFile,
+  renamePageInD1, renameInListNames
+} from '../_lib/page-rename.js';
+import {
   getPage, upsertPage, scheduleMirror
 } from '../_lib/pages.js';
 
@@ -35,96 +39,6 @@ function computeNewPath(srcPath, target) {
   base = base.replace(/^(old-|trimmed-)+/, '');
 
   return dir + wantedPrefix + base + ext;
-}
-
-// 级联下推：
-//   old-xxx.html       → old-old-xxx.html
-//   old-old-xxx.html   → old-old-old-xxx.html
-//   trimmed-xxx.html   → trimmed-trimmed-xxx.html
-//   old-trimmed-xxx    → old-old-trimmed-xxx
-const MAX_CASCADE = 20;
-
-function pushDownName(path) {
-  const slashIdx = path.lastIndexOf('/');
-  const dir = slashIdx >= 0 ? path.slice(0, slashIdx + 1) : '';
-  const name = slashIdx >= 0 ? path.slice(slashIdx + 1) : path;
-
-  // trimmed-xxx.html → old-xxx.html
-  const m = name.match(/^trimmed-(.+)\.(html?)$/i);
-  if (m) {
-    return dir + 'old-' + m[1] + '.' + m[2];
-  }
-
-  // 其他一律叠一层 old-
-  return dir + 'old-' + name;
-}
-
-// 探测从 path 出发的级联链，返回 [{from, to}, ...] 从浅到深
-async function findCascadeMoves(token, path) {
-  const moves = [];
-  let current = path;
-
-  while (true) {
-    const meta = await getFileMeta(token, current);
-    if (!meta) break;
-    const next = pushDownName(current);
-    moves.push({ from: current, to: next });
-    current = next;
-
-    if (moves.length >= MAX_CASCADE) {
-      throw new Error('级联层数超过 ' + MAX_CASCADE + ' 层，可能有异常');
-    }
-  }
-
-  return moves;
-}
-
-async function renamePageFile(token, from, to) {
-  const content = await getFileRaw(token, from);
-  if (content === null) throw new Error('源文件不存在：' + from);
-
-  await putFile(token, to, content, 'Cascade rename: ' + from + ' → ' + to);
-
-  const meta = await getFileMeta(token, from);
-  if (meta) {
-    await deleteFile(token, from, 'Cascade remove: ' + from, meta.sha);
-  }
-}
-
-async function renamePageInD1(env, from, to) {
-  const fromFull = '/' + from;
-  const toFull = '/' + to;
-
-  await env.DB.batch([
-    env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(toFull, fromFull),
-    env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?').bind(toFull, fromFull),
-    env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(toFull, fromFull)
-  ]);
-}
-
-async function renameInListNames(token, from, to) {
-  try {
-    await safeUpdate(
-      token,
-      'list-names.json',
-      function(arr) {
-        if (!Array.isArray(arr)) return arr;
-        const oldKey = '/' + from;
-        const newKey = '/' + to;
-        let changed = false;
-        for (let i = 0; i < arr.length; i++) {
-          if (arr[i] && arr[i].path === oldKey) {
-            arr[i].path = newKey;
-            changed = true;
-          }
-        }
-        return changed ? formatJsonArray(arr) : null;
-      },
-      'Cascade rename: ' + from + ' → ' + to
-    );
-  } catch (e) {
-    console.warn('[cascade] list-names 更新失败:', e.message);
-  }
 }
 
 export async function onRequestPost(context) {

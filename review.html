@@ -908,13 +908,14 @@
         for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = true;
 
         try {
-          const payload = isDraft
-            ? { path: targetPath, decision: decision, reason: reason }
-            : { pendingPath: targetPath, decision: decision, reason: reason };
-
           const isDraftNow = /^drafts\//.test(targetPath);
-          const decisionUrl = isDraftNow ? '/api/review-decision' : '/api/file-review-decision';
-          const resp = await fetch(decisionUrl, {
+          const payload = {
+            type: isDraftNow ? 'draft' : 'file',
+            path: targetPath,
+            decision: decision,
+            reason: reason
+          };
+          const resp = await fetch('/api/review-decision', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -958,9 +959,8 @@
           return;
         }
 
-        const infoUrl = isDraft
-          ? '/api/review-info?path=' + encodeURIComponent(targetPath)
-          : '/api/image-review-info?path=' + encodeURIComponent(targetPath);
+        const infoUrl = '/api/review-info?type=' + (isDraft ? 'draft' : 'file') +
+                        '&path=' + encodeURIComponent(targetPath);
 
         contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
         fetch(infoUrl, { credentials: 'same-origin' })
