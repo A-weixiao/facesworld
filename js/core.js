@@ -96,7 +96,7 @@
     var codeStore = [];
     out = out.replace(/`([^`\n]+)`/g, function (m, code) {
       codeStore.push(code);
-      return '\u0000C' + (codeStore.length - 1) + '\u0000';
+      return '\uE000C' + (codeStore.length - 1) + '\uE000';
     });
 
     //  被拒绝的 Markdown 放这里 —— 避免后续裸 URL 二次处理
@@ -106,7 +106,7 @@
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
       if (!/^\/(?:local--files|forum-images)\//.test(url)) {
         rawStore.push(m);
-        return '\u0000T' + (tagStore.length - 1) + '\u0000';
+        return '\uE000T' + (tagStore.length - 1) + '\uE000';
       }
       var urlAttr = escapeAttr(url);
       return '<a class="md-img-link" href="' + urlAttr + '">' +
@@ -123,7 +123,7 @@
 
       if ((isExternal && looksLikeImage) || (!isInternal && !isExternal)) {
         rawStore.push(m);
-        return '\u0000R' + (rawStore.length - 1) + '\u0000';
+        return '\uE000R' + (rawStore.length - 1) + '\uE000';
       }
 
       if (isExternal) {
@@ -158,7 +158,7 @@
     var tagStore = [];
     out = out.replace(/<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*\/?>/gi, function (m) {
       tagStore.push(m);
-      return '\u0000T' + (tagStore.length - 1) + '\u0000';
+      return '\uE000T' + (tagStore.length - 1) + '\uE000';
     });
 
     // 9) 处理裸 URL
