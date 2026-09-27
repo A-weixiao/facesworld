@@ -1,21 +1,10 @@
-// ==============================================================
-// functions/_lib/github.js
 // GitHub App 认证 + Contents API 封装
-//
-//  已包含：
-//   · ConflictError + safeUpdate（乐观锁重试）
-//   · 409 / 422 分开处理（422 只有明确提到 sha 冲突才算冲突）
-//   · safeUpdate 单次读取（用 meta.content，不再重复调 getFileRaw）
-//   · b64DecodeUnicode 辅助函数
-// ==============================================================
+// 409 / 422 分开处理：422 只在明确提到 sha 冲突时才算 ConflictError
 
 const OWNER  = 'A-weixiao';
 const REPO   = 'facesworld';
 const BRANCH = 'main';
 
-// ============================================================
-// 冲突异常
-// ============================================================
 export class ConflictError extends Error {
   constructor(path) {
     super('文件已被他人修改：' + path);
@@ -24,9 +13,6 @@ export class ConflictError extends Error {
   }
 }
 
-// ============================================================
-// GitHub App 认证
-// ============================================================
 let _cachedToken = null;
 let _cachedExpiry = 0;
 
@@ -66,9 +52,6 @@ function base64url(bytes) {
   return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-// ============================================================
-// 编码工具
-// ============================================================
 export function b64EncodeUnicode(str) {
   const bytes = new TextEncoder().encode(str);
   let binary = '';
@@ -84,9 +67,6 @@ export function b64DecodeUnicode(b64) {
   return new TextDecoder().decode(bytes);
 }
 
-// ============================================================
-// 读取
-// ============================================================
 export async function getFileRaw(token, path) {
   const res = await fetch(
     'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH,
@@ -119,11 +99,7 @@ export async function getFileMeta(token, path) {
   return res.json();
 }
 
-// ============================================================
-// 列出目录内容
-//   返回 GitHub Contents API 的数组；目录不存在返回 null
-//   非数组（比如 path 指向文件）也返回 null
-// ============================================================
+// 返回 Contents API 数组；目录不存在或 path 指向文件 → null
 export async function listDir(token, path) {
   const res = await fetch(
     'https://api.github.com/repos/' + OWNER + '/' + REPO +
@@ -145,11 +121,8 @@ export async function listDir(token, path) {
   return data;
 }
 
-// ============================================================
-// 判断 422 是不是真的 sha 冲突
-// （GitHub Contents API 的 422 语义很多：路径非法、branch 不存在、
-//   内容过大、sha 冲突…… 只有明确和 sha 相关的才是冲突）
-// ============================================================
+// 422 语义多（路径非法 / branch 不存在 / 内容过大 / sha 冲突）
+// 只有明确和 sha 相关的才算 ConflictError
 async function read422Body(res) {
   let bodyText = '';
   try { bodyText = await res.text(); } catch (e) { bodyText = ''; }
@@ -158,9 +131,6 @@ async function read422Body(res) {
   return { conflict: conflict, body: bodyText };
 }
 
-// ============================================================
-// 写入（文本）
-// ============================================================
 export async function putFile(token, path, content, message, sha) {
   const body = {
     message: message,
@@ -198,9 +168,6 @@ export async function putFile(token, path, content, message, sha) {
   return res.json();
 }
 
-// ============================================================
-// 删除
-// ============================================================
 export async function deleteFile(token, path, message, sha) {
   const res = await fetch(
     'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path,
@@ -231,9 +198,6 @@ export async function deleteFile(token, path, message, sha) {
   return res.json();
 }
 
-// ============================================================
-// 写入（二进制，用于头像等）
-// ============================================================
 export async function putBinaryFile(token, path, base64Content, message, sha) {
   const body = {
     message: message,
@@ -271,27 +235,10 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
   return res.json();
 }
 
-// ============================================================
-//  safeUpdate：自动重试的读-改-写
-//
-//   用法：
-//     await safeUpdate(token, 'drafts.json', function(list) {
-//       list.push(newItem);
-//       return formatJsonArray(list);   // 返回序列化后的字符串
-//     }, 'commit message');
-//
-//   mutator 参数：
-//     - 收到的是解析后的 JSON（数组或对象）
-//     - 返回序列化后的字符串 → 写回
-//     - 返回 null 或 undefined → 视为"无需更新"，跳过
-//
-//   options：
-//     - maxRetries：最大重试次数（默认 3）
-//     - defaultEmpty：文件不存在时的默认值（默认 []）
-//
-//   只读一次 meta（含 base64 content），避免双倍 API 配额
-//   只有在文件过大时（meta.content 为空）才 fallback 到 getFileRaw
-// ============================================================
+// safeUpdate：读-改-写 + 乐观锁重试
+//   mutator(current) 返回序列化字符串 → 写回；返回 null/undefined → 跳过
+//   options: { maxRetries = 3, defaultEmpty = [] }
+//   只读一次 meta（含 base64 content）避免双倍配额；meta.content 为空时 fallback 到 getRaw
 export async function safeUpdate(token, path, mutator, message, options) {
   options = options || {};
   var maxRetries = options.maxRetries || 3;
@@ -382,13 +329,12 @@ export async function getInstallationToken(env) {
   );
   if (!tokenRes.ok) throw new Error('获取 access token 失败：' + tokenRes.status);
 
-  //  读 token + 缓存 + 返回
   const tokenData = await tokenRes.json();
   if (!tokenData || !tokenData.token) {
     throw new Error('GitHub 返回的 access_token 为空');
   }
 
-  //  GitHub 给的 token 有效期 1 小时，缓存 55 分钟留余量
+  // token 有效期 1 小时，缓存 55 分钟留余量
   _cachedToken = tokenData.token;
   _cachedExpiry = now + 55 * 60 * 1000;
   return _cachedToken;

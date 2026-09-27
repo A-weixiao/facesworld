@@ -1,8 +1,4 @@
-// ==============================================================
-// functions/_lib/auth.js
-// 账号系统公共函数
-// 注意：下划线开头的目录不会被当成路由，只作为共享模块
-// ==============================================================
+// 账号系统公共函数（_lib/ 下划线目录不路由，仅作共享模块）
 
 export const SESSION_DAYS = 30;
 
@@ -78,6 +74,7 @@ export function validateUsername(u) {
   if (/^\d+$/.test(u)) return '用户名不能是纯数字';
   return null;
 }
+
 export function validatePassword(p) {
   if (typeof p !== 'string') return '密码格式不正确';
   if (p.length < 6) return '密码至少 6 位';

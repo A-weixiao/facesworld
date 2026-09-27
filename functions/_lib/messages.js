@@ -1,20 +1,10 @@
-// ==============================================================
-// functions/_lib/messages.js
-// 站内消息工具 —— 读写都在这里
-// 发送只能从服务端代码调用 sendMessage()，不暴露 HTTP 接口
-// ==============================================================
+// 站内消息工具。发送只能服务端调 sendMessage()，不暴露 HTTP 接口
 
 function genId() {
   return 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
 }
 
-/**
- * 给某个用户发消息（仅限服务端调用）
- * @param env D1
- * @param userId 接收方
- * @param content 消息内容（纯文本）
- * @param from 发送方 { id, username } 或 null（系统消息）
- */
+// from 传 { id, username } 或 null（系统消息）
 export async function sendMessage(env, userId, content, from) {
   if (!userId || !content) return null;
   var id = genId();

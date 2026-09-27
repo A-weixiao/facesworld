@@ -1,14 +1,6 @@
-// ==============================================================
-// functions/_lib/publish-draft.js
-// 把草稿发布为正式页面（内部函数）
-//
-//  数据源：D1（drafts 表 + pages 表）
-//
-//  两种发布模式：
-//    · 普通草稿 → 新建页面 /xxx.html
-//    · 编辑副本（xxx-edit-{ts}.html）→ 覆盖 /xxx.html
-//      保留原页面的 author / authorId / date / coAuthors / 评论 / 评分
-// ==============================================================
+// 把草稿发布为正式页面
+// 普通草稿 → 新建 /xxx.html
+// 编辑副本（xxx-edit-{ts}.html）→ 覆盖 /xxx.html，保留原页面的 author/date/coAuthors/评论/评分
 
 import {
   getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile
@@ -21,11 +13,10 @@ import {
 } from './page-rename.js';
 
 export async function publishDraft(env, token, draftPath, user, context) {
-  // ---- 1) 从 D1 读草稿 ----
   const record = await getDraft(env, draftPath);
 
   if (!record) {
-    //  可能上次已经发布完成（D1 记录已删）
+    // 可能上次已发布完成（D1 记录已删）；检查目标文件是否存在
     const rawName = draftPath.replace(/^drafts\//, '');
     const editMatch = rawName.match(/^(.+)-edit-\d+\.html?$/i);
     const checkName = editMatch ? editMatch[1] + '.html' : rawName;
@@ -45,7 +36,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
   }
   if (record.authorId == null) throw new Error('草稿缺少 authorId');
 
-  // ---- 2) 目标路径 ----
   const rawName = draftPath.replace(/^drafts\//, '');
   const editMatch = rawName.match(/^(.+)-edit-\d+\.html?$/i);
   const isEditCopy = !!editMatch;
@@ -54,26 +44,22 @@ export async function publishDraft(env, token, draftPath, user, context) {
   const targetPath = fileName;
   const targetFullPath = '/' + targetPath;
 
-  // ---- 3) 探测根目录 ----
   const targetMeta = await getFileMeta(token, targetPath);
-
-  // ---- 4) 读草稿内容 ----
   const draftContent = await getFileRaw(token, draftPath);
 
-  // ---- 5) 写根目录 HTML ----
+  // 写根目录 HTML
   if (targetMeta) {
-    //  目标已存在
     if (draftContent === null) {
-      //  草稿文件已被删 → 视为"写文件已完成"，跳过
+      // 草稿文件已被删 → 视为写文件已完成，跳过
     } else {
       let targetContent = null;
       try { targetContent = await getFileRaw(token, targetPath); }
       catch (e) { throw new Error('读取目标文件失败：' + e.message); }
 
       if (targetContent === draftContent) {
-        //  内容相同 → 跳过 putFile
+        // 内容相同，跳过 putFile
       } else if (isEditCopy) {
-        //  编辑副本 → 允许覆盖
+        // 编辑副本允许覆盖
         await putFile(
           token,
           targetPath,
@@ -86,7 +72,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
       }
     }
   } else {
-    //  目标不存在 → 新建
     if (draftContent === null) throw new Error('草稿文件不存在');
     await putFile(
       token,
@@ -96,13 +81,13 @@ export async function publishDraft(env, token, draftPath, user, context) {
     );
   }
 
-  // ---- 6) 写 D1 pages ----
+  // 写 pages 表
   if (isEditCopy && targetMeta) {
-    //  编辑副本：保留原页面的元数据（author / authorId / date / coAuthors）
+    // 编辑副本保留原页面的元数据（author/authorId/date/coAuthors）
     const existingPage = await getPage(env, targetPath);
 
     if (existingPage) {
-      //  去掉"（编辑副本）"后缀
+      // 去掉"（编辑副本）"后缀
       var cleanTitle = String(record.title || '').replace(/（编辑副本）\s*$/, '');
       if (!cleanTitle) cleanTitle = existingPage.title || targetPath;
 
@@ -122,7 +107,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
         lastMovedAt: existingPage.lastMovedAt || 0
       });
     } else {
-      //  目标无 page 记录（异常情况）→ 走新建路径
+      // 目标无 page 记录（异常）→ 走新建
       var currentAuthor2 = record.author;
       try {
         const uRow = await env.DB.prepare(
@@ -141,7 +126,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
       });
     }
   } else {
-    //  普通草稿：新建
+    // 普通草稿：新建
     var currentAuthor = record.author;
     try {
       const uRow = await env.DB.prepare(
@@ -162,11 +147,10 @@ export async function publishDraft(env, token, draftPath, user, context) {
     });
   }
 
-  // ---- 7) 删 D1 草稿记录 ----
   await deleteDraft(env, draftPath);
 
-  // ---- 7.5) 归档降级（仅普通草稿） ----
-  //    编辑副本不触发 —— 原页面本来就存在，降级逻辑会和它的归档冲突
+  // 归档降级（仅普通草稿）
+  // 编辑副本不触发 —— 原页面本来就存在，降级逻辑会和它的归档冲突
   if (!isEditCopy) {
     try {
       const trimmedPath = 'trimmed-' + targetPath;
@@ -182,7 +166,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
     }
   }
 
-  // ---- 8) 删草稿文件 ----
+  // 删草稿文件
   try {
     const draftMeta = await getFileMeta(token, draftPath);
     if (draftMeta) {
@@ -192,7 +176,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
     console.warn('[publish-draft] 删草稿文件失败:', e.message);
   }
 
-  // ---- 9) 异步：镜像 + 反链 ----
+  // 异步：镜像 + 反链
   if (context) {
     scheduleMirror(token, env, context);
     scheduleDraftsMirror(token, env, context);
@@ -217,7 +201,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
   };
 }
 
-/** 便捷：从 user 或 D1 读 token */
 export async function getTokenForPublish(env) {
   return await getInstallationToken(env);
 }

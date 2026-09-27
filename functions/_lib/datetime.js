@@ -1,15 +1,7 @@
-// ==============================================================
-// functions/_lib/datetime.js
-// 面向用户显示的时间格式化
-//
-//  Cloudflare Workers 运行在 UTC 时区。new Date().getHours()
-//  返回的是 UTC 小时，比北京时间晚 8 小时。
-//
-//  本模块提供北京时间格式化函数，仅用于"展示给用户看的时间字符串"。
-//  用于逻辑比较的时间戳（Date.now()、session 过期）不要用它。
-//
-//  中国自 1991 年起不再使用夏令时，UTC+8 是固定偏移。
-// ==============================================================
+// 北京时间格式化
+// Workers 运行在 UTC，getHours() 返回 UTC 小时 → 本模块用固定 +8 偏移
+// 只用于展示字符串；时间戳比较用 Date.now()
+// 中国自 1991 起无夏令时，UTC+8 固定
 
 const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
 
@@ -17,10 +9,6 @@ function pad(n) {
   return String(n).padStart(2, '0');
 }
 
-/**
- * 格式化为北京时间字符串 "YYYY-MM-DD HH:MM"
- * @param {Date|number} [input] 默认当前时间
- */
 export function formatBeijingDate(input) {
   const date = input == null
     ? new Date()
@@ -34,9 +22,6 @@ export function formatBeijingDate(input) {
     ':' + pad(shifted.getUTCMinutes());
 }
 
-/**
- * 格式化为北京时间日期 "YYYY-MM-DD"
- */
 export function formatBeijingDay(input) {
   const date = input == null
     ? new Date()

@@ -1,22 +1,9 @@
-// ==============================================================
-// functions/_lib/pages.js
-// pages.json 的 D1 版本
-//
-//  设计目标：
-//    · 所有读写 pages 数据的代码走这里，不再直接读 pages.json
-//    · 保留和 pages.json 完全一致的数据结构（前端零改动）
-//    · 提供把 D1 内容 dump 回 pages.json 的镜像工具
-//
-//  前端仍读 /pages.json（静态文件），由 dumpToGitHub 保持同步。
-// ==============================================================
+// pages 表的 D1 封装。所有读写走这里，不再直接读 pages.json
+// pages.json 降级为镜像文件（dumpToGitHub），前端读的是这个静态文件
 
 import { getFileMeta, putFile, safeUpdate } from './github.js';
 
 const PAGES_FILE = 'pages.json';
-
-// ============================================================
-// 字段映射：DB row ↔ JS 对象
-// ============================================================
 
 function safeJsonParse(s, fallback) {
   if (s == null) return fallback;
@@ -45,10 +32,6 @@ export function rowToPage(row) {
   };
 }
 
-// ============================================================
-// 读取
-// ============================================================
-
 export async function listPages(env) {
   const res = await env.DB.prepare(
     'SELECT * FROM pages ORDER BY date DESC'
@@ -71,10 +54,6 @@ export async function listPagesByAuthor(env, authorId) {
   ).bind(authorId).all();
   return (res.results || []).map(rowToPage);
 }
-
-// ============================================================
-// 写入
-// ============================================================
 
 export async function upsertPage(env, page) {
   const p = page || {};
@@ -109,7 +88,6 @@ export async function deletePage(env, pagePath) {
   await env.DB.prepare('DELETE FROM pages WHERE path = ?').bind(full).run();
 }
 
-// 路径变更（移动页面）
 export async function renamePage(env, oldPath, newPath) {
   const oldFull = '/' + String(oldPath || '').replace(/^\//, '');
   const newFull = '/' + String(newPath || '').replace(/^\//, '');
@@ -118,16 +96,11 @@ export async function renamePage(env, oldPath, newPath) {
   ).bind(newFull, oldFull).run();
 }
 
-// 清空（仅迁移时用）
 export async function clearAllPages(env) {
   await env.DB.prepare('DELETE FROM pages').run();
 }
 
-// ============================================================
-// 把 D1 内容 dump 回 pages.json（前端仍读这个文件）
-// ============================================================
-
-// 保证字段顺序稳定，方便人工 diff
+// 字段顺序固定，方便人工 diff
 function pageToJsonEntry(p) {
   var o = {};
   o.path = p.path;
@@ -160,8 +133,7 @@ export async function dumpToGitHub(token, env) {
   const entries = pages.map(pageToJsonEntry);
   const content = formatJsonArray(entries);
 
-  //  直接覆盖写 —— content 是本地算好的完整 JSON，
-  //  不需要读旧文件做并发控制（谁先写谁后写都是同一份内容）
+  // 直接覆盖写，本地已算好完整 JSON，无需乐观锁
   const meta = await getFileMeta(token, PAGES_FILE);
   await putFile(
     token,
@@ -174,12 +146,7 @@ export async function dumpToGitHub(token, env) {
   return { count: pages.length };
 }
 
-// ============================================================
-// 便捷：写入后异步镜像回 pages.json
-//   context.waitUntil 保证不阻塞响应
-// ============================================================
-//  镜像降级：6 小时内最多镜像一次
-//  写操作频繁时不会每次都打 GitHub API
+// 镜像降级：6 小时内最多一次，避免高频写打爆 GitHub API
 const MIRROR_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 export function scheduleMirror(token, env, context) {
@@ -195,9 +162,7 @@ export function scheduleMirror(token, env, context) {
 
         if (now - last < MIRROR_INTERVAL_MS) return;
 
-        //  先 dump，成功后写时间戳
-        //    并发场景下两次 dump 都会成功（内容相同，无害）
-        //    dump 失败 → 时间戳不写，下次请求会重试
+        // 先 dump 再写时间戳：dump 失败时下次请求会重试
         await dumpToGitHub(token, env);
 
         await env.DB.prepare(

@@ -1,20 +1,8 @@
-// ==============================================================
-// functions/_lib/drafts.js
-// drafts.json 的 D1 版本
-//
-//  和 _lib/pages.js 同构：
-//    · 所有读写走这里，不再直接读 drafts.json
-//    · 保留和 drafts.json 完全一致的数据结构（前端零改动）
-//    · dumpToGitHub 把 D1 内容写回 drafts.json（仅作备份）
-// ==============================================================
+// drafts 表的 D1 封装。和 _lib/pages.js 同构，drafts.json 降级为镜像
 
 import { getFileMeta, putFile } from './github.js';
 
 const DRAFTS_FILE = 'drafts.json';
-
-// ============================================================
-// 工具
-// ============================================================
 
 function safeJsonParse(s, fallback) {
   if (s == null) return fallback;
@@ -32,10 +20,6 @@ function formatJsonArray(arr) {
     arr.map(function (item) { return '  ' + JSON.stringify(item); }).join(',\n') +
     '\n]\n';
 }
-
-// ============================================================
-// 字段映射
-// ============================================================
 
 export function rowToDraft(row) {
   if (!row) return null;
@@ -64,10 +48,6 @@ function draftToJsonEntry(d) {
   return o;
 }
 
-// ============================================================
-// 读取
-// ============================================================
-
 export async function listDrafts(env) {
   const res = await env.DB.prepare(
     'SELECT * FROM drafts ORDER BY date DESC'
@@ -89,10 +69,6 @@ export async function getDraft(env, draftPath) {
   ).bind(p).first();
   return rowToDraft(row);
 }
-
-// ============================================================
-// 写入
-// ============================================================
 
 export async function upsertDraft(env, draft) {
   const d = draft || {};
@@ -126,16 +102,12 @@ export async function clearAllDrafts(env) {
   await env.DB.prepare('DELETE FROM drafts').run();
 }
 
-// ============================================================
-// 镜像：D1 → drafts.json（仅作备份）
-// ============================================================
-
 export async function dumpToGitHub(token, env) {
   const drafts = await listDrafts(env);
   const entries = drafts.map(draftToJsonEntry);
   const content = formatJsonArray(entries);
 
-  //  直接覆盖写 —— content 本地算好，不需要乐观锁
+  // 直接覆盖写，本地已算好完整 JSON
   const meta = await getFileMeta(token, DRAFTS_FILE);
   await putFile(
     token,
@@ -148,10 +120,7 @@ export async function dumpToGitHub(token, env) {
   return { count: drafts.length };
 }
 
-// ============================================================
-// 便捷：写操作后异步镜像
-// ============================================================
-
+// 镜像降级：6 小时内最多一次
 const MIRROR_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 export function scheduleDraftsMirror(token, env, context) {
