@@ -515,6 +515,97 @@
       gap: 8px;
       justify-content: flex-end;
     }
+
+    /* ===== 评论区 Markdown 输出 ===== */
+    .forum-content p { margin: 0 0 8px 0; }
+    .forum-content p:last-child { margin-bottom: 0; }
+
+    .forum-content h1,
+    .forum-content h2,
+    .forum-content h3,
+    .forum-content h4,
+    .forum-content h5,
+    .forum-content h6 {
+      margin: 12px 0 6px;
+      font-weight: bold;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+    .forum-content h1 { font-size: 1.3rem; }
+    .forum-content h2 { font-size: 1.15rem; }
+    .forum-content h3 { font-size: 1.05rem; }
+    .forum-content h4,
+    .forum-content h5,
+    .forum-content h6 { font-size: 1rem; }
+    .forum-content h1:first-child,
+    .forum-content h2:first-child,
+    .forum-content h3:first-child { margin-top: 0; }
+
+    .forum-content ul,
+    .forum-content ol {
+      margin: 6px 0;
+      padding-left: 24px;
+    }
+    .forum-content li { margin: 2px 0; }
+    .forum-content li input[type="checkbox"] {
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .forum-content blockquote {
+      margin: 8px 0;
+      padding: 4px 12px;
+      border-left: 3px solid var(--border-hover);
+      background: var(--bg-card);
+      color: var(--text-muted);
+    }
+    .forum-content blockquote p { margin: 0; }
+
+    .forum-content pre {
+      margin: 8px 0;
+      padding: 10px 12px;
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border-light);
+      border-radius: 3px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    .forum-content pre code {
+      padding: 0;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+    }
+
+    .forum-content hr {
+      margin: 12px 0;
+      border: none;
+      border-top: 1px solid var(--border-dashed);
+    }
+
+    .forum-content mark {
+      background: rgba(240, 160, 48, 0.25);
+      color: var(--text-primary);
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    .forum-content table {
+      margin: 8px 0;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    .forum-content th,
+    .forum-content td {
+      border: 1px solid var(--border-light);
+      padding: 4px 10px;
+      text-align: left;
+    }
+    .forum-content th {
+      background: var(--bg-sidebar);
+      font-weight: bold;
+    }
   </style>
 </head>
 <body>
@@ -595,6 +686,8 @@
   <script src="/js/content.js"></script>
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
+  <script src="/js/vendor/marked.min.js"></script>
+  <script src="/js/vendor/purify.min.js"></script>
   <script>
   (function() {
     'use strict';
@@ -699,7 +792,7 @@
           '<div class="forum-meta">' +
             '<span class="forum-author">' + authorHtml + '</span>' +
           '</div>' +
-          '<div class="forum-content">' + window.fw.renderUserContent(c.content) + '</div>' +
+          '<div class="forum-content">' + window.fw.renderMarkdown(c.content) + '</div>' +
           '<div class="forum-actions">' +
             '<span class="forum-date">' + esc(c.date || '') + '</span>' +
             '<button type="button" class="forum-action-btn forum-like-btn' + likedClass + '" ' +

@@ -205,6 +205,137 @@
     return out;
   }
 
+  // ============================================================
+  //  Markdown 渲染（仅评论区使用）
+  //    依赖 /js/vendor/marked.min.js + purify.min.js
+  //    未加载 → fallback 到纯文本转义 + 换行
+  //
+  //  安全策略：
+  //    · marked 输出 → DOMPurify 清洗
+  //    · 标签 / 属性 严格白名单
+  //    · 图片只允许站内 /local--files/ /forum-images/
+  //    · 外链自动加 target="_blank" + rel="noopener noreferrer"
+  // ============================================================
+
+  var MARKDOWN_READY = false;
+
+  function setupMarkdown() {
+    if (MARKDOWN_READY) return true;
+    if (typeof window.marked === 'undefined') return false;
+    if (typeof window.DOMPurify === 'undefined') return false;
+
+    //  marked 配置
+    try {
+      window.marked.setOptions({
+        breaks: true,
+        gfm: true,
+        headerIds: false,
+        mangle: false
+      });
+    } catch (e) {}
+
+    //  DOMPurify hook：图片 / 链接二次白名单
+    try {
+      window.DOMPurify.addHook('afterSanitizeAttributes', function (node) {
+        if (node.tagName === 'IMG') {
+          var src = node.getAttribute('src') || '';
+          if (!/^\/(?:local--files|forum-images)\//.test(src)) {
+            if (node.parentNode) node.parentNode.removeChild(node);
+          } else {
+            node.setAttribute('loading', 'lazy');
+            node.setAttribute('referrerpolicy', 'no-referrer');
+          }
+        }
+        if (node.tagName === 'A') {
+          var href = node.getAttribute('href') || '';
+          if (/^https?:\/\//i.test(href)) {
+            node.setAttribute('target', '_blank');
+            node.setAttribute('rel', 'noopener noreferrer');
+          }
+        }
+      });
+    } catch (e) {}
+
+    MARKDOWN_READY = true;
+    return true;
+  }
+
+  var MD_ALLOWED_TAGS = [
+    'p', 'br',
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'strong', 'em', 'del', 'mark',
+    'code', 'pre',
+    'blockquote',
+    'ul', 'ol', 'li',
+    'a', 'img',
+    'table', 'thead', 'tbody', 'tr', 'th', 'td',
+    'hr',
+    'input',
+    'sup', 'sub'
+  ];
+
+  var MD_ALLOWED_ATTR = [
+    'href', 'src', 'alt', 'title',
+    'type', 'checked', 'disabled'
+  ];
+
+  var MD_URI_REGEXP = /^(?:(?:https?):\/\/|\/(?:local--files|forum-images)\/)/i;
+
+  function renderMarkdown(text) {
+    var src = String(text == null ? '' : text);
+
+    //  库未就绪 → fallback
+    if (!setupMarkdown()) {
+      return esc(src).replace(/\n/g, '<br>');
+    }
+
+    // ---- 预处理 1：==高亮== → 占位符 ----
+    var highlights = [];
+    src = src.replace(/==([^=\n]+)==/g, function (m, content) {
+      highlights.push(content);
+      return '\uE100HL' + (highlights.length - 1) + '\uE100';
+    });
+
+    // ---- 预处理 2：裸站内图片路径 → Markdown 图片语法 ----
+    //    只处理"前面不是 ![](...) 里的"位置
+    src = src.replace(
+      /(^|[\s。，、；：！？!?])?(\/(?:local--files|forum-images)\/[^\s<>"'）】\)\]，。；！？]+)/g,
+      function (m, pre, url) {
+        return (pre || '') + '![图片](' + url + ')';
+      }
+    );
+
+    // ---- Markdown → HTML ----
+    var html;
+    try {
+      html = window.marked.parse(src);
+    } catch (e) {
+      return esc(src);
+    }
+
+    // ---- 恢复高亮（内容 escape，不解析嵌套 Markdown） ----
+    html = html.replace(/\uE100HL(\d+)\uE100/g, function (m, idx) {
+      var c = highlights[parseInt(idx, 10)] || '';
+      var safe = c.replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+      return '<mark>' + safe + '</mark>';
+    });
+
+    // ---- DOMPurify 清洗 ----
+    try {
+      return window.DOMPurify.sanitize(html, {
+        ALLOWED_TAGS: MD_ALLOWED_TAGS,
+        ALLOWED_ATTR: MD_ALLOWED_ATTR,
+        ALLOWED_URI_REGEXP: MD_URI_REGEXP,
+        KEEP_CONTENT: true
+      });
+    } catch (e) {
+      return esc(src);
+    }
+  }
+
+  window.fw.renderMarkdown = renderMarkdown;
   window.fw.renderUserContent = renderUserContent;
 })();
 
