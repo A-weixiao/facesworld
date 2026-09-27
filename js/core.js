@@ -334,6 +334,8 @@
         ALLOWED_TAGS: MD_ALLOWED_TAGS,
         ALLOWED_ATTR: MD_ALLOWED_ATTR,
         ALLOWED_URI_REGEXP: MD_URI_REGEXP,
+        //  只允许 checkbox 这一种 input type
+        ALLOWED_INPUT_TYPES: ['checkbox'],
         KEEP_CONTENT: true
       });
     } catch (e) {
