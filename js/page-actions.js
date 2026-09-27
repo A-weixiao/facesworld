@@ -958,12 +958,7 @@
           </div>
           <textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>`;
 
-        const cardsEl = container.querySelector('.page-action-cards');
-        if (cardsEl && cardsEl.parentNode) {
-          cardsEl.parentNode.insertBefore(panel, cardsEl.nextSibling);
-        } else {
-          container.appendChild(panel);
-        }
+        container.appendChild(panel);
 
         const ta       = panel.querySelector('#paSourceEditTextarea');
         const statusEl = panel.querySelector('#paSourceEditStatus');
