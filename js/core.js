@@ -279,7 +279,10 @@
     'type', 'checked', 'disabled'
   ];
 
-  var MD_URI_REGEXP = /^(?:(?:https?):\/\/|\/(?:local--files|forum-images)\/)/i;
+  //  只拦真正的危险协议（javascript: / data: / vbscript: 等）
+  //  站内路径 / 相对路径 / 锚点 / mailto / tel 全部放行
+  //  图片的严格白名单由 hook 单独管
+  var MD_URI_REGEXP = /^(?:https?:\/\/|\/(?!\/)|#|mailto:|tel:)/i;
 
   function renderMarkdown(text) {
     var src = String(text == null ? '' : text);
@@ -297,10 +300,13 @@
     });
 
     // ---- 预处理 2：裸站内图片路径 → Markdown 图片语法 ----
-    //    只处理"前面不是 ![](...) 里的"位置
+    //    跳过已经在 ![](...) 或 [](...) 里的路径
     src = src.replace(
       /(^|[\s。，、；：！？!?])?(\/(?:local--files|forum-images)\/[^\s<>"'）】\)\]，。；！？]+)/g,
-      function (m, pre, url) {
+      function (m, pre, url, offset, full) {
+        //  匹配位置前两个字符是 "](" → 已经在 Markdown 语法里 → 不动
+        var before = full.slice(Math.max(0, offset - 2), offset);
+        if (before === '](') return m;
         return (pre || '') + '![图片](' + url + ')';
       }
     );
