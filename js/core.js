@@ -334,8 +334,10 @@
         ALLOWED_TAGS: MD_ALLOWED_TAGS,
         ALLOWED_ATTR: MD_ALLOWED_ATTR,
         ALLOWED_URI_REGEXP: MD_URI_REGEXP,
-        //  只允许 checkbox 这一种 input type
-        ALLOWED_INPUT_TYPES: ['checkbox'],
+        //  DOMPurify 的 URI 白名单检查会误伤 <input type="checkbox">：
+        //  "checkbox" 不像 URI，导致 type 属性被剥离 → input 退化为文本框。
+        //  把 type 加入 URI_SAFE_ATTR 让它跳过这项检查。
+        ADD_URI_SAFE_ATTR: ['type', 'checked', 'disabled'],
         KEEP_CONTENT: true
       });
     } catch (e) {
