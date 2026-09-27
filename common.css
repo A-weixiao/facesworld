@@ -3432,7 +3432,6 @@ html.theme-transitioning *::after {
   );
 }
 
-/* ---------- 无障碍 ---------- */
 @media (prefers-reduced-motion: reduce) {
   .rating-card,
   .rating-card .r-bar::after {
@@ -3444,7 +3443,6 @@ html.theme-transitioning *::after {
   }
 }
 
-/* ---------- 移动端 ---------- */
 @media (max-width: 768px) {
   .rating-card {
     grid-template-columns: minmax(0, 1fr);
@@ -3526,29 +3524,19 @@ rating-card {
   display: block;
 }
 r-row {
-  display: none;   /* 数据载体，不参与渲染 */
+  display: none;
 }
 
-/* ================================================================
-   折叠块 · 自动 +/- 标记
-   页面里不再手写 + / -，由 CSS 根据折叠态 / 展开态自动附加
-   ================================================================ */
+/*折叠块自动添加+/-*/
 .collapsible-block-folded .collapsible-block-link::before,
 .collapsible-block-unfolded-link .collapsible-block-link::before {
   content: '';
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.1em;
-  height: 1.1em;
-  margin-right: 8px;
-  border: 1px solid var(--border-dashed);
-  border-radius: 3px;
-  font-size: 0.9em;
+  display: inline-block;
+  width: 1em;
+  margin-right: 6px;
   font-weight: bold;
   line-height: 1;
-  vertical-align: -0.15em;
-  transition: border-color 0.15s, background 0.15s, color 0.15s;
+  text-align: center;
 }
 
 .collapsible-block-folded .collapsible-block-link::before {
@@ -3559,7 +3547,6 @@ r-row {
   content: '−';
 }
 
-/* hover 时小方框和链接联动 */
 .collapsible-block-link:hover::before {
   border-color: var(--border-hover);
   background: var(--nav-hover-bg);
