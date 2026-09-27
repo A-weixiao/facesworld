@@ -16,7 +16,7 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   // content-length 预检：2MB 图 base64 约 2.7MB，留冗余
-  var cl = request.headers.get('content-length');
+  const cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > 3 * 1024 * 1024) {
     return json({ error: '请求过大（超过 3MB）' }, 413);
   }
@@ -24,12 +24,12 @@ export async function onRequestPost(context) {
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
-  var now = Date.now();
+  const now = Date.now();
 
   // 先 INSERT 占位，把"检查"放到"插入"之后，让并发请求都经过 COUNT
-  var rowId = null;
+  let rowId = null;
   try {
-    var ins = await env.DB.prepare(
+    const ins = await env.DB.prepare(
       'INSERT INTO upload_log (user_id, created_at) VALUES (?, ?)'
     ).bind(user.id, now).run();
     rowId = ins.meta && ins.meta.last_row_id;
@@ -40,7 +40,7 @@ export async function onRequestPost(context) {
 
   // 检查（这次包含刚插入的这一条）
   try {
-    var shortCount = await env.DB.prepare(
+    const shortCount = await env.DB.prepare(
       'SELECT COUNT(*) as c FROM upload_log WHERE user_id = ? AND created_at > ?'
     ).bind(user.id, now - RATE_SHORT_WINDOW_MS).first();
     if (shortCount && shortCount.c > RATE_SHORT_MAX) {
@@ -48,7 +48,7 @@ export async function onRequestPost(context) {
       return json({ error: '上传过快，请稍后再试（10 分钟内最多 ' + RATE_SHORT_MAX + ' 张）' }, 429);
     }
 
-    var longCount = await env.DB.prepare(
+    const longCount = await env.DB.prepare(
       'SELECT COUNT(*) as c FROM upload_log WHERE user_id = ? AND created_at > ?'
     ).bind(user.id, now - RATE_LONG_WINDOW_MS).first();
     if (longCount && longCount.c > RATE_LONG_MAX) {

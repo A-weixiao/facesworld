@@ -50,7 +50,7 @@ export async function onRequestGet(context) {
       'FROM forum_comments WHERE path = ? ORDER BY created_at DESC LIMIT 500'
     ).bind('/' + path).all();
 
-    var comments = (res.results || []).map(function(r) {
+    const comments = (res.results || []).map(function(r) {
       return {
         id: r.id,
         parentId: r.parent_id || null,
@@ -71,7 +71,7 @@ export async function onRequestGet(context) {
       const likesRes = await env.DB.prepare(
         'SELECT comment_id FROM forum_likes WHERE user_id = ? AND comment_id IN (' + placeholders + ')'
       ).bind(user.id, ...ids).all();
-      var likedSet = {};
+      const likedSet = {};
       (likesRes.results || []).forEach(function(r) { likedSet[r.comment_id] = 1; });
       comments.forEach(function(c) {
         if (likedSet[c.id]) c.likedByMe = true;
@@ -87,7 +87,7 @@ export async function onRequestGet(context) {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  var cl = request.headers.get('content-length');
+  const cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > 100 * 1024) {
     return json({ error: '请求过大' }, 413);
   }
@@ -140,7 +140,7 @@ export async function onRequestPost(context) {
       }
     }
 
-    var comment = {
+    const comment = {
       id: genId(),
       parentId: parentId,
       authorId: user.id,
@@ -223,25 +223,24 @@ export async function onRequestDelete(context) {
 
     if (!comment) return json({ error: '评论不存在' }, 404);
 
-    var isModerator = false;
     const caller = await env.DB.prepare(
       'SELECT is_owner, is_admin FROM users WHERE id = ?'
     ).bind(user.id).first();
-    isModerator = !!(caller && (caller.is_owner || caller.is_admin));
+    const isModerator = !!(caller && (caller.is_owner || caller.is_admin));
 
     if (!isModerator && comment.author_id !== user.id) {
       return json({ error: '只有评论作者、管理员或站长可以删除' }, 403);
     }
 
     // 频率限制（管理员放宽）
-    var now = Date.now();
-    var limitWindow = 60 * 1000;
-    var limitMax = isModerator ? 30 : 5;
+    const now = Date.now();
+    const limitWindow = 60 * 1000;
+    const limitMax = isModerator ? 30 : 5;
 
-    var cntRow = await env.DB.prepare(
+    const cntRow = await env.DB.prepare(
       'SELECT COUNT(*) AS c FROM forum_delete_log WHERE user_id = ? AND deleted_at > ?'
     ).bind(user.id, now - limitWindow).first();
-    var recentDeletes = cntRow ? cntRow.c : 0;
+    const recentDeletes = cntRow ? cntRow.c : 0;
 
     if (recentDeletes >= limitMax) {
       return json({
@@ -253,9 +252,9 @@ export async function onRequestDelete(context) {
     const childRes = await env.DB.prepare(
       'SELECT id FROM forum_comments WHERE parent_id = ?'
     ).bind(id).all();
-    var toDelete = [id].concat((childRes.results || []).map(function(r) { return r.id; }));
+    const toDelete = [id].concat((childRes.results || []).map(function(r) { return r.id; }));
 
-    var placeholders = toDelete.map(function() { return '?'; }).join(',');
+    const placeholders = toDelete.map(function() { return '?'; }).join(',');
     await env.DB.prepare(
       'DELETE FROM forum_likes WHERE comment_id IN (' + placeholders + ')'
     ).bind(...toDelete).run();

@@ -41,7 +41,7 @@ export async function onRequestPost(context) {
 
     if (decision === 'delete') {
       // 删除评论（级联子评论 + 点赞）
-      var commentId = report.comment_id;
+      const commentId = report.comment_id;
       await env.DB.batch([
         env.DB.prepare(
           'DELETE FROM forum_likes WHERE comment_id IN (' +
@@ -61,7 +61,7 @@ export async function onRequestPost(context) {
       ).bind('ignored', user.id, now, id).run();
     }
 
-    var resultMsg = decision === 'delete'
+    const resultMsg = decision === 'delete'
       ? '您举报的评论已被删除。'
       : '您举报的评论经审核后未被处理。';
     await sendMessage(env, report.reporter_id, resultMsg, null);

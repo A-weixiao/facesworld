@@ -31,16 +31,16 @@ export async function onRequestPost(context) {
   if (!target) return json({ error: '用户不存在' }, 404);
 
   const token = await getInstallationToken(env);
-  var pagesChanged = 0;
-  var draftsChanged = 0;
-  var commentsChanged = 0;
+  let pagesChanged = 0;
+  let draftsChanged = 0;
+  let commentsChanged = 0;
 
   // pages：authorId 匹配的 author 改成当前名字；coAuthors 里的 id 也同步
   try {
     const allPages = await listPages(env);
-    for (var i = 0; i < allPages.length; i++) {
-      var rec = allPages[i];
-      var changed = false;
+    for (let i = 0; i < allPages.length; i++) {
+      const rec = allPages[i];
+      let changed = false;
       if (rec.authorId === target.id && rec.author !== target.username) {
         rec.author = target.username;
         changed = true;
@@ -65,9 +65,9 @@ export async function onRequestPost(context) {
   // drafts 表
   try {
     const allDrafts = await listDrafts(env);
-    var draftsAny = false;
-    for (var di = 0; di < allDrafts.length; di++) {
-      var d = allDrafts[di];
+    let draftsAny = false;
+    for (let di = 0; di < allDrafts.length; di++) {
+      const d = allDrafts[di];
       if (d.authorId === target.id && d.author !== target.username) {
         d.author = target.username;
         await upsertDraft(env, d);

@@ -52,8 +52,8 @@ export async function onRequestPost(context) {
       return json({ error: '你已经举报过这条评论' }, 409);
     }
 
-    var reportId = genId();
-    var now = Date.now();
+    const reportId = genId();
+    const now = Date.now();
 
     await env.DB.prepare(
       'INSERT INTO comment_reports ' +
@@ -67,7 +67,7 @@ export async function onRequestPost(context) {
     ).run();
 
     // 通知最近活跃的 2 个管理员（不含站长、不含举报人自己、不含被举报者）
-    var reviewerIds = [];
+    const reviewerIds = [];
     try {
       const adminRows = await env.DB.prepare(
         'SELECT id FROM users ' +
@@ -77,14 +77,14 @@ export async function onRequestPost(context) {
       reviewerIds = (adminRows.results || []).map(function(r) { return r.id; });
     } catch (e) {}
 
-    var origin = new URL(request.url).origin;
-    var reviewUrl = origin + '/review#report=' + encodeURIComponent(reportId);
-    var msg = '有人举报了一条评论：' + reason + '\n' +
+    const origin = new URL(request.url).origin;
+    const reviewUrl = origin + '/review#report=' + encodeURIComponent(reportId);
+    const msg = '有人举报了一条评论：' + reason + '\n' +
               '举报人：' + user.username + '\n' +
               '评论作者：' + (comment.author || '未知') + '\n' +
               '审核链接：' + reviewUrl;
 
-    for (var i = 0; i < reviewerIds.length; i++) {
+    for (let i = 0; i < reviewerIds.length; i++) {
       await sendMessage(env, reviewerIds[i], msg, null);
     }
 

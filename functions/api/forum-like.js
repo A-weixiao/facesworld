@@ -54,8 +54,8 @@ export async function onRequestPost(context) {
       ).bind(id)
     ]);
 
-    var row = batchResults[2] && batchResults[2].results && batchResults[2].results[0];
-    var likeCount = (row && row.like_count) || 0;
+    const row = batchResults[2] && batchResults[2].results && batchResults[2].results[0];
+    const likeCount = (row && row.like_count) || 0;
 
     return json({ success: true, liked: true, likeCount: likeCount });
   } catch (e) {
@@ -99,8 +99,8 @@ export async function onRequestDelete(context) {
       ).bind(id)
     ]);
 
-    var row = batchResults[2] && batchResults[2].results && batchResults[2].results[0];
-    var likeCount = (row && row.like_count) || 0;
+    const row = batchResults[2] && batchResults[2].results && batchResults[2].results[0];
+    const likeCount = (row && row.like_count) || 0;
 
     return json({ success: true, liked: false, likeCount: likeCount });
   } catch (e) {

@@ -18,21 +18,21 @@ export async function onRequestGet(context) {
       'WHERE status = ? ORDER BY created_at DESC LIMIT 200'
     ).bind('pending').all();
 
-    var list = rows.results || [];
+    let list = rows.results || [];
 
     // 拿评论内容
     if (list.length) {
-      var commentIds = list.map(function(r) { return r.comment_id; });
-      var ph = commentIds.map(function() { return '?'; }).join(',');
-      var stmt = env.DB.prepare(
+      const commentIds = list.map(function(r) { return r.comment_id; });
+      const ph = commentIds.map(function() { return '?'; }).join(',');
+      const stmt = env.DB.prepare(
         'SELECT id, author_id, author, content FROM forum_comments WHERE id IN (' + ph + ')'
       );
       const cRes = await stmt.bind(...commentIds).all();
-      var cMap = {};
+      const cMap = {};
       (cRes.results || []).forEach(function(c) { cMap[c.id] = c; });
 
       list = list.map(function(r) {
-        var c = cMap[r.comment_id] || {};
+        const c = cMap[r.comment_id] || {};
         return {
           id: r.id,
           commentId: r.comment_id,

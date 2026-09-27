@@ -28,14 +28,14 @@ export async function onRequestPost(context) {
 
     // 构造原子 batch：先 DELETE 全部，再 INSERT 全部
     // 单次 batch 是事务性的 —— 中途失败会全部回滚
-    var statements = [];
+    const statements = [];
     statements.push(env.DB.prepare('DELETE FROM pages'));
 
-    var imported = 0;
-    var skipped = 0;
+    let imported = 0;
+    let skipped = 0;
 
-    for (var i = 0; i < pages.length; i++) {
-      var p = pages[i];
+    for (let i = 0; i < pages.length; i++) {
+      const p = pages[i];
       if (!p || !p.path || typeof p.path !== 'string') {
         skipped++;
         continue;
@@ -68,9 +68,9 @@ export async function onRequestPost(context) {
     }
 
     // 分批提交（跨 batch 不是原子的；页面数 < 100 时无影响）
-    var BATCH_SIZE = 50;
-    for (var bi = 0; bi < statements.length; bi += BATCH_SIZE) {
-      var slice = statements.slice(bi, bi + BATCH_SIZE);
+    const BATCH_SIZE = 50;
+    for (let bi = 0; bi < statements.length; bi += BATCH_SIZE) {
+      const slice = statements.slice(bi, bi + BATCH_SIZE);
       await env.DB.batch(slice);
     }
 

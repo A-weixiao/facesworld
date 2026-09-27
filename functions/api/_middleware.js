@@ -34,8 +34,8 @@ export async function onRequest(context) {
   // 没有 Origin 头的请求（curl、服务端到服务端）放行 —— 它们不受浏览器 CSRF 影响
   const origin = request.headers.get('Origin');
   if (origin) {
-    var allowed = false;
-    for (var i = 0; i < ALLOWED_ORIGINS.length; i++) {
+    let allowed = false;
+    for (let i = 0; i < ALLOWED_ORIGINS.length; i++) {
       if (origin === ALLOWED_ORIGINS[i]) { allowed = true; break; }
     }
     // 预览部署兼容：<hash>.facesworld.pages.dev / <branch>.facesworld.pages.dev

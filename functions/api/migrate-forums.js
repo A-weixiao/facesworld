@@ -31,26 +31,26 @@ export async function onRequestPost(context) {
       return json({ error: 'forums.json 结构不是对象' }, 500);
     }
 
-    var imported = 0;
-    var skipped = 0;
-    var paths = Object.keys(data);
+    let imported = 0;
+    let skipped = 0;
+    const paths = Object.keys(data);
 
-    for (var pi = 0; pi < paths.length; pi++) {
-      var path = paths[pi];
-      var list = data[path];
+    for (let pi = 0; pi < paths.length; pi++) {
+      const path = paths[pi];
+      const list = data[path];
       if (!Array.isArray(list)) continue;
 
-      for (var ci = 0; ci < list.length; ci++) {
-        var c = list[ci];
+      for (let ci = 0; ci < list.length; ci++) {
+        const c = list[ci];
         if (!c || !c.id || !c.content) { skipped++; continue; }
 
         // 老评论可能没有 authorId 或 ts
-        var authorId = (typeof c.authorId === 'number') ? c.authorId : 0;
-        var author = c.author || 'unknown';
-        var createdAt = (typeof c.ts === 'number')
+        const authorId = (typeof c.authorId === 'number') ? c.authorId : 0;
+        const author = c.author || 'unknown';
+        const createdAt = (typeof c.ts === 'number')
           ? c.ts
           : (Date.parse((c.date || '').replace(' ', 'T')) || Date.now());
-        var dateStr = c.date || '';
+        const dateStr = c.date || '';
 
         try {
           await env.DB.prepare(
@@ -66,10 +66,10 @@ export async function onRequestPost(context) {
     // 不清空 forums.json —— 改名备份
     // 1. 保留原始文件，万一导入有问题可以核对
     // 2. 改成 forums.migrated-{ts}.json，下次跑 migrate-forums 直接返回"无需迁移"
-    var meta = await getFileMeta(token, FORUM_FILE);
+    const meta = await getFileMeta(token, FORUM_FILE);
     if (meta) {
-      var ts = new Date().toISOString().replace(/[:.]/g, '-');
-      var backupPath = 'forums.migrated-' + ts + '.json';
+      const ts = new Date().toISOString().replace(/[:.]/g, '-');
+      const backupPath = 'forums.migrated-' + ts + '.json';
 
       const rawOriginal = await getFileRaw(token, FORUM_FILE);
       if (rawOriginal) {

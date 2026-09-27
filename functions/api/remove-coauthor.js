@@ -49,7 +49,7 @@ export async function onRequestPost(context) {
     }
 
     if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
-    var before = record.coAuthors.length;
+    const before = record.coAuthors.length;
 
     record.coAuthors = record.coAuthors.filter(function(ca) {
       if (!ca) return false;
@@ -59,7 +59,7 @@ export async function onRequestPost(context) {
       return false;
     });
 
-    var removed = record.coAuthors.length < before;
+    const removed = record.coAuthors.length < before;
     if (!removed) {
       return json({ error: '该用户不是共同创作者' }, 404);
     }

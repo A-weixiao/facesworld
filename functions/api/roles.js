@@ -29,7 +29,7 @@ export async function onRequestGet(context) {
     console.warn('[api/roles] cache.match 失败:', e.message);
   }
 
-  var roles = {
+  let roles = {
     activeUserIds:    [],
     activeUsernames:  [],
     usernamesById:    {},
@@ -50,17 +50,17 @@ export async function onRequestGet(context) {
 
     const users = all.results || [];
 
-    var activeUserIds    = [];
-    var activeUsernames  = [];
-    var usernamesById    = {};
-    var avatars          = {};
-    var avatarsById      = {};
-    var owners           = [];
-    var ownersById       = [];
-    var admins           = [];
-    var adminsById       = [];
-    var formerOwners     = [];
-    var formerOwnersById = [];
+    const activeUserIds    = [];
+    const activeUsernames  = [];
+    const usernamesById    = {};
+    const avatars          = {};
+    const avatarsById      = {};
+    const owners           = [];
+    const ownersById       = [];
+    const admins           = [];
+    const adminsById       = [];
+    const formerOwners     = [];
+    const formerOwnersById = [];
 
     users.forEach(function(u) {
       activeUserIds.push(u.id);

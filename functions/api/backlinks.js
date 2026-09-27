@@ -58,20 +58,20 @@ export async function onRequestGet(context) {
   }
 
   // 按 authorId 查当前用户名
-  var authorIds = [];
-  var seen = {};
+  const authorIds = [];
+  const seen = {};
   rawList.forEach(function(item) {
-    var id = item && item.authorId;
+    const id = item && item.authorId;
     if (id != null && !seen[id]) {
       seen[id] = 1;
       authorIds.push(id);
     }
   });
 
-  var usernameMap = {};
+  const usernameMap = {};
   if (authorIds.length > 0) {
     try {
-      var placeholders = authorIds.map(function() { return '?'; }).join(',');
+      const placeholders = authorIds.map(function() { return '?'; }).join(',');
       const res = await env.DB.prepare(
         'SELECT id, username FROM users WHERE id IN (' + placeholders + ')'
       ).bind(...authorIds).all();
@@ -83,13 +83,13 @@ export async function onRequestGet(context) {
     }
   }
 
-  var backlinks = rawList.map(function(item) {
+  const backlinks = rawList.map(function(item) {
     if (!item) return null;
 
-    var id = (item.authorId != null) ? item.authorId : null;
-    var authorName = (id != null && usernameMap[id]) ? usernameMap[id] : null;
+    const id = (item.authorId != null) ? item.authorId : null;
+    const authorName = (id != null && usernameMap[id]) ? usernameMap[id] : null;
     // authorId 存在但查不到用户名 → 用户已注销
-    var authorDeleted = (id != null && !authorName);
+    const authorDeleted = (id != null && !authorName);
 
     return {
       path: item.path,

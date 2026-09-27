@@ -64,7 +64,7 @@ export async function onRequestPost(context) {
   }
 
   // 管理员：投票
-  var inserted = null;
+  let inserted = null;
   try {
     inserted = await env.DB.prepare(
       'INSERT OR IGNORE INTO punishment_votes (target_id, action, voter_id, voted_at) VALUES (?, ?, ?, ?)'
@@ -104,7 +104,7 @@ export async function onRequestPost(context) {
 
 async function applyPunishment(env, targetId, action, durationMs) {
   const now = Date.now();
-  var until = 0;
+  let until = 0;
 
   if (action === 'mute') {
     until = now + durationMs;
@@ -132,7 +132,7 @@ async function applyPunishment(env, targetId, action, durationMs) {
 
   // 给被处理用户发消息（失败不影响主流程）
   try {
-    var msg = '';
+    let msg = '';
     if (action === 'mute') {
       msg = '你已被禁言。\n\n' +
             '解除时间：' + formatBeijingDate(until) + '\n\n' +

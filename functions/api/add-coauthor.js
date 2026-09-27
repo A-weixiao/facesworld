@@ -34,7 +34,7 @@ export async function onRequestPost(context) {
     return json({ error: '路径不合法' }, 400);
   }
   // 按码点计数：emoji 🙂 = 1 码点但 2 码元；扩展 CJK 𠮷 = 1 码点但 2 码元
-  var labelLen = Array.from(label).length;
+  const labelLen = Array.from(label).length;
   if (labelLen < MIN_LABEL || labelLen > MAX_LABEL) {
     return json({ error: '标签长度需 ' + MIN_LABEL + '-' + MAX_LABEL + ' 个字' }, 400);
   }
@@ -50,9 +50,9 @@ export async function onRequestPost(context) {
       return json({ error: '只有原作者可以添加共同创作者' }, 403);
     }
 
-    var target;
+    let target;
     if (coUserId != null) {
-      var uid = Number(coUserId);
+      const uid = Number(coUserId);
       if (!Number.isFinite(uid) || uid <= 0 || uid !== Math.floor(uid)) {
         return json({ error: '用户 ID 格式不正确' }, 400);
       }
@@ -75,16 +75,16 @@ export async function onRequestPost(context) {
     if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
 
     // 规范化：旧的纯字符串条目升级为 { name, label }
-    var normalized = [];
+    const normalized = [];
     record.coAuthors.forEach(function(ca) {
       if (typeof ca === 'string' && ca) {
         normalized.push({ name: ca, label: DEFAULT_LABEL });
       } else if (ca && ca.name) {
-        var arr = Array.from(ca.label || DEFAULT_LABEL);
+        let arr = Array.from(ca.label || DEFAULT_LABEL);
         if (arr.length > MAX_LABEL) arr = arr.slice(0, MAX_LABEL);
-        var lbl = arr.join('');
+        let lbl = arr.join('');
         if (Array.from(lbl).length < MIN_LABEL) lbl = DEFAULT_LABEL;
-        var entry = {
+        const entry = {
           name: ca.name,
           label: lbl
         };
@@ -98,7 +98,7 @@ export async function onRequestPost(context) {
       }
     });
 
-    var exists = normalized.some(function(c) {
+    const exists = normalized.some(function(c) {
       if (c.id != null && target.id != null) return c.id === target.id;
       return c.name === target.username;
     });

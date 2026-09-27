@@ -30,11 +30,11 @@ export async function onRequestPost(context) {
 
     await clearAllDrafts(env);
 
-    var imported = 0;
-    var skipped = 0;
+    let imported = 0;
+    let skipped = 0;
 
-    for (var i = 0; i < drafts.length; i++) {
-      var d = drafts[i];
+    for (let i = 0; i < drafts.length; i++) {
+      const d = drafts[i];
       if (!d || !d.path || typeof d.path !== 'string') {
         skipped++;
         continue;

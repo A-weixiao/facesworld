@@ -2,9 +2,9 @@
 // Header: Authorization: Bearer <CLEANUP_TOKEN>
 //
 // 清理孤儿图片：
-// 1. 读 forum_comments 收集所有被引用的 /forum-images/xxx
-// 2. 读 upload_log 逐条判断
-// 3. 未被引用 且 已过 24h 宽限期 → 删 GitHub 文件 + D1 记录
+//   1. 读 forum_comments 收集所有被引用的 /forum-images/xxx
+//   2. 读 upload_log 逐条判断
+//   3. 未被引用 且 已过 24h 宽限期 → 删 GitHub 文件 + D1 记录
 
 import { json } from '../_lib/auth.js';
 import {
@@ -17,9 +17,9 @@ const DELETE_CONCURRENCY = 8;
 
 function extractForumImageUrls(text) {
   // 只匹配站内引用：前面是引号或空白，且不是某个域名的后缀
-  var re = /(?<=["'\s])\/forum-images\/[a-zA-Z0-9_\-\.]+\.(?:png|jpe?g|gif|webp)(?=["'\s]|$)/gi;
-  var seen = {};
-  var m;
+  const re = /(?<=["'\s])\/forum-images\/[a-zA-Z0-9_\-\.]+\.(?:png|jpe?g|gif|webp)(?=["'\s]|$)/gi;
+  const seen = {};
+  let m;
   while ((m = re.exec(text)) !== null) {
     seen[m[0].replace(/^\//, '')] = 1;
   }
@@ -39,18 +39,18 @@ export async function onRequestPost(context) {
     const token = await getInstallationToken(env);
 
     // 1. 收集所有被引用的图片路径（分页读取）
-    var referenced = {};
+    const referenced = {};
     try {
-      var PAGE_SIZE = 500;
-      var offset = 0;
+      const PAGE_SIZE = 500;
+      let offset = 0;
       while (true) {
         const res = await env.DB.prepare(
           'SELECT content FROM forum_comments LIMIT ? OFFSET ?'
         ).bind(PAGE_SIZE, offset).all();
-        var rows = res.results || [];
-        if (rows.length === 0) break;
+        const pageRows = res.results || [];
+        if (pageRows.length === 0) break;
 
-        rows.forEach(function(r) {
+        pageRows.forEach(function(r) {
           if (r && typeof r.content === 'string') {
             extractForumImageUrls(r.content).forEach(function(p) {
               referenced[p] = 1;
@@ -58,7 +58,7 @@ export async function onRequestPost(context) {
           }
         });
 
-        if (rows.length < PAGE_SIZE) break;
+        if (pageRows.length < PAGE_SIZE) break;
         offset += PAGE_SIZE;
       }
     } catch (e) {
@@ -66,7 +66,7 @@ export async function onRequestPost(context) {
     }
 
     // 2. 读 upload_log
-    var rows = [];
+    let rows = [];
     try {
       const res = await env.DB.prepare(
         'SELECT id, path, created_at FROM upload_log WHERE path IS NOT NULL'
@@ -77,15 +77,15 @@ export async function onRequestPost(context) {
     }
 
     // 3. 判断每条记录
-    var now = Date.now();
-    var toDelete = [];
-    var deleted = 0;
-    var draftsDeleted = 0;
-    var failed = [];
+    const now = Date.now();
+    const toDelete = [];
+    let deleted = 0;
+    let draftsDeleted = 0;
+    const failed = [];
 
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i];
-      var isReferenced = !!referenced[r.path];
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const isReferenced = !!referenced[r.path];
       if (!isReferenced) {
         if (now - r.created_at > GRACE_MS) {
           toDelete.push(r);
@@ -94,9 +94,9 @@ export async function onRequestPost(context) {
     }
 
     // 3.5 清理孤立的 drafts/*-edit-*.html
-    var orphanDrafts = [];
+    const orphanDrafts = [];
     try {
-      var officialDrafts = {};
+      const officialDrafts = {};
       try {
         const dRes = await env.DB.prepare('SELECT path FROM drafts').all();
         (dRes.results || []).forEach(function(d) {
@@ -108,16 +108,16 @@ export async function onRequestPost(context) {
 
       const files = await listDir(token, 'drafts');
       if (Array.isArray(files)) {
-        var now2 = Date.now();
-        for (var fi = 0; fi < files.length; fi++) {
-          var f = files[fi];
+        const now2 = Date.now();
+        for (let fi = 0; fi < files.length; fi++) {
+          const f = files[fi];
           if (!f || f.type !== 'file') continue;
           if (!/-edit-\d+\.html?$/i.test(f.name)) continue;
           if (officialDrafts['drafts/' + f.name]) continue;
           // GitHub 不直接给 mtime，用文件名里的 timestamp
-          var m = f.name.match(/-edit-(\d+)\.html?$/i);
+          const m = f.name.match(/-edit-(\d+)\.html?$/i);
           if (m) {
-            var ts = parseInt(m[1], 10);
+            const ts = parseInt(m[1], 10);
             if (now2 - ts > GRACE_MS) {
               orphanDrafts.push({ path: 'drafts/' + f.name, sha: f.sha });
             }
@@ -128,7 +128,7 @@ export async function onRequestPost(context) {
       console.warn('[cleanup] 扫描孤立草稿失败:', e.message);
     }
 
-    for (var di = 0; di < orphanDrafts.length; di++) {
+    for (let di = 0; di < orphanDrafts.length; di++) {
       try {
         await deleteFile(
           token,
@@ -143,13 +143,13 @@ export async function onRequestPost(context) {
     }
 
     // 4. 执行删除
-    var slice = toDelete.slice(0, MAX_DELETE_PER_RUN);
+    const slice = toDelete.slice(0, MAX_DELETE_PER_RUN);
 
-    for (var start = 0; start < slice.length; start += DELETE_CONCURRENCY) {
-      var batch = slice.slice(start, start + DELETE_CONCURRENCY);
-      var results = await Promise.all(batch.map(async function(rec) {
+    for (let start = 0; start < slice.length; start += DELETE_CONCURRENCY) {
+      const batch = slice.slice(start, start + DELETE_CONCURRENCY);
+      const results = await Promise.all(batch.map(async function(rec) {
         try {
-          var meta = await getFileMeta(token, rec.path);
+          const meta = await getFileMeta(token, rec.path);
           if (meta) {
             await deleteFile(token, rec.path, 'Cleanup orphan: ' + rec.path, meta.sha);
           }
