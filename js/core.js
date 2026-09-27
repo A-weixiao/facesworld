@@ -103,7 +103,7 @@
     var rawStore = [];
 
     // 2) 图片 ![alt](url) —— 只允许站内图片
-    out = re.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
+      out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
       if (!/^\/(?:local--files|forum-images)\//.test(url)) {
         rawStore.push(m);
         return '\uE000R' + (rawStore.length - 1) + '\uE000';
