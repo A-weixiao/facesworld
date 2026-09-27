@@ -1,11 +1,8 @@
-// ==============================================================
-// functions/api/page-content.js
 // GET  /api/page-content?path=/xxx.html 或 drafts/xxx.html
 // POST /api/page-content
-//   { path, content }               —— 直接写完整内容
+//   { path, content }               —— 写完整内容
 //   { path, style?, editable? }     —— 局部写（服务端拼回骨架）
 // 仅作者 / 站长可操作
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
@@ -83,7 +80,7 @@ export async function onRequestGet(context) {
 
     return json({
       path: '/' + pagePath,
-      content: content,               //  完整内容（向后兼容）
+      content: content,               // 完整内容（向后兼容）
       style: styleInner || '',
       editable: editInner !== null ? editInner : content,
       hasStyleBoundary: styleInner !== null,
@@ -131,11 +128,11 @@ export async function onRequestPost(context) {
 
     var finalContent;
 
-    //  直接写完整内容（老行为）
+    // 完整内容直接写
     if (hasContent && !hasStyle && !hasEditable) {
       finalContent = body.content;
     } else {
-      //  局部写：读原文 + 拼接
+      // 局部写：读原文 + 拼接
       const original = await getFileRaw(token, pagePath);
       if (original === null) return json({ error: '读取原文件失败' }, 500);
 

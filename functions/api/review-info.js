@@ -1,11 +1,7 @@
-// ==============================================================
-// functions/api/review-info.js
 // GET /api/review-info?path=drafts/xxx.html
-// 返回草稿审核详情
-//   · 站长 / 管理员：完整信息 + canReview
-//   · 作者本人（非管理员）：只看状态
-//   · 其他登录用户：无权限
-// ==============================================================
+//   站长 / 管理员：完整信息 + canReview
+//   作者本人（非管理员）：只看状态
+//   其他登录用户：无权限
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getDraft } from '../_lib/drafts.js';
@@ -35,10 +31,9 @@ export async function onRequestGet(context) {
     const status = review ? review.status : null;
     const pending = status === 'pending';
 
-    //  任何管理员 / 站长都能审；但不能审自己的（站长例外）
+    // 任何管理员 / 站长都能审；不能审自己的（站长例外）
     var canReview = pending && isModerator && (!isAuthor || isOwner);
 
-    //  站长 / 管理员：完整信息
     if (isModerator) {
       return json({
         path: draftPath,
@@ -52,7 +47,6 @@ export async function onRequestGet(context) {
       });
     }
 
-    //  作者本人（非管理员）：只看状态
     if (isAuthor) {
       return json({
         path: draftPath,
@@ -64,7 +58,6 @@ export async function onRequestGet(context) {
       });
     }
 
-    //  其他用户
     return json({ forbidden: true, status: null, type: 'draft' });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

@@ -1,8 +1,5 @@
-// ==============================================================
-// functions/api/set-admin.js
-// POST /api/set-admin   body: { username, admin: true|false }
-// 仅站长可调用，设置/取消其他用户的管理员权限
-// ==============================================================
+// POST /api/set-admin  { username, admin }
+// 仅站长可调用
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 
@@ -12,7 +9,6 @@ export async function onRequestPost(context) {
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
-  // 检查调用者是否站长
   if (!user.is_owner) {
     return json({ error: '只有站长可以管理管理员' }, 403);
   }

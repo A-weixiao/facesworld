@@ -1,8 +1,4 @@
-// ==============================================================
-// functions/api/report-list.js
-// GET /api/report-list
-// 待处理举报列表（仅管理员/站长）
-// ==============================================================
+// GET /api/report-list —— 待处理举报列表（仅管理员/站长）
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 
@@ -24,7 +20,7 @@ export async function onRequestGet(context) {
 
     var list = rows.results || [];
 
-    //  拿评论内容
+    // 拿评论内容
     if (list.length) {
       var commentIds = list.map(function (r) { return r.comment_id; });
       var ph = commentIds.map(function () { return '?'; }).join(',');

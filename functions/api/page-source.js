@@ -1,9 +1,5 @@
-// ==============================================================
-// functions/api/page-source.js
-// GET /api/page-source?path=/xxx.html
-// 返回页面源代码（纯文本，原样返回，不剥离任何注释）
-// 加 Cloudflare Cache API 缓存 60 秒
-// ==============================================================
+// GET /api/page-source?path=/xxx.html —— 返回页面源代码（纯文本，原样返回）
+// Cloudflare Cache 60 秒
 
 import {
   getInstallationToken, getFileRaw

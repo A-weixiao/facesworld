@@ -1,11 +1,6 @@
-// ==============================================================
-// functions/api/add-coauthor.js
-// POST /api/add-coauthor
-// body: { path, username? , userId?, label? }
-//   · username / userId 二选一
-//   · label 可选，2-5 字，留空默认「共同创作者」
+// POST /api/add-coauthor  { path, username?, userId?, label? }
+//   username / userId 二选一；label 可选，2-5 字，默认「共同创作者」
 // 只有页面原作者可以调用
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
@@ -38,19 +33,16 @@ export async function onRequestPost(context) {
   if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath) || pagePath.indexOf('..') !== -1) {
     return json({ error: '路径不合法' }, 400);
   }
-  //  用码点数（码点）而不是 UTF-16 码元
-  //    emoji 🙂 = 1 码点但 2 码元；扩展 CJK 𠮷 = 1 码点但 2 码元
+  // 按码点计数：emoji 🙂 = 1 码点但 2 码元；扩展 CJK 𠮷 = 1 码点但 2 码元
   var labelLen = Array.from(label).length;
   if (labelLen < MIN_LABEL || labelLen > MAX_LABEL) {
     return json({ error: '标签长度需 ' + MIN_LABEL + '-' + MAX_LABEL + ' 个字' }, 400);
   }
 
   try {
-    // 读 D1
     const record = await getPage(env, pagePath);
     if (!record) return json({ error: '找不到该页面' }, 404);
 
-    // 只允许原作者操作
     if (record.authorId == null) {
       return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
     }
@@ -58,7 +50,6 @@ export async function onRequestPost(context) {
       return json({ error: '只有原作者可以添加共同创作者' }, 403);
     }
 
-    // 查目标用户
     var target;
     if (coUserId != null) {
       var uid = Number(coUserId);
@@ -81,9 +72,9 @@ export async function onRequestPost(context) {
       return json({ error: '不能把自己添加为共同创作者' }, 400);
     }
 
-    // 初始化 + 规范化
     if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
 
+    // 规范化：旧的纯字符串条目升级为 { name, label }
     var normalized = [];
     record.coAuthors.forEach(function (ca) {
       if (typeof ca === 'string' && ca) {
@@ -107,7 +98,6 @@ export async function onRequestPost(context) {
       }
     });
 
-    // 去重
     var exists = normalized.some(function (c) {
       if (c.id != null && target.id != null) return c.id === target.id;
       return c.name === target.username;
@@ -120,11 +110,9 @@ export async function onRequestPost(context) {
     record.coAuthors = normalized;
 
     // 写回 D1
+    // 已知限制：这里没有乐观锁，同一页两个标签页同时添加会互相覆盖。
+    // 场景极罕见，如未来需要可在 pages 表加 version 列 + WHERE 条件。
     const token = await getInstallationToken(env);
-    //  ⚠️ 已知限制：这里的"读-改-写"没有乐观锁。
-    //     如果原作者在两个标签页同时添加共同创作者，后写的会覆盖前写的。
-    //     场景极罕见，未加版本号。如未来需要，可在 pages 表加 version 列，
-    //     upsertPage 加 WHERE version = ? 条件。
     await upsertPage(env, record);
     scheduleMirror(token, env, context);
 

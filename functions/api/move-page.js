@@ -1,9 +1,6 @@
-// ==============================================================
-// functions/api/move-page.js
-// POST /api/move-page   body: { path, target: 'trimmed' | 'old' }
+// POST /api/move-page  { path, target: 'trimmed' | 'old' }
 // 管理员投票制：满 2 票执行；站长直接执行
 // 站长的页面需 allowMoveByAdmin = true 才允许管理员操作
-// ==============================================================
 
 import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
 import {
@@ -40,13 +37,11 @@ function computeNewPath(srcPath, target) {
   return dir + wantedPrefix + base + ext;
 }
 
-// ============================================================
-//  级联下推
-//    old-xxx.html       → old-old-xxx.html
-//    old-old-xxx.html   → old-old-old-xxx.html
-//    trimmed-xxx.html   → trimmed-trimmed-xxx.html
-//    old-trimmed-xxx    → old-old-trimmed-xxx
-// ============================================================
+// 级联下推：
+//   old-xxx.html       → old-old-xxx.html
+//   old-old-xxx.html   → old-old-old-xxx.html
+//   trimmed-xxx.html   → trimmed-trimmed-xxx.html
+//   old-trimmed-xxx    → old-old-trimmed-xxx
 const MAX_CASCADE = 20;
 
 function pushDownName(path) {
@@ -54,28 +49,24 @@ function pushDownName(path) {
   var dir = slashIdx >= 0 ? path.slice(0, slashIdx + 1) : '';
   var name = slashIdx >= 0 ? path.slice(slashIdx + 1) : path;
 
-  //  trimmed-xxx.html → old-xxx.html
+  // trimmed-xxx.html → old-xxx.html
   var m = name.match(/^trimmed-(.+)\.(html?)$/i);
   if (m) {
     return dir + 'old-' + m[1] + '.' + m[2];
   }
 
-  //  其他一律叠一层 old-
-  //    old-xxx.html      → old-old-xxx.html
-  //    old-old-xxx.html  → old-old-old-xxx.html
-  //    xxx.html          → old-xxx.html
+  // 其他一律叠一层 old-
   return dir + 'old-' + name;
 }
 
-//  探测从 path 出发的级联链
-//  返回：[{from, to}, ...] 从浅到深
+// 探测从 path 出发的级联链，返回 [{from, to}, ...] 从浅到深
 async function findCascadeMoves(token, path) {
   var moves = [];
   var current = path;
 
   while (true) {
     var meta = await getFileMeta(token, current);
-    if (!meta) break;   //  空位 → 停止
+    if (!meta) break;
     var next = pushDownName(current);
     moves.push({ from: current, to: next });
     current = next;
@@ -88,7 +79,6 @@ async function findCascadeMoves(token, path) {
   return moves;
 }
 
-//  重命名 GitHub 文件（读 + 写 + 删）
 async function renamePageFile(token, from, to) {
   var content = await getFileRaw(token, from);
   if (content === null) throw new Error('源文件不存在：' + from);
@@ -101,7 +91,6 @@ async function renamePageFile(token, from, to) {
   }
 }
 
-//  D1 里同步改 path
 async function renamePageInD1(env, from, to) {
   var fromFull = '/' + from;
   var toFull = '/' + to;
@@ -113,7 +102,6 @@ async function renamePageInD1(env, from, to) {
   ]);
 }
 
-//  list-names.json 里的 path 同步（失败不阻断）
 async function renameInListNames(token, from, to) {
   try {
     await safeUpdate(
@@ -170,7 +158,6 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    // 读 D1
     const record = await getPage(env, pagePath);
     if (!record) return json({ error: '找不到该页面记录' }, 404);
 
@@ -178,7 +165,7 @@ export async function onRequestPost(context) {
       return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
     }
 
-    //  移动冷却：24 小时（站长例外）
+    // 移动冷却 24 小时（站长例外）
     if (!isOwner && record.lastMovedAt) {
       var elapsed = Date.now() - record.lastMovedAt;
       if (elapsed < MOVE_COOLDOWN_MS) {
@@ -192,13 +179,13 @@ export async function onRequestPost(context) {
       }
     }
 
-    //  作者本人：直接执行
+    // 作者本人直接执行
     var isAuthor = record.authorId === user.id;
     if (isAuthor) {
       return await performMove(token, env, context, pagePath, target, user);
     }
 
-    //  检查是否站长的页面
+    // 站长的页面：未授权时管理员不能动
     if (record.authorId != null) {
       var targetUser = await env.DB.prepare(
         'SELECT is_owner FROM users WHERE id = ?'
@@ -210,17 +197,16 @@ export async function onRequestPost(context) {
       }
     }
 
-    //  站长（非作者）：直接执行
+    // 站长（非作者）：直接执行
     if (isOwner) {
       return await performMove(token, env, context, pagePath, target, user);
     }
 
-    //  管理员（非作者）：投票
+    // 管理员（非作者）：投票
     if (!isAdmin) {
       return json({ error: '只有页面作者、管理员或站长可以操作' }, 403);
     }
 
-    // 归一化投票
     if (!Array.isArray(record.moveVotes)) record.moveVotes = [];
 
     // 目标变了就重置
@@ -228,7 +214,7 @@ export async function onRequestPost(context) {
       record.moveVotes = [];
     }
 
-    //  一次性归一化所有字符串票 → id
+    // 一次性归一化字符串票 → id（旧数据兼容）
     var stringVotes = record.moveVotes.filter(function (v) {
       return typeof v === 'string' && v;
     });
@@ -258,7 +244,6 @@ export async function onRequestPost(context) {
       return v;
     });
 
-    // 判重
     function voteMatches(v, u) {
       if (typeof v === 'number') return v === u.id;
       if (typeof v === 'string') return v === u.username;
@@ -273,21 +258,16 @@ export async function onRequestPost(context) {
       }, 400);
     }
 
-    // 记录新票
     record.moveVotes.push(user.id);
     record.moveVoteTarget = target;
 
-    // 写回 D1
     await upsertPage(env, record);
 
-    // 判票数
     if (record.moveVotes.length >= REQUIRED_VOTES) {
-      // 达到阈值 → 执行移动
-      scheduleMirror(token, env, context);  // 先把当前的投票镜像
+      scheduleMirror(token, env, context);
       return await performMove(token, env, context, pagePath, target, user);
     }
 
-    // 未达阈值
     scheduleMirror(token, env, context);
     return json({
       success: false,
@@ -308,7 +288,7 @@ async function performMove(token, env, context, pagePath, target, user) {
     return json({ error: '无法计算目标路径（可能已在目标状态）' }, 400);
   }
 
-  //  级联下推 —— 探测链
+  // 级联下推 —— 探测链
   var cascadeMoves;
   try {
     cascadeMoves = await findCascadeMoves(token, newPath);
@@ -316,7 +296,7 @@ async function performMove(token, env, context, pagePath, target, user) {
     return json({ error: '探测目标路径失败：' + e.message }, 500);
   }
 
-  //  从最深往最浅推 —— 保证每一步的目标位都是空的
+  // 从最深往最浅推 —— 保证每步目标位是空的
   for (var ci = cascadeMoves.length - 1; ci >= 0; ci--) {
     var mv = cascadeMoves[ci];
     try {
@@ -334,12 +314,9 @@ async function performMove(token, env, context, pagePath, target, user) {
     }
   }
 
-  //  级联已清空 newPath —— 重读一次 meta 确认
-  //    正常情况下是 null，直接走写文件流程
-  //    并发场景下可能被别的请求占了 → 保守拒绝
+  // 级联后目标位应为空；并发场景下可能被占 → 保守拒绝
   const targetMeta = await getFileMeta(token, newPath);
 
-  //  主文件读取
   const srcMeta = await getFileMeta(token, pagePath);
   if (!srcMeta) return json({ error: '源文件不存在' }, 404);
   const srcContent = await getFileRaw(token, pagePath);
@@ -351,13 +328,12 @@ async function performMove(token, env, context, pagePath, target, user) {
     try {
       targetContent = await getFileRaw(token, newPath);
     } catch (e) {
-      //  网络抖动更接近 500 而不是 409
+      // 网络抖动更接近 500 而不是 409
       return json({ error: '目标文件读取失败，请重试' }, 500);
     }
 
     if (targetContent === null) {
-      //  文件在 getFileMeta 和 getFileRaw 之间被删了
-      //  视为"目标不存在"，继续走正常创建流程
+      // 文件在 getFileMeta 和 getFileRaw 之间被删了 → 视为目标不存在
       fileAlreadyAtTarget = false;
     } else if (targetContent === srcContent) {
       fileAlreadyAtTarget = true;
@@ -389,7 +365,6 @@ async function performMove(token, env, context, pagePath, target, user) {
     return json({ error: '页面记录消失' }, 500);
   }
 
-  // 改 path
   rec.path = '/' + newPath;
 
   // 改 tags
@@ -400,26 +375,19 @@ async function performMove(token, env, context, pagePath, target, user) {
   if (target === 'trimmed') rec.tags.push('保留页');
   else rec.tags.push('旧页面');
 
-  // 记录移动时间
   rec.lastMovedAt = Date.now();
-
-  // 清空投票
   rec.moveVotes = [];
   rec.moveVoteTarget = null;
   rec.allowMoveByAdmin = false;
 
-  //  用 renamePage 单条 UPDATE 改 path，再用第二条 UPDATE 更新其他字段
-  //    · renamePage 是 `UPDATE pages SET path = ? WHERE path = ?`，单条 SQL 原子
-  //    · 其他字段用 upsertPage 会 INSERT OR REPLACE 新行 —— 会留下旧行
-  //    · 用两条 UPDATE 更准确
+  // 用两条 UPDATE：第一条原子改 path，第二条更新其他字段
+  // （不能用 upsertPage —— 它会 INSERT OR REPLACE 留下旧行）
   const oldFull = '/' + pagePath;
   const newFull = '/' + newPath;
 
   await env.DB.batch([
-    // 1. 改 path（原子）
     env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?')
       .bind(newFull, oldFull),
-    // 2. 更新其他字段（path 已经是新值）
     env.DB.prepare(
       'UPDATE pages SET title = ?, tags = ?, co_authors = ?, ' +
       'move_votes = ?, move_vote_target = ?, allow_move_by_admin = ?, ' +
@@ -434,17 +402,14 @@ async function performMove(token, env, context, pagePath, target, user) {
       rec.lastMovedAt || 0,
       newFull
     ),
-    // 3. 迁移评论
     env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?')
       .bind(newFull, oldFull),
-    // 4. 迁移评分
     env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?')
       .bind(newFull, oldFull)
   ]);
 
   // 3) 删旧文件
-  //   ⚠️ 已知局限：这步失败会留下孤儿 HTML 文件（内容和目标文件相同）。
-  //      不影响功能，只占空间。失败概率远低于 D1 batch 失败。
+  //   已知局限：这步失败会留下孤儿 HTML（内容和目标相同），不影响功能
   try {
     await deleteFile(token, pagePath, 'Move: remove ' + pagePath, srcMeta.sha);
   } catch (e) {

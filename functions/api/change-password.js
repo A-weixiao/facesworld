@@ -1,7 +1,4 @@
-// ==============================================================
-// functions/api/change-password.js
-// POST /api/change-password   body: { oldPassword, newPassword }
-// ==============================================================
+// POST /api/change-password  { oldPassword, newPassword }
 
 import {
   getUserFromRequest, json, hashPassword, randomHex, validatePassword
@@ -14,7 +11,7 @@ export async function onRequestPost(context) {
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
-  //  限流：按用户，1 小时 5 次
+  // 按用户，1 小时 5 次
   const rl = await checkRateLimit(env, 'chpwd:' + user.id, 60 * 60 * 1000, 5);
   if (!rl.ok) {
     return json({ error: '操作过于频繁，请 1 小时后再试' }, 429);

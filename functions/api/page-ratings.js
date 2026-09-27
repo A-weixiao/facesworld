@@ -1,9 +1,5 @@
-// ==============================================================
-// functions/api/page-ratings.js
 // GET  /api/page-ratings?path=/xxx.html   读取页面评分
-// POST /api/page-ratings  { path, rating } 提交评分
-//   rating: 1 → +1，-1 → -1，0 → 取消
-// ==============================================================
+// POST /api/page-ratings  { path, rating } rating: 1 / -1 / 0（取消）
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 

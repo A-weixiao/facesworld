@@ -1,9 +1,5 @@
-// ==============================================================
-// functions/api/file-review-decision.js
-// POST /api/file-review-decision
-//   { pendingPath, decision: 'approve'|'reject', reason? }
+// POST /api/file-review-decision  { pendingPath, decision: 'approve'|'reject', reason? }
 // 审核员通过/拒绝上传的图片
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
@@ -41,7 +37,6 @@ export async function onRequestPost(context) {
       return json({ error: '该图片已被审核' }, 409);
     }
 
-    //  任何管理员 / 站长都能审
     var isOwner = user.is_owner === true;
     var isAdmin = user.is_admin === true;
     var isModerator = isOwner || isAdmin;
@@ -50,7 +45,7 @@ export async function onRequestPost(context) {
       return json({ error: '只有管理员或站长可以审核' }, 403);
     }
 
-    //  不能审核自己的（站长例外）
+    // 不能审核自己的（站长例外）
     if (review.uploader_id === user.id && !isOwner) {
       return json({ error: '不能审核自己上传的图片' }, 403);
     }
@@ -61,15 +56,13 @@ export async function onRequestPost(context) {
     if (decision === 'approve') {
       var finalPath = 'local--files/' + review.final_name;
 
-      //  再次检查冲突
       const existing = await getFileMeta(token, finalPath);
       if (existing) {
         return json({ error: '正式目录已有同名文件，无法通过' }, 409);
       }
 
-      //  用 GitHub Contents API 返回的 base64 content 搬运
-      //    · 5MB 以内的文件，GitHub 会在 meta.content 里返回完整 base64
-      //    · 你的上传上限就是 5MB，不会触发"大文件 content: null"分支
+      // 用 Contents API 返回的 base64 content 搬运
+      // 上传上限 5MB，GitHub 会在 meta.content 里返回完整 base64
       const meta = await getFileMeta(token, pendingPath);
       if (!meta || !meta.content) {
         return json({ error: '无法读取待审核文件' }, 500);
@@ -83,13 +76,12 @@ export async function onRequestPost(context) {
         'Approve file: ' + review.final_name + ' (by ' + user.username + ')'
       );
 
-      //  删 pending
+      // 删 pending
       try {
         const pm = await getFileMeta(token, pendingPath);
         if (pm) await deleteFile(token, pendingPath, 'Remove pending: ' + pendingPath, pm.sha);
       } catch (e) {}
 
-      //  更新记录
       await env.DB.prepare(
         'UPDATE file_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE pending_path = ?'
       ).bind('approved', user.id, now, pendingPath).run();
@@ -101,7 +93,7 @@ export async function onRequestPost(context) {
 
       return json({ success: true, decision: 'approve', name: review.final_name });
     } else {
-      //  拒绝：删除 pending
+      // 拒绝：删除 pending
       try {
         const pm = await getFileMeta(token, pendingPath);
         if (pm) await deleteFile(token, pendingPath, 'Reject: ' + pendingPath, pm.sha);

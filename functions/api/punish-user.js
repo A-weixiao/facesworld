@@ -1,9 +1,5 @@
-// ==============================================================
-// functions/api/punish-user.js
-// POST /api/punish-user
-// body: { targetId, action: 'mute'|'ban'|'unmute'|'unban', durationMs? }
+// POST /api/punish-user  { targetId, action: 'mute'|'ban'|'unmute'|'unban', durationMs? }
 // 站长直接执行；管理员需 2 票
-// ==============================================================
 
 import { json, getUserFromRequest } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
@@ -77,7 +73,7 @@ export async function onRequestPost(context) {
     return json({ error: '记录投票失败：' + e.message }, 500);
   }
 
-  //  INSERT OR IGNORE 撞唯一键时 changes = 0 —— 说明这个管理员已经投过票
+  // 撞唯一键时 changes = 0 → 说明这个管理员已经投过票
   if (!inserted.meta || inserted.meta.changes === 0) {
     return json({
       error: '你已经投过票了',
@@ -126,7 +122,7 @@ async function applyPunishment(env, targetId, action, durationMs) {
       .bind(targetId).run();
   }
 
-  //  清空该用户的所有投票
+  // 清空该用户的所有投票
   await env.DB.prepare('DELETE FROM punishment_votes WHERE target_id = ?')
     .bind(targetId).run();
 
@@ -134,7 +130,7 @@ async function applyPunishment(env, targetId, action, durationMs) {
     'SELECT mute_until, ban_until FROM users WHERE id = ?'
   ).bind(targetId).first();
 
-  //  给被处理用户发消息（失败不影响主流程）
+  // 给被处理用户发消息（失败不影响主流程）
   try {
     var msg = '';
     if (action === 'mute') {

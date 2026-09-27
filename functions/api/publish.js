@@ -1,12 +1,7 @@
-// ==============================================================
-// functions/api/submit-review.js
-// POST /api/submit-review   body: { path: "drafts/xxx.html" }
-// 作者直接发布（旧接口，保留）
-// 新流程请用 /api/submit-review
-// ==============================================================
+// POST /api/publish  { path: "drafts/xxx.html" }
+// 作者直接发布（旧接口，保留）。新流程用 /api/submit-review
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
-import { getFileRaw } from '../_lib/github.js';
 import { getInstallationToken } from '../_lib/github.js';
 import { getDraft } from '../_lib/drafts.js';
 import { publishDraft } from '../_lib/publish-draft.js';
@@ -29,7 +24,6 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    // 从 D1 读草稿
     const record = await getDraft(env, draftPath);
     if (!record) return json({ error: '找不到该草稿' }, 404);
     if (record.authorId == null) return json({ error: '草稿缺少 authorId' }, 400);

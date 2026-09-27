@@ -1,14 +1,9 @@
-// ==============================================================
-// functions/api/delete-page.js
-// POST /api/delete-page   body: { path }
+// POST /api/delete-page  { path }
+//   /xxx.html 或 xxx.html    → 删除正式页面（仅站长）
+//   drafts/xxx.html          → 删除草稿（作者本人或站长）
 //
-//  支持两种路径：
-//    · /xxx.html 或 xxx.html    → 删除正式页面（仅站长）
-//    · drafts/xxx.html          → 删除草稿（作者本人或站长）
-//
-//  正式页面删除：HTML + pages 表 + 评论 + 点赞 + 评分 + list-names
-//  草稿删除：drafts/ HTML 文件 + drafts 表 + 镜像
-// ==============================================================
+// 正式页面：HTML + pages + 评论 + 点赞 + 评分 + list-names
+// 草稿：drafts/ HTML 文件 + drafts 表 + 镜像
 
 import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
 import {
@@ -31,7 +26,6 @@ export async function onRequestPost(context) {
 
   const rawPath = (body.path || '').trim().replace(/^\//, '');
 
-  // ---- 路径格式校验 ----
   const isDraft = /^drafts\/[a-z0-9-]+\.html?$/i.test(rawPath);
   const isPage = /^[a-zA-Z0-9_\-\.]+\.html?$/i.test(rawPath);
 
@@ -42,14 +36,11 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    // ============================================================
-    //  删除草稿
-    // ============================================================
+    // ========== 删除草稿 ==========
     if (isDraft) {
       const record = await getDraft(env, rawPath);
       if (!record) return json({ error: '找不到该草稿' }, 404);
 
-      //  权限：作者本人 或 站长
       if (record.authorId == null) {
         return json({ error: '此草稿缺少 authorId，无法验证作者身份' }, 400);
       }
@@ -59,7 +50,6 @@ export async function onRequestPost(context) {
         return json({ error: '只有草稿作者或站长可以删除' }, 403);
       }
 
-      //  删 GitHub 上的草稿文件
       const fileMeta = await getFileMeta(token, rawPath);
       if (fileMeta) {
         await deleteFile(
@@ -70,10 +60,9 @@ export async function onRequestPost(context) {
         );
       }
 
-      //  删 D1 记录
       await deleteDraft(env, rawPath);
 
-      //  清 draft_reviews 里的记录（如果有）
+      // 清 draft_reviews 记录（如果有）
       try {
         await env.DB.prepare('DELETE FROM draft_reviews WHERE draft_path = ?')
           .bind(rawPath).run();
@@ -81,15 +70,12 @@ export async function onRequestPost(context) {
         console.warn('[delete-page] 清 draft_reviews 失败:', e.message);
       }
 
-      //  异步镜像
       scheduleDraftsMirror(token, env, context);
 
       return json({ success: true, deleted: rawPath, type: 'draft' });
     }
 
-    // ============================================================
-    //  删除正式页面 —— 仅站长
-    // ============================================================
+    // ========== 删除正式页面 —— 仅站长 ==========
     if (!user.is_owner) {
       return json({ error: '只有站长可以删除页面' }, 403);
     }
@@ -98,7 +84,6 @@ export async function onRequestPost(context) {
     const record = await getPage(env, pagePath);
     if (!record) return json({ error: '找不到该页面记录' }, 404);
 
-    //  删 HTML 文件
     const fileMeta = await getFileMeta(token, pagePath);
     if (fileMeta) {
       await deleteFile(
@@ -111,7 +96,7 @@ export async function onRequestPost(context) {
 
     const fullPath = '/' + pagePath;
 
-    //  原子级联删除：pages + 评论 + 点赞 + 评分
+    // 原子级联删除：pages + 评论 + 点赞 + 评分
     await env.DB.batch([
       env.DB.prepare('DELETE FROM pages WHERE path = ?').bind(fullPath),
       env.DB.prepare(
@@ -123,7 +108,7 @@ export async function onRequestPost(context) {
       env.DB.prepare('DELETE FROM page_ratings WHERE path = ?').bind(fullPath)
     ]);
 
-    //  清 list-names.json
+    // 清 list-names.json
     try {
       await safeUpdate(
         token,
@@ -142,10 +127,9 @@ export async function onRequestPost(context) {
       console.warn('[delete-page] list-names.json 清理失败:', e.message);
     }
 
-    //  异步镜像
     scheduleMirror(token, env, context);
 
-    //  异步重算反链
+    // 异步重算反链
     context.waitUntil(
       (async function () {
         try {

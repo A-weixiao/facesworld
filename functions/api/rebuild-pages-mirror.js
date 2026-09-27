@@ -1,12 +1,5 @@
-// ==============================================================
-// functions/api/rebuild-pages-mirror.js
-// POST /api/rebuild-pages-mirror
-// 站长专用。手动把 D1 内容 dump 回 pages.json。
-//
-//  用途：
-//    · 迁移后立即同步一次
-//    · D1 和 pages.json 不一致时手动修复（理论上不会发生）
-// ==============================================================
+// POST /api/rebuild-pages-mirror —— 手动把 D1 内容 dump 回 pages.json（站长专用）
+// 用途：迁移后立即同步；D1 和 pages.json 不一致时手动修复
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';

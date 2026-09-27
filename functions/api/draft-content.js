@@ -1,11 +1,6 @@
-// ==============================================================
-// functions/api/draft-content.js
 // GET  /api/draft-content?path=drafts/xxx.html   读草稿原文
 // POST /api/draft-content  { path, content }     保存草稿
-// 仅草稿作者本人 / 站长可操作
-//
-//  数据源：D1（drafts 表）—— 草稿 HTML 文件仍在 GitHub
-// ==============================================================
+// 仅草稿作者本人 / 站长可操作。数据源 D1，草稿 HTML 文件仍在 GitHub
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
@@ -23,6 +18,7 @@ async function checkDraftAuth(env, draftPath, user) {
   const rec = await getDraft(env, draftPath);
 
   if (!rec) {
+    // 不在索引中：仅站长可编辑
     if (user.is_owner) return { ok: true, record: null };
     return { ok: false, reason: '该草稿不在索引中，仅站长可编辑' };
   }

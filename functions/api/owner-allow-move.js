@@ -1,8 +1,5 @@
-// ==============================================================
-// functions/api/owner-allow-move.js
-// POST /api/owner-allow-move   body: { path }
+// POST /api/owner-allow-move  { path }
 // 站长对自己页面授权 allowMoveByAdmin = true
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';

@@ -1,8 +1,5 @@
-// ==============================================================
-// functions/api/set-trusted.js
-// POST /api/set-trusted   body: { targetId, trusted: true|false }
+// POST /api/set-trusted  { targetId, trusted }
 // 仅站长可调用
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 

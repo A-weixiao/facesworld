@@ -1,9 +1,6 @@
-// ==============================================================
-// functions/users/[username].js
 // 用户主页：/users/{username}
 // 左侧三栏：个人简介 / 创建的页面 / 设置（仅自己可见）
 // 站长看别人页面时多一个"管理"栏
-// ==============================================================
 
 import { getUserFromRequest } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
@@ -11,8 +8,6 @@ import { listDraftsByAuthor } from '../_lib/drafts.js';
 import { listPagesByAuthor } from '../_lib/pages.js';
 import { esc, stripHtml } from '../_lib/util.js';
 import { formatBeijingDay } from '../_lib/datetime.js';
-
-// ---------- 工具 ----------
 
 function avatarColor(username) {
   var hue = 0;
@@ -24,11 +19,10 @@ function avatarColor(username) {
 
 function recordBelongsToUser(record, user) {
   if (!record) return false;
-  //  只认 authorId；用户名可被重新注册
+  // 只认 authorId；用户名可被重新注册
   return record.authorId != null && record.authorId === user.id;
 }
 
-// ---------- 角色标签 ----------
 function roleTag(user) {
   if (user.is_owner) return '<span class="role-tag owner">站长</span>';
   if (user.former_owner) return '<span class="role-tag former-owner">旧站长</span>';
@@ -36,13 +30,9 @@ function roleTag(user) {
   return '';
 }
 
-// ---------- 页面 HTML ----------
-
-// 渲染个人简介：如果已经是 HTML 就直接用，否则包一层 <p>
-//  这个白名单必须与 functions/api/update-profile.js 里的
-//   ALLOWED_BIO_TAGS 保持完全一致。
-//   服务端职责：白名单标签原样保留 + 其余全部 HTML 转义。
-//   前端职责：只判断"含白名单标签"或"纯文本"，不再做任何转义/解码。
+// 白名单必须与 functions/api/update-profile.js 的 ALLOWED_BIO_TAGS 完全一致
+// 服务端职责：白名单标签原样保留 + 其余全部 HTML 转义
+// 前端职责：只判断"含白名单标签"或"纯文本"，不再做任何转义/解码
 var BIO_TAG_RE = /<\/?(p|br|b|i|u|s|strong|em)(\s|\/|>)/i;
 var BIO_BAD_TAG_RE = /<(?!\/?(p|br|b|i|u|s|strong|em)(\s*\/?>|$))/i;
 
@@ -50,7 +40,7 @@ function renderBio(bio) {
   var b = String(bio || '').trim();
   if (!b) return '<p>啥也木有</p>';
 
-  // 含非白名单标签 → 整体转义（防御性，服务端已过滤，这里兜底）
+  // 含非白名单标签 → 整体转义（兜底，服务端已过滤）
   if (BIO_BAD_TAG_RE.test(b)) {
     b = b.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   } else if (BIO_TAG_RE.test(b)) {
@@ -74,7 +64,6 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
   var totalCount = published.length + drafts.length;
   var created = user.created_at ? formatBeijingDay(user.created_at) : '';
 
-  // 头像：有图片用图片，否则用首字母色块
   var avatarHtml;
   if (user.avatar_url) {
     avatarHtml = '<img class="user-avatar-big" src="' + esc(user.avatar_url) + '" alt="' + esc(user.username) + '">';
@@ -82,7 +71,6 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
     avatarHtml = '<div class="user-avatar-big" style="background:' + color + '">' + esc(initial) + '</div>';
   }
 
-  // 已上线页面
   var publishedItems = published.map(function(p) {
     var path = String(p.path || '').replace(/^\//, '');
     var title = stripHtml(p.title || p.path);
@@ -96,7 +84,6 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
     '</li>';
   }).join('');
 
-  // 草稿
   var draftItems = drafts.map(function(d) {
     var path = String(d.path || '').replace(/^\//, '');
     var title = stripHtml(d.title || d.path);
@@ -117,7 +104,7 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
     allItems = '<li class="user-page-empty">TA 还没有创建任何页面</li>';
   }
 
-  // 左侧栏：管理 tab —— 站长或管理员查看别人时出现
+  // 管理 tab —— 站长或管理员查看别人时出现
   var adminTabHtml = '';
   var adminPaneHtml = '';
   if ((isOwnerViewing || isAdminViewing) && !isSelf) {
@@ -127,33 +114,28 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
 
     var btns = '';
 
-    // 1. 禁言
     btns += '<button type="button" class="user-admin-btn" id="uaToggleMute"' +
       ' data-mode="' + (targetMuted ? 'unmute' : 'mute') + '">' +
       (targetMuted ? '解除禁言' : '禁言') +
     '</button>';
 
-    // 2. 封禁
     btns += '<button type="button" class="user-admin-btn" id="uaToggleBan"' +
       ' data-mode="' + (targetBanned ? 'unban' : 'ban') + '">' +
       (targetBanned ? '解除封禁' : '封禁') +
     '</button>';
 
-    // 3. 设为/取消管理员（仅站长）
     if (isOwnerViewing) {
       btns += '<button type="button" class="user-admin-btn" id="uaToggleAdmin">' +
         (user.is_admin ? '取消管理员' : '设为管理员') +
       '</button>';
     }
 
-    // 4. 信任此用户 / 取消信任（仅站长）
     if (isOwnerViewing) {
       btns += '<button type="button" class="user-admin-btn" id="uaToggleTrust">' +
         (user.trusted ? '不再信任此用户' : '信任此用户') +
       '</button>';
     }
 
-    // 5. 接替站长身份（仅站长）
     if (isOwnerViewing) {
       btns += '<button type="button" class="user-admin-btn danger" id="uaTransferOwner">接替站长身份</button>';
     }
@@ -166,7 +148,7 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
       '</div>';
   }
 
-  //  消息 tab —— 仅本人可见
+  // 消息 tab —— 仅本人可见
   var messagesTabHtml = '';
   var messagesPaneHtml = '';
   if (isSelf) {
@@ -183,7 +165,6 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
       '</div>';
   }
 
-
   // 设置 tab 仅自己可见
   var settingsTabHtml = '';
   var settingsPaneHtml = '';
@@ -193,7 +174,6 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
       '<div class="user-pane" data-pane="settings" hidden>' +
         '<div class="user-pane-title">设置</div>' +
 
-        // ---------- 基础设置 ----------
         '<div class="settings-section">' +
           '<div class="settings-section-title">基础设置</div>' +
           '<div class="user-settings-actions">' +
@@ -222,7 +202,6 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
           '</div>' +
         '</div>' +
 
-        // ---------- 创作者设置 ----------
         '<div class="settings-section">' +
           '<div class="settings-section-title">创作者设置</div>' +
           '<div class="settings-row">' +
@@ -250,7 +229,6 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
             '</div>'
           : '') +
 
-        // ---------- 危险设置 ----------
         '<div class="settings-section settings-section-danger">' +
           '<div class="settings-section-title">危险设置</div>' +
           '<div class="user-settings-actions">' +
@@ -374,7 +352,6 @@ function renderNotFound(username) {
 '</html>';
 }
 
-// ---------- 主入口 ----------
 export async function onRequestGet(context) {
   const { params, env, request } = context;
   const rawParam = (params.username || '').trim();
@@ -386,11 +363,9 @@ export async function onRequestGet(context) {
     });
   }
 
-  //  纯数字 → 按用户 ID 查询
-  //    用户名已禁止纯数字（validateUsername 有 /^\d+$/ 拦截），
-  //    所以数字路径不会和任何用户名冲突。
-  //    额外用 isSafeInteger 挡掉超长数字，避免 Number() 精度丢失后
-  //    命中一个"看起来不相关"的 id。
+  // 纯数字 → 按用户 ID 查询
+  // 用户名已禁止纯数字（validateUsername 有拦截），数字路径不会和用户名冲突。
+  // 用 isSafeInteger 挡掉超长数字，避免 Number() 精度丢失后命中不相关的 id。
   var numericId = null;
   if (/^\d+$/.test(rawParam)) {
     var n = Number(rawParam);
@@ -409,17 +384,16 @@ export async function onRequestGet(context) {
       ).bind(rawParam).first();
     }
 
-  if (!user) {
-    return new Response(renderNotFound(rawParam), {
-      status: 404,
-      headers: { 'Content-Type': 'text/html; charset=utf-8' }
-    });
-  }
+    if (!user) {
+      return new Response(renderNotFound(rawParam), {
+        status: 404,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' }
+      });
+    }
 
     const viewer = await getUserFromRequest(request, env);
     const isSelf = !!(viewer && viewer.id === user.id);
 
-    // 查看者是否站长
     var isOwnerViewing = false;
     var isAdminViewing = false;
     if (viewer) {
@@ -434,7 +408,6 @@ export async function onRequestGet(context) {
     let published = [];
 
     try {
-      // pages 从 D1 读
       try {
         published = await listPagesByAuthor(env, user.id);
       } catch (e) {
@@ -442,7 +415,6 @@ export async function onRequestGet(context) {
         published = [];
       }
 
-      // drafts 仍然读 JSON
       const token = await getInstallationToken(env);
       drafts = await listDraftsByAuthor(env, user.id);
     } catch (e) {

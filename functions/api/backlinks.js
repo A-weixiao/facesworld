@@ -1,8 +1,5 @@
-// ==============================================================
-// functions/api/backlinks.js
 // GET /api/backlinks?path=/xxx.html
-// 读预计算好的 backlinks.json，按 authorId 查 D1 拿最新用户名，Cache 30s
-// ==============================================================
+// 读预计算的 backlinks.json，按 authorId 查 D1 拿最新用户名。Cache 30 秒
 
 import { json } from '../_lib/auth.js';
 import { getInstallationToken, getFileRaw } from '../_lib/github.js';
@@ -43,7 +40,6 @@ export async function onRequestGet(context) {
     console.warn('[api/backlinks] cache.match 失败:', e.message);
   }
 
-  // ---- 读 backlinks.json ----
   let rawList = [];
   try {
     const token = await getInstallationToken(env);
@@ -61,7 +57,7 @@ export async function onRequestGet(context) {
     return json({ error: e.message || String(e) }, 500);
   }
 
-  // ---- 按 authorId 查当前用户名 ----
+  // 按 authorId 查当前用户名
   var authorIds = [];
   var seen = {};
   rawList.forEach(function (item) {
@@ -87,13 +83,12 @@ export async function onRequestGet(context) {
     }
   }
 
-  // ---- 组装响应 ----
   var backlinks = rawList.map(function (item) {
     if (!item) return null;
 
     var id = (item.authorId != null) ? item.authorId : null;
     var authorName = (id != null && usernameMap[id]) ? usernameMap[id] : null;
-    //  authorId 存在但查不到用户名 → 用户已注销
+    // authorId 存在但查不到用户名 → 用户已注销
     var authorDeleted = (id != null && !authorName);
 
     return {

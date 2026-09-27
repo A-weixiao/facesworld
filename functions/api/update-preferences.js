@@ -1,7 +1,4 @@
-// ==============================================================
-// functions/api/update-preferences.js
-// POST /api/update-preferences   body: { tabSize }
-// ==============================================================
+// POST /api/update-preferences  { tabSize }
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 

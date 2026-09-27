@@ -1,12 +1,7 @@
-// ==============================================================
-// functions/api/pages.js
-// GET /api/pages                → 全量
-// GET /api/pages?tag=区域        → 按 tag 过滤
-// GET /api/pages?path=/x.html    → 单条
-//
-// 读 D1，不再读 pages.json（已降级为镜像文件）
-// Cache-Control: 30 秒
-// ==============================================================
+// GET /api/pages               全量
+// GET /api/pages?tag=区域       按 tag 过滤
+// GET /api/pages?path=/x.html   单条
+// 读 D1，不读 pages.json（已降级为镜像文件）。Cache 30 秒
 
 import { json } from '../_lib/auth.js';
 import { listPages, getPage } from '../_lib/pages.js';
@@ -19,10 +14,9 @@ export async function onRequestGet(context) {
   const pathParam = url.searchParams.get('path');
   const tag = url.searchParams.get('tag');
 
-  //  Cache API 句柄 —— 单条和全量查询都用它，必须在所有分支之前定义
   const cache = caches.default;
 
-  // ---- 单条查询（也走缓存）----
+  // 单条查询（也走缓存）
   if (pathParam) {
     const p = String(pathParam).trim().replace(/^\//, '');
     if (!/^[a-zA-Z0-9_\-\.]+\.html?$/i.test(p)) {
@@ -46,7 +40,7 @@ export async function onRequestGet(context) {
         });
       }
     } catch (e) {
-      //  只吞"缓存读失败"—— 任何 ReferenceError 之类的编程错误应该暴露
+      // 只吞缓存读失败，其他编程错误应该暴露
       console.warn('[api/pages] cache.match 失败:', e.message);
     }
 
@@ -70,7 +64,7 @@ export async function onRequestGet(context) {
     }
   }
 
-  // ---- 全量 / 按 tag 过滤（走 Cache API）----
+  // 全量 / 按 tag 过滤
   const cacheUrl = '/api/pages' + (tag ? '?tag=' + encodeURIComponent(tag) : '');
   const cacheKey = new Request(new URL(cacheUrl, request.url).toString(), {
     method: 'GET'
@@ -88,7 +82,7 @@ export async function onRequestGet(context) {
       });
     }
   } catch (e) {
-    console.warn('[api/backlinks] cache.match 失败:', e.message);
+    console.warn('[api/pages] cache.match 失败:', e.message);
   }
 
   let pages;
@@ -115,7 +109,7 @@ export async function onRequestGet(context) {
   try {
     context.waitUntil(cache.put(cacheKey, response.clone()));
   } catch (e) {
-    console.warn('[api/backlinks] cache.put 失败:', e.message);
+    console.warn('[api/pages] cache.put 失败:', e.message);
   }
 
   return response;

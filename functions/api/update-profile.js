@@ -1,10 +1,7 @@
-// ==============================================================
-// functions/api/update-profile.js
-// POST /api/update-profile   body: { bio?, bio_css?, avatar? }
+// POST /api/update-profile  { bio?, bio_css?, avatar? }
 //   bio     — 已转成 HTML（<p>…</p>）的简介正文
-//   bio_css — 用户自定义 CSS（只作用于 .user-bio 内）
+//   bio_css — 只作用于 .user-bio 内的自定义 CSS
 //   avatar  — data:image/png;base64,...
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
@@ -16,10 +13,9 @@ const MAX_AVATAR_BYTES = 200 * 1024;
 const MAX_BIO_LENGTH = 20000;
 const MAX_CSS_LENGTH = 20000;
 
-// ---------- HTML 白名单过滤（极简版） ----------
-// 白名单：p / br / b / i / u / s / strong / em，全部不允许属性。
-// 白名单外的标签：整体转义为字面文本，用户能看到自己写了什么。
-// 扫描器：逐字符状态机，不依赖正则回溯，不接受任何嵌套猜测。
+// HTML 白名单：p / br / b / i / u / s / strong / em，全部不允许属性
+// 白名单外的标签整体转义为字面文本（用户能看到自己写了什么）
+// 逐字符状态机，不依赖正则回溯
 var ALLOWED_BIO_TAGS = { p: 1, br: 1, b: 1, i: 1, u: 1, s: 1, strong: 1, em: 1 };
 var VOID_BIO_TAGS = { br: 1 };
 
@@ -36,20 +32,17 @@ function sanitizeBioHtml(html) {
   while (i < len) {
     var lt = src.indexOf('<', i);
 
-    // 没有更多 < 了：剩余文本转义
     if (lt === -1) {
       out += escBioText(src.slice(i));
       break;
     }
 
-    // < 之前的文本转义
     out += escBioText(src.slice(i, lt));
 
     // HTML 注释：整段丢弃
     if (src.slice(lt, lt + 4) === '<!--') {
       var commentEnd = src.indexOf('-->', lt + 4);
       if (commentEnd === -1) {
-        // 没闭合，剩下全部转义
         out += escBioText(src.slice(lt));
         break;
       }
@@ -57,32 +50,25 @@ function sanitizeBioHtml(html) {
       continue;
     }
 
-    // 找 > 
     var gt = src.indexOf('>', lt);
     if (gt === -1) {
-      // 没有闭合的 <，把剩下的都当文本
       out += escBioText(src.slice(lt));
       break;
     }
 
-    // 解析 <...> 里的内容
     var raw = src.slice(lt + 1, gt);
     var isClose = raw.charAt(0) === '/';
     var body = isClose ? raw.slice(1) : raw;
-    // 去掉尾部空格和可选的 /
     body = body.replace(/\/\s*$/, '').trim();
 
-    // 标签名：只取开头的字母数字
     var nameMatch = body.match(/^([a-zA-Z][a-zA-Z0-9]*)/);
     if (!nameMatch) {
-      // 不是合法标签名 —— 当纯文本
       out += escBioText(src.slice(lt, gt + 1));
       i = gt + 1;
       continue;
     }
 
-    // body 里标签名之后还有内容，说明有属性 → 只要属性存在就整段转义
-    // （我们不允许任何属性）
+    // 标签名之后还有内容 → 有属性 → 整段转义（不允许属性）
     var rest = body.slice(nameMatch[1].length);
     if (rest.length > 0) {
       out += escBioText(src.slice(lt, gt + 1));
@@ -93,15 +79,13 @@ function sanitizeBioHtml(html) {
     var lower = nameMatch[1].toLowerCase();
 
     if (!ALLOWED_BIO_TAGS[lower]) {
-      // 白名单外 —— 整体转义
       out += escBioText(src.slice(lt, gt + 1));
       i = gt + 1;
       continue;
     }
 
-    // 白名单内 —— 规范化输出
     if (isClose) {
-      // <br> 没有闭合标签，用户写 </br> 就当普通文本
+      // <br> 无闭合，用户写 </br> 当普通文本
       if (VOID_BIO_TAGS[lower]) {
         out += escBioText(src.slice(lt, gt + 1));
       } else {
@@ -120,11 +104,9 @@ function sanitizeBioHtml(html) {
   return out;
 }
 
-// ---------- CSS 白名单过滤 ----------
-// 只允许单层选择器 .user-bio { ... }。
-// 不支持后代选择器（如 .user-bio a { ... }），会整段丢弃。
-// 只允许：color / font-* / text-* / line-height / letter-spacing 等，
-// 属性名 + 值都必须在白名单内，否则该声明整体丢弃。
+// CSS 白名单：只允许单层选择器 .user-bio { ... }
+// 不支持后代选择器（整段丢弃）
+// 属性名 + 值都必须在白名单内，否则该声明整体丢弃
 // 用无原型对象，从根上杜绝 constructor / __proto__ / toString 等键
 var ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
   'color': /^(#[0-9a-f]{3,8}|rgba?\([\d,.\s%]+\)|hsla?\([\d,.\s%]+\)|[a-z]+)$/i,
@@ -142,7 +124,6 @@ var ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
 
 function sanitizeBioCss(css) {
   var src = String(css == null ? '' : css);
-  // 先切块（.user-bio { ... }），只保留 .user-bio 选择器下的声明
   var out = [];
   var re = /\.user-bio\s*\{([^}]*)\}/g;
   var m;
@@ -154,19 +135,15 @@ function sanitizeBioCss(css) {
       var prop = d.slice(0, idx).trim().toLowerCase();
       var val  = d.slice(idx + 1).trim();
 
-      //  防原型链击穿：只查自有属性
+      // 防原型链击穿：只查自有属性
       if (!Object.prototype.hasOwnProperty.call(ALLOWED_CSS_PROPS, prop)) return;
 
       var pattern = ALLOWED_CSS_PROPS[prop];
       if (!(pattern instanceof RegExp)) return;
       if (!pattern.test(val)) return;
-      //  挡所有能"逃出 style 上下文"的字符
-      //    · ; { }   —— 声明分隔符
-      //    · \       —— 转义
-      //    · < >     —— 能构造 </style> 关闭标签
-      //    · " '     —— 属性值逃逸
-      //    · &       —— HTML 实体
-      //    · /* */   —— CSS 注释（可能用于藏 token）
+      // 挡能"逃出 style 上下文"的字符：
+      // ; { } 声明分隔，\ 转义，< > 构造 </style>，引号逃逸属性，
+      // & HTML 实体，/* */ CSS 注释可能藏 token
       if (/[;{}\\"'<>&]/.test(val)) return;
       if (val.indexOf('/*') !== -1 || val.indexOf('*/') !== -1) return;
       out.push(prop + ': ' + val);
@@ -181,7 +158,7 @@ export async function onRequestPost(context) {
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
-  //  站长 / 管理员 / 被信任用户 → 跳过 bio HTML / CSS 过滤
+  // 站长 / 管理员 / 被信任用户 → 跳过 bio HTML / CSS 过滤
   const trustRow = await env.DB.prepare(
     'SELECT is_owner, is_admin, trusted FROM users WHERE id = ?'
   ).bind(user.id).first();
@@ -199,7 +176,6 @@ export async function onRequestPost(context) {
     return json({ error: '没有任何要更新的内容' }, 400);
   }
 
-  // ---- bio ----
   let newBio = null;
   if (hasBio) {
     newBio = body.bio.trim();
@@ -209,7 +185,6 @@ export async function onRequestPost(context) {
     if (!trusted) newBio = sanitizeBioHtml(newBio);
   }
 
-  // ---- bio_css ----
   let newCss = null;
   if (hasCss) {
     newCss = body.bio_css.trim();
@@ -219,7 +194,6 @@ export async function onRequestPost(context) {
     if (!trusted) newCss = sanitizeBioCss(newCss);
   }
 
-  // ---- avatar ----
   let avatarExt = null;
   let avatarBase64 = null;
   if (hasAvatar) {
@@ -238,10 +212,9 @@ export async function onRequestPost(context) {
     let newAvatarUrl = null;
 
     if (avatarBase64) {
-      //  用 userId 而不是 username
       const token = await getInstallationToken(env);
 
-      //  先查用户当前头像，如果是不同扩展名，稍后删除旧文件
+      // 查当前头像，扩展名变了要删旧文件
       const currentRow = await env.DB.prepare(
         'SELECT avatar_url FROM users WHERE id = ?'
       ).bind(user.id).first();
@@ -256,7 +229,7 @@ export async function onRequestPost(context) {
 
       const filePath = 'avatars/user-' + user.id + '.' + avatarExt;
 
-      //  扩展名不同 → 新文件是新建（无 sha）；相同 → 覆盖
+      // 扩展名相同 → 覆盖（带 sha）；不同 → 新建
       var sha = null;
       if (oldAvatarClean === filePath) {
         const existing = await getFileMeta(token, filePath);
@@ -271,7 +244,6 @@ export async function onRequestPost(context) {
         sha
       );
 
-      //  删旧文件（如果扩展名变了）
       if (oldAvatarClean && oldAvatarClean !== filePath) {
         try {
           const oldMeta = await getFileMeta(token, oldAvatarClean);
@@ -284,7 +256,7 @@ export async function onRequestPost(context) {
             );
           }
         } catch (e) {
-          //  旧文件删除失败不阻断主流程
+          // 旧文件删除失败不阻断主流程
           console.warn('[update-profile] 删旧头像失败:', e.message);
         }
       }
@@ -292,7 +264,6 @@ export async function onRequestPost(context) {
       newAvatarUrl = '/' + filePath;
     }
 
-    // ---- 更新数据库 ----
     const sets = [];
     const vals = [];
     if (newBio !== null) { sets.push('bio = ?');     vals.push(newBio); }

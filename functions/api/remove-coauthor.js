@@ -1,8 +1,5 @@
-// ==============================================================
-// functions/api/remove-coauthor.js
-// POST /api/remove-coauthor  body: { path, name, userId? }
+// POST /api/remove-coauthor  { path, name, userId? }
 // 只有页面原作者可以调用
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
@@ -42,9 +39,8 @@ export async function onRequestPost(context) {
       return json({ error: '只有原作者可以移除共同创作者' }, 403);
     }
 
-    //  不能移除原作者
-    //    优先用 id 判断（改名后 record.author 快照会过时）
-    //    无 targetId 时退回用名字快照
+    // 不能移除原作者
+    // 优先用 id 判断（改名后 record.author 快照会过时）
     if (targetId != null && record.authorId === targetId) {
       return json({ error: '不能移除原作者' }, 400);
     }

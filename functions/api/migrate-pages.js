@@ -1,12 +1,5 @@
-// ==============================================================
-// functions/api/migrate-pages.js
-// POST /api/migrate-pages
-// 一次性把 pages.json 导入 D1
-// 站长专用
-//
-//  设计：先清空 pages 表，再全量导入。
-//  这样无论之前跑过几次，结果都是"和当前 pages.json 一致"。
-// ==============================================================
+// POST /api/migrate-pages —— 把 pages.json 导入 D1（站长专用）
+// 先清空 pages 表再全量导入，跑多少次结果都一致
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken, getFileRaw } from '../_lib/github.js';
@@ -33,8 +26,8 @@ export async function onRequestPost(context) {
       return json({ error: 'pages.json 不是数组' }, 500);
     }
 
-    //  构造原子 batch：先 DELETE 全部，再 INSERT 全部
-    //  单次 batch 是事务性的 —— 中途失败会全部回滚，不会"清空后失败"
+    // 构造原子 batch：先 DELETE 全部，再 INSERT 全部
+    // 单次 batch 是事务性的 —— 中途失败会全部回滚
     var statements = [];
     statements.push(env.DB.prepare('DELETE FROM pages'));
 
@@ -74,16 +67,13 @@ export async function onRequestPost(context) {
       }
     }
 
-    //  分批提交（比如 50 一批）
-    //  注意：跨 batch 不是原子的。18 条数据一次就能完成；
-    //       如果以后页面数 > 100，需要重新评估。
+    // 分批提交（跨 batch 不是原子的；页面数 < 100 时无影响）
     var BATCH_SIZE = 50;
     for (var bi = 0; bi < statements.length; bi += BATCH_SIZE) {
       var slice = statements.slice(bi, bi + BATCH_SIZE);
       await env.DB.batch(slice);
     }
 
-    // 校验：D1 里的行数
     const verify = await listPages(env);
 
     return json({

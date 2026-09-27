@@ -1,9 +1,5 @@
-// ==============================================================
-// functions/api/draft-meta.js
 // GET /api/draft-meta?path=drafts/xxx.html
-// 返回草稿的元数据（page-actions.js 在草稿页显示卡片用）
-// 从 D1 读
-// ==============================================================
+// 草稿元数据（page-actions.js 在草稿页显示卡片用）
 
 import { json } from '../_lib/auth.js';
 import { getDraft } from '../_lib/drafts.js';

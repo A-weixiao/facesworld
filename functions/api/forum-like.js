@@ -1,8 +1,5 @@
-// ==============================================================
-// functions/api/forum-like.js
 // POST   /api/forum-like  { path, id }   点赞
 // DELETE /api/forum-like  { path, id }   取消点赞
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 
@@ -39,13 +36,13 @@ export async function onRequestPost(context) {
     const comment = await checkComment(env, fullPath, id);
     if (!comment) return json({ error: '评论不存在' }, 404);
 
-    //  INSERT + 重算 + 读回，三步合并成一次 batch
+    // INSERT + 重算 + 读回，三步合并成一个 batch
     const batchResults = await env.DB.batch([
       env.DB.prepare(
         'INSERT OR IGNORE INTO forum_likes (comment_id, user_id, created_at) VALUES (?, ?, ?)'
       ).bind(id, user.id, Date.now()),
 
-      //  幂等：like_count 重算为 forum_likes 里的真实条数
+      // 幂等：like_count 重算为 forum_likes 里的真实条数
       env.DB.prepare(
         'UPDATE forum_comments SET like_count = (' +
         '  SELECT COUNT(*) FROM forum_likes WHERE comment_id = ?' +
@@ -91,7 +88,6 @@ export async function onRequestDelete(context) {
         'DELETE FROM forum_likes WHERE comment_id = ? AND user_id = ?'
       ).bind(id, user.id),
 
-      //  同一个 UPDATE，幂等
       env.DB.prepare(
         'UPDATE forum_comments SET like_count = (' +
         '  SELECT COUNT(*) FROM forum_likes WHERE comment_id = ?' +

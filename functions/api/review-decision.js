@@ -1,16 +1,11 @@
-// ==============================================================
-// functions/api/review-decision.js
-// POST /api/review-decision   body: { path, decision: 'approve'|'reject', reason? }
+// POST /api/review-decision  { path, decision: 'approve'|'reject', reason? }
 // 审核员通过或拒绝草稿
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
 import { getDraft } from '../_lib/drafts.js';
 import { publishDraft } from '../_lib/publish-draft.js';
 import { sendMessage } from '../_lib/messages.js';
-
-const DRAFTS_FILE = 'drafts.json';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -34,7 +29,6 @@ export async function onRequestPost(context) {
   }
 
   try {
-    // 读审核记录
     const review = await env.DB.prepare(
       'SELECT * FROM draft_reviews WHERE draft_path = ?'
     ).bind(draftPath).first();
@@ -44,7 +38,7 @@ export async function onRequestPost(context) {
       return json({ error: '该草稿已被审核（状态：' + review.status + '）' }, 409);
     }
 
-    //  任何管理员 / 站长都能审（不限被点名的 reviewer）
+    // 任何管理员 / 站长都能审，不限被点名的 reviewer
     var isOwner = user.is_owner === true;
     var isAdmin = user.is_admin === true;
     var isModerator = isOwner || isAdmin;
@@ -53,12 +47,12 @@ export async function onRequestPost(context) {
       return json({ error: '只有管理员或站长可以审核' }, 403);
     }
 
-    //  不能审核自己的（站长例外）
+    // 不能审核自己的（站长例外）
     if (review.author_id === user.id && !isOwner) {
       return json({ error: '不能审核自己的草稿' }, 403);
     }
 
-    // 从 D1 读草稿标题（去掉"（编辑副本）"后缀）
+    // 标题去掉"（编辑副本）"后缀
     var draftTitle = draftPath;
     try {
       const rec = await getDraft(env, draftPath);
@@ -71,10 +65,8 @@ export async function onRequestPost(context) {
     const now = Date.now();
 
     if (decision === 'approve') {
-      // 走发布流程
       const token = await getInstallationToken(env);
 
-      // 找一个"用户对象"给 publishDraft（用于记录 / 消息）
       const authorRow = await env.DB.prepare(
         'SELECT id, username FROM users WHERE id = ?'
       ).bind(review.author_id).first();
@@ -88,12 +80,10 @@ export async function onRequestPost(context) {
       try {
         const result = await publishDraft(env, token, draftPath, authorUser, context);
 
-        // 更新审核记录
         await env.DB.prepare(
           'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE draft_path = ?'
         ).bind('approved', user.id, now, draftPath).run();
 
-        // 给作者发消息
         var approvedMsg;
         if (result.overwrite) {
           approvedMsg = '您的作品《' + draftTitle + '》已更新。';
@@ -109,14 +99,13 @@ export async function onRequestPost(context) {
           overwrite: result.overwrite || false
         });
       } catch (err) {
-        // 提交失败：把审核记录回滚为 pending
+        // 发布失败：审核记录回滚为 pending
         await env.DB.prepare(
           'UPDATE draft_reviews SET status = ?, decided_by = NULL, decided_at = NULL WHERE draft_path = ?'
         ).bind('pending', draftPath).run();
         return json({ error: '提交失败：' + err.message }, 500);
       }
     } else {
-      // 拒绝
       await env.DB.prepare(
         'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ?, reject_reason = ? WHERE draft_path = ?'
       ).bind('rejected', user.id, now, reason || null, draftPath).run();

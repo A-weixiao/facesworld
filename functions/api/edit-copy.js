@@ -1,11 +1,6 @@
-// ==============================================================
-// functions/api/edit-copy.js
-// POST /api/edit-copy  body: { path: "/xxx.html" }
-//
-//  权限：页面作者本人 或 站长
-//  行为：在 drafts/ 目录下创建一份副本，并写入 drafts 表
-//        → 副本会出现在沙盒站列表里
-// ==============================================================
+// POST /api/edit-copy  { path: "/xxx.html" }
+// 权限：页面作者本人 或 站长
+// 在 drafts/ 下创建副本并写入 drafts 表 → 副本会出现在沙盒站
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
@@ -33,7 +28,6 @@ export async function onRequestPost(context) {
   }
 
   try {
-    //  检查 pages 记录 + 权限
     const record = await getPage(env, srcPath);
     if (!record) return json({ error: '该页面不在索引中' }, 404);
 
@@ -50,17 +44,14 @@ export async function onRequestPost(context) {
 
     const token = await getInstallationToken(env);
 
-    //  读源文件
     const srcContent = await getFileRaw(token, srcPath);
     if (srcContent === null) return json({ error: '源文件不存在' }, 404);
 
-    //  生成副本路径
     const timestamp = Date.now();
     const baseName = srcPath.replace(/\.html?$/i, '');
     const draftName = baseName + '-edit-' + timestamp + '.html';
     const draftPath = 'drafts/' + draftName;
 
-    //  写副本文件
     await putFile(
       token,
       draftPath,
@@ -68,7 +59,6 @@ export async function onRequestPost(context) {
       'Edit copy of ' + srcPath + ' (by ' + user.username + ')'
     );
 
-    //  写入 drafts 表
     const entry = {
       id: 'draft-' + draftName.replace(/\.html?$/i, ''),
       path: draftPath,

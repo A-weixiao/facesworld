@@ -1,12 +1,7 @@
-// ==============================================================
-// functions/api/submit-review.js
-// POST /api/submit-review   body: { path: "drafts/xxx.html" }
+// POST /api/submit-review  { path: "drafts/xxx.html" }
 // 提交草稿审核：
-//   · 站长：直接过审（走 publishDraft），发"已通过审核"消息
-//   · 其他：选 1-2 位审核员，发消息通知
-//
-//  数据源：D1（drafts 表）
-// ==============================================================
+//   站长 → 直接走 publishDraft，发"已通过审核"消息
+//   其他 → 选最近活跃的 1-2 位管理员，发消息通知
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
@@ -30,7 +25,6 @@ export async function onRequestPost(context) {
   }
 
   try {
-    // ---- 从 D1 读草稿 ----
     const record = await getDraft(env, draftPath);
     if (!record) return json({ error: '找不到该草稿' }, 404);
     if (record.authorId == null) return json({ error: '草稿缺少 authorId' }, 400);
@@ -38,7 +32,6 @@ export async function onRequestPost(context) {
       return json({ error: '只能提交自己的草稿' }, 403);
     }
 
-    // ---- 检查是否已有待审核记录 ----
     const existing = await env.DB.prepare(
       'SELECT status FROM draft_reviews WHERE draft_path = ?'
     ).bind(draftPath).first();
@@ -46,7 +39,7 @@ export async function onRequestPost(context) {
       return json({ error: '该草稿已在审核中' }, 409);
     }
 
-    // ---- 站长：直接过审 ----
+    // 站长直接过审
     if (user.is_owner) {
       await env.DB.prepare('DELETE FROM draft_reviews WHERE draft_path = ?')
         .bind(draftPath).run();
@@ -65,10 +58,10 @@ export async function onRequestPost(context) {
       }
     }
 
-    // ---- 普通用户 / 管理员：走审核 ----
+    // 普通用户 / 管理员：走审核
     const now = Date.now();
 
-    //  只找最近活跃的管理员（最多 2 个），排除作者自己
+    // 只找最近活跃的管理员（最多 2 个），排除作者自己
     const adminRows = await env.DB.prepare(
       'SELECT id, username FROM users ' +
       'WHERE is_admin = 1 AND id != ? ' +
@@ -89,7 +82,6 @@ export async function onRequestPost(context) {
       }, 503);
     }
 
-    // 写审核记录
     await env.DB.prepare(
       'INSERT OR REPLACE INTO draft_reviews ' +
       '(draft_path, author_id, reviewer_ids, status, decided_by, created_at, decided_at, reject_reason) ' +
@@ -102,12 +94,11 @@ export async function onRequestPost(context) {
       now
     ).run();
 
-    //  识别编辑副本
+    // 识别编辑副本
     var isEditCopy = /-edit-\d+\.html?$/i.test(draftPath);
     var titleText = record.title || draftPath;
     var verb = isEditCopy ? '更新' : '新草稿';
 
-    // 给审核员发消息
     var reviewUrl = '/review#path=' + encodeURIComponent(draftPath);
     var msgContent = '有新的' + verb + '待审核：《' + titleText + '》\n' +
                      '作者：' + user.username + '\n' +
@@ -117,7 +108,6 @@ export async function onRequestPost(context) {
       await sendMessage(env, reviewerIds[i], msgContent, null);
     }
 
-    // 给作者发"已提交"消息
     await sendMessage(env, user.id,
       '您的' + (isEditCopy ? '更新' : '作品') + '《' + titleText + '》已提交审核，请等待。',
       null

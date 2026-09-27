@@ -1,9 +1,5 @@
-// ==============================================================
-// functions/api/rebuild-backlinks.js
-// POST /api/rebuild-backlinks
-// 仅站长可调用。手动触发全量反链重算。
-// 用途：页面内容变了但索引没动（比如直接在 GitHub 改 HTML）时的兜底
-// ==============================================================
+// POST /api/rebuild-backlinks —— 手动触发全量反链重算（仅站长）
+// 用途：直接在 GitHub 改了 HTML 但索引没动时的兜底
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';

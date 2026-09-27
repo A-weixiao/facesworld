@@ -1,17 +1,8 @@
-// ==============================================================
-// functions/api/resync-username.js
-// POST /api/resync-username   body: { username }
-// 站长专用：手动修复残留的用户名快照
+// POST /api/resync-username  { username }
+// 站长专用：手动把 pages / drafts / forum_comments 里的 author 快照刷成新名
 //
-//  正常改名流程不需要它 —— 前端渲染时一律通过 authorId 查 D1
-//  取当前用户名（见 account.js 的 displayNameById）
-//
-//  本接口只用于：
-//    · 历史数据清理（把 pages / drafts 表里的旧 author 快照刷成新名）
-//    · 排查问题时手动同步
-//
-//  如果 D1 已经和 users 表一致，跑这个不会出错，只是无操作
-// ==============================================================
+// 正常改名流程不需要它 —— 前端用 authorId 查 D1 取当前名。
+// 此接口只用于历史数据清理和排查问题。
 
 import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
@@ -34,7 +25,6 @@ export async function onRequestPost(context) {
   const username = (body.username || '').trim();
   if (!username) return json({ error: '缺少用户名' }, 400);
 
-  // 查这个用户当前的名字和 id
   const target = await env.DB.prepare(
     'SELECT id, username FROM users WHERE username = ?'
   ).bind(username).first();
@@ -45,7 +35,7 @@ export async function onRequestPost(context) {
   var draftsChanged = 0;
   var commentsChanged = 0;
 
-  // 1. 同步 pages：authorId 匹配的，author 改成当前名字
+  // pages：authorId 匹配的 author 改成当前名字；coAuthors 里的 id 也同步
   try {
     const allPages = await listPages(env);
     for (var i = 0; i < allPages.length; i++) {
@@ -72,7 +62,7 @@ export async function onRequestPost(context) {
     return json({ error: 'pages 同步失败：' + e.message, partial: true }, 500);
   }
 
-  // 2. 同步 D1 drafts 表
+  // drafts 表
   try {
     const allDrafts = await listDrafts(env);
     var draftsAny = false;
@@ -92,7 +82,7 @@ export async function onRequestPost(context) {
     console.warn('[resync] drafts 同步失败:', e.message);
   }
 
-  // 3. 同步 forum_comments
+  // forum_comments
   try {
     const res = await env.DB.prepare(
       'UPDATE forum_comments SET author = ? WHERE author_id = ?'

@@ -1,15 +1,9 @@
-// ==============================================================
-// functions/api/roles.js
-// GET /api/roles
-// 返回全站角色映射（用户 id、用户名、头像、站长/管理员/旧站长列表）
-// 用 Cache API 缓存 60 秒
-// ==============================================================
+// GET /api/roles —— 全站角色映射（id、用户名、头像、站长/管理员/旧站长列表）
+// Cache 10 秒。角色变更后最长 10 秒全站生效
 
 import { json } from '../_lib/auth.js';
 
 const CACHE_TTL = 10;
-// ⚠️ 角色变更后最长 10 秒才全站生效（Cache API TTL）。
-//    从 60 秒降到 10 秒 —— D1 单次查询成本可接受，换来更快的权限生效。
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -35,7 +29,6 @@ export async function onRequestGet(context) {
     console.warn('[api/roles] cache.match 失败:', e.message);
   }
 
-  // ---- 默认空结构 ----
   var roles = {
     activeUserIds:    [],
     activeUsernames:  [],
@@ -57,7 +50,6 @@ export async function onRequestGet(context) {
 
     const users = all.results || [];
 
-    //  局部变量（不是对象属性）——必须重新声明
     var activeUserIds    = [];
     var activeUsernames  = [];
     var usernamesById    = {};
@@ -85,7 +77,7 @@ export async function onRequestGet(context) {
         ownersById.push(u.id);
       } else if (u.former_owner) {
         formerOwners.push(u.username);
-        formerOwnersById.push(u.id);       //  只 push id，不 push username
+        formerOwnersById.push(u.id);
       } else if (u.is_admin) {
         admins.push(u.username);
         adminsById.push(u.id);

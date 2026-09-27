@@ -1,11 +1,5 @@
-// ==============================================================
-// functions/api/migrate-drafts.js
-// POST /api/migrate-drafts
-// 一次性把 drafts.json 导入 D1
-// 站长专用
-//
-//  先清空 drafts 表，再全量导入 —— 无论跑过几次，结果都是"和当前 drafts.json 一致"
-// ==============================================================
+// POST /api/migrate-drafts —— 把 drafts.json 导入 D1（站长专用）
+// 先清空 drafts 表再全量导入，跑多少次结果都一致
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken, getFileRaw } from '../_lib/github.js';
@@ -54,7 +48,6 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 校验
     const verify = await listDrafts(env);
 
     return json({

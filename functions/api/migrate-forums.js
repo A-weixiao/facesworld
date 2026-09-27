@@ -1,10 +1,6 @@
-// ==============================================================
-// functions/api/migrate-forums.js
 // POST /api/migrate-forums
 // Header: Authorization: Bearer <CLEANUP_TOKEN>
-//
-// 一次性把 forums.json 导入 D1 forum_comments，导入后清空 forums.json
-// ==============================================================
+// 一次性把 forums.json 导入 D1 forum_comments，之后把 forums.json 改名备份
 
 import { json } from '../_lib/auth.js';
 import {
@@ -67,18 +63,16 @@ export async function onRequestPost(context) {
       }
     }
 
-    //  不清空 forums.json —— 改名备份
-    //    1. 保留原始文件（万一导入有问题，可以核对）
-    //    2. 改成 forums.migrated-{ts}.json，原路径不存在 → 下次跑 migrate-forums 直接返回"无需迁移"
+    // 不清空 forums.json —— 改名备份
+    //   1. 保留原始文件，万一导入有问题可以核对
+    //   2. 改成 forums.migrated-{ts}.json，下次跑 migrate-forums 直接返回"无需迁移"
     var meta = await getFileMeta(token, FORUM_FILE);
     if (meta) {
       var ts = new Date().toISOString().replace(/[:.]/g, '-');
       var backupPath = 'forums.migrated-' + ts + '.json';
 
-      // 先读原文件内容
       const rawOriginal = await getFileRaw(token, FORUM_FILE);
       if (rawOriginal) {
-        // 写备份
         await putFile(
           token,
           backupPath,
@@ -87,7 +81,6 @@ export async function onRequestPost(context) {
         );
       }
 
-      // 删除原文件
       try {
         await deleteFile(
           token,

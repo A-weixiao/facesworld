@@ -1,12 +1,5 @@
-// ==============================================================
-// functions/api/rebuild-drafts-mirror.js
-// POST /api/rebuild-drafts-mirror
-// 站长专用：手动把 D1 drafts 表内容 dump 回 drafts.json
-//
-//  用途：
-//    · 迁移后立即同步一次
-//    · D1 和 drafts.json 不一致时手动修复
-// ==============================================================
+// POST /api/rebuild-drafts-mirror —— 手动把 D1 drafts 表 dump 回 drafts.json（站长专用）
+// 用途：迁移后立即同步一次；D1 和 drafts.json 不一致时手动修复
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';

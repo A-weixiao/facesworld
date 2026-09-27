@@ -1,7 +1,4 @@
-// ==============================================================
-// functions/api/report-info.js
 // GET /api/report-info?id=r-xxx
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 

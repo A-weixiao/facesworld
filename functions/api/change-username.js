@@ -1,16 +1,7 @@
-// ==============================================================
-// functions/api/change-username.js
-// POST /api/change-username   body: { newUsername, password }
+// POST /api/change-username  { newUsername, password }
 //
-//  只更新 users 表。
-//
-//  为什么不再同步 pages / drafts / comments 里的 author 快照：
-//    · 前端渲染时一律用 authorId 查 D1 取当前用户名
-//      （见 /api/roles 的 usernamesById + account.js 的 displayNameById）
-//    · pages.json / drafts.json / forum_comments 里的 author 字段
-//      降级为"历史快照"，仅供人工排查，不参与任何显示判断
-//    · 改名 = 一次 UPDATE，无需 GitHub API、无需多步同步、不会 partial
-// ==============================================================
+// 只更新 users 表。前端渲染时一律用 authorId 查 D1 取当前用户名，
+// pages / drafts / forum_comments 里的 author 降级为历史快照，不参与显示判断
 
 import {
   getUserFromRequest, json, hashPassword, validateUsername
@@ -23,7 +14,7 @@ export async function onRequestPost(context) {
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
-  //  限流：24 小时 2 次
+  // 24 小时 2 次
   const rl = await checkRateLimit(env, 'chuname:' + user.id, 24 * 60 * 60 * 1000, 2);
   if (!rl.ok) {
     return json({ error: '改用户名过于频繁，24 小时内最多 2 次' }, 429);
@@ -46,7 +37,6 @@ export async function onRequestPost(context) {
   if (uErr) return json({ error: uErr }, 400);
 
   try {
-    // 验证密码
     const row = await env.DB.prepare(
       'SELECT password_hash, password_salt FROM users WHERE id = ?'
     ).bind(user.id).first();
@@ -57,13 +47,11 @@ export async function onRequestPost(context) {
       return json({ error: '密码错误' }, 401);
     }
 
-    // 检查新用户名是否已被占用
     const taken = await env.DB.prepare(
       'SELECT id FROM users WHERE username = ?'
     ).bind(newUsername).first();
     if (taken) return json({ error: '新用户名已被占用' }, 409);
 
-    //  唯一的一步写入
     await env.DB.prepare(
       'UPDATE users SET username = ? WHERE id = ?'
     ).bind(newUsername, user.id).run();

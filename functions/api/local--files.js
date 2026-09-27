@@ -1,8 +1,5 @@
-// ==============================================================
-// functions/api/local--files.js
-// GET  /api/local--files              列出已通过的图片 + 待审核（仅审核员）
-// POST /api/local--files              上传图片（进入待审核状态）
-// ==============================================================
+// GET  /api/local--files  列出已通过的图片（+ 待审核，仅审核员）
+// POST /api/local--files  上传图片（进入待审核）
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
@@ -22,7 +19,6 @@ function pickReviewers(env, userId) {
   ).bind(userId).all();
 }
 
-// ---------- GET ----------
 export async function onRequestGet(context) {
   const { request, env } = context;
 
@@ -35,7 +31,6 @@ export async function onRequestGet(context) {
     { method: 'GET' }
   );
 
-  //  已通过列表走缓存
   var files = null;
   try {
     const cached = await cache.match(cacheKey);
@@ -72,7 +67,6 @@ export async function onRequestGet(context) {
   return json({ files: files });
 }
 
-// ---------- POST ----------
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -109,22 +103,20 @@ export async function onRequestPost(context) {
     return json({ error: '图片不能超过 5MB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' }, 400);
   }
 
-  //  pending 路径唯一：上传者 id + 时间戳
-  var ext = m[1].toLowerCase();
+  // pending 路径唯一：上传者 id + 时间戳
   var pendingName = user.id + '-' + Date.now() + '-' + rawName;
   var pendingPath = 'local--files-pending/' + pendingName;
 
   try {
     const token = await getInstallationToken(env);
 
-    //  正式目录已有同名 → 拒绝（避免审核通过时冲突）
+    // 正式目录已有同名 → 拒绝，避免审核通过时冲突
     var finalPath = 'local--files/' + rawName;
     const existing = await getFileMeta(token, finalPath);
     if (existing) {
       return json({ error: '该文件名已存在，请重命名后上传' }, 409);
     }
 
-    //  写 pending
     await putBinaryFile(
       token,
       pendingPath,
@@ -132,13 +124,12 @@ export async function onRequestPost(context) {
       'Pending review: ' + rawName + ' (by ' + user.username + ')'
     );
 
-    //  找审核员
     const rv = await pickReviewers(env, user.id);
     var reviewerIds = (rv.results || []).map(function (r) { return r.id; });
     var reviewerNames = (rv.results || []).map(function (r) { return r.username; });
 
     if (!reviewerIds.length) {
-      //  没有审核员——删除 pending 并返回错误
+      // 没有审核员 → 删 pending 并返回错误
       try {
         const meta = await getFileMeta(token, pendingPath);
         if (meta) {
@@ -149,7 +140,6 @@ export async function onRequestPost(context) {
       return json({ error: '暂无可用的审核员。请联系站长任命至少一位管理员。' }, 503);
     }
 
-    //  写审核记录
     await env.DB.prepare(
       'INSERT INTO file_reviews ' +
       '(pending_path, final_name, uploader_id, uploader_name, reviewer_ids, status, created_at) ' +
@@ -159,7 +149,6 @@ export async function onRequestPost(context) {
       JSON.stringify(reviewerIds), 'pending', Date.now()
     ).run();
 
-    //  通知审核员
     var origin = new URL(request.url).origin;
     var reviewUrl = origin + '/review#path=' + encodeURIComponent(pendingPath);
     var msg = '有新的图片待审核：' + rawName + '\n' +
@@ -170,7 +159,6 @@ export async function onRequestPost(context) {
       await sendMessage(env, reviewerIds[i], msg, null);
     }
 
-    //  通知上传者
     await sendMessage(env, user.id,
       '您上传的图片「' + rawName + '」已提交审核，请等待。',
       null

@@ -1,22 +1,9 @@
-// ==============================================================
-// functions/api/delete-account.js
-// POST /api/delete-account   body: { password }
-// 注销账号：删除 users + sessions 记录，用户名立即释放
+// POST /api/delete-account  { password }
+// 注销账号：删 users + sessions，用户名立即释放
 //
-//  页面/草稿的索引记录不删。pages.json / drafts.json 里仍然保留
-//  authorId 和 author，但用户已不存在。
-//  前端通过 window.fw.authorIsAlive（对比 /api/roles 的
-//  activeUserIds / activeUsernames）判断，把找不到的用户
-//  渲染成 "de-registered"。
-//
-//  结果：历史记录完整保留，用户名可被新用户重新注册，
-//  旧页面的作者不会指向新用户（因为 id 不同）。
-//
-//  注意：注销后用户名会被释放，可被新用户注册。
-//  sandbox.js 里 "d.author === fw.getCurrentUser().username" 的回退判断
-//  只对 authorId == null 的旧数据有效。
-//  这不会造成安全漏洞，但历史记录里会出现同名不同人的情况。
-// ==============================================================
+// pages / drafts 索引记录不删，保留 authorId 和 author 快照。
+// 前端通过 /api/roles 的 activeUserIds 判断用户已注销，渲染成 "de-registered"。
+// 注销后用户名可被新用户重新注册，旧页面的作者不会指向新用户（id 不同）。
 
 import {
   json, getUserFromRequest, hashPassword
@@ -38,20 +25,19 @@ export async function onRequestPost(context) {
   const password = body.password || '';
   if (!password) return json({ error: '请输入密码' }, 400);
 
-  // ---- 验证密码 ----
   const row = await env.DB.prepare(
     'SELECT password_hash, password_salt, avatar_url, is_owner FROM users WHERE id = ?'
   ).bind(user.id).first();
   if (!row) return json({ error: '用户不存在' }, 404);
 
-  //  现任站长不允许直接注销
+  // 现任站长不允许直接注销
   if (row.is_owner) {
     return json({
       error: '现任站长不能注销账号。请先到任一用户页面使用「接替站长身份」，把站长身份交给他人后再注销。'
     }, 400);
   }
 
-  //  最后一站长保护：即使 is_owner 被异常改成 0，只要站点还没有其他站长，就拒绝
+  // 兜底：is_owner 被异常改成 0 时，只要站点还没其他站长就拒绝
   const ownerCount = await env.DB.prepare(
     'SELECT COUNT(*) AS c FROM users WHERE is_owner = 1'
   ).first();
@@ -66,7 +52,6 @@ export async function onRequestPost(context) {
     return json({ error: '密码错误' }, 401);
   }
 
-  // ---- 删除用户及其 session ----
   var avatarUrl = row.avatar_url || null;
 
   try {
@@ -78,12 +63,11 @@ export async function onRequestPost(context) {
     return json({ error: '注销失败：' + e.message }, 500);
   }
 
-  //  删头像文件（失败不影响注销）
+  // 删头像文件（失败不影响注销）
   if (avatarUrl) {
     try {
-      // 只接受 avatars/ 开头的路径，防止误删
+      // 只接受 avatars/user-{id}.{ext}，不接受 .. 等
       var clean = avatarUrl.replace(/^\//, '').split('?')[0];
-      // user-{数字}.{ext}：不给 .. 留任何空间
       var expectedPrefix = 'avatars/user-' + user.id + '.';
       if (clean.indexOf(expectedPrefix) === 0 &&
           /^avatars\/user-\d+\.(png|jpe?g|gif|webp)$/i.test(clean)) {

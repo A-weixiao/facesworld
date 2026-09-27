@@ -1,9 +1,6 @@
-// ==============================================================
-// functions/api/forum.js
-// GET    /api/forum?path=/xxx.html   读某页评论（含点赞、楼中楼）
+// GET    /api/forum?path=/xxx.html   读评论（含点赞、楼中楼）
 // POST   /api/forum  { path, content, parentId? }
 // DELETE /api/forum  { path, id }     删评论（父评论级联删子评论）
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
@@ -25,7 +22,7 @@ function isValidPath(p) {
   return /^[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
 }
 
-//  从评论内容提取 @提及（最多 5 个，去重）
+// 从评论内容提取 @提及（最多 5 个，去重）
 function extractMentions(text) {
   const re = /@([a-zA-Z0-9_]{3,20})/g;
   const seen = {};
@@ -41,7 +38,6 @@ function extractMentions(text) {
   return out;
 }
 
-// ---------- GET ----------
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -68,7 +64,6 @@ export async function onRequestGet(context) {
       };
     });
 
-    // 当前用户点赞过的评论
     const user = await getUserFromRequest(request, env);
     if (user && comments.length) {
       const ids = comments.map(function(c) { return c.id; });
@@ -89,7 +84,6 @@ export async function onRequestGet(context) {
   }
 }
 
-// ---------- POST ----------
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -119,7 +113,7 @@ export async function onRequestPost(context) {
   const now = Date.now();
 
   try {
-    //  全站频率限制：30 秒内全站最多 5 条（兜底）
+    // 全站频率：30 秒内最多 5 条（兜底）
     const globalRecent = await env.DB.prepare(
       'SELECT COUNT(*) as c FROM forum_comments WHERE author_id = ? AND created_at > ?'
     ).bind(user.id, now - RATE_WINDOW_MS).first();
@@ -127,7 +121,7 @@ export async function onRequestPost(context) {
       return json({ error: '发言过快，请稍后再试' }, 429);
     }
 
-    //  单页频率限制：30 秒内同一页面最多 3 条
+    // 单页频率：30 秒内同一页面最多 3 条
     const recent = await env.DB.prepare(
       'SELECT COUNT(*) as c FROM forum_comments WHERE author_id = ? AND path = ? AND created_at > ?'
     ).bind(user.id, fullPath, now - RATE_WINDOW_MS).first();
@@ -135,13 +129,12 @@ export async function onRequestPost(context) {
       return json({ error: '发言过快，请稍后再试' }, 429);
     }
 
-    // 父评论校验
     if (parentId) {
       const parent = await env.DB.prepare(
         'SELECT id, parent_id FROM forum_comments WHERE id = ? AND path = ?'
       ).bind(parentId, fullPath).first();
       if (!parent) return json({ error: '父评论不存在' }, 404);
-      //  只允许两层：不能回复"已经是子评论"的评论
+      // 只允许两层：不能回复"已经是子评论"的评论
       if (parent.parent_id != null) {
         return json({ error: '只能回复顶级评论' }, 400);
       }
@@ -168,7 +161,7 @@ export async function onRequestPost(context) {
       comment.ts, comment.date
     ).run();
 
-    //  @ 提及通知
+    // @ 提及通知
     try {
       const mentions = extractMentions(content);
       if (mentions.length) {
@@ -205,7 +198,6 @@ export async function onRequestPost(context) {
   }
 }
 
-// ---------- DELETE ----------
 export async function onRequestDelete(context) {
   const { request, env } = context;
 
@@ -241,7 +233,7 @@ export async function onRequestDelete(context) {
       return json({ error: '只有评论作者、管理员或站长可以删除' }, 403);
     }
 
-    //  频率限制（管理员放宽）
+    // 频率限制（管理员放宽）
     var now = Date.now();
     var limitWindow = 60 * 1000;
     var limitMax = isModerator ? 30 : 5;
@@ -257,7 +249,7 @@ export async function onRequestDelete(context) {
       }, 429);
     }
 
-    //  找出所有要删的 id（父评论 + 子评论）
+    // 找出所有要删的 id（父评论 + 子评论）
     const childRes = await env.DB.prepare(
       'SELECT id FROM forum_comments WHERE parent_id = ?'
     ).bind(id).all();
@@ -271,8 +263,7 @@ export async function onRequestDelete(context) {
       'DELETE FROM forum_comments WHERE id IN (' + placeholders + ')'
     ).bind(...toDelete).run();
 
-    //  记录删除日志：1 次删除操作记 1 条
-    //    和"发评论按帖子条数限流"语义对齐 —— 不按子评论条数放大
+    // 删除日志：1 次删除操作记 1 条（不按子评论数量放大）
     try {
       await env.DB.prepare(
         'INSERT INTO forum_delete_log (user_id, deleted_at) VALUES (?, ?)'

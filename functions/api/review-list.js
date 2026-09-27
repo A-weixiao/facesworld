@@ -1,11 +1,5 @@
-// ==============================================================
-// functions/api/review-list.js
-// GET /api/review-list
-// 列出所有待审核项（草稿 + 图片 + 举报）
+// GET /api/review-list —— 待审核项（草稿 + 图片 + 举报）
 // 仅管理员 / 站长可见
-//
-//  草稿标题从 D1 读
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { listDrafts } from '../_lib/drafts.js';
@@ -23,7 +17,7 @@ export async function onRequestGet(context) {
   }
 
   try {
-    // ---- 草稿审核 ----
+    // 草稿审核
     var drafts = [];
     try {
       const rows = await env.DB.prepare(
@@ -31,16 +25,12 @@ export async function onRequestGet(context) {
         'WHERE status = ? ORDER BY created_at DESC LIMIT 200'
       ).bind('pending').all();
 
-      //  从 D1 拿所有草稿的标题
       const allDrafts = await listDrafts(env);
       var titleMap = {};
-      var authorIdMap = {};
       allDrafts.forEach(function (d) {
         titleMap[d.path] = d.title || d.path;
-        authorIdMap[d.path] = d.authorId;
       });
 
-      //  拿作者名
       var authorIds = (rows.results || []).map(function (r) { return r.author_id; });
       var authorMap = {};
       if (authorIds.length) {
@@ -66,7 +56,7 @@ export async function onRequestGet(context) {
       console.warn('[review-list] 读草稿审核失败:', e.message);
     }
 
-    // ---- 图片审核 ----
+    // 图片审核
     var images = [];
     try {
       const rows = await env.DB.prepare(
@@ -89,7 +79,7 @@ export async function onRequestGet(context) {
       console.warn('[review-list] 读图片审核失败:', e.message);
     }
 
-    // ---- 举报 ----
+    // 举报
     var reports = [];
     try {
       const rRows = await env.DB.prepare(

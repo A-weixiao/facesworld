@@ -1,9 +1,5 @@
-// ==============================================================
-// functions/api/report-decision.js
-// POST /api/report-decision
-//   { id, decision: 'delete'|'ignore' }
+// POST /api/report-decision  { id, decision: 'delete'|'ignore' }
 // 审核员处理举报
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
@@ -44,7 +40,7 @@ export async function onRequestPost(context) {
     const now = Date.now();
 
     if (decision === 'delete') {
-      //  删除评论（级联子评论 + 点赞）
+      // 删除评论（级联子评论 + 点赞）
       var commentId = report.comment_id;
       await env.DB.batch([
         env.DB.prepare(
@@ -54,7 +50,7 @@ export async function onRequestPost(context) {
         ).bind(commentId, commentId),
         env.DB.prepare('DELETE FROM forum_comments WHERE parent_id = ?').bind(commentId),
         env.DB.prepare('DELETE FROM forum_comments WHERE id = ?').bind(commentId),
-        //  顺便把涉及这条评论的所有举报都标为 handled
+        // 顺便把涉及这条评论的所有举报都标为 deleted
         env.DB.prepare(
           'UPDATE comment_reports SET status = ?, handled_by = ?, handled_at = ? WHERE comment_id = ? AND status = ?'
         ).bind('deleted', user.id, now, commentId, 'pending')
@@ -65,7 +61,6 @@ export async function onRequestPost(context) {
       ).bind('ignored', user.id, now, id).run();
     }
 
-    //  通知举报人
     var resultMsg = decision === 'delete'
       ? '您举报的评论已被删除。'
       : '您举报的评论经审核后未被处理。';

@@ -1,25 +1,22 @@
-// ==============================================================
-// functions/api/cleanup-orphans.js
 // POST /api/cleanup-orphans
 // Header: Authorization: Bearer <CLEANUP_TOKEN>
 //
 // 清理孤儿图片：
-//   1. 读 forum_comments 表，收集所有被引用的 /forum-images/xxx
-//   2. 读 upload_log，逐条判断
+//   1. 读 forum_comments 收集所有被引用的 /forum-images/xxx
+//   2. 读 upload_log 逐条判断
 //   3. 未被引用 且 已过 24h 宽限期 → 删 GitHub 文件 + D1 记录
-// ==============================================================
 
 import { json } from '../_lib/auth.js';
 import {
   getInstallationToken, getFileRaw, getFileMeta, deleteFile, listDir
 } from '../_lib/github.js';
 
-const GRACE_MS = 24 * 60 * 60 * 1000;      // 24 小时
-const MAX_DELETE_PER_RUN = 200;             // 单次上限，防超时
-const DELETE_CONCURRENCY = 8;               // 并发数
+const GRACE_MS = 24 * 60 * 60 * 1000;
+const MAX_DELETE_PER_RUN = 200;   // 单次上限，防超时
+const DELETE_CONCURRENCY = 8;
 
 function extractForumImageUrls(text) {
-  //  只匹配站内引用：前面是引号或空白，且不是某个域名的后缀
+  // 只匹配站内引用：前面是引号或空白，且不是某个域名的后缀
   var re = /(?<=["'\s])\/forum-images\/[a-zA-Z0-9_\-\.]+\.(?:png|jpe?g|gif|webp)(?=["'\s]|$)/gi;
   var seen = {};
   var m;
@@ -32,7 +29,6 @@ function extractForumImageUrls(text) {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  // ---- Token 校验 ----
   const authHeader = request.headers.get('Authorization') || '';
   const expected = 'Bearer ' + (env.CLEANUP_TOKEN || '');
   if (!env.CLEANUP_TOKEN || authHeader !== expected) {
@@ -42,7 +38,7 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    // ---- 1. 收集所有被引用的图片路径（分页读取）----
+    // 1. 收集所有被引用的图片路径（分页读取）
     var referenced = {};
     try {
       var PAGE_SIZE = 500;
@@ -69,7 +65,7 @@ export async function onRequestPost(context) {
       return json({ error: '读取 forum_comments 失败：' + e.message }, 500);
     }
 
-    // ---- 2. 读 upload_log ----
+    // 2. 读 upload_log
     var rows = [];
     try {
       const res = await env.DB.prepare(
@@ -80,12 +76,12 @@ export async function onRequestPost(context) {
       return json({ error: '读取 upload_log 失败：' + e.message }, 500);
     }
 
-    // ---- 3. 判断每条记录 ----
+    // 3. 判断每条记录
     var now = Date.now();
     var toDelete = [];
-    var deleted = 0;          //  提前声明
-    var draftsDeleted = 0;    //  提前声明
-    var failed = [];          //  提前声明
+    var deleted = 0;
+    var draftsDeleted = 0;
+    var failed = [];
 
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
@@ -97,10 +93,9 @@ export async function onRequestPost(context) {
       }
     }
 
-    // ---- 3.5 清理孤立的 drafts/*-edit-*.html ----
+    // 3.5 清理孤立的 drafts/*-edit-*.html
     var orphanDrafts = [];
     try {
-      // 从 D1 读草稿列表
       var officialDrafts = {};
       try {
         const dRes = await env.DB.prepare('SELECT path FROM drafts').all();
@@ -111,7 +106,6 @@ export async function onRequestPost(context) {
         console.warn('[cleanup] 读 drafts 表失败:', e.message);
       }
 
-      // 列出 drafts/ 目录
       const files = await listDir(token, 'drafts');
       if (Array.isArray(files)) {
         var now2 = Date.now();
@@ -120,7 +114,7 @@ export async function onRequestPost(context) {
           if (!f || f.type !== 'file') continue;
           if (!/-edit-\d+\.html?$/i.test(f.name)) continue;
           if (officialDrafts['drafts/' + f.name]) continue;
-          // 检查文件更新时间（GitHub 不直接给 mtime，用 name 里的 timestamp）
+          // GitHub 不直接给 mtime，用文件名里的 timestamp
           var m = f.name.match(/-edit-(\d+)\.html?$/i);
           if (m) {
             var ts = parseInt(m[1], 10);
@@ -134,7 +128,6 @@ export async function onRequestPost(context) {
       console.warn('[cleanup] 扫描孤立草稿失败:', e.message);
     }
 
-    // 删除孤立草稿
     for (var di = 0; di < orphanDrafts.length; di++) {
       try {
         await deleteFile(
@@ -149,10 +142,9 @@ export async function onRequestPost(context) {
       }
     }
 
-    // ---- 4. 执行删除 ----
+    // 4. 执行删除
     var slice = toDelete.slice(0, MAX_DELETE_PER_RUN);
 
-    // 分批并发删除
     for (var start = 0; start < slice.length; start += DELETE_CONCURRENCY) {
       var batch = slice.slice(start, start + DELETE_CONCURRENCY);
       var results = await Promise.all(batch.map(async function(rec) {

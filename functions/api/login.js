@@ -1,15 +1,16 @@
+// POST /api/login  { username, password }
+
 import {
   json, makeSetCookie, hashPassword, createSession, SESSION_DAYS
 } from '../_lib/auth.js';
 import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
 
-// 用户不存在时用的假盐，用来消除时间差（防用户名枚举）
-const DUMMY_SALT = '00000000000000000000000000000000';  // 32 hex = 16 bytes
+// 用户不存在时跑的假盐，消除时间差防用户名枚举（32 hex = 16 bytes）
+const DUMMY_SALT = '00000000000000000000000000000000';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  // content-length 预检
   var cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > 100 * 1024) {
     return json({ error: '请求过大' }, 413);
@@ -22,7 +23,6 @@ export async function onRequestPost(context) {
   const username = (body.username || '').trim();
   const password = body.password || '';
 
-  //  防御性：和 register 一致，限制 username 长度
   if (username.length > 50) {
     return json({ error: '参数错误' }, 400);
   }
@@ -33,25 +33,16 @@ export async function onRequestPost(context) {
 
   const ip = getClientIP(request);
 
-  //  两层限流：
-  //    第一层按 IP —— 防止"换用户名绕过"（单 IP 遍历用户名字典）
-  //    第二层按 IP+用户名 —— 防止"针对单个账号的爆破"
-  //  NAT 后多人共享出口 IP，第一层阈值放宽到 30
-  const rlIp = await checkRateLimit(
-    env,
-    'login-ip:' + ip,
-    60 * 1000,
-    30
-  );
+  // 两层限流：
+  //   按 IP 防"换用户名遍历"，NAT 后多人共享出口 IP 阈值放宽到 30
+  //   按 IP+用户名 防单账号爆破
+  const rlIp = await checkRateLimit(env, 'login-ip:' + ip, 60 * 1000, 30);
   if (!rlIp.ok) {
     return json({ error: '尝试次数过多，请 1 分钟后再试' }, 429);
   }
 
   const rlUser = await checkRateLimit(
-    env,
-    'login:' + ip + ':' + username,
-    60 * 1000,
-    3
+    env, 'login:' + ip + ':' + username, 60 * 1000, 3
   );
   if (!rlUser.ok) {
     return json({ error: '尝试次数过多，请 1 分钟后再试' }, 429);
@@ -63,8 +54,7 @@ export async function onRequestPost(context) {
     'FROM users WHERE username = ?'
   ).bind(username).first();
 
-  //  用户不存在时也跑一次假 PBKDF2，消除时间差（防用户名枚举）
-
+  // 用户不存在时也跑一次假 PBKDF2，消除时间差
   if (!user) {
     try { await hashPassword(password, DUMMY_SALT); } catch (e) {}
     return json({ error: '用户名或密码错误' }, 401);

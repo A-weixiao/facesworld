@@ -1,3 +1,5 @@
+// POST /api/logout
+
 import { json, getCookie, deleteSession, makeClearCookie } from '../_lib/auth.js';
 
 export async function onRequestPost(context) {

@@ -1,11 +1,7 @@
-// ==============================================================
-// functions/api/image-review-info.js
 // GET /api/image-review-info?path=local--files-pending/xxx
-// 图片审核详情
-//   · 站长 / 管理员：完整信息 + canReview
-//   · 上传者本人（非管理员）：只看状态
-//   · 其他登录用户：无权限
-// ==============================================================
+//   站长 / 管理员：完整信息 + canReview
+//   上传者本人（非管理员）：只看状态
+//   其他登录用户：无权限
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 
@@ -38,7 +34,6 @@ export async function onRequestGet(context) {
     const pending = review.status === 'pending';
     var canReview = pending && isModerator && (!isUploader || isOwner);
 
-    //  站长 / 管理员：完整信息
     if (isModerator) {
       return json({
         path: pendingPath,
@@ -53,7 +48,6 @@ export async function onRequestGet(context) {
       });
     }
 
-    //  上传者本人：只看状态
     if (isUploader) {
       return json({
         path: pendingPath,
@@ -66,7 +60,6 @@ export async function onRequestGet(context) {
       });
     }
 
-    //  其他用户
     return json({ forbidden: true, status: null, type: 'image' });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

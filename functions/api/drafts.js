@@ -1,13 +1,6 @@
-// ==============================================================
-// functions/api/drafts.js
-// GET  /api/drafts              列出所有草稿（D1）
-// POST /api/drafts              创建草稿（D1 + GitHub 文件）
-//
-//  数据源已切换到 D1：
-//    · GET 从 D1 读
-//    · POST 写 D1 + 异步镜像回 drafts.json
-//    · 草稿 HTML 文件仍写 GitHub drafts/ 目录（内容存储不动）
-// ==============================================================
+// GET  /api/drafts  列出所有草稿（D1）
+// POST /api/drafts  创建草稿（D1 + GitHub 文件）
+// 草稿 HTML 文件仍写 GitHub drafts/ 目录
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
@@ -19,10 +12,8 @@ import {
 
 const DRAFTS_DIR = 'drafts';
 
-// ============================================================
-//  把标题里的 =) =( =| =∫ 转成脸图案的 HTML
-//  只在 <h3-title> 里用 —— <title> 标签里不能放 HTML
-// ============================================================
+// 把标题里的 =) =( =| =∫ 转成脸图案的 HTML
+// 只在 <h3-title> 里用 —— <title> 标签里不能放 HTML
 function renderFaceInTitle(escapedTitle) {
   return escapedTitle.replace(/=(\)|\(|\||∫)/g, function (m, sym) {
     if (sym === ')') {
@@ -41,9 +32,6 @@ function renderFaceInTitle(escapedTitle) {
   });
 }
 
-// ============================================================
-// 草稿 HTML 模板
-// ============================================================
 function buildDraftHtml(title) {
   const plainTitle = String(title || '').replace(/<[^>]*>/g, '');
   const titleEsc = plainTitle.replace(/[&<>"']/g, function(c) {
@@ -109,9 +97,7 @@ function formatDate(d) {
          ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 
-// ============================================================
-// CORS 头（sandbox 同源，用不上但保留以防将来跨域调试）
-// ============================================================
+// CORS 头（sandbox 同源用不上，保留以防跨域调试）
 function corsHeaders(env) {
   return {
     'Access-Control-Allow-Origin': env.SANDBOX_ORIGIN || '*',
@@ -120,26 +106,21 @@ function corsHeaders(env) {
   };
 }
 
-// ============================================================
-// 主入口
-// ============================================================
 export async function onRequest(context) {
   const { request, env } = context;
   const cors = corsHeaders(env);
 
-  // 预检
   if (request.method === 'OPTIONS') {
     return new Response(null, { headers: cors });
   }
 
-  //  GET 不需要登录；POST 需要
+  // GET 不需要登录；POST 需要
   const user = await getUserFromRequest(request, env);
   if (request.method !== 'GET' && !user) {
     return json({ error: '请先登录' }, 401, cors);
   }
 
   try {
-    // ---------- GET /api/drafts ----------
     if (request.method === 'GET') {
       const drafts = await listDrafts(env);
       return new Response(JSON.stringify(drafts), {
@@ -149,7 +130,6 @@ export async function onRequest(context) {
       });
     }
 
-    // ---------- POST /api/drafts ----------
     if (request.method === 'POST') {
       const body = await request.json();
       const fileName = (body.fileName || '').trim();
@@ -167,13 +147,11 @@ export async function onRequest(context) {
 
       const token = await getInstallationToken(env);
 
-      // 检查草稿 HTML 文件是否已存在
       const existingFile = await getFileMeta(token, draftPath);
       if (existingFile) {
         return json({ error: '同名草稿已存在' }, 409, cors);
       }
 
-      // 检查 D1 里是否已有同名记录
       const existingDraft = await env.DB.prepare(
         'SELECT path FROM drafts WHERE path = ?'
       ).bind(draftPath).first();
@@ -181,7 +159,6 @@ export async function onRequest(context) {
         return json({ error: '同名草稿已在索引中' }, 409, cors);
       }
 
-      // 写草稿 HTML 到 GitHub
       const htmlContent = buildDraftHtml(title || baseName);
       await putFile(
         token,
@@ -190,7 +167,6 @@ export async function onRequest(context) {
         'Add draft: ' + finalName + ' (by ' + user.username + ')'
       );
 
-      // 写 D1
       const now = formatDate(new Date());
       const entry = {
         id: 'draft-' + baseName,
@@ -204,8 +180,6 @@ export async function onRequest(context) {
       };
 
       await upsertDraft(env, entry);
-
-      // 异步镜像
       scheduleDraftsMirror(token, env, context);
 
       return json({ success: true, entry: entry }, 200, cors);

@@ -1,7 +1,4 @@
-// ==============================================================
-// functions/api/report-comment.js
-// POST /api/report-comment   body: { path, commentId, reason, note? }
-// ==============================================================
+// POST /api/report-comment  { path, commentId, reason, note? }
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
@@ -39,7 +36,6 @@ export async function onRequestPost(context) {
   const fullPath = '/' + rawPath;
 
   try {
-    // 查评论
     const comment = await env.DB.prepare(
       'SELECT id, author_id, author, content FROM forum_comments WHERE id = ? AND path = ?'
     ).bind(commentId, fullPath).first();
@@ -49,7 +45,6 @@ export async function onRequestPost(context) {
       return json({ error: '不能举报自己的评论' }, 400);
     }
 
-    // 查是否已举报
     const existing = await env.DB.prepare(
       'SELECT id FROM comment_reports WHERE reporter_id = ? AND comment_id = ?'
     ).bind(user.id, commentId).first();
@@ -71,7 +66,7 @@ export async function onRequestPost(context) {
       'pending', now
     ).run();
 
-    //  通知最近活跃的 2 个管理员（不含站长、不含举报人自己、不含被举报者）
+    // 通知最近活跃的 2 个管理员（不含站长、不含举报人自己、不含被举报者）
     var reviewerIds = [];
     try {
       const adminRows = await env.DB.prepare(

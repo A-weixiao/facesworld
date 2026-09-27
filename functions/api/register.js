@@ -1,9 +1,5 @@
-// ==============================================================
-// functions/api/register.js
-// POST /api/register
-// body: { username, password, website, turnstileToken }
-//   · website 是蜜罐字段，真人为空
-// ==============================================================
+// POST /api/register  { username, password, website, turnstileToken }
+// website 是蜜罐字段，真人留空
 
 import {
   json, makeSetCookie, hashPassword, randomHex,
@@ -15,14 +11,12 @@ import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  // content-length 预检
   var cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > 100 * 1024) {
     return json({ error: '请求过大' }, 413);
   }
 
-  //  限流：按 IP，1 小时 5 次
-  //    放在 Turnstile 验证之前 —— 避免攻击者反复消耗 Turnstile 配额
+  // 限流放在 Turnstile 之前 —— 避免攻击者反复消耗 Turnstile 配额
   const ip = getClientIP(request);
   const rl = await checkRateLimit(env, 'register:' + ip, 60 * 60 * 1000, 5);
   if (!rl.ok) {
@@ -38,19 +32,16 @@ export async function onRequestPost(context) {
   const honeypot = (body.website || '').trim();
   const token    = body.turnstileToken || '';
 
-  // ---- 蜜罐 ----
   if (honeypot) {
     return json({ error: '注册失败' }, 400);
   }
 
-  // ---- 基础校验 ----
   const uErr = validateUsername(username);
   if (uErr) return json({ error: uErr }, 400);
   const pErr = validatePassword(password);
   if (pErr) return json({ error: pErr }, 400);
   if (!token) return json({ error: '缺少人机验证' }, 400);
 
-  // ---- Turnstile ----
   const turnstileRes = await fetch(
     'https://challenges.cloudflare.com/turnstile/v0/siteverify',
     {
@@ -68,13 +59,11 @@ export async function onRequestPost(context) {
     return json({ error: '人机验证失败，请重试' }, 400);
   }
 
-  // ---- 用户名占用 ----
   const existUser = await env.DB.prepare(
     'SELECT id FROM users WHERE username = ?'
   ).bind(username).first();
   if (existUser) return json({ error: '用户名已被占用' }, 409);
 
-  // ---- 创建用户 ----
   const salt = randomHex(16);
   const hash = await hashPassword(password, salt);
   const now = new Date().toISOString();

@@ -1,10 +1,7 @@
-// ==============================================================
-// functions/api/messages.js
 // GET  /api/messages                 读自己的消息（仅接收方本人）
 // POST /api/messages  { id }         标记单条已读
 // POST /api/messages  { all: true }  标记全部已读
 // 无发送接口
-// ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { listMessages, unreadCount, markRead, markAllRead } from '../_lib/messages.js';
