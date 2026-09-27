@@ -1,21 +1,10 @@
-/* ==============================================================
-   content.js — 标签页 / 折叠块 + 随机跳转工具
+// 标签页 / 折叠块 + 随机跳转工具
+// 依赖：无（仅标准 DOM API）
 
-   ⚠️ 提供：
-     · .wiki-tabs 点击切换
-     · .collapsible-block 展开收起
-     · window.fw.randomRedirect(tag, statusEl) —— 随机页面跳转
-
-   ⚠️ 依赖：无（只用标准 DOM API）。
-   ============================================================== */
-/* ==============================================================
-   M6: 内容组件（标签页 + 折叠块）
-   标签页：Backrooms Wiki 风格 —— 纯 class 切换，不碰 URL
-   ============================================================== */
+// 标签页（.wiki-tabs）—— 纯 class 切换，不碰 URL
 (function M6_content() {
   'use strict';
 
-  // ----- 标签页 -----
   var tabGroups = document.querySelectorAll('.wiki-tabs');
   if (tabGroups.length) {
     tabGroups.forEach(function(group) {
@@ -30,13 +19,11 @@
           var targetKey = this.getAttribute('data-tab');
           if (!targetKey) return;
 
-          // 切换导航高亮
           group.querySelectorAll('.wiki-tabs-nav li').forEach(function(li) {
             li.classList.remove('active');
           });
           this.parentNode.classList.add('active');
 
-          // 切换内容区
           panes.forEach(function(pane) {
             if (pane.getAttribute('data-tab') === targetKey) {
               pane.classList.add('active');
@@ -49,7 +36,7 @@
     });
   }
 
-  // ----- 折叠块 -----
+  // 折叠块（.collapsible-block）
   var blocks = document.querySelectorAll('.collapsible-block');
   if (blocks.length) {
     blocks.forEach(function(block) {
@@ -76,13 +63,11 @@
   }
 })();
 
-/* ==============================================================
-   M7: 随机跳转工具
-   fw.randomRedirect(tag, statusEl)
-     - tag      ：必须是页面 tags 里包含的标签，如 '区域'
-     - statusEl ：状态提示元素（DOM 元素或 id 字符串）
-   逻辑：拉 pages.json → 过滤含 tag 且不含管理/功能/总览 → 随机跳转
-   ============================================================== */
+
+// 随机跳转：fw.randomRedirect(tag, statusEl)
+//   tag      —— 页面 tags 里包含的标签，如 '区域'
+//   statusEl —— 状态提示元素（DOM 元素或 id 字符串）
+// 逻辑：拉 /api/pages → 过滤含 tag 且不含管理/功能/总览 → 随机跳转
 (function M6_5_random() {
   'use strict';
 
@@ -112,7 +97,7 @@
       window.location.replace(list[index].path);
     }
 
-    //  会话级缓存
+    // 会话级缓存 60 秒
     var CACHE_KEY = 'fw:pages:random:cache';
     var CACHE_TTL = 60 * 1000;
 

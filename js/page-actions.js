@@ -1,26 +1,10 @@
-/* ==============================================================
-   page-actions.js — 页面底部工具卡片
+// 页面底部工具卡片：编辑 / 讨论 / 评分 / 反向链接 / 作者 / 展示源代码
+// 依赖：fw.esc / escapeAttr / renderUserContent / ui（core.js）
+//       fw.getCurrentUser / openAuth / rolesReady / rolesLoaded
+//       / authorIsAlive / renderAvatar / displayName（account.js）
+// 流程：location.pathname → /xxx.html → 查 /api/pages?path=
+//       D1 里找不到记录时静默退出（用于用户页 / 讨论页 / 搜索页等）
 
-   ⚠️ 提供：
-     · 编辑 / 讨论 / 评分 / 反向链接 / 作者 / 展示源代码 六个卡片
-     · 相应的编辑面板、评分面板、反链面板、作者列表、源码面板
-
-   ⚠️ 依赖：
-     · window.fw.esc / escapeAttr / renderUserContent（来自 core.js）
-     · window.fw.ui.alert / confirm（来自 core.js）
-     · window.fw.getCurrentUser / openAuth / rolesReady / rolesLoaded
-       / authorIsAlive / renderAvatar / displayName（来自 account.js）
-     · /api/pages?path=（决定当前页面是否显示卡片）
-     · 后端 API：/api/edit-copy、/api/move-page、/api/delete-page、
-       /api/add-coauthor、/api/remove-coauthor、/api/page-source、
-       /api/page-ratings、/api/backlinks、/api/owner-allow-move
-
-   ⚠️ 本文件用 location.pathname 换算成 /xxx.html，再查 /api/pages?path=。
-       D1 里找不到记录时静默退出（用于用户页 / 讨论页 / 搜索页等）。
-   ============================================================== */
-/* ==============================================================
-   M9: 页面底部工具卡片
-   ============================================================== */
 (function M9_pageActions() {
   'use strict';
 
@@ -57,7 +41,7 @@
       // 讨论跳转到独立论坛页，带 path 参数
       var forumUrl = '/forum#path=' + encodeURIComponent(pagePath);
 
-      //  统一生成同一套卡片；草稿模式用 hidden 隐藏不需要的
+      // 统一生成同一套卡片；草稿模式用 hidden 隐藏不需要的
       var draftHide = isDraft ? ' hidden' : '';
 
       var cardsHtml =
@@ -124,15 +108,15 @@
 
       container.insertAdjacentHTML('beforeend', html);
 
-      //  注入页面自定义的编辑面板按钮
-      //   页面通过 window.fw.pageExtraEditActions = [{ id, label, danger? }] 声明
+      // 注入页面自定义的编辑面板按钮
+      // 页面通过 window.fw.pageExtraEditActions = [{ id, label, danger? }] 声明
       (function injectExtraEditActions() {
         var extra = window.fw.pageExtraEditActions;
         if (!Array.isArray(extra) || !extra.length) return;
         var panel = document.getElementById('paEditPanel');
         if (!panel) return;
 
-        //  插到第一个 .danger 按钮（"移至旧页面"）之前；没有就 append
+        // 插到第一个 .danger 按钮（"移至旧页面"）之前；没有就 append
         var dangerBtn = panel.querySelector('.page-edit-action.danger');
         var insertBefore = dangerBtn || null;
 
@@ -157,12 +141,10 @@
         });
       }
 
-      // ---------- 作者按钮 ----------
       var authorBtn = document.getElementById('paAuthor');
       var authorBlock = document.getElementById('paAuthorBlock');
 
-
-      //  URL 白名单：只允许 http(s):// 或（可选）站内相对路径
+      // URL 白名单：只允许 http(s):// 或（可选）站内相对路径
       function safeUrl(url, allowRelative) {
         var s = String(url == null ? '' : url).trim();
         if (!s) return '';
@@ -238,7 +220,7 @@
 
           var entries = authors.map(function(a) {
             var isDeleted = false;
-            //  external 贡献者不判存活——他们本来就不在 users 表里
+            // external 贡献者不判存活——他们本来就不在 users 表里
             if (!a.external && !rolesLoadFailed && window.fw.rolesLoaded) {
               var isAlive;
               if (a.primary) {
@@ -283,14 +265,14 @@
             '<div class="page-author-list' + (removeMode ? ' remove-mode' : '') + '">';
 
           entries.forEach(function(a) {
-            //  实时用户名：优先从 id 查，回退快照
+            // 实时用户名：优先从 id 查，回退快照
             var liveName = (typeof window.fw.liveUsername === 'function')
               ? window.fw.liveUsername(a.id, a.name)
               : a.name;
 
             var nameHtml = a.isDeleted ? 'de-registered' : esc(liveName);
 
-            //  external 有头像 URL → 直接 <img>
+            // external 有头像 URL → 直接 <img>
             var avatarHtml;
             if (a.external && a.extAvatar) {
               avatarHtml = '<img class="page-author-avatar" src="' +
@@ -327,7 +309,6 @@
                 (extLinkCount === 0 ? ' title="未注册贡献者"' : '') + '>';
 
               if (extLinkCount === 1) {
-                //  单链接 → <a> 直接跳转
                 html += '<a class="page-author-inner" ' +
                   'href="' + escapeAttr(a.extLinks[0].url) + '" ' +
                   'target="_blank" rel="noopener noreferrer" ' +
@@ -335,7 +316,6 @@
                   innerContent +
                 '</a>';
               } else if (extLinkCount > 1) {
-                //  多链接 → button 弹窗
                 html += '<button type="button" ' +
                   'class="page-author-inner page-author-inner-btn" ' +
                   'data-ext-name="' + esc(a.name) + '" ' +
@@ -343,7 +323,6 @@
                   innerContent +
                 '</button>';
               } else {
-                //  无链接 → 纯展示
                 html += '<span class="page-author-inner">' +
                   innerContent +
                 '</span>';
@@ -362,7 +341,6 @@
                   encodeURIComponent(liveName) + '">' +
                   innerContent +
                 '</a>';
-              //  共同创作者右侧的移除按钮（默认隐藏，remove-mode 时显示）
               if (!a.primary) {
                 html += '<button type="button" class="page-author-remove"' +
                   ' data-name="' + esc(a.name) + '"' +
@@ -383,7 +361,6 @@
           html += '</div>';
           authorBlock.innerHTML = html;
 
-          // 绑定 + 按钮
           var addBtn = document.getElementById('paAddCoauthor');
           if (addBtn) {
             addBtn.addEventListener('click', function(e) {
@@ -392,7 +369,6 @@
             });
           }
 
-          // 绑定「删除共同创作者 / 完成」切换
           var removeToggle = document.getElementById('paRemoveToggle');
           var listEl = authorBlock.querySelector('.page-author-list');
           if (removeToggle && listEl) {
@@ -406,7 +382,6 @@
             });
           }
 
-          // 绑定所有 − 按钮
           var removeBtns = authorBlock.querySelectorAll('.page-author-remove');
           for (var ri = 0; ri < removeBtns.length; ri++) {
             removeBtns[ri].addEventListener('click', function(e) {
@@ -421,7 +396,6 @@
             });
           }
 
-          // 绑定 external 多链接点击 → 打开外链弹窗
           var extBtns = authorBlock.querySelectorAll('.page-author-inner-btn');
           for (var ei = 0; ei < extBtns.length; ei++) {
             extBtns[ei].addEventListener('click', function(e) {
@@ -439,14 +413,14 @@
             });
           }
 
-          //  移除共同创作者：直接执行，不弹窗
+          // 移除共同创作者：直接执行，不弹窗
           function removeCoauthor(name, uid, btn, isExternal) {
             if (!name) return;
             btn.disabled = true;
             var oldText = btn.textContent;
             btn.textContent = '…';
 
-            //  external 贡献者不在 users 表里，只做前端本地移除
+            // external 贡献者不在 users 表里，只做前端本地移除
             if (isExternal) {
               record.coAuthors = (record.coAuthors || []).filter(function(ca) {
                 var n = typeof ca === 'string' ? ca : (ca && ca.name);
@@ -493,7 +467,7 @@
         }
       }
 
-      // ---------- 外链弹窗（仅多链接时使用）----------
+      // 外链弹窗（仅多链接时使用）
       function openExternalModal(entry) {
         var old = document.getElementById('paExternalModal');
         if (old) old.parentNode.removeChild(old);
@@ -568,7 +542,6 @@
         }
       });
 
-      // ---------- 添加共同创作者弹窗 ----------
       var coauthorModal  = document.getElementById('paCoauthorModal');
       var coauthorInput  = document.getElementById('paCoauthorInput');
       var coauthorLabel  = document.getElementById('paCoauthorLabel');
@@ -601,7 +574,7 @@
           return;
         }
 
-        //  纯数字 → 当作 id；否则当用户名
+        // 纯数字 → 当作 id；否则当用户名
         var payload;
         if (/^\d+$/.test(input)) {
           payload = { path: pagePath, userId: parseInt(input, 10), label: label };
@@ -650,7 +623,6 @@
         });
       });
 
-      // ---------- 编辑按钮 ----------
       var editBtn = document.getElementById('paEdit');
       var editPanel = document.getElementById('paEditPanel');
 
@@ -671,7 +643,6 @@
         editPanel.hidden = !willOpen;
       });
 
-      // ---------- 在沙盒站内编辑 ----------
       var editInSandboxBtn = document.getElementById('paEditInSandbox');
 
       if (editInSandboxBtn) {
@@ -716,7 +687,6 @@
         });
       }
 
-      // ---------- 原作者：移至旧页面 ----------
       var authorArchiveBtn = document.getElementById('paAuthorArchive');
 
       authorArchiveBtn.addEventListener('click', async function() {
@@ -774,7 +744,6 @@
         });
       });
 
-      // ---------- 管理员选项 ----------
       var adminOptionsBtn = document.getElementById('paAdminOptions');
       var adminPanel = document.getElementById('paAdminPanel');
 
@@ -945,7 +914,6 @@
         });
       });
 
-      // ---------- 展示源代码 ----------
       var sourceBtn   = document.getElementById('paSource');
       var sourceBlock = document.getElementById('paSourceBlock');
       var sourcePre   = document.getElementById('paSourcePre');
@@ -977,7 +945,6 @@
           });
       });
 
-      // ---------- 复制源代码 ----------
       var sourceCopy = document.getElementById('paSourceCopy');
       if (sourceCopy) {
         sourceCopy.addEventListener('click', function () {
@@ -1021,7 +988,6 @@
         sourceBlock.hidden = true;
       });
 
-      // ---------- 编辑源代码 ----------
       (function initSourceEditor() {
         var btn = document.getElementById('paSourceEdit');
         if (!btn) return;
@@ -1058,17 +1024,15 @@
         var isLoaded = false;
         var statusTimer = null;
 
-        // ============================================================
-        //  锁定区计算
-        //    · 可编辑段：STYLE_START..STYLE_END 之间，EDIT_START..EDIT_END 之间
-        //    · 锁定段：其他所有（含标记本身）
-        // ============================================================
+        // 锁定区计算：
+        //   可编辑段 = STYLE_START..STYLE_END 之间 / EDIT_START..EDIT_END 之间
+        //   锁定段   = 其他所有（含标记本身）
         var STYLE_START_MARK = '<!-- STYLE_START -->';
         var STYLE_END_MARK   = '<!-- STYLE_END -->';
         var EDIT_START_MARK  = '<!-- EDIT_START -->';
         var EDIT_END_MARK    = '<!-- EDIT_END -->';
 
-        var lockedRanges = [];   //  [[start, end], ...]
+        var lockedRanges = [];   // [[start, end], ...]
 
         function computeLockedRanges(text) {
           var editables = [];
@@ -1115,9 +1079,7 @@
           return false;
         }
 
-        // ============================================================
-        //  beforeinput 拦截
-        // ============================================================
+        // beforeinput 拦截
         ta.addEventListener('beforeinput', function (e) {
           if (!lockedRanges.length) return;
 
@@ -1125,7 +1087,7 @@
           var en = this.selectionEnd;
           var type = e.inputType || '';
 
-          //  有选区：任何操作都要看选区是否碰到锁定区
+          // 有选区：任何操作都要看选区是否碰到锁定区
           if (s !== en) {
             if (rangeHitsLocked(s, en)) {
               e.preventDefault();
@@ -1133,9 +1095,9 @@
             return;
           }
 
-          //  无选区（光标位置）：
-          //  · 删除类：看即将删除的字符是否在锁定区
-          //  · 插入类：看插入点是否在锁定区
+          // 无选区：
+          //   删除类看即将删除的字符是否在锁定区
+          //   插入类看插入点是否在锁定区
           if (type === 'deleteContentBackward') {
             if (s > 0 && isInsideLocked(s - 1)) e.preventDefault();
             return;
@@ -1145,26 +1107,20 @@
             return;
           }
           if (type === 'deleteByCut' || type === 'deleteByDrag') {
-            //  剪切/拖拽：无选区理论上不会触发，但保守拦截
             e.preventDefault();
             return;
           }
 
-          //  插入类
           if (type.indexOf('insert') === 0) {
             if (isInsideLocked(s)) e.preventDefault();
           }
         });
 
-        //  拖动选择时的保护：选区一旦落到锁定区内部，纠正到最近的边界
+        // 允许选中锁定内容（用户能看到），但 beforeinput 会阻止实际修改
         ta.addEventListener('select', function () {
-          //  不做强制纠正 —— 允许选中（用户能看到锁定内容），
-          //  但 beforeinput 会阻止实际修改
         });
 
-        // ============================================================
-        //  IME + Tab + Ctrl+S + 自动高度
-        // ============================================================
+        // IME + Tab + Ctrl+S + 自动高度
         var composing = false;
         var previewTimer = null;
 
@@ -1178,9 +1134,9 @@
 
         function autoResize() {
           ta.style.height = 'auto';
-          //  强制 reflow —— 否则 scrollHeight 可能返回旧值
+          // 强制 reflow —— 否则 scrollHeight 可能返回旧值
           void ta.offsetHeight;
-          //  完全展开：不设上限
+          // 完全展开：不设上限
           ta.style.height = ta.scrollHeight + 'px';
         }
 
@@ -1191,7 +1147,6 @@
         });
 
         ta.addEventListener('input', function () {
-          //  内容变化 → 重算锁定区
           lockedRanges = computeLockedRanges(ta.value);
           autoResize();
           if (composing) return;
@@ -1207,7 +1162,7 @@
             var start = this.selectionStart;
             var end = this.selectionEnd;
 
-            //  仅在可编辑区插入
+            // 仅在可编辑区插入
             if (start === end && isInsideLocked(start)) {
               return;
             }
@@ -1230,9 +1185,6 @@
           }
         });
 
-        // ============================================================
-        //  打开 / 关闭 / 保存
-        // ============================================================
         function openPanel() {
           panel.hidden = false;
           if (isLoaded) { ta.focus(); return; }
@@ -1281,7 +1233,7 @@
           statusEl.textContent = '';
 
           try {
-            //  提取可编辑段（STYLE 之间、EDIT 之间）
+            // 提取可编辑段（STYLE 之间、EDIT 之间）
             var text = ta.value;
             var payload = { path: pagePath };
 
@@ -1299,7 +1251,7 @@
             if (styleInner !== null) payload.style = styleInner;
             if (editInner !== null)  payload.editable = editInner;
 
-            //  无标记：发完整内容
+            // 无标记：发完整内容
             if (styleInner === null && editInner === null) {
               payload.content = text;
             }
@@ -1333,7 +1285,7 @@
           }
         }
 
-        //  ---------- 删除草稿 ----------
+        // 删除草稿
         var deleteBtn = document.getElementById('paSourceEditDelete');
         if (deleteBtn) {
           deleteBtn.addEventListener('click', async function () {
@@ -1344,7 +1296,7 @@
             );
             if (!ok) return;
 
-            //  二次确认：如果正在编辑，提醒未保存的内容会一起丢
+            // 正在编辑时提醒未保存的内容会一起丢
             if (isDirty) {
               var ok2 = await window.fw.ui.confirm(
                 '你还有未保存的修改，删除后将一并丢失。',
@@ -1389,7 +1341,6 @@
         });
       })();
 
-      // ---------- 评分 ----------
       var rateBtn = document.getElementById('paRate');
       var ratePanel = document.getElementById('paRatePanel');
       var rateScoreEl = document.getElementById('paRateScore');
@@ -1520,7 +1471,6 @@
         if (ratersOpen) renderRate();   // 展开时刷新列表
       });
 
-      // ---------- 反向链接 ----------
       var backlinksBtn = document.getElementById('paBacklinks');
       var backlinksPanel = document.getElementById('paBacklinksPanel');
       var backlinksLoaded = false;
@@ -1545,7 +1495,6 @@
               var title = stripTags(l.title || p);
               var authorHtml = '';
               if (l.authorDeleted) {
-                //  作者已注销：显示 de-registered，和作者卡片保持一致
                 authorHtml = '<span class="backlink-author deleted-user">de-registered</span>';
               } else if (l.author) {
                 var nameHtml = (typeof window.fw.displayName === 'function')

@@ -1,22 +1,11 @@
-/* ==============================================================
-   layout.js — 布局注入 + 主题切换 + 侧栏折叠
+// 布局注入 + 主题切换 + 侧栏折叠
+// 依赖：window.fw.esc、window.fw.isNarrowViewport（theme-init.js 挂载）
 
-   ⚠️ 提供：
-     · 注入 header / sidebar / footer 到 .site-header / #leftSidebar / .site-footer
-     · 主题切换（.theme-switch 点击）
-     · 侧栏折叠（#sidebarToggle 点击）
-
-   ⚠️ 依赖：
-     · window.fw.esc（来自 core.js）
-     · window.fw.isNarrowViewport（由 theme-init.js 在 <head> 中同步挂载）
-   ============================================================== */
-/* ==============================================================
-   M3: 布局注入（header + sidebar + footer）
-   ============================================================== */
+// 注入 header / sidebar / footer
 (function M3_layout() {
   'use strict';
 
-  // ----- Header -----
+  // Header（页面自带 data-custom-header 时不注入）
   var headerEl = document.querySelector('.site-header');
   var isCustomHeader = headerEl && headerEl.hasAttribute('data-custom-header');
   if (headerEl && !isCustomHeader) {
@@ -34,7 +23,7 @@
     `;
   }
 
-  // ----- 侧栏 -----
+  // 侧栏
   var sidebarHTML = `
     <div class="sidebar-section">
       <div class="section-title">站点导航</div>
@@ -79,7 +68,7 @@
     sidebarEl.innerHTML = sidebarHTML;
   }
 
-  // ----- 页脚 -----
+  // 页脚
   var footerEl = document.querySelector('.site-footer');
   if (footerEl && !footerEl.innerHTML.trim()) {
     footerEl.innerHTML = `
@@ -97,9 +86,7 @@
 })();
 
 
-/* ==============================================================
-   M4: 主题切换
-   ============================================================== */
+// 主题切换（特殊板式不接管）
 (function M4_theme() {
   'use strict';
 
@@ -127,6 +114,7 @@
 
     if (html.getAttribute('data-theme') === theme) return;
 
+    // .theme-transitioning 让所有元素在 350ms 内平滑变色
     html.classList.add('theme-transitioning');
     html.setAttribute('data-theme', theme);
     try { localStorage.setItem('theme', theme); } catch (err) {}
@@ -142,9 +130,7 @@
 })();
 
 
-/* ==============================================================
-   M5: 侧栏折叠
-   ============================================================== */
+// 侧栏折叠
 (function M5_sidebar() {
   'use strict';
 
@@ -160,6 +146,7 @@
     });
   }
 
+  // 窄屏下点击侧栏外部自动收起
   document.addEventListener('click', function(e) {
     var isNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
     if (isNarrow && sidebarEl && sidebarToggle) {
@@ -173,6 +160,7 @@
     }
   });
 
+  // 视口跨越窄/宽边界时切默认状态
   var resizeTimer;
   var wasNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
 

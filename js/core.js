@@ -1,17 +1,6 @@
-/* ==============================================================
-   core.js — 命名空间 + XSS 工具 + 弹窗 + fw.ui
+// 命名空间 + XSS 工具 + 弹窗
+// 必须第一个加载 —— 其他模块都建立在 window.fw 上
 
-   ⚠️ 提供：
-     · window.fw.sanitizeHtml / escapeAttr / esc
-     · window.fw.showModal / hideModal
-     · window.fw.ui.alert / confirm / prompt
-
-   ⚠️ 依赖：无。
-   本文件必须第一个加载——所有其他模块都建立在 window.fw 之上。
-   ============================================================== */
-/* ==============================================================
-   M1: 命名空间 + XSS 工具
-   ============================================================== */
 (function M1_core() {
   'use strict';
 
@@ -25,6 +14,7 @@
 
     var allowed = { SPAN: 1, B: 1, I: 1, EM: 1, STRONG: 1, DEL: 1 };
 
+    // 非白名单标签拆开保留子节点
     var all = root.querySelectorAll('*');
     var toUnwrap = [];
     for (var i = 0; i < all.length; i++) {
@@ -36,6 +26,7 @@
       el.parentNode.removeChild(el);
     });
 
+    // 剥掉所有事件属性和 style / href / src
     var kept = root.querySelectorAll('*');
     for (var j = 0; j < kept.length; j++) {
       var el = kept[j];
@@ -67,18 +58,13 @@
   window.fw.escapeAttr = escapeAttr;
   window.fw.esc = esc;
 
-  // ============================================================
-  // 用户长文本渲染：转义 + 自动识别 URL（链接 / 图片）
-  //
-  //   责任边界（改代码前先看这里）：
-  //     · 长文本（评论、简介正文）→ fw.renderUserContent(text)
-  //     · 短文本 / 纯展示      → fw.esc(text)
-  //     · HTML 属性值          → fw.escapeAttr(value)
-  //     · 用户自写 HTML        → 不处理（由服务端白名单过滤）
-  //
-  //   不要再在页面里手写转义——任何"要显示用户输入"的地方
-  //   都必须调用这三个函数之一。
-  // ============================================================
+  // 用户长文本渲染：转义 + 自动识别 URL / 图片 / 提及 / 加粗等
+  // 责任边界：
+  //   长文本（评论、简介正文）→ renderUserContent
+  //   短文本 / 纯展示          → esc
+  //   HTML 属性值              → escapeAttr
+  //   用户自写 HTML            → 不处理（服务端白名单已过滤）
+  // 任何显示用户输入的地方都必须用其中之一
 
   // URL 字符集：RFC 3986 允许的 ASCII + 百分号编码
   // 不含中文、不含全角标点、不含空格
@@ -92,18 +78,18 @@
     var src = String(text == null ? '' : text);
     var out = esc(src);
 
-    // 1) 保护代码段 `code`
+    // 保护代码段 `code`
     var codeStore = [];
     out = out.replace(/`([^`\n]+)`/g, function (m, code) {
       codeStore.push(code);
       return '\uE000C' + (codeStore.length - 1) + '\uE000';
     });
 
-    //  被拒绝的 Markdown 放这里 —— 避免后续裸 URL 二次处理
+    // 被拒绝的 Markdown 存这里 —— 避免后续裸 URL 二次处理
     var rawStore = [];
 
-    // 2) 图片 ![alt](url) —— 只允许站内图片
-      out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
+    // 图片 ![alt](url) —— 只允许站内图片
+    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
       if (!/^\/(?:local--files|forum-images)\//.test(url)) {
         rawStore.push(m);
         return '\uE000R' + (rawStore.length - 1) + '\uE000';
@@ -114,7 +100,7 @@
         '</a>';
     });
 
-    // 3) 链接 [text](url)
+    // 链接 [text](url)
     out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, txt, url) {
       var isInternal = /^\/[a-zA-Z0-9_\-\.\/#?=&%]*$/.test(url);
       var isExternal = /^https?:\/\//i.test(url);
@@ -133,35 +119,30 @@
       return '<a href="' + escapeAttr(url) + '">' + txt + '</a>';
     });
 
-    // 4) 加粗
     out = out.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
-
-    // 5) 斜体
     out = out.replace(/(^|[^*\w])\*([^*\n]+)\*(?=[^*\w]|$)/g, '$1<em>$2</em>');
-
-    // 6) 删除线
     out = out.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
 
-    // 6.5) @ 提及 —— @username（3-20 位字母数字下划线）
-    //      前面不能是字母数字（避免 email 里的 @ 被误伤）
+    // @ 提及 —— @username（3-20 位字母数字下划线）
+    // 前面不能是字母数字，避免 email 里的 @ 被误伤
     out = out.replace(/(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})/g, function (m, prefix, name) {
       return prefix + '<a class="mention" href="/users/' +
         encodeURIComponent(name) + '">@' + name + '</a>';
     });
 
-    // 7) 恢复代码
+    // 恢复代码
     out = out.replace(/\uE000C(\d+)\uE000/g, function (m, idx) {
       return '<code>' + (codeStore[parseInt(idx, 10)] || '') + '</code>';
     });
 
-    // 8) 保护已生成的 HTML 标签
+    // 保护已生成的 HTML 标签
     var tagStore = [];
     out = out.replace(/<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*\/?>/gi, function (m) {
       tagStore.push(m);
       return '\uE000T' + (tagStore.length - 1) + '\uE000';
     });
 
-    // 9) 处理裸 URL
+    // 处理裸 URL
     USER_CONTENT_URL_RE.lastIndex = 0;
     out = out.replace(USER_CONTENT_URL_RE, function (url) {
       var trailing = '';
@@ -179,7 +160,6 @@
 
       var html;
       if (isImg) {
-        //  图片：站内直接渲染，无 target；站外仍然渲染但不带 ↗（用 class 排除）
         html = '<a class="md-img-link" href="' + urlAttr + '">' +
           '<img src="' + urlAttr + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
           '</a>';
@@ -192,12 +172,12 @@
       return html + esc(trailing);
     });
 
-    // 10) 恢复标签
+    // 恢复标签
     out = out.replace(/\uE000T(\d+)\uE000/g, function (m, idx) {
       return tagStore[parseInt(idx, 10)] || '';
     });
 
-    // 11) 恢复被拒绝的 Markdown（原样显示，不渲染）
+    // 恢复被拒绝的 Markdown（原样显示，不渲染）
     out = out.replace(/\uE000R(\d+)\uE000/g, function (m, idx) {
       return rawStore[parseInt(idx, 10)] || '';
     });
@@ -205,17 +185,9 @@
     return out;
   }
 
-  // ============================================================
-  //  Markdown 渲染（仅评论区使用）
-  //    依赖 /js/vendor/marked.min.js + purify.min.js
-  //    未加载 → fallback 到纯文本转义 + 换行
-  //
-  //  安全策略：
-  //    · marked 输出 → DOMPurify 清洗
-  //    · 标签 / 属性 严格白名单
-  //    · 图片只允许站内 /local--files/ /forum-images/
-  //    · 外链自动加 target="_blank" + rel="noopener noreferrer"
-  // ============================================================
+  // Markdown 渲染（仅评论区）
+  // 依赖 vendor/marked.min.js + purify.min.js，未加载则 fallback 到纯文本
+  // 安全策略：marked → DOMPurify 清洗；图片只允许站内；外链自动加 noopener
 
   var MARKDOWN_READY = false;
 
@@ -224,7 +196,6 @@
     if (typeof window.marked === 'undefined') return false;
     if (typeof window.DOMPurify === 'undefined') return false;
 
-    //  marked 配置
     try {
       window.marked.setOptions({
         breaks: true,
@@ -234,7 +205,7 @@
       });
     } catch (e) {}
 
-    //  DOMPurify hook：图片 / 链接二次白名单
+    // DOMPurify hook：图片 / 链接二次白名单
     try {
       window.DOMPurify.addHook('afterSanitizeAttributes', function (node) {
         if (node.tagName === 'IMG') {
@@ -279,39 +250,38 @@
     'type', 'checked', 'disabled'
   ];
 
-  //  只拦真正的危险协议（javascript: / data: / vbscript: 等）
-  //  站内路径 / 相对路径 / 锚点 / mailto / tel 全部放行
-  //  图片的严格白名单由 hook 单独管
+  // 只拦真正的危险协议（javascript: / data: / vbscript: 等）
+  // 站内路径 / 相对路径 / 锚点 / mailto / tel 全部放行
+  // 图片的严格白名单由 hook 单独管
   var MD_URI_REGEXP = /^(?:https?:\/\/|\/(?!\/)|#|mailto:|tel:)/i;
 
   function renderMarkdown(text) {
     var src = String(text == null ? '' : text);
 
-    //  库未就绪 → fallback
+    // 库未就绪 → fallback
     if (!setupMarkdown()) {
       return esc(src).replace(/\n/g, '<br>');
     }
 
-    // ---- 预处理 1：==高亮== → 占位符 ----
+    // 预处理 1：==高亮== → 占位符
     var highlights = [];
     src = src.replace(/==([^=\n]+)==/g, function (m, content) {
       highlights.push(content);
       return '\uE100HL' + (highlights.length - 1) + '\uE100';
     });
 
-    // ---- 预处理 2：裸站内图片路径 → Markdown 图片语法 ----
-    //    跳过已经在 ![](...) 或 [](...) 里的路径
+    // 预处理 2：裸站内图片路径 → Markdown 图片语法
+    // 跳过已经在 ![](...) 或 [](...) 里的路径
     src = src.replace(
       /(^|[\s。，、；：！？!?])?(\/(?:local--files|forum-images)\/[^\s<>"'）】\)\]，。；！？]+)/g,
       function (m, pre, url, offset, full) {
-        //  匹配位置前两个字符是 "](" → 已经在 Markdown 语法里 → 不动
+        // 匹配位置前两个字符是 "](" → 已在 Markdown 语法里 → 不动
         var before = full.slice(Math.max(0, offset - 2), offset);
         if (before === '](') return m;
         return (pre || '') + '![图片](' + url + ')';
       }
     );
 
-    // ---- Markdown → HTML ----
     var html;
     try {
       html = window.marked.parse(src);
@@ -319,7 +289,7 @@
       return esc(src);
     }
 
-    // ---- 恢复高亮（内容 escape，不解析嵌套 Markdown） ----
+    // 恢复高亮（内容 escape，不解析嵌套 Markdown）
     html = html.replace(/\uE100HL(\d+)\uE100/g, function (m, idx) {
       var c = highlights[parseInt(idx, 10)] || '';
       var safe = c.replace(/[&<>"']/g, function (ch) {
@@ -328,16 +298,13 @@
       return '<mark>' + safe + '</mark>';
     });
 
-    // ---- DOMPurify 清洗 ----
     try {
       return window.DOMPurify.sanitize(html, {
         ALLOWED_TAGS: MD_ALLOWED_TAGS,
         ALLOWED_ATTR: MD_ALLOWED_ATTR,
         ALLOWED_URI_REGEXP: MD_URI_REGEXP,
-        //  DOMPurify 的 URI 白名单检查会误伤 <input type="checkbox">：
-        //  "checkbox" 不像 URI，导致 type 属性被剥离 → input 退化为文本框。
-        //  把 type 加入 URI_SAFE_ATTR 让它跳过这项检查。
-        ADD_URI_SAFE_ATTR: ['type', 'checked', 'disabled'],
+        // 只允许 checkbox 这一种 input type
+        ALLOWED_INPUT_TYPES: ['checkbox'],
         KEEP_CONTENT: true
       });
     } catch (e) {
@@ -350,9 +317,7 @@
 })();
 
 
-/* ==============================================================
-   M2: 弹窗
-   ============================================================== */
+// 弹窗（fw.showModal / fw.hideModal）
 (function M2_modal() {
   'use strict';
 
@@ -408,9 +373,8 @@
   };
 })();
 
-/* ==============================================================
-   M2.5: UI 弹窗（Promise 化的 alert / confirm / prompt）
-   ============================================================== */
+
+// Promise 化的 alert / confirm / prompt
 (function M2_5_ui() {
   'use strict';
 
@@ -517,7 +481,6 @@
             if (primary) primary.click();
           }
         });
-        // 用户输入时清除错误
         inputEl.addEventListener('input', function () {
           if (errorEl) errorEl.textContent = '';
         });
