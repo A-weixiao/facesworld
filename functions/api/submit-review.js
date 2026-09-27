@@ -53,8 +53,8 @@ export async function onRequestPost(context) {
           null
         );
         return json({ success: true, direct: true, path: result.path });
-      } catch (err) {
-        return json({ error: '发布失败：' + err.message }, 500);
+      } catch (e) {
+        return json({ error: '发布失败：' + e.message }, 500);
       }
     }
 
@@ -118,7 +118,7 @@ export async function onRequestPost(context) {
       reviewers: reviewerNames,
       message: '已提交审核'
     });
-  } catch (err) {
-    return json({ error: err.message || String(err) }, 500);
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
   }
 }

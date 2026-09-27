@@ -98,12 +98,12 @@ export async function onRequestPost(context) {
           path: result.path,
           overwrite: result.overwrite || false
         });
-      } catch (err) {
+      } catch (e) {
         // 发布失败：审核记录回滚为 pending
         await env.DB.prepare(
           'UPDATE draft_reviews SET status = ?, decided_by = NULL, decided_at = NULL WHERE draft_path = ?'
         ).bind('pending', draftPath).run();
-        return json({ error: '提交失败：' + err.message }, 500);
+        return json({ error: '提交失败：' + e.message }, 500);
       }
     } else {
       await env.DB.prepare(
@@ -117,7 +117,7 @@ export async function onRequestPost(context) {
 
       return json({ success: true, decision: 'reject' });
     }
-  } catch (err) {
-    return json({ error: err.message || String(err) }, 500);
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
   }
 }

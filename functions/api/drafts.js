@@ -187,7 +187,7 @@ export async function onRequest(context) {
 
     return json({ error: 'Method not allowed' }, 405, cors);
 
-  } catch (err) {
-    return json({ error: err.message || String(err) }, 500, cors);
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500, cors);
   }
 }

@@ -463,9 +463,9 @@
           if (b.fromInput && inputEl) value = inputEl.value;
 
           if (b.validate) {
-            var err = b.validate(value);
-            if (err) {
-              if (errorEl) errorEl.textContent = err;
+            var e = b.validate(value);
+            if (e) {
+              if (errorEl) errorEl.textContent = e;
               if (inputEl) inputEl.focus();
               return;
             }

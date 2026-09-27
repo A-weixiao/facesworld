@@ -117,7 +117,7 @@
     // .theme-transitioning 让所有元素在 350ms 内平滑变色
     html.classList.add('theme-transitioning');
     html.setAttribute('data-theme', theme);
-    try { localStorage.setItem('theme', theme); } catch (err) {}
+    try { localStorage.setItem('theme', theme); } catch (e) {}
     updateThemeSwitchUI();
 
     clearTimeout(themeTransitionTimer);
@@ -142,7 +142,7 @@
     sidebarToggle.addEventListener('click', function(e) {
       e.preventDefault();
       var isCollapsed = html.classList.toggle('sidebar-collapsed');
-      try { localStorage.setItem('sidebarCollapsed', isCollapsed ? 'true' : 'false'); } catch (err) {}
+      try { localStorage.setItem('sidebarCollapsed', isCollapsed ? 'true' : 'false'); } catch (e) {}
     });
   }
 
@@ -176,7 +176,7 @@
         html.classList.add('sidebar-collapsed');
       } else {
         var sc = null;
-        try { sc = localStorage.getItem('sidebarCollapsed'); } catch (err) {}
+        try { sc = localStorage.getItem('sidebarCollapsed'); } catch (e) {}
         if (sc === 'false') {
           html.classList.remove('sidebar-collapsed');
         } else {

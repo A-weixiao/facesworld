@@ -459,11 +459,11 @@
             });
           }
 
-        } catch (err) {
-          console.error('[renderAuthorBlock] 渲染失败:', err);
+        } catch (e) {
+          console.error('[renderAuthorBlock] 渲染失败:', e);
           authorBlock.innerHTML =
             '<div class="page-author-header"><span>本页作者</span></div>' +
-            '<div class="page-author-empty">渲染失败：' + esc(err.message || String(err)) + '</div>';
+            '<div class="page-author-empty">渲染失败：' + esc(e.message || String(e)) + '</div>';
         }
       }
 

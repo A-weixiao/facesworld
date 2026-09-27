@@ -105,8 +105,8 @@
         btn.textContent = '提交审核';
       }
     })
-    .catch(async function(err) {
-      await fw.ui.alert('网络错误：' + err.message, { type: 'error' });
+    .catch(async function(e) {
+      await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
       btn.disabled = false;
       btn.textContent = '提交审核';
     });
@@ -287,13 +287,13 @@
         tagsInput.value = '';
         loadDrafts();
       } else {
-        resultEl.className = 'sb-result err';
+        resultEl.className = 'sb-result e';
         resultEl.textContent = '❌ ' + (res.data && res.data.error ? res.data.error : '提交失败（HTTP ' + res.status + '）');
       }
     })
     .catch(function(e) {
       resultEl.hidden = false;
-      resultEl.className = 'sb-result err';
+      resultEl.className = 'sb-result e';
       resultEl.textContent = '❌ 网络错误：' + e.message;
     })
     .finally(function() {

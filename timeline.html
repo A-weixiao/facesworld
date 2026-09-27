@@ -67,7 +67,7 @@
       margin-bottom: 12px;
       line-height: 1.6;
     }
-    .tl-msg.err { color: #e05050; }
+    .tl-msg.e { color: #e05050; }
     .tl-msg.info { color: var(--text-muted); }
 
     @media (max-width: 480px) {
@@ -142,7 +142,7 @@
 
       function showError(msg) {
         msgEl.textContent = msg;
-        msgEl.className = 'tl-msg err';
+        msgEl.className = 'tl-msg e';
       }
 
       function goYear(year) {

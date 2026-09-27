@@ -1168,7 +1168,7 @@
           var ok = document.execCommand('copy');
           document.body.removeChild(ta);
           ok ? done() : fail();
-        } catch (err) {
+        } catch (e) {
           document.body.removeChild(ta);
           fail();
         }

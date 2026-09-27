@@ -33,7 +33,7 @@ export async function onRequestPost(context) {
 
     const result = await publishDraft(env, token, draftPath, user, context);
     return json(result);
-  } catch (err) {
-    return json({ error: err.message || String(err) }, 500);
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
   }
 }
