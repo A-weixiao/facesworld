@@ -52,7 +52,7 @@ export async function onRequestPost(context) {
     return json({ error: '密码错误' }, 401);
   }
 
-  var avatarUrl = row.avatar_url || null;
+  const avatarUrl = row.avatar_url || null;
 
   try {
     await env.DB.batch([
@@ -67,8 +67,8 @@ export async function onRequestPost(context) {
   if (avatarUrl) {
     try {
       // 只接受 avatars/user-{id}.{ext}，不接受 .. 等
-      var clean = avatarUrl.replace(/^\//, '').split('?')[0];
-      var expectedPrefix = 'avatars/user-' + user.id + '.';
+      const clean = avatarUrl.replace(/^\//, '').split('?')[0];
+      const expectedPrefix = 'avatars/user-' + user.id + '.';
       if (clean.indexOf(expectedPrefix) === 0 &&
           /^avatars\/user-\d+\.(png|jpe?g|gif|webp)$/i.test(clean)) {
         const token = await getInstallationToken(env);

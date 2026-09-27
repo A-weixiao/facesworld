@@ -21,7 +21,7 @@ function isValidPath(p) {
 }
 
 function extractSection(content, re) {
-  var m = content.match(re);
+  const m = content.match(re);
   return m ? m[2] : null;
 }
 
@@ -126,7 +126,7 @@ export async function onRequestPost(context) {
     const meta = await getFileMeta(token, pagePath);
     if (!meta) return json({ error: '文件不存在' }, 404);
 
-    var finalContent;
+    let finalContent;
 
     // 完整内容直接写
     if (hasContent && !hasStyle && !hasEditable) {
@@ -136,7 +136,7 @@ export async function onRequestPost(context) {
       const original = await getFileRaw(token, pagePath);
       if (original === null) return json({ error: '读取原文件失败' }, 500);
 
-      var merged = original;
+      let merged = original;
 
       if (hasStyle) {
         if (!STYLE_RE.test(merged)) {

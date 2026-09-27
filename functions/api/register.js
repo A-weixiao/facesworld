@@ -11,7 +11,7 @@ import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  var cl = request.headers.get('content-length');
+  const cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > 100 * 1024) {
     return json({ error: '请求过大' }, 413);
   }
@@ -68,7 +68,7 @@ export async function onRequestPost(context) {
   const hash = await hashPassword(password, salt);
   const now = new Date().toISOString();
 
-  var userId;
+  let userId;
   try {
     const result = await env.DB.prepare(
       'INSERT INTO users (username, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?)'

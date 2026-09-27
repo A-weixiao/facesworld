@@ -31,7 +31,7 @@ export async function onRequestGet(context) {
     { method: 'GET' }
   );
 
-  var files = null;
+  let files = null;
   try {
     const cached = await cache.match(cacheKey);
     if (cached) {
@@ -76,7 +76,7 @@ export async function onRequestPost(context) {
   const rl = await checkRateLimit(env, 'lfup:' + user.id, 24 * 60 * 60 * 1000, 20);
   if (!rl.ok) return json({ error: '今日上传已达上限（20 张/天）' }, 429);
 
-  var cl = request.headers.get('content-length');
+  const cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > 8 * 1024 * 1024) {
     return json({ error: '请求过大' }, 413);
   }
@@ -85,33 +85,33 @@ export async function onRequestPost(context) {
   try { body = await request.json(); }
   catch (e) { return json({ error: '请求格式错误' }, 400); }
 
-  var rawName = String(body.name || '').trim();
-  var dataUrl = String(body.image || '');
+  let rawName = String(body.name || '').trim();
+  const dataUrl = String(body.image || '');
 
   if (!rawName) return json({ error: '缺少文件名' }, 400);
   rawName = rawName.replace(/[\/\\?%*:|"<>]/g, '_').trim();
 
-  var m = rawName.match(/\.(png|jpe?g|gif|webp|svg)$/i);
+  const m = rawName.match(/\.(png|jpe?g|gif|webp|svg)$/i);
   if (!m) return json({ error: '只支持 png / jpg / gif / webp / svg' }, 400);
 
-  var dm = dataUrl.match(/^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,([A-Za-z0-9+/=]+)$/);
+  const dm = dataUrl.match(/^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,([A-Za-z0-9+/=]+)$/);
   if (!dm) return json({ error: '图片格式不支持' }, 400);
 
-  var base64 = dm[2];
-  var approxBytes = Math.floor(base64.length * 3 / 4);
+  const base64 = dm[2];
+  const approxBytes = Math.floor(base64.length * 3 / 4);
   if (approxBytes > MAX_BYTES) {
     return json({ error: '图片不能超过 5MB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' }, 400);
   }
 
   // pending 路径唯一：上传者 id + 时间戳
-  var pendingName = user.id + '-' + Date.now() + '-' + rawName;
-  var pendingPath = 'local--files-pending/' + pendingName;
+  const pendingName = user.id + '-' + Date.now() + '-' + rawName;
+  const pendingPath = 'local--files-pending/' + pendingName;
 
   try {
     const token = await getInstallationToken(env);
 
     // 正式目录已有同名 → 拒绝，避免审核通过时冲突
-    var finalPath = 'local--files/' + rawName;
+    const finalPath = 'local--files/' + rawName;
     const existing = await getFileMeta(token, finalPath);
     if (existing) {
       return json({ error: '该文件名已存在，请重命名后上传' }, 409);
@@ -125,8 +125,8 @@ export async function onRequestPost(context) {
     );
 
     const rv = await pickReviewers(env, user.id);
-    var reviewerIds = (rv.results || []).map(function(r) { return r.id; });
-    var reviewerNames = (rv.results || []).map(function(r) { return r.username; });
+    const reviewerIds = (rv.results || []).map(function(r) { return r.id; });
+    const reviewerNames = (rv.results || []).map(function(r) { return r.username; });
 
     if (!reviewerIds.length) {
       // 没有审核员 → 删 pending 并返回错误
@@ -149,13 +149,13 @@ export async function onRequestPost(context) {
       JSON.stringify(reviewerIds), 'pending', Date.now()
     ).run();
 
-    var origin = new URL(request.url).origin;
-    var reviewUrl = origin + '/review#path=' + encodeURIComponent(pendingPath);
-    var msg = '有新的图片待审核：' + rawName + '\n' +
-              '上传者：' + user.username + '\n' +
-              '审核链接：' + reviewUrl;
+    const origin = new URL(request.url).origin;
+    const reviewUrl = origin + '/review#path=' + encodeURIComponent(pendingPath);
+    const msg = '有新的图片待审核：' + rawName + '\n' +
+                '上传者：' + user.username + '\n' +
+                '审核链接：' + reviewUrl;
 
-    for (var i = 0; i < reviewerIds.length; i++) {
+    for (let i = 0; i < reviewerIds.length; i++) {
       await sendMessage(env, reviewerIds[i], msg, null);
     }
 

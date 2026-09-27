@@ -115,7 +115,7 @@ export async function onRequestPost(context) {
         NAMES_FILE,
         function(arr) {
           if (!Array.isArray(arr)) return arr;
-          var filtered = arr.filter(function(item) {
+          const filtered = arr.filter(function(item) {
             return !(item && item.path === fullPath);
           });
           if (filtered.length === arr.length) return null;

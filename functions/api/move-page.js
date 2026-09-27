@@ -16,20 +16,20 @@ const MOVE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 function computeNewPath(srcPath, target) {
   if (srcPath.indexOf('drafts/') === 0) return null;
 
-  var slashIdx = srcPath.lastIndexOf('/');
-  var dir  = slashIdx >= 0 ? srcPath.slice(0, slashIdx + 1) : '';
-  var name = slashIdx >= 0 ? srcPath.slice(slashIdx + 1) : srcPath;
+  const slashIdx = srcPath.lastIndexOf('/');
+  const dir  = slashIdx >= 0 ? srcPath.slice(0, slashIdx + 1) : '';
+  const name = slashIdx >= 0 ? srcPath.slice(slashIdx + 1) : srcPath;
 
-  var m = name.match(/^(.+)\.(html?)$/i);
+  const m = name.match(/^(.+)\.(html?)$/i);
   if (!m) return null;
-  var base = m[1];
-  var ext  = '.' + m[2];
+  let base = m[1];
+  const ext  = '.' + m[2];
 
-  var currentPrefix = '';
+  let currentPrefix = '';
   if (/^old-/.test(base)) currentPrefix = 'old-';
   else if (/^trimmed-/.test(base)) currentPrefix = 'trimmed-';
 
-  var wantedPrefix = target === 'trimmed' ? 'trimmed-' : 'old-';
+  const wantedPrefix = target === 'trimmed' ? 'trimmed-' : 'old-';
   if (currentPrefix === wantedPrefix) return null;
 
   base = base.replace(/^(old-|trimmed-)+/, '');
@@ -38,19 +38,19 @@ function computeNewPath(srcPath, target) {
 }
 
 // 级联下推：
-// old-xxx.html       → old-old-xxx.html
-// old-old-xxx.html   → old-old-old-xxx.html
-// trimmed-xxx.html   → trimmed-trimmed-xxx.html
-// old-trimmed-xxx    → old-old-trimmed-xxx
+//   old-xxx.html       → old-old-xxx.html
+//   old-old-xxx.html   → old-old-old-xxx.html
+//   trimmed-xxx.html   → trimmed-trimmed-xxx.html
+//   old-trimmed-xxx    → old-old-trimmed-xxx
 const MAX_CASCADE = 20;
 
 function pushDownName(path) {
-  var slashIdx = path.lastIndexOf('/');
-  var dir = slashIdx >= 0 ? path.slice(0, slashIdx + 1) : '';
-  var name = slashIdx >= 0 ? path.slice(slashIdx + 1) : path;
+  const slashIdx = path.lastIndexOf('/');
+  const dir = slashIdx >= 0 ? path.slice(0, slashIdx + 1) : '';
+  const name = slashIdx >= 0 ? path.slice(slashIdx + 1) : path;
 
   // trimmed-xxx.html → old-xxx.html
-  var m = name.match(/^trimmed-(.+)\.(html?)$/i);
+  const m = name.match(/^trimmed-(.+)\.(html?)$/i);
   if (m) {
     return dir + 'old-' + m[1] + '.' + m[2];
   }
@@ -61,13 +61,13 @@ function pushDownName(path) {
 
 // 探测从 path 出发的级联链，返回 [{from, to}, ...] 从浅到深
 async function findCascadeMoves(token, path) {
-  var moves = [];
-  var current = path;
+  const moves = [];
+  let current = path;
 
   while (true) {
-    var meta = await getFileMeta(token, current);
+    const meta = await getFileMeta(token, current);
     if (!meta) break;
-    var next = pushDownName(current);
+    const next = pushDownName(current);
     moves.push({ from: current, to: next });
     current = next;
 
@@ -80,20 +80,20 @@ async function findCascadeMoves(token, path) {
 }
 
 async function renamePageFile(token, from, to) {
-  var content = await getFileRaw(token, from);
+  const content = await getFileRaw(token, from);
   if (content === null) throw new Error('源文件不存在：' + from);
 
   await putFile(token, to, content, 'Cascade rename: ' + from + ' → ' + to);
 
-  var meta = await getFileMeta(token, from);
+  const meta = await getFileMeta(token, from);
   if (meta) {
     await deleteFile(token, from, 'Cascade remove: ' + from, meta.sha);
   }
 }
 
 async function renamePageInD1(env, from, to) {
-  var fromFull = '/' + from;
-  var toFull = '/' + to;
+  const fromFull = '/' + from;
+  const toFull = '/' + to;
 
   await env.DB.batch([
     env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(toFull, fromFull),
@@ -109,10 +109,10 @@ async function renameInListNames(token, from, to) {
       'list-names.json',
       function(arr) {
         if (!Array.isArray(arr)) return arr;
-        var oldKey = '/' + from;
-        var newKey = '/' + to;
-        var changed = false;
-        for (var i = 0; i < arr.length; i++) {
+        const oldKey = '/' + from;
+        const newKey = '/' + to;
+        let changed = false;
+        for (let i = 0; i < arr.length; i++) {
           if (arr[i] && arr[i].path === oldKey) {
             arr[i].path = newKey;
             changed = true;
@@ -167,10 +167,10 @@ export async function onRequestPost(context) {
 
     // 移动冷却 24 小时（站长例外）
     if (!isOwner && record.lastMovedAt) {
-      var elapsed = Date.now() - record.lastMovedAt;
+      const elapsed = Date.now() - record.lastMovedAt;
       if (elapsed < MOVE_COOLDOWN_MS) {
-        var remainingMin = Math.ceil((MOVE_COOLDOWN_MS - elapsed) / 60000);
-        var remainingStr = remainingMin < 60
+        const remainingMin = Math.ceil((MOVE_COOLDOWN_MS - elapsed) / 60000);
+        const remainingStr = remainingMin < 60
           ? remainingMin + ' 分钟'
           : Math.ceil(remainingMin / 60) + ' 小时';
         return json({
@@ -180,14 +180,14 @@ export async function onRequestPost(context) {
     }
 
     // 作者本人直接执行
-    var isAuthor = record.authorId === user.id;
+    const isAuthor = record.authorId === user.id;
     if (isAuthor) {
       return await performMove(token, env, context, pagePath, target, user);
     }
 
     // 站长的页面：未授权时管理员不能动
     if (record.authorId != null) {
-      var targetUser = await env.DB.prepare(
+      const targetUser = await env.DB.prepare(
         'SELECT is_owner FROM users WHERE id = ?'
       ).bind(record.authorId).first();
       if (targetUser && targetUser.is_owner && !record.allowMoveByAdmin) {
@@ -215,18 +215,18 @@ export async function onRequestPost(context) {
     }
 
     // 一次性归一化字符串票 → id（旧数据兼容）
-    var stringVotes = record.moveVotes.filter(function(v) {
+    const stringVotes = record.moveVotes.filter(function(v) {
       return typeof v === 'string' && v;
     });
 
-    var idMap = {};
+    const idMap = {};
     if (stringVotes.length > 0) {
-      var uniqueNames = [];
-      var seen = {};
+      const uniqueNames = [];
+      const seen = {};
       stringVotes.forEach(function(n) {
         if (!seen[n]) { seen[n] = 1; uniqueNames.push(n); }
       });
-      var placeholders = uniqueNames.map(function() { return '?'; }).join(',');
+      const placeholders = uniqueNames.map(function() { return '?'; }).join(',');
       try {
         const rows = await env.DB.prepare(
           'SELECT id, username FROM users WHERE username IN (' + placeholders + ')'
@@ -283,13 +283,13 @@ export async function onRequestPost(context) {
 }
 
 async function performMove(token, env, context, pagePath, target, user) {
-  var newPath = computeNewPath(pagePath, target);
+  const newPath = computeNewPath(pagePath, target);
   if (!newPath) {
     return json({ error: '无法计算目标路径（可能已在目标状态）' }, 400);
   }
 
   // 级联下推 —— 探测链
-  var cascadeMoves;
+  let cascadeMoves;
   try {
     cascadeMoves = await findCascadeMoves(token, newPath);
   } catch (e) {
@@ -297,8 +297,8 @@ async function performMove(token, env, context, pagePath, target, user) {
   }
 
   // 从最深往最浅推 —— 保证每步目标位是空的
-  for (var ci = cascadeMoves.length - 1; ci >= 0; ci--) {
-    var mv = cascadeMoves[ci];
+  for (let ci = cascadeMoves.length - 1; ci >= 0; ci--) {
+    const mv = cascadeMoves[ci];
     try {
       await renamePageFile(token, mv.from, mv.to);
       await renamePageInD1(env, mv.from, mv.to);
@@ -322,9 +322,9 @@ async function performMove(token, env, context, pagePath, target, user) {
   const srcContent = await getFileRaw(token, pagePath);
   if (srcContent === null) return json({ error: '源文件读取失败' }, 404);
 
-  var fileAlreadyAtTarget = false;
+  let fileAlreadyAtTarget = false;
   if (targetMeta) {
-    var targetContent;
+    let targetContent;
     try {
       targetContent = await getFileRaw(token, newPath);
     } catch (e) {
@@ -367,7 +367,6 @@ async function performMove(token, env, context, pagePath, target, user) {
 
   rec.path = '/' + newPath;
 
-  // 改 tags
   if (!Array.isArray(rec.tags)) rec.tags = [];
   rec.tags = rec.tags.filter(function(t) {
     return t !== '保留页' && t !== '旧页面';
@@ -409,7 +408,7 @@ async function performMove(token, env, context, pagePath, target, user) {
   ]);
 
   // 3) 删旧文件
-  // 已知局限：这步失败会留下孤儿 HTML（内容和目标相同），不影响功能
+  //   已知局限：这步失败会留下孤儿 HTML（内容和目标相同），不影响功能
   try {
     await deleteFile(token, pagePath, 'Move: remove ' + pagePath, srcMeta.sha);
   } catch (e) {
@@ -417,18 +416,18 @@ async function performMove(token, env, context, pagePath, target, user) {
   }
 
   // 4) 同步 list-names.json
-  var namesSynced = true;
-  var namesSyncError = null;
+  let namesSynced = true;
+  let namesSyncError = null;
   try {
     await safeUpdate(
       token,
       'list-names.json',
       function(arr) {
         if (!Array.isArray(arr)) return arr;
-        var oldKey = '/' + pagePath;
-        var newKey = '/' + newPath;
-        var changed = false;
-        for (var i = 0; i < arr.length; i++) {
+        const oldKey = '/' + pagePath;
+        const newKey = '/' + newPath;
+        let changed = false;
+        for (let i = 0; i < arr.length; i++) {
           if (arr[i] && arr[i].path === oldKey) {
             arr[i].path = newKey;
             changed = true;

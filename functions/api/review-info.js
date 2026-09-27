@@ -32,7 +32,7 @@ export async function onRequestGet(context) {
     const pending = status === 'pending';
 
     // 任何管理员 / 站长都能审；不能审自己的（站长例外）
-    var canReview = pending && isModerator && (!isAuthor || isOwner);
+    const canReview = pending && isModerator && (!isAuthor || isOwner);
 
     if (isModerator) {
       return json({

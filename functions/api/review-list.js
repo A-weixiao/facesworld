@@ -18,7 +18,7 @@ export async function onRequestGet(context) {
 
   try {
     // 草稿审核
-    var drafts = [];
+    let drafts = [];
     try {
       const rows = await env.DB.prepare(
         'SELECT draft_path, author_id, created_at FROM draft_reviews ' +
@@ -26,19 +26,19 @@ export async function onRequestGet(context) {
       ).bind('pending').all();
 
       const allDrafts = await listDrafts(env);
-      var titleMap = {};
+      const titleMap = {};
       allDrafts.forEach(function(d) {
         titleMap[d.path] = d.title || d.path;
       });
 
-      var authorIds = (rows.results || []).map(function(r) { return r.author_id; });
-      var authorMap = {};
+      const authorIds = (rows.results || []).map(function(r) { return r.author_id; });
+      const authorMap = {};
       if (authorIds.length) {
-        var ph = authorIds.map(function() { return '?'; }).join(',');
-        var stmt = env.DB.prepare(
+        const ph = authorIds.map(function() { return '?'; }).join(',');
+        const stmt = env.DB.prepare(
           'SELECT id, username FROM users WHERE id IN (' + ph + ')'
         );
-        var uRes = await stmt.bind(...authorIds).all();
+        const uRes = await stmt.bind(...authorIds).all();
         (uRes.results || []).forEach(function(u) { authorMap[u.id] = u.username; });
       }
 
@@ -57,7 +57,7 @@ export async function onRequestGet(context) {
     }
 
     // 图片审核
-    var images = [];
+    let images = [];
     try {
       const rows = await env.DB.prepare(
         'SELECT pending_path, final_name, uploader_id, uploader_name, created_at ' +
@@ -80,7 +80,7 @@ export async function onRequestGet(context) {
     }
 
     // 举报
-    var reports = [];
+    let reports = [];
     try {
       const rRows = await env.DB.prepare(
         'SELECT id, comment_id, comment_path, reporter_name, reason, note, created_at ' +

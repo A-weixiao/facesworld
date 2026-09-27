@@ -32,7 +32,7 @@ export async function onRequestGet(context) {
     const isUploader = review.uploader_id === user.id;
 
     const pending = review.status === 'pending';
-    var canReview = pending && isModerator && (!isUploader || isOwner);
+    const canReview = pending && isModerator && (!isUploader || isOwner);
 
     if (isModerator) {
       return json({

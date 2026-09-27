@@ -39,9 +39,9 @@ export async function onRequestPost(context) {
     }
 
     // 任何管理员 / 站长都能审，不限被点名的 reviewer
-    var isOwner = user.is_owner === true;
-    var isAdmin = user.is_admin === true;
-    var isModerator = isOwner || isAdmin;
+    const isOwner = user.is_owner === true;
+    const isAdmin = user.is_admin === true;
+    const isModerator = isOwner || isAdmin;
 
     if (!isModerator) {
       return json({ error: '只有管理员或站长可以审核' }, 403);
@@ -53,7 +53,7 @@ export async function onRequestPost(context) {
     }
 
     // 标题去掉"（编辑副本）"后缀
-    var draftTitle = draftPath;
+    let draftTitle = draftPath;
     try {
       const rec = await getDraft(env, draftPath);
       if (rec && rec.title) {
@@ -84,7 +84,7 @@ export async function onRequestPost(context) {
           'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE draft_path = ?'
         ).bind('approved', user.id, now, draftPath).run();
 
-        var approvedMsg;
+        let approvedMsg;
         if (result.overwrite) {
           approvedMsg = '您的作品《' + draftTitle + '》已更新。';
         } else {
@@ -110,7 +110,7 @@ export async function onRequestPost(context) {
         'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ?, reject_reason = ? WHERE draft_path = ?'
       ).bind('rejected', user.id, now, reason || null, draftPath).run();
 
-      var msg = '您的作品《' + draftTitle + '》未通过审核。';
+      let msg = '您的作品《' + draftTitle + '》未通过审核。';
       if (reason) msg += '\n\n原因：' + reason;
 
       await sendMessage(env, review.author_id, msg, null);

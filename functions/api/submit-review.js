@@ -68,8 +68,8 @@ export async function onRequestPost(context) {
       'ORDER BY last_active_at DESC LIMIT 2'
     ).bind(user.id).all();
 
-    var reviewerIds = [];
-    var reviewerNames = [];
+    const reviewerIds = [];
+    const reviewerNames = [];
 
     (adminRows.results || []).forEach(function(r) {
       reviewerIds.push(r.id);
@@ -95,16 +95,16 @@ export async function onRequestPost(context) {
     ).run();
 
     // 识别编辑副本
-    var isEditCopy = /-edit-\d+\.html?$/i.test(draftPath);
-    var titleText = record.title || draftPath;
-    var verb = isEditCopy ? '更新' : '新草稿';
+    const isEditCopy = /-edit-\d+\.html?$/i.test(draftPath);
+    const titleText = record.title || draftPath;
+    const verb = isEditCopy ? '更新' : '新草稿';
 
-    var reviewUrl = '/review#path=' + encodeURIComponent(draftPath);
-    var msgContent = '有新的' + verb + '待审核：《' + titleText + '》\n' +
+    const reviewUrl = '/review#path=' + encodeURIComponent(draftPath);
+    const msgContent = '有新的' + verb + '待审核：《' + titleText + '》\n' +
                      '作者：' + user.username + '\n' +
                      '审核链接：' + reviewUrl;
 
-    for (var i = 0; i < reviewerIds.length; i++) {
+    for (let i = 0; i < reviewerIds.length; i++) {
       await sendMessage(env, reviewerIds[i], msgContent, null);
     }
 

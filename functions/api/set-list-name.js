@@ -66,15 +66,15 @@ export async function onRequestPost(context) {
         if (!Array.isArray(arr)) arr = [];
 
         if (!name) {
-          var filtered = arr.filter(function(item) {
+          const filtered = arr.filter(function(item) {
             return !(item && item.list === list && item.path === fullPath);
           });
           if (filtered.length === arr.length) return null;
           return formatJsonArray(filtered);
         }
 
-        var found = null;
-        for (var j = 0; j < arr.length; j++) {
+        let found = null;
+        for (let j = 0; j < arr.length; j++) {
           if (arr[j].list === list && arr[j].path === fullPath) {
             found = arr[j];
             break;

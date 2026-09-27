@@ -37,9 +37,9 @@ export async function onRequestPost(context) {
       return json({ error: '该图片已被审核' }, 409);
     }
 
-    var isOwner = user.is_owner === true;
-    var isAdmin = user.is_admin === true;
-    var isModerator = isOwner || isAdmin;
+    const isOwner = user.is_owner === true;
+    const isAdmin = user.is_admin === true;
+    const isModerator = isOwner || isAdmin;
 
     if (!isModerator) {
       return json({ error: '只有管理员或站长可以审核' }, 403);
@@ -54,7 +54,7 @@ export async function onRequestPost(context) {
     const now = Date.now();
 
     if (decision === 'approve') {
-      var finalPath = 'local--files/' + review.final_name;
+      const finalPath = 'local--files/' + review.final_name;
 
       const existing = await getFileMeta(token, finalPath);
       if (existing) {
@@ -67,7 +67,7 @@ export async function onRequestPost(context) {
       if (!meta || !meta.content) {
         return json({ error: '无法读取待审核文件' }, 500);
       }
-      var b64 = meta.content.replace(/\n/g, '');
+      const b64 = meta.content.replace(/\n/g, '');
 
       await putBinaryFile(
         token,
@@ -103,7 +103,7 @@ export async function onRequestPost(context) {
         'UPDATE file_reviews SET status = ?, decided_by = ?, decided_at = ?, reject_reason = ? WHERE pending_path = ?'
       ).bind('rejected', user.id, now, reason || null, pendingPath).run();
 
-      var msg = '您上传的图片「' + review.final_name + '」未通过审核。';
+      const msg = '您上传的图片「' + review.final_name + '」未通过审核。';
       if (reason) msg += '\n\n原因：' + reason;
       await sendMessage(env, review.uploader_id, msg, null);
 

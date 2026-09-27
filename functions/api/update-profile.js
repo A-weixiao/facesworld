@@ -1,7 +1,7 @@
 // POST /api/update-profile  { bio?, bio_css?, avatar? }
-// bio     — 已转成 HTML（<p>…</p>）的简介正文
-// bio_css — 只作用于 .user-bio 内的自定义 CSS
-// avatar  — data:image/png;base64,...
+//   bio     — 已转成 HTML（<p>…</p>）的简介正文
+//   bio_css — 只作用于 .user-bio 内的自定义 CSS
+//   avatar  — data:image/png;base64,...
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
@@ -16,21 +16,21 @@ const MAX_CSS_LENGTH = 20000;
 // HTML 白名单：p / br / b / i / u / s / strong / em，全部不允许属性
 // 白名单外的标签整体转义为字面文本（用户能看到自己写了什么）
 // 逐字符状态机，不依赖正则回溯
-var ALLOWED_BIO_TAGS = { p: 1, br: 1, b: 1, i: 1, u: 1, s: 1, strong: 1, em: 1 };
-var VOID_BIO_TAGS = { br: 1 };
+const ALLOWED_BIO_TAGS = { p: 1, br: 1, b: 1, i: 1, u: 1, s: 1, strong: 1, em: 1 };
+const VOID_BIO_TAGS = { br: 1 };
 
 function escBioText(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 function sanitizeBioHtml(html) {
-  var src = String(html == null ? '' : html);
-  var out = '';
-  var i = 0;
-  var len = src.length;
+  const src = String(html == null ? '' : html);
+  let out = '';
+  let i = 0;
+  const len = src.length;
 
   while (i < len) {
-    var lt = src.indexOf('<', i);
+    const lt = src.indexOf('<', i);
 
     if (lt === -1) {
       out += escBioText(src.slice(i));
@@ -41,7 +41,7 @@ function sanitizeBioHtml(html) {
 
     // HTML 注释：整段丢弃
     if (src.slice(lt, lt + 4) === '<!--') {
-      var commentEnd = src.indexOf('-->', lt + 4);
+      const commentEnd = src.indexOf('-->', lt + 4);
       if (commentEnd === -1) {
         out += escBioText(src.slice(lt));
         break;
@@ -50,18 +50,18 @@ function sanitizeBioHtml(html) {
       continue;
     }
 
-    var gt = src.indexOf('>', lt);
+    const gt = src.indexOf('>', lt);
     if (gt === -1) {
       out += escBioText(src.slice(lt));
       break;
     }
 
-    var raw = src.slice(lt + 1, gt);
-    var isClose = raw.charAt(0) === '/';
-    var body = isClose ? raw.slice(1) : raw;
+    const raw = src.slice(lt + 1, gt);
+    const isClose = raw.charAt(0) === '/';
+    let body = isClose ? raw.slice(1) : raw;
     body = body.replace(/\/\s*$/, '').trim();
 
-    var nameMatch = body.match(/^([a-zA-Z][a-zA-Z0-9]*)/);
+    const nameMatch = body.match(/^([a-zA-Z][a-zA-Z0-9]*)/);
     if (!nameMatch) {
       out += escBioText(src.slice(lt, gt + 1));
       i = gt + 1;
@@ -69,14 +69,14 @@ function sanitizeBioHtml(html) {
     }
 
     // 标签名之后还有内容 → 有属性 → 整段转义（不允许属性）
-    var rest = body.slice(nameMatch[1].length);
+    const rest = body.slice(nameMatch[1].length);
     if (rest.length > 0) {
       out += escBioText(src.slice(lt, gt + 1));
       i = gt + 1;
       continue;
     }
 
-    var lower = nameMatch[1].toLowerCase();
+    const lower = nameMatch[1].toLowerCase();
 
     if (!ALLOWED_BIO_TAGS[lower]) {
       out += escBioText(src.slice(lt, gt + 1));
@@ -108,7 +108,7 @@ function sanitizeBioHtml(html) {
 // 不支持后代选择器（整段丢弃）
 // 属性名 + 值都必须在白名单内，否则该声明整体丢弃
 // 用无原型对象，从根上杜绝 constructor / __proto__ / toString 等键
-var ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
+const ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
   'color': /^(#[0-9a-f]{3,8}|rgba?\([\d,.\s%]+\)|hsla?\([\d,.\s%]+\)|[a-z]+)$/i,
   'font-size': /^[\d.]+(px|em|rem|%|pt)$|^[a-z]+$/i,
   'font-weight': /^(normal|bold|bolder|lighter|[1-9]00)$/i,
@@ -123,22 +123,22 @@ var ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
 });
 
 function sanitizeBioCss(css) {
-  var src = String(css == null ? '' : css);
-  var out = [];
-  var re = /\.user-bio\s*\{([^}]*)\}/g;
-  var m;
+  const src = String(css == null ? '' : css);
+  const out = [];
+  const re = /\.user-bio\s*\{([^}]*)\}/g;
+  let m;
   while ((m = re.exec(src)) !== null) {
-    var decls = m[1].split(';');
+    const decls = m[1].split(';');
     decls.forEach(function(d) {
-      var idx = d.indexOf(':');
+      const idx = d.indexOf(':');
       if (idx === -1) return;
-      var prop = d.slice(0, idx).trim().toLowerCase();
-      var val  = d.slice(idx + 1).trim();
+      const prop = d.slice(0, idx).trim().toLowerCase();
+      const val  = d.slice(idx + 1).trim();
 
       // 防原型链击穿：只查自有属性
       if (!Object.prototype.hasOwnProperty.call(ALLOWED_CSS_PROPS, prop)) return;
 
-      var pattern = ALLOWED_CSS_PROPS[prop];
+      const pattern = ALLOWED_CSS_PROPS[prop];
       if (!(pattern instanceof RegExp)) return;
       if (!pattern.test(val)) return;
       // 挡能"逃出 style 上下文"的字符：
@@ -218,9 +218,9 @@ export async function onRequestPost(context) {
       const currentRow = await env.DB.prepare(
         'SELECT avatar_url FROM users WHERE id = ?'
       ).bind(user.id).first();
-      var oldAvatarClean = null;
+      let oldAvatarClean = null;
       if (currentRow && currentRow.avatar_url) {
-        var oldClean = String(currentRow.avatar_url)
+        const oldClean = String(currentRow.avatar_url)
           .replace(/^\//, '').split('?')[0];
         if (/^avatars\/user-\d+\.(png|jpe?g|gif|webp)$/i.test(oldClean)) {
           oldAvatarClean = oldClean;
@@ -230,7 +230,7 @@ export async function onRequestPost(context) {
       const filePath = 'avatars/user-' + user.id + '.' + avatarExt;
 
       // 扩展名相同 → 覆盖（带 sha）；不同 → 新建
-      var sha = null;
+      let sha = null;
       if (oldAvatarClean === filePath) {
         const existing = await getFileMeta(token, filePath);
         sha = existing ? existing.sha : null;

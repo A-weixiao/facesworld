@@ -19,7 +19,7 @@ async function loadRatings(env, fullPath) {
   const rows = res.results || [];
   const userIds = rows.map(function(r) { return r.user_id; });
 
-  var userMap = {};
+const userMap = {};
   if (userIds.length) {
     const placeholders = userIds.map(function() { return '?'; }).join(',');
     const uRes = await env.DB.prepare(
@@ -52,7 +52,7 @@ export async function onRequestGet(context) {
   try {
     const data = await loadRatings(env, fullPath);
 
-    var myRating = 0;
+  let myRating = 0;
     const user = await getUserFromRequest(request, env);
     if (user) {
       const mine = await env.DB.prepare(

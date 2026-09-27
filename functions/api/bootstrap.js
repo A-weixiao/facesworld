@@ -13,11 +13,11 @@ export async function onRequestGet(context) {
     context.waitUntil(
       (async function() {
         try {
-          var now = Date.now();
-          var CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+          const now = Date.now();
+          const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 
           // 表不存在时静默跳过（首次部署 / 新 fork）
-          var row = null;
+          let row = null;
           try {
             row = await env.DB.prepare(
               "SELECT value FROM meta WHERE key = 'last_cleanup'"
@@ -26,7 +26,7 @@ export async function onRequestGet(context) {
             console.warn('[bootstrap] meta 表不可用，跳过清理:', e.message);
             return;
           }
-          var last = row ? Number(row.value) || 0 : 0;
+          const last = row ? Number(row.value) || 0 : 0;
 
           if (now - last < CLEANUP_INTERVAL_MS) return;
 
@@ -37,9 +37,9 @@ export async function onRequestGet(context) {
           ).bind(String(now)).run();
 
           // session 清理：每轮 100 条，最多 20 轮
-          var maxRounds = 20;
-          for (var ri = 0; ri < maxRounds; ri++) {
-            var r = await env.DB.prepare(
+          const maxRounds = 20;
+          for (let ri = 0; ri < maxRounds; ri++) {
+            const r = await env.DB.prepare(
               "DELETE FROM sessions WHERE token IN (" +
               "  SELECT token FROM sessions WHERE expires_at < ? LIMIT 100" +
               ")"
@@ -48,8 +48,8 @@ export async function onRequestGet(context) {
           }
 
           // 删除日志清理：同样循环
-          for (var rj = 0; rj < maxRounds; rj++) {
-            var r2 = await env.DB.prepare(
+          for (let rj = 0; rj < maxRounds; rj++) {
+            const r2 = await env.DB.prepare(
               "DELETE FROM forum_delete_log WHERE rowid IN (" +
               "  SELECT rowid FROM forum_delete_log WHERE deleted_at < ? LIMIT 100" +
               ")"
@@ -87,7 +87,7 @@ export async function onRequestGet(context) {
 
       // 记录最后活跃（30 分钟节流）：一天最多写 48 次/用户
       if (user) {
-        var nowTs = Date.now();
+        const nowTs = Date.now();
         if (nowTs - (user.lastActiveAt || 0) > 30 * 60 * 1000) {
           context.waitUntil(
             env.DB.prepare('UPDATE users SET last_active_at = ? WHERE id = ?')
