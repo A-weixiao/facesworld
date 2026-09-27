@@ -13,6 +13,9 @@ import {
 import { getPage, upsertPage, scheduleMirror } from './pages.js';
 import { getDraft, deleteDraft, scheduleDraftsMirror } from './drafts.js';
 import { formatBeijingDate } from './datetime.js';
+import {
+  cascadePushDown, renameSinglePage
+} from './page-rename.js';
 
 /**
  * 发布草稿
@@ -98,6 +101,30 @@ export async function publishDraft(env, token, draftPath, user, context) {
 
   // ---- 7) 删 D1 草稿记录 ----
   await deleteDraft(env, draftPath);
+
+  // ---- 7.5) 归档降级 ----
+  //   如果仓库里存在 trimmed-xxx.html（旧版归档），
+  //   正式页面发布后把它降级为 old-xxx.html。
+  //   old-xxx.html 若已存在，先级联下推为 old-old-xxx.html。
+  //
+  //   失败不阻断发布 —— 只是抛个警告。
+  try {
+    const trimmedPath = 'trimmed-' + targetPath;
+    const trimmedMeta = await getFileMeta(token, trimmedPath);
+
+    if (trimmedMeta) {
+      const oldPath = 'old-' + targetPath;
+
+      // 先给 old-xxx.html 腾位置
+      await cascadePushDown(token, env, oldPath);
+
+      // 再把 trimmed-xxx.html → old-xxx.html
+      await renameSinglePage(token, env, trimmedPath, oldPath);
+    }
+  } catch (e) {
+    console.warn('[publish-draft] 归档降级失败:', e.message);
+  }
+
 
   // ---- 8) 删草稿文件（幂等：不存在则跳过） ----
   try {
