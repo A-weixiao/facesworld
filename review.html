@@ -388,7 +388,7 @@
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
   <script>
-    (function () {
+    (function() {
       'use strict';
 
       var esc = window.fw.esc;
@@ -439,7 +439,7 @@
       function formatTime(ts) {
         if (!ts) return '';
         var d = new Date(ts);
-        var pad = function (n) { return String(n).padStart(2, '0'); };
+        var pad = function(n) { return String(n).padStart(2, '0'); };
         return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
                ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
       }
@@ -449,8 +449,8 @@
         fetch('/api/report-info?id=' + encodeURIComponent(reportId), {
           credentials: 'same-origin'
         })
-          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-          .then(function (res) {
+          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+          .then(function(res) {
             if (!res.ok) {
               contentEl.innerHTML = '<div class="rv-error">' +
                 esc((res.data && res.data.error) || '加载失败') + '</div>';
@@ -466,7 +466,7 @@
             }
             renderReport(res.data);
           })
-          .catch(function (e) {
+          .catch(function(e) {
             contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
           });
       }
@@ -530,9 +530,9 @@
         var delBtn = document.getElementById('rpDelete');
         var ignBtn = document.getElementById('rpIgnore');
         var banBtn = document.getElementById('rpBan');
-        if (delBtn) delBtn.addEventListener('click', function () { reportDecide('delete'); });
-        if (ignBtn) ignBtn.addEventListener('click', function () { reportDecide('ignore'); });
-        if (banBtn) banBtn.addEventListener('click', function () {
+        if (delBtn) delBtn.addEventListener('click', function() { reportDecide('delete'); });
+        if (ignBtn) ignBtn.addEventListener('click', function() { reportDecide('ignore'); });
+        if (banBtn) banBtn.addEventListener('click', function() {
           openBanModal(comment.authorId, comment.author);
         });
       }
@@ -605,17 +605,17 @@
 
         document.body.appendChild(banModalEl);
 
-        banModalEl.querySelectorAll('.ban-option').forEach(function (label) {
-          label.addEventListener('click', function () {
+        banModalEl.querySelectorAll('.ban-option').forEach(function(label) {
+          label.addEventListener('click', function() {
             var name = label.querySelector('input').name;
-            banModalEl.querySelectorAll('input[name="' + name + '"]').forEach(function (inp) {
+            banModalEl.querySelectorAll('input[name="' + name + '"]').forEach(function(inp) {
               inp.parentNode.classList.remove('checked');
             });
             label.classList.add('checked');
           });
         });
 
-        banModalEl.addEventListener('click', function (e) {
+        banModalEl.addEventListener('click', function(e) {
           if (e.target === banModalEl) closeBanModal();
         });
 
@@ -629,7 +629,7 @@
         ensureBanModal();
         banTargetId = targetId;
 
-        banModalEl.querySelectorAll('input[type="radio"]').forEach(function (inp) {
+        banModalEl.querySelectorAll('input[type="radio"]').forEach(function(inp) {
           inp.checked = false;
           inp.parentNode.classList.remove('checked');
         });
@@ -701,8 +701,8 @@
       function showList() {
         contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
         fetch('/api/review-list', { credentials: 'same-origin' })
-          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-          .then(function (res) {
+          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+          .then(function(res) {
             if (!res.ok) {
               contentEl.innerHTML = '<div class="rv-notice">' +
                 '<div class="rv-notice-title">加载失败</div>' +
@@ -726,7 +726,7 @@
               html += '<div class="rv-list-section">' +
                 '<div class="rv-list-section-title">草稿（' + drafts.length + '）</div>' +
                 '<div class="rv-list">' +
-                  drafts.map(function (d) {
+                  drafts.map(function(d) {
                     var authorHtml = d.author
                       ? (typeof window.fw.displayName === 'function'
                           ? window.fw.displayName(d.author, d.authorId)
@@ -750,7 +750,7 @@
               html += '<div class="rv-list-section">' +
                 '<div class="rv-list-section-title">图片（' + images.length + '）</div>' +
                 '<div class="rv-list">' +
-                  images.map(function (d) {
+                  images.map(function(d) {
                     var authorHtml = d.author
                       ? (typeof window.fw.displayName === 'function'
                           ? window.fw.displayName(d.author, d.authorId)
@@ -774,7 +774,7 @@
               html += '<div class="rv-list-section">' +
                 '<div class="rv-list-section-title">举报（' + reports.length + '）</div>' +
                 '<div class="rv-list">' +
-                  reports.map(function (r) {
+                  reports.map(function(r) {
                     return '<a class="rv-list-item" href="#report=' +
                       encodeURIComponent(r.id) + '">' +
                       '<span class="rv-list-type report">举报</span>' +
@@ -792,7 +792,7 @@
 
             contentEl.innerHTML = html;
           })
-          .catch(function (e) {
+          .catch(function(e) {
             contentEl.innerHTML = '<div class="rv-notice">' +
               '<div class="rv-notice-title">网络错误</div>' +
               esc(e.message) +
@@ -878,10 +878,10 @@
         var rejectBtn = document.getElementById('rvReject');
 
         if (approveBtn) {
-          approveBtn.addEventListener('click', function () { decide('approve'); });
+          approveBtn.addEventListener('click', function() { decide('approve'); });
         }
         if (rejectBtn) {
-          rejectBtn.addEventListener('click', function () { decide('reject'); });
+          rejectBtn.addEventListener('click', function() { decide('reject'); });
         }
       }
 
@@ -964,8 +964,8 @@
 
         contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
         fetch(infoUrl, { credentials: 'same-origin' })
-          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-          .then(function (res) {
+          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+          .then(function(res) {
             if (!res.ok) {
               contentEl.innerHTML = '<div class="rv-error">' +
                 esc((res.data && res.data.error) || '加载失败') + '</div>';
@@ -990,12 +990,12 @@
 
             renderFull(info);
           })
-          .catch(function (e) {
+          .catch(function(e) {
             contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
           });
       }
 
-      window.addEventListener('hashchange', function () {
+      window.addEventListener('hashchange', function() {
         var hash = location.hash || '';
         var mPath = hash.match(/^#path=(.+)$/);
         var mReport = hash.match(/^#report=(.+)$/);

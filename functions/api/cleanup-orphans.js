@@ -2,9 +2,9 @@
 // Header: Authorization: Bearer <CLEANUP_TOKEN>
 //
 // 清理孤儿图片：
-//   1. 读 forum_comments 收集所有被引用的 /forum-images/xxx
-//   2. 读 upload_log 逐条判断
-//   3. 未被引用 且 已过 24h 宽限期 → 删 GitHub 文件 + D1 记录
+// 1. 读 forum_comments 收集所有被引用的 /forum-images/xxx
+// 2. 读 upload_log 逐条判断
+// 3. 未被引用 且 已过 24h 宽限期 → 删 GitHub 文件 + D1 记录
 
 import { json } from '../_lib/auth.js';
 import {
@@ -99,7 +99,7 @@ export async function onRequestPost(context) {
       var officialDrafts = {};
       try {
         const dRes = await env.DB.prepare('SELECT path FROM drafts').all();
-        (dRes.results || []).forEach(function (d) {
+        (dRes.results || []).forEach(function(d) {
           if (d && d.path) officialDrafts[d.path] = 1;
         });
       } catch (e) {

@@ -1,6 +1,6 @@
 // POST /api/delete-page  { path }
-//   /xxx.html 或 xxx.html    → 删除正式页面（仅站长）
-//   drafts/xxx.html          → 删除草稿（作者本人或站长）
+// /xxx.html 或 xxx.html    → 删除正式页面（仅站长）
+// drafts/xxx.html          → 删除草稿（作者本人或站长）
 //
 // 正式页面：HTML + pages + 评论 + 点赞 + 评分 + list-names
 // 草稿：drafts/ HTML 文件 + drafts 表 + 镜像
@@ -115,7 +115,7 @@ export async function onRequestPost(context) {
         NAMES_FILE,
         function(arr) {
           if (!Array.isArray(arr)) return arr;
-          var filtered = arr.filter(function (item) {
+          var filtered = arr.filter(function(item) {
             return !(item && item.path === fullPath);
           });
           if (filtered.length === arr.length) return null;
@@ -131,7 +131,7 @@ export async function onRequestPost(context) {
 
     // 异步重算反链
     context.waitUntil(
-      (async function () {
+      (async function() {
         try {
           const { rebuildBacklinks } = await import('../_lib/backlinks.js');
           await rebuildBacklinks(token, env);

@@ -38,10 +38,10 @@ function computeNewPath(srcPath, target) {
 }
 
 // 级联下推：
-//   old-xxx.html       → old-old-xxx.html
-//   old-old-xxx.html   → old-old-old-xxx.html
-//   trimmed-xxx.html   → trimmed-trimmed-xxx.html
-//   old-trimmed-xxx    → old-old-trimmed-xxx
+// old-xxx.html       → old-old-xxx.html
+// old-old-xxx.html   → old-old-old-xxx.html
+// trimmed-xxx.html   → trimmed-trimmed-xxx.html
+// old-trimmed-xxx    → old-old-trimmed-xxx
 const MAX_CASCADE = 20;
 
 function pushDownName(path) {
@@ -107,7 +107,7 @@ async function renameInListNames(token, from, to) {
     await safeUpdate(
       token,
       'list-names.json',
-      function (arr) {
+      function(arr) {
         if (!Array.isArray(arr)) return arr;
         var oldKey = '/' + from;
         var newKey = '/' + to;
@@ -215,7 +215,7 @@ export async function onRequestPost(context) {
     }
 
     // 一次性归一化字符串票 → id（旧数据兼容）
-    var stringVotes = record.moveVotes.filter(function (v) {
+    var stringVotes = record.moveVotes.filter(function(v) {
       return typeof v === 'string' && v;
     });
 
@@ -223,15 +223,15 @@ export async function onRequestPost(context) {
     if (stringVotes.length > 0) {
       var uniqueNames = [];
       var seen = {};
-      stringVotes.forEach(function (n) {
+      stringVotes.forEach(function(n) {
         if (!seen[n]) { seen[n] = 1; uniqueNames.push(n); }
       });
-      var placeholders = uniqueNames.map(function () { return '?'; }).join(',');
+      var placeholders = uniqueNames.map(function() { return '?'; }).join(',');
       try {
         const rows = await env.DB.prepare(
           'SELECT id, username FROM users WHERE username IN (' + placeholders + ')'
         ).bind(...uniqueNames).all();
-        (rows.results || []).forEach(function (r) {
+        (rows.results || []).forEach(function(r) {
           idMap[r.username] = r.id;
         });
       } catch (e) {
@@ -239,7 +239,7 @@ export async function onRequestPost(context) {
       }
     }
 
-    record.moveVotes = record.moveVotes.map(function (v) {
+    record.moveVotes = record.moveVotes.map(function(v) {
       if (typeof v === 'string' && idMap[v] != null) return idMap[v];
       return v;
     });
@@ -250,7 +250,7 @@ export async function onRequestPost(context) {
       return false;
     }
 
-    if (record.moveVotes.some(function (v) { return voteMatches(v, user); })) {
+    if (record.moveVotes.some(function(v) { return voteMatches(v, user); })) {
       return json({
         error: '你已经投过票了',
         currentVotes: record.moveVotes,
@@ -369,7 +369,7 @@ async function performMove(token, env, context, pagePath, target, user) {
 
   // 改 tags
   if (!Array.isArray(rec.tags)) rec.tags = [];
-  rec.tags = rec.tags.filter(function (t) {
+  rec.tags = rec.tags.filter(function(t) {
     return t !== '保留页' && t !== '旧页面';
   });
   if (target === 'trimmed') rec.tags.push('保留页');
@@ -409,7 +409,7 @@ async function performMove(token, env, context, pagePath, target, user) {
   ]);
 
   // 3) 删旧文件
-  //   已知局限：这步失败会留下孤儿 HTML（内容和目标相同），不影响功能
+  // 已知局限：这步失败会留下孤儿 HTML（内容和目标相同），不影响功能
   try {
     await deleteFile(token, pagePath, 'Move: remove ' + pagePath, srcMeta.sha);
   } catch (e) {
@@ -450,7 +450,7 @@ async function performMove(token, env, context, pagePath, target, user) {
   // 6) 重算反链
   if (context && typeof context.waitUntil === 'function') {
     context.waitUntil(
-      (async function () {
+      (async function() {
         try {
           const { rebuildBacklinks } = await import('../_lib/backlinks.js');
           await rebuildBacklinks(token, env);

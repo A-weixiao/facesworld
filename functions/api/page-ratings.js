@@ -17,21 +17,21 @@ async function loadRatings(env, fullPath) {
   ).bind(fullPath).all();
 
   const rows = res.results || [];
-  const userIds = rows.map(function (r) { return r.user_id; });
+  const userIds = rows.map(function(r) { return r.user_id; });
 
   var userMap = {};
   if (userIds.length) {
-    const placeholders = userIds.map(function () { return '?'; }).join(',');
+    const placeholders = userIds.map(function() { return '?'; }).join(',');
     const uRes = await env.DB.prepare(
       'SELECT id, username FROM users WHERE id IN (' + placeholders + ')'
     ).bind(...userIds).all();
-    (uRes.results || []).forEach(function (u) { userMap[u.id] = u.username; });
+    (uRes.results || []).forEach(function(u) { userMap[u.id] = u.username; });
   }
 
   return {
     score: agg ? (agg.score || 0) : 0,
     count: agg ? (agg.count || 0) : 0,
-    raters: rows.map(function (r) {
+    raters: rows.map(function(r) {
       return {
         userId: r.user_id,
         username: userMap[r.user_id] || null,

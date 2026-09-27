@@ -46,7 +46,7 @@ export async function onRequestPost(context) {
         changed = true;
       }
       if (Array.isArray(rec.coAuthors)) {
-        rec.coAuthors.forEach(function (ca) {
+        rec.coAuthors.forEach(function(ca) {
           if (ca && ca.id === target.id && ca.name !== target.username) {
             ca.name = target.username;
             changed = true;

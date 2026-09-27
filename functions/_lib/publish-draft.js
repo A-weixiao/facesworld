@@ -182,7 +182,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
     scheduleDraftsMirror(token, env, context);
 
     context.waitUntil(
-      (async function () {
+      (async function() {
         try {
           const { rebuildBacklinks } = await import('./backlinks.js');
           await rebuildBacklinks(token, env);

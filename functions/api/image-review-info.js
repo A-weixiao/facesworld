@@ -1,7 +1,7 @@
 // GET /api/image-review-info?path=local--files-pending/xxx
-//   站长 / 管理员：完整信息 + canReview
-//   上传者本人（非管理员）：只看状态
-//   其他登录用户：无权限
+// 站长 / 管理员：完整信息 + canReview
+// 上传者本人（非管理员）：只看状态
+// 其他登录用户：无权限
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 

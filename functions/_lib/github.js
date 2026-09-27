@@ -236,9 +236,9 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
 }
 
 // safeUpdate：读-改-写 + 乐观锁重试
-//   mutator(current) 返回序列化字符串 → 写回；返回 null/undefined → 跳过
-//   options: { maxRetries = 3, defaultEmpty = [] }
-//   只读一次 meta（含 base64 content）避免双倍配额；meta.content 为空时 fallback 到 getRaw
+// mutator(current) 返回序列化字符串 → 写回；返回 null/undefined → 跳过
+// options: { maxRetries = 3, defaultEmpty = [] }
+// 只读一次 meta（含 base64 content）避免双倍配额；meta.content 为空时 fallback 到 getRaw
 export async function safeUpdate(token, path, mutator, message, options) {
   options = options || {};
   var maxRetries = options.maxRetries || 3;

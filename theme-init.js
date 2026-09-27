@@ -15,9 +15,9 @@
     } catch (e) {}
   }
 
-  //  统一判定：是否算"窄屏"（决定侧栏要不要收起）
-  //   - max-width: 768px → 是
-  //   - 触摸设备 + max-width: 1024px → 是（覆盖手机横屏 / 平板）
+  // 统一判定：是否算"窄屏"（决定侧栏要不要收起）
+  // - max-width: 768px → 是
+  // - 触摸设备 + max-width: 1024px → 是（覆盖手机横屏 / 平板）
   function isNarrowViewport() {
     if (window.matchMedia('(max-width: 768px)').matches) return true;
     var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);

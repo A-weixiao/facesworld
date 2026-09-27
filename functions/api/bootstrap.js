@@ -7,11 +7,11 @@ export async function onRequestGet(context) {
   const { request, env } = context;
 
   // 惰性清理：距上次清理超过 1 小时才触发
-  //   高 QPS 下首个请求触发后一小时不再触发；低 QPS 下有人访问就会检查
-  //   context.waitUntil 保证不阻塞响应
+  // 高 QPS 下首个请求触发后一小时不再触发；低 QPS 下有人访问就会检查
+  // context.waitUntil 保证不阻塞响应
   (function scheduleCleanup() {
     context.waitUntil(
-      (async function () {
+      (async function() {
         try {
           var now = Date.now();
           var CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
@@ -91,7 +91,7 @@ export async function onRequestGet(context) {
         if (nowTs - (user.lastActiveAt || 0) > 30 * 60 * 1000) {
           context.waitUntil(
             env.DB.prepare('UPDATE users SET last_active_at = ? WHERE id = ?')
-              .bind(nowTs, user.id).run().catch(function () {})
+              .bind(nowTs, user.id).run().catch(function() {})
           );
         }
       }

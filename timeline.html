@@ -120,7 +120,7 @@
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
   <script>
-    (function () {
+    (function() {
       'use strict';
 
       var esc = window.fw.esc;
@@ -134,7 +134,7 @@
 
       function findYearPages(year) {
         var tag = year + '年';
-        return ALL_PAGES.filter(function (p) {
+        return ALL_PAGES.filter(function(p) {
           if (!Array.isArray(p.tags)) return false;
           return p.tags.indexOf(tag) !== -1 && p.tags.indexOf('总览') !== -1;
         });
@@ -161,7 +161,7 @@
         location.href = matches[0].path;
       }
 
-      goBtn.addEventListener('click', function () {
+      goBtn.addEventListener('click', function() {
         var v = inputEl.value.trim().replace(/年$/, '');
         if (!/^\d+$/.test(v)) {
           showError('请输入年份');
@@ -170,23 +170,23 @@
         goYear(v);
       });
 
-      inputEl.addEventListener('keydown', function (e) {
+      inputEl.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
           e.preventDefault();
           goBtn.click();
         }
       });
 
-      inputEl.addEventListener('input', function () {
+      inputEl.addEventListener('input', function() {
         clearResults();
       });
 
       fetch('/api/pages')
-        .then(function (r) { return r.json(); })
-        .then(function (resp) {
+        .then(function(r) { return r.json(); })
+        .then(function(resp) {
           ALL_PAGES = Array.isArray(resp.pages) ? resp.pages : [];
         })
-        .catch(function (e) {
+        .catch(function(e) {
           showError('页面索引加载失败：' + e.message);
         });
     })();

@@ -34,8 +34,8 @@ export async function onRequestPost(context) {
   const ip = getClientIP(request);
 
   // 两层限流：
-  //   按 IP 防"换用户名遍历"，NAT 后多人共享出口 IP 阈值放宽到 30
-  //   按 IP+用户名 防单账号爆破
+  // 按 IP 防"换用户名遍历"，NAT 后多人共享出口 IP 阈值放宽到 30
+  // 按 IP+用户名 防单账号爆破
   const rlIp = await checkRateLimit(env, 'login-ip:' + ip, 60 * 1000, 30);
   if (!rlIp.ok) {
     return json({ error: '尝试次数过多，请 1 分钟后再试' }, 429);

@@ -50,7 +50,7 @@
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
-      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
@@ -60,10 +60,10 @@
 
   // 用户长文本渲染：转义 + 自动识别 URL / 图片 / 提及 / 加粗等
   // 责任边界：
-  //   长文本（评论、简介正文）→ renderUserContent
-  //   短文本 / 纯展示          → esc
-  //   HTML 属性值              → escapeAttr
-  //   用户自写 HTML            → 不处理（服务端白名单已过滤）
+  // 长文本（评论、简介正文）→ renderUserContent
+  // 短文本 / 纯展示          → esc
+  // HTML 属性值              → escapeAttr
+  // 用户自写 HTML            → 不处理（服务端白名单已过滤）
   // 任何显示用户输入的地方都必须用其中之一
 
   // URL 字符集：RFC 3986 允许的 ASCII + 百分号编码
@@ -80,7 +80,7 @@
 
     // 保护代码段 `code`
     var codeStore = [];
-    out = out.replace(/`([^`\n]+)`/g, function (m, code) {
+    out = out.replace(/`([^`\n]+)`/g, function(m, code) {
       codeStore.push(code);
       return '\uE000C' + (codeStore.length - 1) + '\uE000';
     });
@@ -89,7 +89,7 @@
     var rawStore = [];
 
     // 图片 ![alt](url) —— 只允许站内图片
-    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
+    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function(m, alt, url) {
       if (!/^\/(?:local--files|forum-images)\//.test(url)) {
         rawStore.push(m);
         return '\uE000R' + (rawStore.length - 1) + '\uE000';
@@ -101,7 +101,7 @@
     });
 
     // 链接 [text](url)
-    out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, txt, url) {
+    out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function(m, txt, url) {
       var isInternal = /^\/[a-zA-Z0-9_\-\.\/#?=&%]*$/.test(url);
       var isExternal = /^https?:\/\//i.test(url);
 
@@ -125,26 +125,26 @@
 
     // @ 提及 —— @username（3-20 位字母数字下划线）
     // 前面不能是字母数字，避免 email 里的 @ 被误伤
-    out = out.replace(/(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})/g, function (m, prefix, name) {
+    out = out.replace(/(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})/g, function(m, prefix, name) {
       return prefix + '<a class="mention" href="/users/' +
         encodeURIComponent(name) + '">@' + name + '</a>';
     });
 
     // 恢复代码
-    out = out.replace(/\uE000C(\d+)\uE000/g, function (m, idx) {
+    out = out.replace(/\uE000C(\d+)\uE000/g, function(m, idx) {
       return '<code>' + (codeStore[parseInt(idx, 10)] || '') + '</code>';
     });
 
     // 保护已生成的 HTML 标签
     var tagStore = [];
-    out = out.replace(/<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*\/?>/gi, function (m) {
+    out = out.replace(/<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*\/?>/gi, function(m) {
       tagStore.push(m);
       return '\uE000T' + (tagStore.length - 1) + '\uE000';
     });
 
     // 处理裸 URL
     USER_CONTENT_URL_RE.lastIndex = 0;
-    out = out.replace(USER_CONTENT_URL_RE, function (url) {
+    out = out.replace(USER_CONTENT_URL_RE, function(url) {
       var trailing = '';
       while (url.length > 1 && TRAILING_PUNCT_RE.test(url)) {
         trailing = url.slice(-1) + trailing;
@@ -173,12 +173,12 @@
     });
 
     // 恢复标签
-    out = out.replace(/\uE000T(\d+)\uE000/g, function (m, idx) {
+    out = out.replace(/\uE000T(\d+)\uE000/g, function(m, idx) {
       return tagStore[parseInt(idx, 10)] || '';
     });
 
     // 恢复被拒绝的 Markdown（原样显示，不渲染）
-    out = out.replace(/\uE000R(\d+)\uE000/g, function (m, idx) {
+    out = out.replace(/\uE000R(\d+)\uE000/g, function(m, idx) {
       return rawStore[parseInt(idx, 10)] || '';
     });
 
@@ -207,7 +207,7 @@
 
     // DOMPurify hook：图片 / 链接二次白名单
     try {
-      window.DOMPurify.addHook('afterSanitizeAttributes', function (node) {
+      window.DOMPurify.addHook('afterSanitizeAttributes', function(node) {
         if (node.tagName === 'IMG') {
           var src = node.getAttribute('src') || '';
           if (!/^\/(?:local--files|forum-images)\//.test(src)) {
@@ -265,7 +265,7 @@
 
     // 预处理 1：==高亮== → 占位符
     var highlights = [];
-    src = src.replace(/==([^=\n]+)==/g, function (m, content) {
+    src = src.replace(/==([^=\n]+)==/g, function(m, content) {
       highlights.push(content);
       return '\uE100HL' + (highlights.length - 1) + '\uE100';
     });
@@ -274,7 +274,7 @@
     // 跳过已经在 ![](...) 或 [](...) 里的路径
     src = src.replace(
       /(^|[\s。，、；：！？!?])?(\/(?:local--files|forum-images)\/[^\s<>"'）】\)\]，。；！？]+)/g,
-      function (m, pre, url, offset, full) {
+      function(m, pre, url, offset, full) {
         // 匹配位置前两个字符是 "](" → 已在 Markdown 语法里 → 不动
         var before = full.slice(Math.max(0, offset - 2), offset);
         if (before === '](') return m;
@@ -290,9 +290,9 @@
     }
 
     // 恢复高亮（内容 escape，不解析嵌套 Markdown）
-    html = html.replace(/\uE100HL(\d+)\uE100/g, function (m, idx) {
+    html = html.replace(/\uE100HL(\d+)\uE100/g, function(m, idx) {
       var c = highlights[parseInt(idx, 10)] || '';
-      var safe = c.replace(/[&<>"']/g, function (ch) {
+      var safe = c.replace(/[&<>"']/g, function(ch) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
       });
       return '<mark>' + safe + '</mark>';
@@ -397,7 +397,7 @@
   }
 
   function createModal(config) {
-    return new Promise(function (resolve) {
+    return new Promise(function(resolve) {
       var overlay = document.createElement('div');
       overlay.className = 'ui-modal' + (config.type ? ' ui-modal-' + config.type : '');
 
@@ -420,7 +420,7 @@
 
       var buttonsHtml = '';
       var buttons = config.buttons || [];
-      buttons.forEach(function (b, i) {
+      buttons.forEach(function(b, i) {
         buttonsHtml +=
           '<button type="button" class="ui-modal-btn ' + (b.className || '') + '" ' +
             'data-index="' + i + '">' + esc(b.label) + '</button>';
@@ -435,13 +435,13 @@
         '</div>';
 
       document.body.appendChild(overlay);
-      requestAnimationFrame(function () { overlay.classList.add('show'); });
+      requestAnimationFrame(function() { overlay.classList.add('show'); });
 
       var inputEl = overlay.querySelector('.ui-modal-input');
       var errorEl = overlay.querySelector('[data-role="error"]');
 
       if (inputEl) {
-        setTimeout(function () { inputEl.focus(); inputEl.select(); }, 60);
+        setTimeout(function() { inputEl.focus(); inputEl.select(); }, 60);
       }
 
       var settled = false;
@@ -449,14 +449,14 @@
         if (settled) return;
         settled = true;
         overlay.classList.remove('show');
-        setTimeout(function () {
+        setTimeout(function() {
           if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
         }, 200);
         resolve(value);
       }
 
-      overlay.querySelectorAll('.ui-modal-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+      overlay.querySelectorAll('.ui-modal-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
           var idx = parseInt(btn.getAttribute('data-index'), 10);
           var b = buttons[idx];
           var value = b.value;
@@ -475,22 +475,22 @@
       });
 
       if (inputEl) {
-        inputEl.addEventListener('keydown', function (e) {
+        inputEl.addEventListener('keydown', function(e) {
           if (e.key === 'Enter') {
             var primary = overlay.querySelector('.ui-modal-btn.primary');
             if (primary) primary.click();
           }
         });
-        inputEl.addEventListener('input', function () {
+        inputEl.addEventListener('input', function() {
           if (errorEl) errorEl.textContent = '';
         });
       }
 
       if (config.dismissable !== false) {
-        overlay.addEventListener('click', function (e) {
+        overlay.addEventListener('click', function(e) {
           if (e.target === overlay) close(config.dismissValue);
         });
-        var onEsc = function (e) {
+        var onEsc = function(e) {
           if (e.key === 'Escape' && overlay.parentNode) {
             document.removeEventListener('keydown', onEsc);
             close(config.dismissValue);
@@ -502,7 +502,7 @@
   }
 
   window.fw.ui = {
-    alert: function (message, options) {
+    alert: function(message, options) {
       options = options || {};
       var type = options.type || 'info';
       return createModal({
@@ -516,7 +516,7 @@
       });
     },
 
-    confirm: function (message, options) {
+    confirm: function(message, options) {
       options = options || {};
       var type = options.type || 'info';
       return createModal({
@@ -535,7 +535,7 @@
       });
     },
 
-    prompt: function (message, options) {
+    prompt: function(message, options) {
       options = options || {};
       var type = options.type || 'info';
       return createModal({

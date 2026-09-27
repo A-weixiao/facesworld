@@ -1,9 +1,9 @@
 // 页面底部工具卡片：编辑 / 讨论 / 评分 / 反向链接 / 作者 / 展示源代码
 // 依赖：fw.esc / escapeAttr / renderUserContent / ui（core.js）
-//       fw.getCurrentUser / openAuth / rolesReady / rolesLoaded
-//       / authorIsAlive / renderAvatar / displayName（account.js）
+// fw.getCurrentUser / openAuth / rolesReady / rolesLoaded
+// / authorIsAlive / renderAvatar / displayName（account.js）
 // 流程：location.pathname → /xxx.html → 查 /api/pages?path=
-//       D1 里找不到记录时静默退出（用于用户页 / 讨论页 / 搜索页等）
+// D1 里找不到记录时静默退出（用于用户页 / 讨论页 / 搜索页等）
 
 (function M9_pageActions() {
   'use strict';
@@ -178,7 +178,7 @@
                 if (isExt) {
                   extAvatar = safeUrl(ca.avatar, true);
                   if (Array.isArray(ca.links)) {
-                    ca.links.forEach(function (lk) {
+                    ca.links.forEach(function(lk) {
                       if (!lk || !lk.url) return;
                       var u = safeUrl(lk.url, false);
                       if (!u) return;
@@ -502,20 +502,20 @@
           '</div>';
 
         document.body.appendChild(overlay);
-        requestAnimationFrame(function () { overlay.classList.add('show'); });
+        requestAnimationFrame(function() { overlay.classList.add('show'); });
 
         function close() {
           overlay.classList.remove('show');
-          setTimeout(function () {
+          setTimeout(function() {
             if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
           }, 200);
         }
 
         document.getElementById('paExtClose').addEventListener('click', close);
-        overlay.addEventListener('click', function (e) {
+        overlay.addEventListener('click', function(e) {
           if (e.target === overlay) close();
         });
-        var onEsc = function (e) {
+        var onEsc = function(e) {
           if (e.key === 'Escape') {
             document.removeEventListener('keydown', onEsc);
             close();
@@ -947,18 +947,18 @@
 
       var sourceCopy = document.getElementById('paSourceCopy');
       if (sourceCopy) {
-        sourceCopy.addEventListener('click', function () {
+        sourceCopy.addEventListener('click', function() {
           var text = sourcePre.textContent || '';
           if (!text || text === '正在加载…') {
             fw.ui.alert('暂无内容可复制', { type: 'warn' });
             return;
           }
 
-          var done = function () {
+          var done = function() {
             sourceCopy.textContent = '已复制';
-            setTimeout(function () { sourceCopy.textContent = '复制'; }, 1500);
+            setTimeout(function() { sourceCopy.textContent = '复制'; }, 1500);
           };
-          var fail = function () {
+          var fail = function() {
             fw.ui.alert('复制失败，请手动选中复制', { type: 'error' });
           };
 
@@ -1025,8 +1025,8 @@
         var statusTimer = null;
 
         // 锁定区计算：
-        //   可编辑段 = STYLE_START..STYLE_END 之间 / EDIT_START..EDIT_END 之间
-        //   锁定段   = 其他所有（含标记本身）
+        // 可编辑段 = STYLE_START..STYLE_END 之间 / EDIT_START..EDIT_END 之间
+        // 锁定段   = 其他所有（含标记本身）
         var STYLE_START_MARK = '<!-- STYLE_START -->';
         var STYLE_END_MARK   = '<!-- STYLE_END -->';
         var EDIT_START_MARK  = '<!-- EDIT_START -->';
@@ -1048,7 +1048,7 @@
           findEditable(STYLE_START_MARK, STYLE_END_MARK);
           findEditable(EDIT_START_MARK, EDIT_END_MARK);
 
-          editables.sort(function (x, y) { return x[0] - y[0]; });
+          editables.sort(function(x, y) { return x[0] - y[0]; });
 
           var ranges = [];
           var cursor = 0;
@@ -1080,7 +1080,7 @@
         }
 
         // beforeinput 拦截
-        ta.addEventListener('beforeinput', function (e) {
+        ta.addEventListener('beforeinput', function(e) {
           if (!lockedRanges.length) return;
 
           var s  = this.selectionStart;
@@ -1096,8 +1096,8 @@
           }
 
           // 无选区：
-          //   删除类看即将删除的字符是否在锁定区
-          //   插入类看插入点是否在锁定区
+          // 删除类看即将删除的字符是否在锁定区
+          // 插入类看插入点是否在锁定区
           if (type === 'deleteContentBackward') {
             if (s > 0 && isInsideLocked(s - 1)) e.preventDefault();
             return;
@@ -1117,7 +1117,7 @@
         });
 
         // 允许选中锁定内容（用户能看到），但 beforeinput 会阻止实际修改
-        ta.addEventListener('select', function () {
+        ta.addEventListener('select', function() {
         });
 
         // IME + Tab + Ctrl+S + 自动高度
@@ -1127,7 +1127,7 @@
         function markDirty() {
           isDirty = true;
           clearTimeout(statusTimer);
-          statusTimer = setTimeout(function () {
+          statusTimer = setTimeout(function() {
             statusEl.textContent = '未保存';
           }, 300);
         }
@@ -1140,20 +1140,20 @@
           ta.style.height = ta.scrollHeight + 'px';
         }
 
-        ta.addEventListener('compositionstart', function () { composing = true; });
-        ta.addEventListener('compositionend', function () {
+        ta.addEventListener('compositionstart', function() { composing = true; });
+        ta.addEventListener('compositionend', function() {
           composing = false;
           markDirty();
         });
 
-        ta.addEventListener('input', function () {
+        ta.addEventListener('input', function() {
           lockedRanges = computeLockedRanges(ta.value);
           autoResize();
           if (composing) return;
           markDirty();
         });
 
-        ta.addEventListener('keydown', function (e) {
+        ta.addEventListener('keydown', function(e) {
           if (e.key === 'Tab') {
             e.preventDefault();
             var cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
@@ -1178,7 +1178,7 @@
           }
         });
 
-        ta.addEventListener('keydown', function (e) {
+        ta.addEventListener('keydown', function(e) {
           if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
             e.preventDefault();
             save();
@@ -1194,10 +1194,10 @@
           fetch('/api/page-content?path=' + encodeURIComponent(pagePath), {
             credentials: 'same-origin'
           })
-            .then(function (r) {
-              return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+            .then(function(r) {
+              return r.json().then(function(d) { return { ok: r.ok, data: d }; });
             })
-            .then(function (res) {
+            .then(function(res) {
               if (!res.ok || typeof res.data.content !== 'string') {
                 statusEl.textContent = '加载失败：' +
                   ((res.data && res.data.error) || '未知错误');
@@ -1212,7 +1212,7 @@
               autoResize();
               ta.focus();
             })
-            .catch(function (e) {
+            .catch(function(e) {
               statusEl.textContent = '网络错误：' + e.message;
             });
         }
@@ -1220,7 +1220,7 @@
         function closePanel(force) {
           if (isDirty && !force) {
             window.fw.ui.confirm('有未保存的修改，确定关闭？', { type: 'warn' })
-              .then(function (ok) { if (ok) closePanel(true); });
+              .then(function(ok) { if (ok) closePanel(true); });
             return;
           }
           panel.hidden = true;
@@ -1288,7 +1288,7 @@
         // 删除草稿
         var deleteBtn = document.getElementById('paSourceEditDelete');
         if (deleteBtn) {
-          deleteBtn.addEventListener('click', async function () {
+          deleteBtn.addEventListener('click', async function() {
             var ok = await window.fw.ui.confirm(
               '确定删除这个草稿？\n\n' +
               '草稿文件会被永久删除，无法恢复。',
@@ -1336,7 +1336,7 @@
           });
         }
 
-        window.addEventListener('beforeunload', function (e) {
+        window.addEventListener('beforeunload', function(e) {
           if (!panel.hidden && isDirty) e.preventDefault();
         });
       })();

@@ -64,8 +64,8 @@ export async function onRequestPost(context) {
     }
 
     // 不清空 forums.json —— 改名备份
-    //   1. 保留原始文件，万一导入有问题可以核对
-    //   2. 改成 forums.migrated-{ts}.json，下次跑 migrate-forums 直接返回"无需迁移"
+    // 1. 保留原始文件，万一导入有问题可以核对
+    // 2. 改成 forums.migrated-{ts}.json，下次跑 migrate-forums 直接返回"无需迁移"
     var meta = await getFileMeta(token, FORUM_FILE);
     if (meta) {
       var ts = new Date().toISOString().replace(/[:.]/g, '-');

@@ -1,5 +1,5 @@
 // POST /api/add-coauthor  { path, username?, userId?, label? }
-//   username / userId 二选一；label 可选，2-5 字，默认「共同创作者」
+// username / userId 二选一；label 可选，2-5 字，默认「共同创作者」
 // 只有页面原作者可以调用
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
@@ -76,7 +76,7 @@ export async function onRequestPost(context) {
 
     // 规范化：旧的纯字符串条目升级为 { name, label }
     var normalized = [];
-    record.coAuthors.forEach(function (ca) {
+    record.coAuthors.forEach(function(ca) {
       if (typeof ca === 'string' && ca) {
         normalized.push({ name: ca, label: DEFAULT_LABEL });
       } else if (ca && ca.name) {
@@ -98,7 +98,7 @@ export async function onRequestPost(context) {
       }
     });
 
-    var exists = normalized.some(function (c) {
+    var exists = normalized.some(function(c) {
       if (c.id != null && target.id != null) return c.id === target.id;
       return c.name === target.username;
     });

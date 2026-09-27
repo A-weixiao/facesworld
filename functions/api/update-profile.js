@@ -1,7 +1,7 @@
 // POST /api/update-profile  { bio?, bio_css?, avatar? }
-//   bio     — 已转成 HTML（<p>…</p>）的简介正文
-//   bio_css — 只作用于 .user-bio 内的自定义 CSS
-//   avatar  — data:image/png;base64,...
+// bio     — 已转成 HTML（<p>…</p>）的简介正文
+// bio_css — 只作用于 .user-bio 内的自定义 CSS
+// avatar  — data:image/png;base64,...
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {

@@ -52,7 +52,7 @@
     function formatTime(ts) {
       if (!ts) return '';
       var d = new Date(ts);
-      var pad = function (n) { return String(n).padStart(2, '0'); };
+      var pad = function(n) { return String(n).padStart(2, '0'); };
       return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
              ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
     }
@@ -73,7 +73,7 @@
         return;
       }
 
-      listEl.innerHTML = messages.map(function (m) {
+      listEl.innerHTML = messages.map(function(m) {
         var isUnread = !m.read_at;
 
         var senderName;
@@ -102,8 +102,8 @@
     function fetchMessages() {
       listEl.innerHTML = '<div class="user-messages-loading">正在加载…</div>';
       fetch('/api/messages', { credentials: 'same-origin' })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
           if (!data || !Array.isArray(data.messages)) {
             listEl.innerHTML = '<div class="user-messages-empty">加载失败</div>';
             return;
@@ -113,13 +113,13 @@
           renderList();
           loaded = true;
         })
-        .catch(function (e) {
+        .catch(function(e) {
           listEl.innerHTML = '<div class="user-messages-empty">网络错误：' + esc(e.message) + '</div>';
         });
     }
 
     // 点击消息 → 展开 / 折叠；展开时标记已读
-    listEl.addEventListener('click', function (e) {
+    listEl.addEventListener('click', function(e) {
       var item = e.target.closest && e.target.closest('.msg-item');
       if (!item) return;
 
@@ -134,7 +134,7 @@
 
       var id = item.getAttribute('data-id');
       if (!id) return;
-      var m = messages.find(function (x) { return x.id === id; });
+      var m = messages.find(function(x) { return x.id === id; });
       if (!m) return;
 
       var detailEl = item.querySelector('.msg-detail');
@@ -158,32 +158,32 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: id })
         })
-          .then(function (r) { return r.json(); })
-          .then(function (res) {
+          .then(function(r) { return r.json(); })
+          .then(function(res) {
             if (res && res.success) {
               m.read_at = Date.now();
               item.classList.remove('msg-unread');
               updateBadge(res.unread || 0);
             }
           })
-          .catch(function () {});
+          .catch(function() {});
       }
     });
 
     // 打开 tab 时按需加载
-    tab.addEventListener('click', function () {
+    tab.addEventListener('click', function() {
       if (!loaded) fetchMessages();
     });
 
     // 进页面就拉一次，拿未读数
     fetch('/api/messages', { credentials: 'same-origin' })
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
         if (data && typeof data.unread === 'number') {
           updateBadge(data.unread);
         }
       })
-      .catch(function () {});
+      .catch(function() {});
   }
 
   function bindSettings() {
@@ -399,14 +399,14 @@
 
     var changeUsernameBtn = el('usChangeUsername');
     if (changeUsernameBtn) {
-      changeUsernameBtn.addEventListener('click', function () {
+      changeUsernameBtn.addEventListener('click', function() {
         openChangeUsernameModal();
       });
     }
 
     var changePasswordBtn = el('usChangePassword');
     if (changePasswordBtn) {
-      changePasswordBtn.addEventListener('click', function () {
+      changePasswordBtn.addEventListener('click', function() {
         openChangePasswordModal();
       });
     }
@@ -417,7 +417,7 @@
     var tabSizeSelect = el('usTabSize');
     if (tabSizeSelect) {
       tabSizeSelect.value = String(safeTabSize);
-      tabSizeSelect.addEventListener('change', function () {
+      tabSizeSelect.addEventListener('change', function() {
         var newSize = Number(tabSizeSelect.value);
         var oldValue = tabSize;
         tabSizeSelect.disabled = true;
@@ -428,8 +428,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ tabSize: newSize })
         })
-        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-        .then(function (res) {
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(function(res) {
           if (res.ok && res.data.success) {
             tabSize = res.data.tabSize;
             // 同步全局用户对象
@@ -441,11 +441,11 @@
             fw.ui.alert('保存失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
           }
         })
-        .catch(function (e) {
+        .catch(function(e) {
           tabSizeSelect.value = String(oldValue);
           fw.ui.alert('网络错误：' + e.message, { type: 'error' });
         })
-        .finally(function () {
+        .finally(function() {
           tabSizeSelect.disabled = false;
         });
       });
@@ -454,7 +454,7 @@
     // 重建反链（仅站长）
     var rebuildBtn = el('usRebuildBacklinks');
     if (rebuildBtn) {
-      rebuildBtn.addEventListener('click', async function () {
+      rebuildBtn.addEventListener('click', async function() {
         var ok = await fw.ui.confirm(
           '重建反链会扫描所有页面 HTML，可能需要几秒到几十秒。\n\n' +
           '用于修复：手动改 GitHub 上的 HTML 后反链没更新。\n\n' +
@@ -520,7 +520,7 @@
             title: '第二次确认',
             type: 'warn',
             placeholder: username,
-            validate: function (v) {
+            validate: function(v) {
               if (String(v).trim() !== username) return '用户名不匹配';
               return null;
             }
@@ -551,20 +551,20 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ password: password })
         })
-        .then(function (r) {
-          return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+        .then(function(r) {
+          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
         })
-        .then(async function (res) {
+        .then(async function(res) {
           if (res.ok) {
             await fw.ui.alert('账号已注销。\n\n即将返回主页。', { type: 'success' });
-            setTimeout(function () { location.href = '/'; }, 1500);
+            setTimeout(function() { location.href = '/'; }, 1500);
           } else {
             await fw.ui.alert('注销失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             deleteAccountBtn.disabled = false;
             deleteAccountBtn.textContent = '注销账号';
           }
         })
-        .catch(async function (e) {
+        .catch(async function(e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
           deleteAccountBtn.disabled = false;
           deleteAccountBtn.textContent = '注销账号';
@@ -600,7 +600,7 @@
         '</div>';
 
       document.body.appendChild(overlay);
-      requestAnimationFrame(function () { overlay.classList.add('show'); });
+      requestAnimationFrame(function() { overlay.classList.add('show'); });
 
       var newInput = overlay.querySelector('#cuNew');
       var pwdInput = overlay.querySelector('#cuPwd');
@@ -608,21 +608,21 @@
       var cancelBtn = overlay.querySelector('#cuCancel');
       var submitBtn = overlay.querySelector('#cuSubmit');
 
-      setTimeout(function () { newInput.focus(); }, 60);
+      setTimeout(function() { newInput.focus(); }, 60);
 
       function close() {
         overlay.classList.remove('show');
-        setTimeout(function () {
+        setTimeout(function() {
           if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
         }, 200);
       }
 
       cancelBtn.addEventListener('click', close);
-      overlay.addEventListener('click', function (e) {
+      overlay.addEventListener('click', function(e) {
         if (e.target === overlay) close();
       });
 
-      submitBtn.addEventListener('click', async function () {
+      submitBtn.addEventListener('click', async function() {
         var newName = newInput.value.trim();
         var pwd = pwdInput.value;
 
@@ -662,11 +662,11 @@
         }
       });
 
-      [newInput, pwdInput].forEach(function (inp) {
-        inp.addEventListener('keydown', function (e) {
+      [newInput, pwdInput].forEach(function(inp) {
+        inp.addEventListener('keydown', function(e) {
           if (e.key === 'Enter') submitBtn.click();
         });
-        inp.addEventListener('input', function () { errEl.textContent = ''; });
+        inp.addEventListener('input', function() { errEl.textContent = ''; });
       });
     }
 
@@ -697,7 +697,7 @@
         '</div>';
 
       document.body.appendChild(overlay);
-      requestAnimationFrame(function () { overlay.classList.add('show'); });
+      requestAnimationFrame(function() { overlay.classList.add('show'); });
 
       var oldInput = overlay.querySelector('#cpOld');
       var newInput = overlay.querySelector('#cpNew');
@@ -706,21 +706,21 @@
       var cancelBtn = overlay.querySelector('#cpCancel');
       var submitBtn = overlay.querySelector('#cpSubmit');
 
-      setTimeout(function () { oldInput.focus(); }, 60);
+      setTimeout(function() { oldInput.focus(); }, 60);
 
       function close() {
         overlay.classList.remove('show');
-        setTimeout(function () {
+        setTimeout(function() {
           if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
         }, 200);
       }
 
       cancelBtn.addEventListener('click', close);
-      overlay.addEventListener('click', function (e) {
+      overlay.addEventListener('click', function(e) {
         if (e.target === overlay) close();
       });
 
-      submitBtn.addEventListener('click', async function () {
+      submitBtn.addEventListener('click', async function() {
         var oldPwd = oldInput.value;
         var newPwd = newInput.value;
         var confirmPwd = confirmInput.value;
@@ -759,11 +759,11 @@
         }
       });
 
-      [oldInput, newInput, confirmInput].forEach(function (inp) {
-        inp.addEventListener('keydown', function (e) {
+      [oldInput, newInput, confirmInput].forEach(function(inp) {
+        inp.addEventListener('keydown', function(e) {
           if (e.key === 'Enter') submitBtn.click();
         });
-        inp.addEventListener('input', function () { errEl.textContent = ''; });
+        inp.addEventListener('input', function() { errEl.textContent = ''; });
       });
     }
   }
@@ -933,7 +933,7 @@
 
     var trustToggle = el('uaToggleTrust');
     if (trustToggle) {
-      trustToggle.addEventListener('click', async function () {
+      trustToggle.addEventListener('click', async function() {
         var isCurrentlyTrusted = trustToggle.textContent.trim() === '取消信任';
         var makeTrusted = !isCurrentlyTrusted;
 
@@ -1006,7 +1006,7 @@
             title: '第三次确认',
             type: 'danger',
             placeholder: username,
-            validate: function (v) {
+            validate: function(v) {
               if (String(v).trim() !== username) return '用户名不匹配';
               return null;
             }
@@ -1019,7 +1019,7 @@
           {
             title: '第四次确认',
             type: 'danger',
-            validate: function (v) {
+            validate: function(v) {
               if (String(v).trim() !== '我确认接替站长身份，一切后果自负') return '文字不匹配';
               return null;
             }
@@ -1032,7 +1032,7 @@
           {
             title: '第五次确认',
             type: 'danger',
-            validate: function (v) {
+            validate: function(v) {
               if (String(v).trim() !== '333') return '数字不匹配';
               return null;
             }
@@ -1046,7 +1046,7 @@
             title: '最后一步',
             type: 'danger',
             password: true,
-            validate: function (v) {
+            validate: function(v) {
               if (!v) return '密码不能为空';
               return null;
             }
@@ -1063,10 +1063,10 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: username, password: password })
         })
-        .then(function (r) {
-          return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+        .then(function(r) {
+          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
         })
-        .then(async function (res) {
+        .then(async function(res) {
           if (res.ok) {
             await fw.ui.alert(
               '接替完成\n\n' +
@@ -1075,14 +1075,14 @@
               '将在 2 秒后返回主页。',
               { type: 'success' }
             );
-            setTimeout(function () { location.href = '/'; }, 2000);
+            setTimeout(function() { location.href = '/'; }, 2000);
           } else {
             await fw.ui.alert('接替失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
             transferBtn.disabled = false;
             transferBtn.textContent = '接替站长身份';
           }
         })
-        .catch(async function (e) {
+        .catch(async function(e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
           transferBtn.disabled = false;
           transferBtn.textContent = '接替站长身份';

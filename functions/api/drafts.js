@@ -15,7 +15,7 @@ const DRAFTS_DIR = 'drafts';
 // 把标题里的 =) =( =| =∫ 转成脸图案的 HTML
 // 只在 <h3-title> 里用 —— <title> 标签里不能放 HTML
 function renderFaceInTitle(escapedTitle) {
-  return escapedTitle.replace(/=(\)|\(|\||∫)/g, function (m, sym) {
+  return escapedTitle.replace(/=(\)|\(|\||∫)/g, function(m, sym) {
     if (sym === ')') {
       return '<span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span>';
     }
@@ -35,7 +35,7 @@ function renderFaceInTitle(escapedTitle) {
 function buildDraftHtml(title) {
   const plainTitle = String(title || '').replace(/<[^>]*>/g, '');
   const titleEsc = plainTitle.replace(/[&<>"']/g, function(c) {
-    return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 
   const S = '<' + 'script';

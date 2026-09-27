@@ -165,7 +165,7 @@ export async function onRequestPost(context) {
     try {
       const mentions = extractMentions(content);
       if (mentions.length) {
-        const placeholders = mentions.map(function () { return '?'; }).join(',');
+        const placeholders = mentions.map(function() { return '?'; }).join(',');
         const uStmt = env.DB.prepare(
           'SELECT id, username FROM users WHERE username IN (' + placeholders + ')'
         );

@@ -1,7 +1,7 @@
 // POST /api/submit-review  { path: "drafts/xxx.html" }
 // 提交草稿审核：
-//   站长 → 直接走 publishDraft，发"已通过审核"消息
-//   其他 → 选最近活跃的 1-2 位管理员，发消息通知
+// 站长 → 直接走 publishDraft，发"已通过审核"消息
+// 其他 → 选最近活跃的 1-2 位管理员，发消息通知
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
@@ -71,7 +71,7 @@ export async function onRequestPost(context) {
     var reviewerIds = [];
     var reviewerNames = [];
 
-    (adminRows.results || []).forEach(function (r) {
+    (adminRows.results || []).forEach(function(r) {
       reviewerIds.push(r.id);
       reviewerNames.push(r.username);
     });

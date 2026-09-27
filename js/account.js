@@ -1,6 +1,6 @@
 // 账号系统 + 角色缓存
 // 提供：fw.getCurrentUser / openAuth / roles / rolesReady / rolesLoaded
-//       fw.authorIsAlive / renderAvatar / displayName / liveUsername / displayNameById
+// fw.authorIsAlive / renderAvatar / displayName / liveUsername / displayNameById
 // 依赖：fw.esc（core.js）
 // 副作用：在 .site-header 内注入 .account-area，注册 window authchange 事件
 
@@ -316,8 +316,8 @@
     });
 
   // 判断记录的作者是否还活着
-  //   record.authorId 存在 → 查 activeUserIds
-  //   record.author 存在 → 查 activeUsernames（旧数据无 id）
+  // record.authorId 存在 → 查 activeUserIds
+  // record.author 存在 → 查 activeUsernames（旧数据无 id）
   window.fw.authorIsAlive = function(record) {
     if (!record) return false;
     var r = window.fw.roles || { activeUserIds: [], activeUsernames: [] };
@@ -401,9 +401,9 @@
 
   // 按 userId 渲染显示名：查 roles.usernamesById 拿实时用户名
   // 这是"改名无需同步历史数据"的基础设施
-  //   有 id 且查到 → 当前名 + 角色标签
-  //   有 id 但查不到 → 视为已注销，用 fallbackName 快照 + de-registered 样式
-  //   无 id → 退回用 fallbackName（老数据）
+  // 有 id 且查到 → 当前名 + 角色标签
+  // 有 id 但查不到 → 视为已注销，用 fallbackName 快照 + de-registered 样式
+  // 无 id → 退回用 fallbackName（老数据）
   window.fw.displayNameById = function(userId, fallbackName) {
     if (userId == null) {
       return fallbackName ? esc(fallbackName) : '';

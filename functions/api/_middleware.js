@@ -3,9 +3,9 @@
 import { json, getUserFromRequest } from '../_lib/auth.js';
 
 // 这些路径即使被禁言/封禁也放行：
-//   login / register / logout 登录状态本身要能操作
-//   bootstrap 被禁言后仍要能知道"我是谁"
-//   delete-account 被禁言不等于剥夺一切权利，用户仍能注销 —— 有意为之
+// login / register / logout 登录状态本身要能操作
+// bootstrap 被禁言后仍要能知道"我是谁"
+// delete-account 被禁言不等于剥夺一切权利，用户仍能注销 —— 有意为之
 const ALLOWED_PATHS = {
   '/api/login': 1,
   '/api/register': 1,

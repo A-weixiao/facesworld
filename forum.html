@@ -993,7 +993,7 @@
     });
 
     function closeAllMoreMenus(except) {
-      listEl.querySelectorAll('.forum-more.open').forEach(function (el) {
+      listEl.querySelectorAll('.forum-more.open').forEach(function(el) {
         if (el === except) return;
         el.classList.remove('open');
         var m = el.querySelector('.forum-more-menu');
@@ -1074,21 +1074,21 @@
       reportTargetId = null;
     }
 
-    reportModal.addEventListener('click', function (e) {
+    reportModal.addEventListener('click', function(e) {
       if (e.target === reportModal) closeReportModal();
     });
     reportCancel.addEventListener('click', closeReportModal);
 
-    reportModal.querySelectorAll('.report-reason').forEach(function (label) {
-      label.addEventListener('click', function () {
-        reportModal.querySelectorAll('.report-reason').forEach(function (l) {
+    reportModal.querySelectorAll('.report-reason').forEach(function(label) {
+      label.addEventListener('click', function() {
+        reportModal.querySelectorAll('.report-reason').forEach(function(l) {
           l.classList.remove('checked');
         });
         label.classList.add('checked');
       });
     });
 
-    reportSubmit.addEventListener('click', async function () {
+    reportSubmit.addEventListener('click', async function() {
       if (!reportTargetId) return;
 
       var checked = reportModal.querySelector('input[name="reportReason"]:checked');
@@ -1130,11 +1130,11 @@
       }
     });
 
-    document.addEventListener('click', function () {
+    document.addEventListener('click', function() {
       closeAllMoreMenus();
     });
 
-    document.addEventListener('keydown', function (e) {
+    document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') closeAllMoreMenus();
     });
 
@@ -1377,7 +1377,7 @@
 
       item.scrollIntoView({ behavior: 'smooth', block: 'center' });
       item.classList.add('forum-item-flash');
-      setTimeout(function () {
+      setTimeout(function() {
         item.classList.remove('forum-item-flash');
       }, 2000);
     }

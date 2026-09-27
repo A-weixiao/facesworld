@@ -51,7 +51,7 @@ export async function onRequestPost(context) {
     if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
     var before = record.coAuthors.length;
 
-    record.coAuthors = record.coAuthors.filter(function (ca) {
+    record.coAuthors = record.coAuthors.filter(function(ca) {
       if (!ca) return false;
       if (typeof ca === 'string') return ca !== targetName;
       if (!ca.name || ca.name !== targetName) return true;

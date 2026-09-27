@@ -27,7 +27,7 @@ async function mapLimit(items, limit, fn) {
   let cursor = 0;
   const workers = [];
   for (let w = 0; w < Math.min(limit, items.length); w++) {
-    workers.push((async function () {
+    workers.push((async function() {
       while (true) {
         const i = cursor++;
         if (i >= items.length) return;
@@ -37,7 +37,7 @@ async function mapLimit(items, limit, fn) {
           results[i] = null;
         }
         // 请求之间短暂延迟，避免触发 secondary rate limit
-        await new Promise(function (r) { setTimeout(r, 80); });
+        await new Promise(function(r) { setTimeout(r, 80); });
       }
     })());
   }
@@ -46,8 +46,8 @@ async function mapLimit(items, limit, fn) {
 }
 
 // 剥掉非内容区域：
-//   1. HTML 注释
-//   2. <header>…</header>（非默认板式页面手写的 header 是板式装饰，不是内容引用）
+// 1. HTML 注释
+// 2. <header>…</header>（非默认板式页面手写的 header 是板式装饰，不是内容引用）
 function stripComments(html) {
   var s = String(html);
 
@@ -63,16 +63,16 @@ export async function rebuildBacklinks(token, env) {
 
   const pages = await listPages(env);
 
-  const validPages = pages.filter(function (p) {
+  const validPages = pages.filter(function(p) {
     const path = String(p.path || '').replace(/^\//, '');
     return path && /^[a-zA-Z0-9_\-\.]+\.html?$/i.test(path);
   });
 
-  const paths = validPages.map(function (p) {
+  const paths = validPages.map(function(p) {
     return String(p.path || '').replace(/^\//, '');
   });
 
-  const htmls = await mapLimit(paths, CONCURRENCY, function (p) {
+  const htmls = await mapLimit(paths, CONCURRENCY, function(p) {
     return fetchRaw(token, p, fetchErrors);
   });
 
@@ -106,7 +106,7 @@ export async function rebuildBacklinks(token, env) {
   }
 
   const result = {};
-  Object.keys(incoming).forEach(function (target) {
+  Object.keys(incoming).forEach(function(target) {
     if (incoming[target].length) {
       result['/' + target] = incoming[target];
     }
@@ -119,7 +119,7 @@ export async function rebuildBacklinks(token, env) {
   await safeUpdate(
     token,
     BACKLINKS_FILE,
-    function () {
+    function() {
       return json;
     },
     'Rebuild backlinks (' + targetCount + ' targets)'
@@ -130,7 +130,7 @@ export async function rebuildBacklinks(token, env) {
     pageCount: paths.length,
     targetCount: Object.keys(result).length,
     _debug: {
-      nonNullHtmls: htmls.filter(function (h) { return h; }).length,
+      nonNullHtmls: htmls.filter(function(h) { return h; }).length,
       firstHtmlLen: htmls[0] ? htmls[0].length : 0,
       firstHtmlHead: htmls[0] ? htmls[0].slice(0, 120) : null,
       samplePaths: paths.slice(0, 3),

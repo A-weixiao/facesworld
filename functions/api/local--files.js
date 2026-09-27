@@ -45,12 +45,12 @@ export async function onRequestGet(context) {
       const token = await getInstallationToken(env);
       const list = await listDir(token, 'local--files');
       files = Array.isArray(list)
-        ? list.filter(function (f) { return f && f.type === 'file' && f.name && IMG_EXT_RE.test(f.name); })
-            .map(function (f) {
+        ? list.filter(function(f) { return f && f.type === 'file' && f.name && IMG_EXT_RE.test(f.name); })
+            .map(function(f) {
               return { name: f.name, url: '/local--files/' + f.name, size: f.size || 0 };
             })
         : [];
-      files.sort(function (a, b) { return a.name.localeCompare(b.name, 'zh-CN'); });
+      files.sort(function(a, b) { return a.name.localeCompare(b.name, 'zh-CN'); });
 
       const resp = new Response(JSON.stringify({ files: files }), {
         headers: {
@@ -125,8 +125,8 @@ export async function onRequestPost(context) {
     );
 
     const rv = await pickReviewers(env, user.id);
-    var reviewerIds = (rv.results || []).map(function (r) { return r.id; });
-    var reviewerNames = (rv.results || []).map(function (r) { return r.username; });
+    var reviewerIds = (rv.results || []).map(function(r) { return r.id; });
+    var reviewerNames = (rv.results || []).map(function(r) { return r.username; });
 
     if (!reviewerIds.length) {
       // 没有审核员 → 删 pending 并返回错误

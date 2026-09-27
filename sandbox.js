@@ -38,7 +38,7 @@
 
   // 事件委托：提交审核按钮优先，整卡点击 → 新标签打开草稿
   if (listEl) {
-    listEl.addEventListener('click', function (e) {
+    listEl.addEventListener('click', function(e) {
       var btn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
       if (btn) {
         e.stopPropagation();

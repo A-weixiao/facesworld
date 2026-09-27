@@ -60,7 +60,7 @@ export async function onRequestGet(context) {
   // 按 authorId 查当前用户名
   var authorIds = [];
   var seen = {};
-  rawList.forEach(function (item) {
+  rawList.forEach(function(item) {
     var id = item && item.authorId;
     if (id != null && !seen[id]) {
       seen[id] = 1;
@@ -71,11 +71,11 @@ export async function onRequestGet(context) {
   var usernameMap = {};
   if (authorIds.length > 0) {
     try {
-      var placeholders = authorIds.map(function () { return '?'; }).join(',');
+      var placeholders = authorIds.map(function() { return '?'; }).join(',');
       const res = await env.DB.prepare(
         'SELECT id, username FROM users WHERE id IN (' + placeholders + ')'
       ).bind(...authorIds).all();
-      (res.results || []).forEach(function (u) {
+      (res.results || []).forEach(function(u) {
         usernameMap[u.id] = u.username;
       });
     } catch (e) {
@@ -83,7 +83,7 @@ export async function onRequestGet(context) {
     }
   }
 
-  var backlinks = rawList.map(function (item) {
+  var backlinks = rawList.map(function(item) {
     if (!item) return null;
 
     var id = (item.authorId != null) ? item.authorId : null;
@@ -98,7 +98,7 @@ export async function onRequestGet(context) {
       authorId: id,
       authorDeleted: authorDeleted
     };
-  }).filter(function (x) { return x; });
+  }).filter(function(x) { return x; });
 
   const response = new Response(JSON.stringify({ backlinks: backlinks }), {
     headers: {

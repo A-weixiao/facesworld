@@ -74,7 +74,7 @@ export async function onRequestPost(context) {
         'WHERE is_admin = 1 AND id != ? AND id != ? ' +
         'ORDER BY last_active_at DESC LIMIT 2'
       ).bind(user.id, comment.author_id).all();
-      reviewerIds = (adminRows.results || []).map(function (r) { return r.id; });
+      reviewerIds = (adminRows.results || []).map(function(r) { return r.id; });
     } catch (e) {}
 
     var origin = new URL(request.url).origin;

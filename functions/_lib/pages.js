@@ -124,7 +124,7 @@ function pageToJsonEntry(p) {
 function formatJsonArray(arr) {
   if (!Array.isArray(arr) || arr.length === 0) return '[]\n';
   return '[\n' +
-    arr.map(function (item) { return '  ' + JSON.stringify(item); }).join(',\n') +
+    arr.map(function(item) { return '  ' + JSON.stringify(item); }).join(',\n') +
     '\n]\n';
 }
 
@@ -152,7 +152,7 @@ const MIRROR_INTERVAL_MS = 6 * 60 * 60 * 1000;
 export function scheduleMirror(token, env, context) {
   if (!context || typeof context.waitUntil !== 'function') return;
   context.waitUntil(
-    (async function () {
+    (async function() {
       try {
         const now = Date.now();
         const row = await env.DB.prepare(

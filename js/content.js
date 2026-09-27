@@ -65,8 +65,8 @@
 
 
 // 随机跳转：fw.randomRedirect(tag, statusEl)
-//   tag      —— 页面 tags 里包含的标签，如 '区域'
-//   statusEl —— 状态提示元素（DOM 元素或 id 字符串）
+// tag      —— 页面 tags 里包含的标签，如 '区域'
+// statusEl —— 状态提示元素（DOM 元素或 id 字符串）
 // 逻辑：拉 /api/pages → 过滤含 tag 且不含管理/功能/总览 → 随机跳转
 (function M6_5_random() {
   'use strict';

@@ -11,10 +11,10 @@ const LIST_NAMES_FILE = 'list-names.json';
 const MAX_CASCADE = 20;
 
 // 下推规则：
-//   trimmed-xxx.html   → old-xxx.html
-//   old-xxx.html       → old-old-xxx.html
-//   old-old-xxx.html   → old-old-old-xxx.html
-//   xxx.html           → old-xxx.html
+// trimmed-xxx.html   → old-xxx.html
+// old-xxx.html       → old-old-xxx.html
+// old-old-xxx.html   → old-old-old-xxx.html
+// xxx.html           → old-xxx.html
 export function pushDownName(path) {
   var slashIdx = path.lastIndexOf('/');
   var dir = slashIdx >= 0 ? path.slice(0, slashIdx + 1) : '';
@@ -79,7 +79,7 @@ export async function renameInListNames(token, from, to) {
     await safeUpdate(
       token,
       LIST_NAMES_FILE,
-      function (arr) {
+      function(arr) {
         if (!Array.isArray(arr)) return arr;
         var oldKey = '/' + from;
         var newKey = '/' + to;

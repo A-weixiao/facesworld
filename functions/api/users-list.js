@@ -35,7 +35,7 @@ export async function onRequestGet(context) {
       'FROM users ORDER BY created_at DESC'
     ).all();
 
-    const users = (res.results || []).map(function (u) {
+    const users = (res.results || []).map(function(u) {
       return {
         id: u.id,
         username: u.username,

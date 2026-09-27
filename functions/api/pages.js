@@ -93,7 +93,7 @@ export async function onRequestGet(context) {
   }
 
   if (tag) {
-    pages = pages.filter(function (p) {
+    pages = pages.filter(function(p) {
       return Array.isArray(p.tags) && p.tags.indexOf(tag) !== -1;
     });
   }

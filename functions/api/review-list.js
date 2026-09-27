@@ -27,22 +27,22 @@ export async function onRequestGet(context) {
 
       const allDrafts = await listDrafts(env);
       var titleMap = {};
-      allDrafts.forEach(function (d) {
+      allDrafts.forEach(function(d) {
         titleMap[d.path] = d.title || d.path;
       });
 
-      var authorIds = (rows.results || []).map(function (r) { return r.author_id; });
+      var authorIds = (rows.results || []).map(function(r) { return r.author_id; });
       var authorMap = {};
       if (authorIds.length) {
-        var ph = authorIds.map(function () { return '?'; }).join(',');
+        var ph = authorIds.map(function() { return '?'; }).join(',');
         var stmt = env.DB.prepare(
           'SELECT id, username FROM users WHERE id IN (' + ph + ')'
         );
         var uRes = await stmt.bind(...authorIds).all();
-        (uRes.results || []).forEach(function (u) { authorMap[u.id] = u.username; });
+        (uRes.results || []).forEach(function(u) { authorMap[u.id] = u.username; });
       }
 
-      drafts = (rows.results || []).map(function (r) {
+      drafts = (rows.results || []).map(function(r) {
         return {
           type: 'draft',
           path: r.draft_path,
@@ -64,7 +64,7 @@ export async function onRequestGet(context) {
         'FROM file_reviews WHERE status = ? ORDER BY created_at DESC LIMIT 200'
       ).bind('pending').all();
 
-      images = (rows.results || []).map(function (r) {
+      images = (rows.results || []).map(function(r) {
         return {
           type: 'image',
           path: r.pending_path,
@@ -86,7 +86,7 @@ export async function onRequestGet(context) {
         'SELECT id, comment_id, comment_path, reporter_name, reason, note, created_at ' +
         'FROM comment_reports WHERE status = ? ORDER BY created_at DESC LIMIT 200'
       ).bind('pending').all();
-      reports = (rRows.results || []).map(function (r) {
+      reports = (rRows.results || []).map(function(r) {
         return {
           id: r.id,
           commentId: r.comment_id,

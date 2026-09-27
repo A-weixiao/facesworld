@@ -1,7 +1,7 @@
 // GET  /api/page-content?path=/xxx.html 或 drafts/xxx.html
 // POST /api/page-content
-//   { path, content }               —— 写完整内容
-//   { path, style?, editable? }     —— 局部写（服务端拼回骨架）
+// { path, content }               —— 写完整内容
+// { path, style?, editable? }     —— 局部写（服务端拼回骨架）
 // 仅作者 / 站长可操作
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
@@ -26,7 +26,7 @@ function extractSection(content, re) {
 }
 
 function mergeSection(original, re, newInner) {
-  return original.replace(re, function (_, start, _old, end) {
+  return original.replace(re, function(_, start, _old, end) {
     return start + '\n' + String(newInner).replace(/^\n+|\n+$/g, '') + '\n' + end;
   });
 }

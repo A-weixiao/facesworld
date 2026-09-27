@@ -22,7 +22,7 @@ export async function checkRateLimit(env, key, windowMs, maxCount) {
       env.DB.prepare('DELETE FROM rate_limit WHERE window_start < ?')
         .bind(now - 24 * 60 * 60 * 1000)
         .run()
-        .catch(function () {});
+        .catch(function() {});
     }
 
     return {

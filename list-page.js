@@ -1,14 +1,14 @@
 // 总览页面的编号列表 + 名称编辑
 //
 // 单组用法：
-//   window.fw.initListPage({
-//     prefix, listKey, itemLabel, listContainerId,
-//     toggleId, modalId, pathId, nameId, errId, cancelId, submitId,
-//     modalTitle, placeholders: { path, name }
-//   })
+// window.fw.initListPage({
+// prefix, listKey, itemLabel, listContainerId,
+// toggleId, modalId, pathId, nameId, errId, cancelId, submitId,
+// modalTitle, placeholders: { path, name }
+// })
 //
 // 多组用法：cfg.groups = [{ prefix, listContainerId, labelPrefix, faceClass, faceParts, linkClass }, ...]
-//   多组时不使用 cfg.prefix / cfg.listContainerId
+// 多组时不使用 cfg.prefix / cfg.listContainerId
 
 (function() {
   'use strict';
