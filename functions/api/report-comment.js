@@ -67,7 +67,7 @@ export async function onRequestPost(context) {
     ).run();
 
     // 通知最近活跃的 2 个管理员（不含站长、不含举报人自己、不含被举报者）
-    const reviewerIds = [];
+    let reviewerIds = [];
     try {
       const adminRows = await env.DB.prepare(
         'SELECT id FROM users ' +
