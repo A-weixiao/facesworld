@@ -3527,7 +3527,7 @@ r-row {
   display: none;
 }
 
-/*折叠块自动添加+/-*/
+/* 折叠块自动添加+/- */
 .collapsible-block-folded .collapsible-block-link::before,
 .collapsible-block-unfolded-link .collapsible-block-link::before {
   content: '';
@@ -3545,9 +3545,4 @@ r-row {
 
 .collapsible-block-unfolded-link .collapsible-block-link::before {
   content: '−';
-}
-
-.collapsible-block-link:hover::before {
-  border-color: var(--border-hover);
-  background: var(--nav-hover-bg);
 }
