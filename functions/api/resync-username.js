@@ -1,8 +1,16 @@
 // ==============================================================
 // functions/api/resync-username.js
 // POST /api/resync-username   body: { username }
-// 站长专用：重新同步某个用户名到 pages / drafts / forum_comments
-// 用于修复 change-username 部分失败的残局
+// 站长专用：手动修复残留的用户名快照
+//
+//  正常改名流程不需要它 —— 前端渲染时一律通过 authorId 查 D1
+//  取当前用户名（见 account.js 的 displayNameById）
+//
+//  本接口只用于：
+//    · 历史数据清理（把 pages / drafts 表里的旧 author 快照刷成新名）
+//    · 排查问题时手动同步
+//
+//  如果 D1 已经和 users 表一致，跑这个不会出错，只是无操作
 // ==============================================================
 
 import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';

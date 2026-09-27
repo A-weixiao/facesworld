@@ -44,20 +44,27 @@ export async function onRequestGet(context) {
             "INSERT OR REPLACE INTO meta (key, value) VALUES ('last_cleanup', ?)"
           ).bind(String(now)).run();
 
-          //  用子查询代替 DELETE ... LIMIT
-          //   SQLite 默认不编译 SQLITE_ENABLE_UPDATE_DELETE_LIMIT，
-          //   DELETE ... LIMIT 语法可能不被支持（会静默抛错 → 清理永不执行）
-          await env.DB.prepare(
-            "DELETE FROM sessions WHERE token IN (" +
-            "  SELECT token FROM sessions WHERE expires_at < ? LIMIT 100" +
-            ")"
-          ).bind(new Date().toISOString()).run();
+          //  session 清理：循环批删，每轮 100 条，最多 20 轮
+          //    每轮之间不等待（D1 是串行的，await 已经保证顺序）
+          var maxRounds = 20;
+          for (var ri = 0; ri < maxRounds; ri++) {
+            var r = await env.DB.prepare(
+              "DELETE FROM sessions WHERE token IN (" +
+              "  SELECT token FROM sessions WHERE expires_at < ? LIMIT 100" +
+              ")"
+            ).bind(new Date().toISOString()).run();
+            if (!r.meta || r.meta.changes < 100) break;
+          }
 
-          await env.DB.prepare(
-            "DELETE FROM forum_delete_log WHERE rowid IN (" +
-            "  SELECT rowid FROM forum_delete_log WHERE deleted_at < ? LIMIT 100" +
-            ")"
-          ).bind(now - 7 * 24 * 60 * 60 * 1000).run();
+          //  删除日志清理：同样循环
+          for (var rj = 0; rj < maxRounds; rj++) {
+            var r2 = await env.DB.prepare(
+              "DELETE FROM forum_delete_log WHERE rowid IN (" +
+              "  SELECT rowid FROM forum_delete_log WHERE deleted_at < ? LIMIT 100" +
+              ")"
+            ).bind(now - 7 * 24 * 60 * 60 * 1000).run();
+            if (!r2.meta || r2.meta.changes < 100) break;
+          }
         } catch (e) {
           console.error('[bootstrap] cleanup failed:', e.message);
         }
@@ -87,10 +94,14 @@ export async function onRequestGet(context) {
         };
       }
 
-      //  记录最后活跃时间（6 小时节流 —— 避免每次页面加载都写 D1）
+      //  记录最后活跃时间（30 分钟节流）
+      //    平衡点：
+      //      · 6 小时太长 —— "最近活跃"会冻结
+      //      · 每次请求都写 —— D1 写配额爆炸
+      //    30 分钟是经验值：一天最多写 48 次/用户
       if (user) {
         var nowTs = Date.now();
-        if (nowTs - (user.lastActiveAt || 0) > 6 * 60 * 60 * 1000) {
+        if (nowTs - (user.lastActiveAt || 0) > 30 * 60 * 1000) {
           context.waitUntil(
             env.DB.prepare('UPDATE users SET last_active_at = ? WHERE id = ?')
               .bind(nowTs, user.id).run().catch(function () {})

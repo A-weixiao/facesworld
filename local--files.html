@@ -445,9 +445,8 @@
       });
 
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-          if (lightbox.classList.contains('open')) closeLightbox();
-          if (uploadModal.classList.contains('open')) closeUpload();
+        if (e.key === 'Escape' && lightbox.classList.contains('open')) {
+          closeLightbox();
         }
       });
 

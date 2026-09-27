@@ -166,7 +166,9 @@ function sanitizeBioCss(css) {
       //    · < >     —— 能构造 </style> 关闭标签
       //    · " '     —— 属性值逃逸
       //    · &       —— HTML 实体
+      //    · /* */   —— CSS 注释（可能用于藏 token）
       if (/[;{}\\"'<>&]/.test(val)) return;
+      if (val.indexOf('/*') !== -1 || val.indexOf('*/') !== -1) return;
       out.push(prop + ': ' + val);
     });
   }

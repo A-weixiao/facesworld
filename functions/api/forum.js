@@ -119,7 +119,15 @@ export async function onRequestPost(context) {
   const now = Date.now();
 
   try {
-    //  频率限制
+    //  全站频率限制：30 秒内全站最多 5 条（兜底）
+    const globalRecent = await env.DB.prepare(
+      'SELECT COUNT(*) as c FROM forum_comments WHERE author_id = ? AND created_at > ?'
+    ).bind(user.id, now - RATE_WINDOW_MS).first();
+    if (globalRecent && globalRecent.c >= 5) {
+      return json({ error: '发言过快，请稍后再试' }, 429);
+    }
+
+    //  单页频率限制：30 秒内同一页面最多 3 条
     const recent = await env.DB.prepare(
       'SELECT COUNT(*) as c FROM forum_comments WHERE author_id = ? AND path = ? AND created_at > ?'
     ).bind(user.id, fullPath, now - RATE_WINDOW_MS).first();
