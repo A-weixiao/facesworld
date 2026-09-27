@@ -8,7 +8,7 @@ const PAGES_FILE = 'pages.json';
 function safeJsonParse(s, fallback) {
   if (s == null) return fallback;
   try {
-    var v = JSON.parse(s);
+    const v = JSON.parse(s);
     return v == null ? fallback : v;
   } catch (e) {
     return fallback;
@@ -102,7 +102,7 @@ export async function clearAllPages(env) {
 
 // 字段顺序固定，方便人工 diff
 function pageToJsonEntry(p) {
-  var o = {};
+  const o = {};
   o.path = p.path;
   o.title = p.title || '';
   o.tags = Array.isArray(p.tags) ? p.tags : [];

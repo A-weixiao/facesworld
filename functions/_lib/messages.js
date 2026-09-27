@@ -7,10 +7,10 @@ function genId() {
 // from 传 { id, username } 或 null（系统消息）
 export async function sendMessage(env, userId, content, from) {
   if (!userId || !content) return null;
-  var id = genId();
-  var now = Date.now();
-  var fromId = from && from.id != null ? from.id : null;
-  var fromName = from && from.username ? from.username : null;
+  const id = genId();
+  const now = Date.now();
+  const fromId = from && from.id != null ? from.id : null;
+  const fromName = from && from.username ? from.username : null;
 
   try {
     await env.DB.prepare(
@@ -25,7 +25,7 @@ export async function sendMessage(env, userId, content, from) {
 }
 
 export async function listMessages(env, userId, limit) {
-  var n = Math.min(Math.max(limit || 100, 1), 500);
+  const n = Math.min(Math.max(limit || 100, 1), 500);
   const res = await env.DB.prepare(
     'SELECT id, from_user_id, from_username, content, created_at, read_at ' +
     'FROM user_messages WHERE user_id = ? ORDER BY created_at DESC LIMIT ?'

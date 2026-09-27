@@ -88,7 +88,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
 
     if (existingPage) {
       // 去掉"（编辑副本）"后缀
-      var cleanTitle = String(record.title || '').replace(/（编辑副本）\s*$/, '');
+      let cleanTitle = String(record.title || '').replace(/（编辑副本）\s*$/, '');
       if (!cleanTitle) cleanTitle = existingPage.title || targetPath;
 
       await upsertPage(env, {
@@ -108,7 +108,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
       });
     } else {
       // 目标无 page 记录（异常）→ 走新建
-      var currentAuthor2 = record.author;
+      let currentAuthor2 = record.author;
       try {
         const uRow = await env.DB.prepare(
           'SELECT username FROM users WHERE id = ?'
@@ -127,7 +127,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
     }
   } else {
     // 普通草稿：新建
-    var currentAuthor = record.author;
+    let currentAuthor = record.author;
     try {
       const uRow = await env.DB.prepare(
         'SELECT username FROM users WHERE id = ?'

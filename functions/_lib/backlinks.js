@@ -46,10 +46,10 @@ async function mapLimit(items, limit, fn) {
 }
 
 // 剥掉非内容区域：
-// 1. HTML 注释
-// 2. <header>…</header>（非默认板式页面手写的 header 是板式装饰，不是内容引用）
+//   1. HTML 注释
+//   2. <header>…</header>（非默认板式页面手写的 header 是板式装饰，不是内容引用）
 function stripComments(html) {
-  var s = String(html);
+  let s = String(html);
 
   s = s.replace(/<!--[\s\S]*?-->/g, '');
   s = s.replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi, '');

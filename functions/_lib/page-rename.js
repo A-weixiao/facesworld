@@ -11,16 +11,16 @@ const LIST_NAMES_FILE = 'list-names.json';
 const MAX_CASCADE = 20;
 
 // 下推规则：
-// trimmed-xxx.html   → old-xxx.html
-// old-xxx.html       → old-old-xxx.html
-// old-old-xxx.html   → old-old-old-xxx.html
-// xxx.html           → old-xxx.html
+//   trimmed-xxx.html   → old-xxx.html
+//   old-xxx.html       → old-old-xxx.html
+//   old-old-xxx.html   → old-old-old-xxx.html
+//   xxx.html           → old-xxx.html
 export function pushDownName(path) {
-  var slashIdx = path.lastIndexOf('/');
-  var dir = slashIdx >= 0 ? path.slice(0, slashIdx + 1) : '';
-  var name = slashIdx >= 0 ? path.slice(slashIdx + 1) : path;
+  const slashIdx = path.lastIndexOf('/');
+  const dir = slashIdx >= 0 ? path.slice(0, slashIdx + 1) : '';
+  const name = slashIdx >= 0 ? path.slice(slashIdx + 1) : path;
 
-  var m = name.match(/^trimmed-(.+)\.(html?)$/i);
+  const m = name.match(/^trimmed-(.+)\.(html?)$/i);
   if (m) {
     return dir + 'old-' + m[1] + '.' + m[2];
   }
@@ -31,13 +31,13 @@ export function pushDownName(path) {
 // 探测级联链，返回 [{from, to}, ...] 从浅到深
 // 最深那条的 to 是空位
 export async function findCascadeMoves(token, path) {
-  var moves = [];
-  var current = path;
+  const moves = [];
+  let current = path;
 
   while (true) {
-    var meta = await getFileMeta(token, current);
+    const meta = await getFileMeta(token, current);
     if (!meta) break;
-    var next = pushDownName(current);
+    const next = pushDownName(current);
     moves.push({ from: current, to: next });
     current = next;
 
@@ -50,12 +50,12 @@ export async function findCascadeMoves(token, path) {
 }
 
 export async function renamePageFile(token, from, to) {
-  var content = await getFileRaw(token, from);
+  const content = await getFileRaw(token, from);
   if (content === null) throw new Error('源文件不存在：' + from);
 
   await putFile(token, to, content, 'Cascade rename: ' + from + ' → ' + to);
 
-  var meta = await getFileMeta(token, from);
+  const meta = await getFileMeta(token, from);
   if (meta) {
     await deleteFile(token, from, 'Cascade remove: ' + from, meta.sha);
   }
@@ -63,8 +63,8 @@ export async function renamePageFile(token, from, to) {
 
 // D1 里同步改 path —— 评论 / 评分 跟着走
 export async function renamePageInD1(env, from, to) {
-  var fromFull = '/' + from;
-  var toFull = '/' + to;
+  const fromFull = '/' + from;
+  const toFull = '/' + to;
 
   await env.DB.batch([
     env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(toFull, fromFull),
@@ -81,10 +81,10 @@ export async function renameInListNames(token, from, to) {
       LIST_NAMES_FILE,
       function(arr) {
         if (!Array.isArray(arr)) return arr;
-        var oldKey = '/' + from;
-        var newKey = '/' + to;
-        var changed = false;
-        for (var i = 0; i < arr.length; i++) {
+        const oldKey = '/' + from;
+        const newKey = '/' + to;
+        let changed = false;
+        for (let i = 0; i < arr.length; i++) {
           if (arr[i] && arr[i].path === oldKey) {
             arr[i].path = newKey;
             changed = true;
@@ -101,11 +101,11 @@ export async function renameInListNames(token, from, to) {
 
 // 高层封装：把 path 空出来（级联下推），返回 { count }
 export async function cascadePushDown(token, env, path) {
-  var moves = await findCascadeMoves(token, path);
+  const moves = await findCascadeMoves(token, path);
 
   // 从最深往最浅执行 —— 保证每步目标位是空的
-  for (var i = moves.length - 1; i >= 0; i--) {
-    var mv = moves[i];
+  for (let i = moves.length - 1; i >= 0; i--) {
+    const mv = moves[i];
     await renamePageFile(token, mv.from, mv.to);
     await renamePageInD1(env, mv.from, mv.to);
     await renameInListNames(token, mv.from, mv.to);

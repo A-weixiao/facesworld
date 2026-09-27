@@ -7,7 +7,7 @@ const DRAFTS_FILE = 'drafts.json';
 function safeJsonParse(s, fallback) {
   if (s == null) return fallback;
   try {
-    var v = JSON.parse(s);
+    const v = JSON.parse(s);
     return v == null ? fallback : v;
   } catch (e) {
     return fallback;
@@ -36,7 +36,7 @@ export function rowToDraft(row) {
 }
 
 function draftToJsonEntry(d) {
-  var o = {};
+  const o = {};
   if (d.id) o.id = d.id;
   o.path = d.path;
   o.title = d.title || '';

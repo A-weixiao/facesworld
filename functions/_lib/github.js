@@ -126,8 +126,8 @@ export async function listDir(token, path) {
 async function read422Body(res) {
   let bodyText = '';
   try { bodyText = await res.text(); } catch (e) { bodyText = ''; }
-  var conflict = /sha/i.test(bodyText) &&
-                 /(wasn'?t supplied|is at|does not match|conflict|already exists)/i.test(bodyText);
+  const conflict = /sha/i.test(bodyText) &&
+                   /(wasn'?t supplied|is at|does not match|conflict|already exists)/i.test(bodyText);
   return { conflict: conflict, body: bodyText };
 }
 
@@ -157,7 +157,7 @@ export async function putFile(token, path, content, message, sha) {
     throw new ConflictError(path);
   }
   if (res.status === 422) {
-    var r422 = await read422Body(res);
+    const r422 = await read422Body(res);
     if (r422.conflict) throw new ConflictError(path);
     throw new Error('写入 ' + path + ' 失败：422 ' + r422.body);
   }
@@ -187,7 +187,7 @@ export async function deleteFile(token, path, message, sha) {
     throw new ConflictError(path);
   }
   if (res.status === 422) {
-    var r422 = await read422Body(res);
+    const r422 = await read422Body(res);
     if (r422.conflict) throw new ConflictError(path);
     throw new Error('删除 ' + path + ' 失败：422 ' + r422.body);
   }
@@ -224,7 +224,7 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
     throw new ConflictError(path);
   }
   if (res.status === 422) {
-    var r422 = await read422Body(res);
+    const r422 = await read422Body(res);
     if (r422.conflict) throw new ConflictError(path);
     throw new Error('写入 ' + path + ' 失败：422 ' + r422.body);
   }
@@ -236,25 +236,25 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
 }
 
 // safeUpdate：读-改-写 + 乐观锁重试
-// mutator(current) 返回序列化字符串 → 写回；返回 null/undefined → 跳过
-// options: { maxRetries = 3, defaultEmpty = [] }
-// 只读一次 meta（含 base64 content）避免双倍配额；meta.content 为空时 fallback 到 getRaw
+//   mutator(current) 返回序列化字符串 → 写回；返回 null/undefined → 跳过
+//   options: { maxRetries = 3, defaultEmpty = [] }
+//   只读一次 meta（含 base64 content）避免双倍配额；meta.content 为空时 fallback 到 getRaw
 export async function safeUpdate(token, path, mutator, message, options) {
   options = options || {};
-  var maxRetries = options.maxRetries || 3;
-  var defaultEmpty = options.defaultEmpty;
+  const maxRetries = options.maxRetries || 3;
+  let defaultEmpty = options.defaultEmpty;
   if (defaultEmpty === undefined) defaultEmpty = [];
 
-  for (var attempt = 0; attempt < maxRetries; attempt++) {
-    var meta = await getFileMeta(token, path);
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    const meta = await getFileMeta(token, path);
 
-    var current;
+    let current;
     if (!meta) {
       current = Array.isArray(defaultEmpty)
         ? defaultEmpty.slice()
         : Object.assign({}, defaultEmpty);
     } else {
-      var raw = null;
+      let raw = null;
       if (typeof meta.content === 'string' && meta.content.length > 0) {
         try { raw = b64DecodeUnicode(meta.content); } catch (e) { raw = null; }
       }
@@ -272,12 +272,12 @@ export async function safeUpdate(token, path, mutator, message, options) {
       }
     }
 
-    var next = await mutator(current);
+    const next = await mutator(current);
     if (next === null || next === undefined) {
       return { success: true, skipped: true, value: current };
     }
 
-    var content = typeof next === 'string' ? next : JSON.stringify(next, null, 2) + '\n';
+    const content = typeof next === 'string' ? next : JSON.stringify(next, null, 2) + '\n';
 
     try {
       await putFile(token, path, content, message, meta ? meta.sha : null);
@@ -358,7 +358,7 @@ export async function getFileBinary(token, path) {
 }
 
 function b64EncodeBytes(bytes) {
-  var s = '';
-  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
   return btoa(s);
 }
