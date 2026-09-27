@@ -103,10 +103,10 @@
     var rawStore = [];
 
     // 2) 图片 ![alt](url) —— 只允许站内图片
-    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
+    out = re.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
       if (!/^\/(?:local--files|forum-images)\//.test(url)) {
         rawStore.push(m);
-        return '\uE000T' + (tagStore.length - 1) + '\uE000';
+        return '\uE000R' + (rawStore.length - 1) + '\uE000';
       }
       var urlAttr = escapeAttr(url);
       return '<a class="md-img-link" href="' + urlAttr + '">' +
