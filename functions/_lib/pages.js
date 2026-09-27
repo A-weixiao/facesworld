@@ -195,12 +195,14 @@ export function scheduleMirror(token, env, context) {
 
         if (now - last < MIRROR_INTERVAL_MS) return;
 
-        //  先写时间戳，防止并发请求重复镜像
+        //  先 dump，成功后写时间戳
+        //    并发场景下两次 dump 都会成功（内容相同，无害）
+        //    dump 失败 → 时间戳不写，下次请求会重试
+        await dumpToGitHub(token, env);
+
         await env.DB.prepare(
           "INSERT OR REPLACE INTO meta (key, value) VALUES ('last_pages_mirror', ?)"
         ).bind(String(now)).run();
-
-        await dumpToGitHub(token, env);
       } catch (e) {
         console.error('[pages] 镜像失败:', e.message);
       }

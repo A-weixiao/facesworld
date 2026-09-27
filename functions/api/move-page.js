@@ -334,21 +334,17 @@ async function performMove(token, env, context, pagePath, target, user) {
     }
   }
 
-  //  主文件移动
+  //  级联已清空 newPath —— 重读一次 meta 确认
+  //    正常情况下是 null，直接走写文件流程
+  //    并发场景下可能被别的请求占了 → 保守拒绝
+  const targetMeta = await getFileMeta(token, newPath);
+
+  //  主文件读取
   const srcMeta = await getFileMeta(token, pagePath);
   if (!srcMeta) return json({ error: '源文件不存在' }, 404);
   const srcContent = await getFileRaw(token, pagePath);
   if (srcContent === null) return json({ error: '源文件读取失败' }, 404);
 
-  //  目标已存在：
-  //    · 内容完全相同 → 上次移动的残留（D1 batch 失败留下的），跳过写文件
-  //    · 内容不同 → 拒绝，防止覆盖别人的文件
-  //
-  //  ⚠️ 不能用"内容相同也带 sha 覆盖写"的方案 ——
-  //     GitHub Contents API 对"内容未变化"的提交可能返回
-  //     422 "No changes to commit"，而 read422Body 的 conflict
-  //     正则匹配不到它，会被抛成普通 Error 返回 500。
-  //     正确做法是：内容一致就跳过 putFile。
   var fileAlreadyAtTarget = false;
   if (targetMeta) {
     var targetContent;

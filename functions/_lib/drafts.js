@@ -167,11 +167,11 @@ export function scheduleDraftsMirror(token, env, context) {
 
         if (now - last < MIRROR_INTERVAL_MS) return;
 
+        await dumpToGitHub(token, env);
+
         await env.DB.prepare(
           "INSERT OR REPLACE INTO meta (key, value) VALUES ('last_drafts_mirror', ?)"
         ).bind(String(now)).run();
-
-        await dumpToGitHub(token, env);
       } catch (e) {
         console.error('[drafts] 镜像失败:', e.message);
       }

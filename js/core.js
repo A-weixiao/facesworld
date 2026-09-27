@@ -106,7 +106,7 @@
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
       if (!/^\/(?:local--files|forum-images)\//.test(url)) {
         rawStore.push(m);
-        return '\u0000R' + (rawStore.length - 1) + '\u0000';
+        return '\u0000T' + (tagStore.length - 1) + '\u0000';
       }
       var urlAttr = escapeAttr(url);
       return '<a class="md-img-link" href="' + urlAttr + '">' +
@@ -150,7 +150,7 @@
     });
 
     // 7) 恢复代码
-    out = out.replace(/\u0000C(\d+)\u0000/g, function (m, idx) {
+    out = out.replace(/\uE000C(\d+)\uE000/g, function (m, idx) {
       return '<code>' + (codeStore[parseInt(idx, 10)] || '') + '</code>';
     });
 
@@ -193,12 +193,12 @@
     });
 
     // 10) 恢复标签
-    out = out.replace(/\u0000T(\d+)\u0000/g, function (m, idx) {
+    out = out.replace(/\uE000T(\d+)\uE000/g, function (m, idx) {
       return tagStore[parseInt(idx, 10)] || '';
     });
 
     // 11) 恢复被拒绝的 Markdown（原样显示，不渲染）
-    out = out.replace(/\u0000R(\d+)\u0000/g, function (m, idx) {
+    out = out.replace(/\uE000R(\d+)\uE000/g, function (m, idx) {
       return rawStore[parseInt(idx, 10)] || '';
     });
 

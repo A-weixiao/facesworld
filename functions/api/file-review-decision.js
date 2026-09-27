@@ -7,15 +7,9 @@
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileRaw, getFileMeta, putBinaryFile, deleteFile
+  getInstallationToken, getFileMeta, putBinaryFile, deleteFile
 } from '../_lib/github.js';
 import { sendMessage } from '../_lib/messages.js';
-
-function b64Encode(bytes) {
-  let s = '';
-  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-  return btoa(s);
-}
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -73,24 +67,13 @@ export async function onRequestPost(context) {
         return json({ error: '正式目录已有同名文件，无法通过' }, 409);
       }
 
-      //  读 pending 内容 → 写到正式目录
-      var b64 = await getFileBinary(token, pendingPath);
-      if (!b64) return json({ error: '待审核文件已丢失' }, 404);
-
-      await putBinaryFile(
-        token,
-        finalPath,
-        b64,
-        'Approve file: ' + review.final_name + ' (by ' + user.username + ')'
-      );
-
-      //  raw 是二进制被当文本处理——改用 base64 直接搬运
-      //  用 fetch 拿 raw 二进制：直接用 GitHub Contents API 的 base64 字段
+      //  用 GitHub Contents API 返回的 base64 content 搬运
+      //    · 5MB 以内的文件，GitHub 会在 meta.content 里返回完整 base64
+      //    · 你的上传上限就是 5MB，不会触发"大文件 content: null"分支
       const meta = await getFileMeta(token, pendingPath);
       if (!meta || !meta.content) {
         return json({ error: '无法读取待审核文件' }, 500);
       }
-      //  GitHub 返回的 content 是 base64（可能有换行）
       var b64 = meta.content.replace(/\n/g, '');
 
       await putBinaryFile(
