@@ -54,22 +54,19 @@
     });
   }
 
-  function loadDrafts() {
+  async function loadDrafts() {
     statsEl.textContent = '正在加载…';
-    api('/api/drafts')
-      .then(function(r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
-      .then(function(data) {
-        if (!Array.isArray(data)) throw new Error('返回格式错误');
-        window._sbAllDrafts = data;
-        render(data);
-      })
-      .catch(function(e) {
-        statsEl.textContent = '⚠️ ' + e.message;
-        listEl.innerHTML = '<div class="sb-empty">无法读取草稿列表</div>';
-      });
+    try {
+      const r = await api('/api/drafts');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      if (!Array.isArray(data)) throw new Error('返回格式错误');
+      window._sbAllDrafts = data;
+      render(data);
+    } catch (e) {
+      statsEl.textContent = '⚠️ ' + e.message;
+      listEl.innerHTML = '<div class="sb-empty">无法读取草稿列表</div>';
+    }
   }
 
   async function onPublishClick(btn) {
@@ -84,32 +81,29 @@
     btn.disabled = true;
     btn.textContent = '提交中…';
 
-    api('/api/submit-review', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: path })
-    })
-    .then(function(r) {
-      return r.json().then(function(data) { return { ok: r.ok, data: data }; });
-    })
-    .then(async function(res) {
-      if (res.ok) {
+    try {
+      const r = await api('/api/submit-review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: path })
+      });
+      const data = await r.json();
+
+      if (r.ok) {
         await fw.ui.alert(
-          '已提交：' + res.data.path + '\n\nCloudflare Pages 正在重新部署，约 1 分钟后访问主站即可看到。',
+          '已提交：' + data.path + '\n\nCloudflare Pages 正在重新部署，约 1 分钟后访问主站即可看到。',
           { type: 'success' }
         );
         loadDrafts();
-      } else {
-        await fw.ui.alert('提交失败：' + (res.data.error || '未知错误'), { type: 'error' });
-        btn.disabled = false;
-        btn.textContent = '提交审核';
+        return;
       }
-    })
-    .catch(async function(e) {
+      await fw.ui.alert('提交失败：' + (data.error || '未知错误'), { type: 'error' });
+    } catch (e) {
       await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-      btn.disabled = false;
-      btn.textContent = '提交审核';
-    });
+    }
+
+    btn.disabled = false;
+    btn.textContent = '提交审核';
   }
 
   function render(drafts) {
@@ -228,7 +222,7 @@
     fileNameInput.focus();
   }
 
-  submitBtn.addEventListener('click', function() {
+  submitBtn.addEventListener('click', async function() {
     if (!fw.getCurrentUser || !fw.getCurrentUser()) {
       if (window.fw.openAuth) window.fw.openAuth('login');
       return;
@@ -267,19 +261,15 @@
     resultEl.hidden = true;
     resultEl.className = 'sb-result';
 
-    api('/api/drafts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fileName: fname, title: title, tags: tags })
-    })
-    .then(function(r) {
-      return r.json().then(function(data) {
-        return { ok: r.ok, status: r.status, data: data };
+    try {
+      const r = await api('/api/drafts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileName: fname, title: title, tags: tags })
       });
-    })
-    .then(function(res) {
+      const data = await r.json();
       resultEl.hidden = false;
-      if (res.ok) {
+      if (r.ok) {
         resultEl.className = 'sb-result ok';
         resultEl.textContent = '✅ 草稿已创建。';
         fileNameInput.value = '';
@@ -288,18 +278,16 @@
         loadDrafts();
       } else {
         resultEl.className = 'sb-result err';
-        resultEl.textContent = '❌ ' + (res.data && res.data.error ? res.data.error : '提交失败（HTTP ' + res.status + '）');
+        resultEl.textContent = '❌ ' + (data && data.error ? data.error : '提交失败（HTTP ' + r.status + '）');
       }
-    })
-    .catch(function(e) {
+    } catch (e) {
       resultEl.hidden = false;
       resultEl.className = 'sb-result err';
       resultEl.textContent = '❌ 网络错误：' + e.message;
-    })
-    .finally(function() {
+    } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = '创建草稿';
-    });
+    }
   });
 
   // 登录/登出后重载列表

@@ -29,9 +29,10 @@
     ? '/api/draft-meta?path=' + encodeURIComponent(pagePath.replace(/^\//, ''))
     : '/api/pages?path=' + encodeURIComponent(pagePath);
 
-  fetch(fetchUrl)
-    .then(function(r) { return r.json(); })
-    .then(function(resp) {
+  (async function init() {
+    try {
+      const r = await fetch(fetchUrl);
+      const resp = await r.json();
       const record = isDraft ? (resp && resp.record) : (resp && resp.page);
       if (!record) return;
 
@@ -433,33 +434,32 @@
               return;
             }
 
-            fetch('/api/remove-coauthor', {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: pagePath, name: name, userId: uid })
-            })
-            .then(function(r) {
-              return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-            })
-            .then(function(res) {
-              if (res.ok && res.data.success) {
-                record.coAuthors = (record.coAuthors || []).filter(function(ca) {
-                  const n = typeof ca === 'string' ? ca : (ca && ca.name);
-                  return n !== name;
+            (async function() {
+              try {
+                const r = await fetch('/api/remove-coauthor', {
+                  method: 'POST',
+                  credentials: 'same-origin',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ path: pagePath, name: name, userId: uid })
                 });
-                renderAuthorBlock();
-              } else {
-                fw.ui.alert('移除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+                const res = await r.json();
+                if (r.ok && res.success) {
+                  record.coAuthors = (record.coAuthors || []).filter(function(ca) {
+                    const n = typeof ca === 'string' ? ca : (ca && ca.name);
+                    return n !== name;
+                  });
+                  renderAuthorBlock();
+                } else {
+                  fw.ui.alert('移除失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
+                  btn.disabled = false;
+                  btn.textContent = oldText;
+                }
+              } catch (e) {
+                fw.ui.alert('网络错误：' + e.message, { type: 'error' });
                 btn.disabled = false;
                 btn.textContent = oldText;
               }
-            })
-            .catch(function(e) {
-              fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-              btn.disabled = false;
-              btn.textContent = oldText;
-            });
+            })();
           }
 
         } catch (e) {
@@ -589,41 +589,39 @@
         coauthorSubmit.textContent = '添加中…';
         coauthorError.textContent = '';
 
-        fetch('/api/add-coauthor', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        })
-        .then(function(r) {
-          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-        })
-        .then(function(res) {
-          if (res.ok && res.data.success) {
-            if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
-            // 本地更新，避免整页刷新
-            const newName = res.data.username;
-            const newLabel = res.data.label || '共同创作者';
-            const exists = record.coAuthors.some(function(ca) {
-              const n = typeof ca === 'string' ? ca : (ca && ca.name);
-              return n === newName;
+        (async function() {
+          try {
+            const r = await fetch('/api/add-coauthor', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
             });
-            if (!exists) {
-              record.coAuthors.push({ name: newName, label: newLabel });
+            const res = await r.json();
+            if (r.ok && res.success) {
+              if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
+              // 本地更新，避免整页刷新
+              const newName = res.username;
+              const newLabel = res.label || '共同创作者';
+              const exists = record.coAuthors.some(function(ca) {
+                const n = typeof ca === 'string' ? ca : (ca && ca.name);
+                return n === newName;
+              });
+              if (!exists) {
+                record.coAuthors.push({ name: newName, label: newLabel });
+              }
+              closeCoauthorModal();
+              renderAuthorBlock();
+            } else {
+              coauthorError.textContent = (res && res.error) || '添加失败';
             }
-            closeCoauthorModal();
-            renderAuthorBlock();
-          } else {
-            coauthorError.textContent = (res.data && res.data.error) || '添加失败';
+          } catch (e) {
+            coauthorError.textContent = '网络错误：' + e.message;
+          } finally {
+            coauthorSubmit.disabled = false;
+            coauthorSubmit.textContent = '添加';
           }
-        })
-        .catch(function(e) {
-          coauthorError.textContent = '网络错误：' + e.message;
-        })
-        .finally(function() {
-          coauthorSubmit.disabled = false;
-          coauthorSubmit.textContent = '添加';
-        });
+        })();
       });
 
       const editBtn = document.getElementById('paEdit');
@@ -654,18 +652,16 @@
           const oldText = editInSandboxBtn.textContent;
           editInSandboxBtn.textContent = '创建副本中…';
 
-          fetch('/api/edit-copy', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: pagePath })
-          })
-          .then(function(r) {
-            return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-          })
-          .then(async function(res) {
-            if (res.ok && res.data.success) {
-              const draftPath = res.data.draftPath;
+          try {
+            const r = await fetch('/api/edit-copy', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: pagePath })
+            });
+            const data = await r.json();
+
+            if (r.ok && data.success) {
               await fw.ui.alert(
                 '副本已创建。\n\n' +
                 '即将跳转到沙盒站——副本会出现在草稿列表中。\n\n' +
@@ -673,20 +669,19 @@
                 { type: 'success' }
               );
               location.href = '/sandbox.html';
-            } else {
-              await fw.ui.alert(
-                '创建副本失败：' + ((res.data && res.data.error) || '未知错误'),
-                { type: 'error' }
-              );
-              editInSandboxBtn.disabled = false;
-              editInSandboxBtn.textContent = oldText;
+              return;
             }
-          })
-          .catch(async function(e) {
+
+            await fw.ui.alert(
+              '创建副本失败：' + ((data && data.error) || '未知错误'),
+              { type: 'error' }
+            );
+          } catch (e) {
             await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-            editInSandboxBtn.disabled = false;
-            editInSandboxBtn.textContent = oldText;
-          });
+          }
+
+          editInSandboxBtn.disabled = false;
+          editInSandboxBtn.textContent = oldText;
         });
       }
 
@@ -711,40 +706,40 @@
         const oldText = authorArchiveBtn.textContent;
         authorArchiveBtn.textContent = '处理中…';
 
-        fetch('/api/move-page', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: pagePath, target: 'old' })
-        })
-        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-        .then(async function(res) {
-          if (res.ok && res.data.success) {
-            if (res.data.namesSynced === false) {
+        try {
+          const r = await fetch('/api/move-page', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath, target: 'old' })
+          });
+          const data = await r.json();
+
+          if (r.ok && data.success) {
+            if (data.namesSynced === false) {
               await fw.ui.alert(
-                '页面已移动，但名称索引同步失败：' + (res.data.namesSyncError || '未知错误') +
+                '页面已移动，但名称索引同步失败：' + (data.namesSyncError || '未知错误') +
                 '\n\n请到 GitHub 手动检查 list-names.json。\n\n' +
                 '（本次不会自动跳转，处理完请手动返回）',
                 { type: 'warn' }
               );
             } else {
               await fw.ui.alert(
-                '已移至旧页面：' + res.data.to + '\n\n2 秒后返回主页。',
+                '已移至旧页面：' + data.to + '\n\n2 秒后返回主页。',
                 { type: 'success' }
               );
               setTimeout(function() { location.href = '/'; }, 2000);
+              return;   // 跳转中，不恢复按钮
             }
           } else {
-            await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
-            authorArchiveBtn.disabled = false;
-            authorArchiveBtn.textContent = oldText;
+            await fw.ui.alert('失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
           }
-        })
-        .catch(async function(e) {
+        } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          authorArchiveBtn.disabled = false;
-          authorArchiveBtn.textContent = oldText;
-        });
+        }
+
+        authorArchiveBtn.disabled = false;
+        authorArchiveBtn.textContent = oldText;
       });
 
       const adminOptionsBtn = document.getElementById('paAdminOptions');
@@ -790,7 +785,6 @@
         if (!cu) return;
 
         const label = target === 'trimmed' ? '保留页面' : '旧页面';
-
         const isOwner = cu.is_owner === true;
         const note = isOwner
           ? '站长操作将直接执行，无需投票。'
@@ -801,41 +795,41 @@
           { title: '移至' + label, type: 'warn' }
         )) return;
 
-        fetch('/api/move-page', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: pagePath, target: target })
-        })
-        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-        .then(async function(res) {
-          if (res.ok && res.data.success) {
-            if (res.data.namesSynced === false) {
+        try {
+          const r = await fetch('/api/move-page', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath, target: target })
+          });
+          const data = await r.json();
+
+          if (r.ok && data.success) {
+            if (data.namesSynced === false) {
               await fw.ui.alert(
-                '页面已移动，但名称索引同步失败：' + (res.data.namesSyncError || '未知错误') +
+                '页面已移动，但名称索引同步失败：' + (data.namesSyncError || '未知错误') +
                 '\n\n请到 GitHub 手动检查 list-names.json。\n\n' +
                 '（本次不会自动跳转，处理完请手动返回）',
                 { type: 'warn' }
               );
             } else {
               await fw.ui.alert(
-                '已移至' + label + '：' + res.data.to + '\n\n2 秒后返回主页。',
+                '已移至' + label + '：' + data.to + '\n\n2 秒后返回主页。',
                 { type: 'success' }
               );
               setTimeout(function() { location.href = '/'; }, 2000);
             }
-          } else if (res.ok && res.data.voted) {
+          } else if (r.ok && data.voted) {
             await fw.ui.alert(
-              res.data.message + '\n\n当前同意：' + res.data.currentVotes.join('、'),
+              data.message + '\n\n当前同意：' + data.currentVotes.join('、'),
               { type: 'info' }
             );
           } else {
-            await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+            await fw.ui.alert('失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
           }
-        })
-        .catch(async function(e) {
+        } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-        });
+        }
       }
 
       document.getElementById('paMoveToTrimmed').addEventListener('click', function() { doMove('trimmed'); });
@@ -858,28 +852,28 @@
         btn.disabled = true;
         btn.textContent = '删除中…';
 
-        fetch('/api/delete-page', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: pagePath })
-        })
-        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-        .then(async function(res) {
-          if (res.ok && res.data.success) {
+        try {
+          const r = await fetch('/api/delete-page', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath })
+          });
+          const data = await r.json();
+
+          if (r.ok && data.success) {
             await fw.ui.alert('页面已删除。\n\n2 秒后返回主页。', { type: 'success' });
             setTimeout(function() { location.href = '/'; }, 2000);
-          } else {
-            await fw.ui.alert('删除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
-            btn.disabled = false;
-            btn.textContent = '删除页面';
+            return;
           }
-        })
-        .catch(async function(e) {
+
+          await fw.ui.alert('删除失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+        } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          btn.disabled = false;
-          btn.textContent = '删除页面';
-        });
+        }
+
+        btn.disabled = false;
+        btn.textContent = '删除页面';
       });
 
       document.getElementById('paAllowMove').addEventListener('click', async function() {
@@ -892,29 +886,29 @@
         btn.disabled = true;
         btn.textContent = '授权中…';
 
-        fetch('/api/owner-allow-move', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: pagePath })
-        })
-        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-        .then(async function(res) {
-          if (res.ok) {
+        try {
+          const r = await fetch('/api/owner-allow-move', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath })
+          });
+          const data = await r.json();
+
+          if (r.ok) {
             await fw.ui.alert('已授权。管理员现在可以移动此页面。', { type: 'success' });
             record.allowMoveByAdmin = true;
             refreshAdminPanel();
-          } else {
-            await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
-            btn.disabled = false;
-            btn.textContent = '允许移动';
+            return;
           }
-        })
-        .catch(async function(e) {
+
+          await fw.ui.alert('失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+        } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          btn.disabled = false;
-          btn.textContent = '允许移动';
-        });
+        }
+
+        btn.disabled = false;
+        btn.textContent = '允许移动';
       });
 
       const sourceBtn   = document.getElementById('paSource');
@@ -934,18 +928,17 @@
         if (sourceLoaded) return;
 
         sourcePre.textContent = '正在加载…';
-        fetch('/api/page-source?path=' + encodeURIComponent(pagePath))
-          .then(function(r) {
+        (async function() {
+          try {
+            const r = await fetch('/api/page-source?path=' + encodeURIComponent(pagePath));
             if (!r.ok) throw new Error('HTTP ' + r.status);
-            return r.text();
-          })
-          .then(function(text) {
+            const text = await r.text();
             sourcePre.textContent = text;
             sourceLoaded = true;
-          })
-          .catch(function(e) {
+          } catch (e) {
             sourcePre.textContent = '加载失败：' + e.message;
-          });
+          }
+        })();
       });
 
       const sourceCopy = document.getElementById('paSourceCopy');
@@ -1194,36 +1187,35 @@
           statusEl.textContent = '加载中…';
           ta.value = '';
 
-          fetch('/api/page-content?path=' + encodeURIComponent(pagePath), {
-            credentials: 'same-origin'
-          })
-            .then(function(r) {
-              return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-            })
-            .then(function(res) {
-              if (!res.ok || typeof res.data.content !== 'string') {
+          (async function() {
+            try {
+              const r = await fetch('/api/page-content?path=' + encodeURIComponent(pagePath), {
+                credentials: 'same-origin'
+              });
+              const res = await r.json();
+              if (!r.ok || typeof res.content !== 'string') {
                 statusEl.textContent = '加载失败：' +
-                  ((res.data && res.data.error) || '未知错误');
+                  ((res && res.error) || '未知错误');
                 return;
               }
 
-              ta.value = res.data.content;
+              ta.value = res.content;
               lockedRanges = computeLockedRanges(ta.value);
               isLoaded = true;
               isDirty = false;
               statusEl.textContent = '已加载';
               autoResize();
               ta.focus();
-            })
-            .catch(function(e) {
+            } catch (e) {
               statusEl.textContent = '网络错误：' + e.message;
-            });
+            }
+          })();
         }
 
-        function closePanel(force) {
+        async function closePanel(force) {
           if (isDirty && !force) {
-            window.fw.ui.confirm('有未保存的修改，确定关闭？', { type: 'warn' })
-              .then(function(ok) { if (ok) closePanel(true); });
+            const ok = await window.fw.ui.confirm('有未保存的修改，确定关闭？', { type: 'warn' });
+            if (ok) closePanel(true);
             return;
           }
           panel.hidden = true;
@@ -1398,22 +1390,23 @@
         }).join('');
       }
 
-      function loadRateData() {
+      async function loadRateData() {
         rateScoreEl.textContent = '…';
-        fetch('/api/page-ratings?path=' + encodeURIComponent(pagePath), {
-          credentials: 'same-origin'
-        })
-        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-        .then(function(res) {
-          if (res.ok) {
-            rateData = res.data;
+        try {
+          const r = await fetch('/api/page-ratings?path=' + encodeURIComponent(pagePath), {
+            credentials: 'same-origin'
+          });
+          const d = await r.json();
+          if (r.ok) {
+            rateData = d;
             rateLoaded = true;
             renderRate();
           } else {
             rateScoreEl.textContent = '—';
           }
-        })
-        .catch(function() { rateScoreEl.textContent = '—'; });
+        } catch (e) {
+          rateScoreEl.textContent = '—';
+        }
       }
 
       rateBtn.addEventListener('click', function() {
@@ -1433,30 +1426,31 @@
         let send = rating;
         if (rateData && rateData.myRating === rating) send = 0;
 
-        fetch('/api/page-ratings', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: pagePath, rating: send })
-        })
-        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-        .then(function(res) {
-          if (res.ok) {
-            rateData = {
-              score: res.data.score,
-              count: res.data.count,
-              myRating: res.data.myRating,
-              raters: res.data.raters
-            };
-            rateLoaded = true;
-            renderRate();
-          } else {
-            fw.ui.alert('评分失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+        (async function() {
+          try {
+            const r = await fetch('/api/page-ratings', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: pagePath, rating: send })
+            });
+            const data = await r.json();
+            if (r.ok) {
+              rateData = {
+                score: data.score,
+                count: data.count,
+                myRating: data.myRating,
+                raters: data.raters
+              };
+              rateLoaded = true;
+              renderRate();
+            } else {
+              fw.ui.alert('评分失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+            }
+          } catch (e) {
+            fw.ui.alert('网络错误：' + e.message, { type: 'error' });
           }
-        })
-        .catch(function(e) {
-          fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-        });
+        })();
       }
 
       rateUpBtn.addEventListener('click', function() { submitRating(1); });
@@ -1526,23 +1520,24 @@
           '<div class="backlinks-title">反向链接</div>' +
           '<div class="backlinks-loading">正在加载…</div>';
 
-        fetch('/api/backlinks?path=' + encodeURIComponent(pagePath), {
-          credentials: 'same-origin'
-        })
-        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-        .then(function(res) {
-          if (!res.ok) throw new Error((res.data && res.data.error) || '加载失败');
-          renderBacklinks(res.data.backlinks || []);
-          backlinksLoaded = true;
-        })
-        .catch(function(e) {
-          backlinksPanel.innerHTML =
-            '<div class="backlinks-title">反向链接</div>' +
-            '<div class="backlinks-error">加载失败：' + esc(e.message) + '</div>';
-        });
+        (async function() {
+          try {
+            const r = await fetch('/api/backlinks?path=' + encodeURIComponent(pagePath), {
+              credentials: 'same-origin'
+            });
+            const data = await r.json();
+            if (!r.ok) throw new Error((data && data.error) || '加载失败');
+            renderBacklinks(data.backlinks || []);
+            backlinksLoaded = true;
+          } catch (e) {
+            backlinksPanel.innerHTML =
+              '<div class="backlinks-title">反向链接</div>' +
+              '<div class="backlinks-error">加载失败：' + esc(e.message) + '</div>';
+          }
+        })();
       });
-    })
-    .catch(function(e) {
+    } catch (e) {
       console.error('[initPageActions] 失败:', e);
-    });
+    }
+  })();
 })();

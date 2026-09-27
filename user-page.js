@@ -99,27 +99,26 @@
       }).join('');
     }
 
-    function fetchMessages() {
+    async function fetchMessages() {
       listEl.innerHTML = '<div class="user-messages-loading">正在加载…</div>';
-      fetch('/api/messages', { credentials: 'same-origin' })
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-          if (!data || !Array.isArray(data.messages)) {
-            listEl.innerHTML = '<div class="user-messages-empty">加载失败</div>';
-            return;
-          }
-          messages = data.messages;
-          updateBadge(data.unread || 0);
-          renderList();
-          loaded = true;
-        })
-        .catch(function(e) {
-          listEl.innerHTML = '<div class="user-messages-empty">网络错误：' + esc(e.message) + '</div>';
-        });
+      try {
+        const r = await fetch('/api/messages', { credentials: 'same-origin' });
+        const d = await r.json();
+        if (!d || !Array.isArray(d.messages)) {
+          listEl.innerHTML = '<div class="user-messages-empty">加载失败</div>';
+          return;
+        }
+        messages = d.messages;
+        updateBadge(d.unread || 0);
+        renderList();
+        loaded = true;
+      } catch (e) {
+        listEl.innerHTML = '<div class="user-messages-empty">网络错误：' + esc(e.message) + '</div>';
+      }
     }
 
     // 点击消息 → 展开 / 折叠；展开时标记已读
-    listEl.addEventListener('click', function(e) {
+    listEl.addEventListener('click', async function(e) {
       const item = e.target.closest && e.target.closest('.msg-item');
       if (!item) return;
 
@@ -152,21 +151,22 @@
         : esc(m.content).replace(/\n/g, '<br>');
 
       if (!m.read_at) {
-        fetch('/api/messages', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: id })
-        })
-          .then(function(r) { return r.json(); })
-          .then(function(res) {
-            if (res && res.success) {
-              m.read_at = Date.now();
-              item.classList.remove('msg-unread');
-              updateBadge(res.unread || 0);
-            }
-          })
-          .catch(function() {});
+        try {
+          const r = await fetch('/api/messages', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id })
+          });
+          const res = await r.json();
+          if (res && res.success) {
+            m.read_at = Date.now();
+            item.classList.remove('msg-unread');
+            updateBadge(res.unread || 0);
+          }
+        } catch (e) {
+          // 静默
+        }
       }
     });
 
@@ -176,14 +176,17 @@
     });
 
     // 进页面就拉一次，拿未读数
-    fetch('/api/messages', { credentials: 'same-origin' })
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        if (data && typeof data.unread === 'number') {
-          updateBadge(data.unread);
+    (async function fetchUnread() {
+      try {
+        const r = await fetch('/api/messages', { credentials: 'same-origin' });
+        const d = await r.json();
+        if (d && typeof d.unread === 'number') {
+          updateBadge(d.unread);
         }
-      })
-      .catch(function() {});
+      } catch (e) {
+        // 静默
+      }
+    })();
   }
 
   function bindSettings() {
@@ -206,7 +209,7 @@
           const reader = new FileReader();
           reader.onload = function() {
             const img = new Image();
-            img.onload = function() {
+            img.onload = async function() {
               // 居中裁剪到 256×256
               const size = Math.min(img.width, img.height);
               const sx = (img.width - size) / 2;
@@ -221,28 +224,29 @@
               avatarBtn.disabled = true;
               avatarBtn.textContent = '上传中…';
 
-              fetch('/api/update-profile', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ avatar: dataUrl })
-              })
-              .then(function(r) {
-                return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-              })
-              .then(async function(res) {
-                if (res.ok) { location.reload(); }
-                else {
-                  await fw.ui.alert('上传失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
-                  avatarBtn.disabled = false;
-                  avatarBtn.textContent = '更改头像';
+              try {
+                const r = await fetch('/api/update-profile', {
+                  method: 'POST',
+                  credentials: 'same-origin',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ avatar: dataUrl })
+                });
+                const res = await r.json();
+
+                if (r.ok) {
+                  location.reload();
+                  return;
                 }
-              })
-              .catch(async function(e) {
+                await fw.ui.alert(
+                  '上传失败：' + ((res && res.error) || '未知错误'),
+                  { type: 'error' }
+                );
+              } catch (e) {
                 await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-                avatarBtn.disabled = false;
-                avatarBtn.textContent = '更改头像';
-              });
+              }
+
+              avatarBtn.disabled = false;
+              avatarBtn.textContent = '更改头像';
             };
             img.onerror = function() { fw.ui.alert('图片格式无法解析', { type: 'error' }); };
             img.src = reader.result;
@@ -372,28 +376,29 @@
         bioSave.disabled = true;
         bioSave.textContent = '保存中…';
 
-        fetch('/api/update-profile', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ bio: bioValue, bio_css: cssValue })
-        })
-        .then(function(r) {
-          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-        })
-        .then(async function(res) {
-          if (res.ok) { location.reload(); }
-          else {
-            await fw.ui.alert('保存失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
-            bioSave.disabled = false;
-            bioSave.textContent = '保存';
+        try {
+          const r = await fetch('/api/update-profile', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ bio: bioValue, bio_css: cssValue })
+          });
+          const res = await r.json();
+
+          if (r.ok) {
+            location.reload();
+            return;
           }
-        })
-        .catch(async function(e) {
+          await fw.ui.alert(
+            '保存失败：' + ((res && res.error) || '未知错误'),
+            { type: 'error' }
+          );
+        } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          bioSave.disabled = false;
-          bioSave.textContent = '保存';
-        });
+        }
+
+        bioSave.disabled = false;
+        bioSave.textContent = '保存';
       });
     }
 
@@ -417,37 +422,39 @@
     const tabSizeSelect = el('usTabSize');
     if (tabSizeSelect) {
       tabSizeSelect.value = String(safeTabSize);
-      tabSizeSelect.addEventListener('change', function() {
+      tabSizeSelect.addEventListener('change', async function() {
         const newSize = Number(tabSizeSelect.value);
         const oldValue = tabSize;
         tabSizeSelect.disabled = true;
 
-        fetch('/api/update-preferences', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tabSize: newSize })
-        })
-        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-        .then(function(res) {
-          if (res.ok && res.data.success) {
-            tabSize = res.data.tabSize;
+        try {
+          const r = await fetch('/api/update-preferences', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tabSize: newSize })
+          });
+          const res = await r.json();
+
+          if (r.ok && res.success) {
+            tabSize = res.tabSize;
             // 同步全局用户对象
             if (window.fw.getCurrentUser && window.fw.getCurrentUser()) {
               window.fw.getCurrentUser().tab_size = tabSize;
             }
           } else {
             tabSizeSelect.value = String(oldValue);
-            fw.ui.alert('保存失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+            fw.ui.alert(
+              '保存失败：' + ((res && res.error) || '未知错误'),
+              { type: 'error' }
+            );
           }
-        })
-        .catch(function(e) {
+        } catch (e) {
           tabSizeSelect.value = String(oldValue);
           fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-        })
-        .finally(function() {
+        } finally {
           tabSizeSelect.disabled = false;
-        });
+        }
       });
     }
 
@@ -472,17 +479,17 @@
             method: 'POST',
             credentials: 'same-origin'
           });
-          const data = await r.json();
-          if (r.ok && data.success) {
+          const res = await r.json();
+          if (r.ok && res.success) {
             await fw.ui.alert(
               '反链重建完成。\n\n' +
-              '扫描页面：' + (data.pageCount || 0) + ' 个\n' +
-              '目标页面：' + (data.targetCount || 0) + ' 个',
+              '扫描页面：' + (res.pageCount || 0) + ' 个\n' +
+              '目标页面：' + (res.targetCount || 0) + ' 个',
               { type: 'success' }
             );
           } else {
             await fw.ui.alert(
-              '重建失败：' + ((data && data.error) || '未知错误'),
+              '重建失败：' + ((res && res.error) || '未知错误'),
               { type: 'error' }
             );
           }
@@ -499,9 +506,12 @@
     if (logoutBtn) {
       logoutBtn.addEventListener('click', async function() {
         if (!await fw.ui.confirm('确定退出登录？', { type: 'warn' })) return;
-        fetch('/api/logout', { method: 'POST', credentials: 'same-origin' })
-          .then(function() { location.href = '/'; })
-          .catch(function(e) { fw.ui.alert('网络错误：' + e.message, { type: 'error' }); });
+        try {
+          await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+          location.href = '/';
+        } catch (e) {
+          fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+        }
       });
     }
 
@@ -545,30 +555,30 @@
         deleteAccountBtn.disabled = true;
         deleteAccountBtn.textContent = '注销中…';
 
-        fetch('/api/delete-account', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password: password })
-        })
-        .then(function(r) {
-          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-        })
-        .then(async function(res) {
-          if (res.ok) {
+        try {
+          const r = await fetch('/api/delete-account', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: password })
+          });
+          const res = await r.json();
+
+          if (r.ok) {
             await fw.ui.alert('账号已注销。\n\n即将返回主页。', { type: 'success' });
             setTimeout(function() { location.href = '/'; }, 1500);
-          } else {
-            await fw.ui.alert('注销失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
-            deleteAccountBtn.disabled = false;
-            deleteAccountBtn.textContent = '注销账号';
+            return;
           }
-        })
-        .catch(async function(e) {
+          await fw.ui.alert(
+            '注销失败：' + ((res && res.error) || '未知错误'),
+            { type: 'error' }
+          );
+        } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          deleteAccountBtn.disabled = false;
-          deleteAccountBtn.textContent = '注销账号';
-        });
+        }
+
+        deleteAccountBtn.disabled = false;
+        deleteAccountBtn.textContent = '注销账号';
       });
     }
 
@@ -650,16 +660,15 @@
               { type: 'success' }
             );
             location.href = '/users/' + encodeURIComponent(res.username);
-          } else {
-            errEl.textContent = (res && res.error) || '更改失败';
-            submitBtn.disabled = false;
-            submitBtn.textContent = '确认更改';
+            return;
           }
+          errEl.textContent = (res && res.error) || '更改失败';
         } catch (e) {
           errEl.textContent = '网络错误：' + e.message;
-          submitBtn.disabled = false;
-          submitBtn.textContent = '确认更改';
         }
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = '确认更改';
       });
 
       [newInput, pwdInput].forEach(function(inp) {
@@ -747,16 +756,15 @@
           if (r.ok && res.success) {
             close();
             await fw.ui.alert('密码已更改。', { type: 'success' });
-          } else {
-            errEl.textContent = (res && res.error) || '更改失败';
-            submitBtn.disabled = false;
-            submitBtn.textContent = '确认更改';
+            return;
           }
+          errEl.textContent = (res && res.error) || '更改失败';
         } catch (e) {
           errEl.textContent = '网络错误：' + e.message;
-          submitBtn.disabled = false;
-          submitBtn.textContent = '确认更改';
         }
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = '确认更改';
       });
 
       [oldInput, newInput, confirmInput].forEach(function(inp) {
@@ -819,47 +827,47 @@
       });
     });
 
-    function submitPunishment(btn, action, durationMs) {
+    async function submitPunishment(btn, action, durationMs) {
       btn.disabled = true;
       const oldText = btn.textContent;
       btn.textContent = '处理中…';
 
-      fetch('/api/punish-user', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          targetId: targetUserId,
-          action: action,
-          durationMs: durationMs || 0
-        })
-      })
-      .then(function(r) {
-        return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-      })
-      .then(async function(res) {
-        if (res.ok && res.data.success) {
-          if (res.data.applied) {
+      try {
+        const r = await fetch('/api/punish-user', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            targetId: targetUserId,
+            action: action,
+            durationMs: durationMs || 0
+          })
+        });
+        const res = await r.json();
+
+        if (r.ok && res.success) {
+          if (res.applied) {
             const label = {
               mute: '禁言', ban: '封禁',
               unmute: '解除禁言', unban: '解除封禁'
             }[action] || action;
             await fw.ui.alert('已执行：' + label + '\n\n页面将刷新。', { type: 'success' });
             location.reload();
-          } else {
-            await fw.ui.alert(res.data.message || '已记录你的同意', { type: 'info' });
-            btn.disabled = false;
-            btn.textContent = oldText;
+            return;
           }
+          await fw.ui.alert(res.message || '已记录你的同意', { type: 'info' });
         } else {
-          await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+          await fw.ui.alert(
+            '失败：' + ((res && res.error) || '未知错误'),
+            { type: 'error' }
+          );
         }
-      })
-      .catch(async function(e) {
+      } catch (e) {
         await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-        btn.disabled = false;
-        btn.textContent = oldText;
-      });
+      }
+
+      btn.disabled = false;
+      btn.textContent = oldText;
     }
 
     const muteBtn = el('uaToggleMute');
@@ -904,30 +912,30 @@
         const oldText = adminToggle.textContent;
         adminToggle.textContent = '处理中…';
 
-        fetch('/api/set-admin', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: username, admin: makeAdmin })
-        })
-        .then(function(r) {
-          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-        })
-        .then(async function(res) {
-          if (res.ok) {
+        try {
+          const r = await fetch('/api/set-admin', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username, admin: makeAdmin })
+          });
+          const res = await r.json();
+
+          if (r.ok) {
             await fw.ui.alert('已' + (makeAdmin ? '设为管理员' : '取消管理员') + '。', { type: 'success' });
             location.reload();
-          } else {
-            await fw.ui.alert('失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
-            adminToggle.disabled = false;
-            adminToggle.textContent = oldText;
+            return;
           }
-        })
-        .catch(async function(e) {
+          await fw.ui.alert(
+            '失败：' + ((res && res.error) || '未知错误'),
+            { type: 'error' }
+          );
+        } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          adminToggle.disabled = false;
-          adminToggle.textContent = oldText;
-        });
+        }
+
+        adminToggle.disabled = false;
+        adminToggle.textContent = oldText;
       });
     }
 
@@ -961,23 +969,26 @@
               trusted: makeTrusted
             })
           });
-          const data = await r.json();
-          if (r.ok && data.success) {
+          const res = await r.json();
+
+          if (r.ok && res.success) {
             await fw.ui.alert(
               '已' + (makeTrusted ? '信任' : '取消信任') + '「' + username + '」。',
               { type: 'success' }
             );
             location.reload();
-          } else {
-            await fw.ui.alert('失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
-            trustToggle.disabled = false;
-            trustToggle.textContent = oldText;
+            return;
           }
+          await fw.ui.alert(
+            '失败：' + ((res && res.error) || '未知错误'),
+            { type: 'error' }
+          );
         } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          trustToggle.disabled = false;
-          trustToggle.textContent = oldText;
         }
+
+        trustToggle.disabled = false;
+        trustToggle.textContent = oldText;
       });
     }
 
@@ -1057,36 +1068,36 @@
         transferBtn.disabled = true;
         transferBtn.textContent = '接替中…';
 
-        fetch('/api/transfer-owner', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: username, password: password })
-        })
-        .then(function(r) {
-          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-        })
-        .then(async function(res) {
-          if (res.ok) {
+        try {
+          const r = await fetch('/api/transfer-owner', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username, password: password })
+          });
+          const res = await r.json();
+
+          if (r.ok) {
             await fw.ui.alert(
               '接替完成\n\n' +
-              '新站长：' + res.data.newOwner + '\n' +
-              '旧站长：' + res.data.formerOwner + '\n\n' +
+              '新站长：' + res.newOwner + '\n' +
+              '旧站长：' + res.formerOwner + '\n\n' +
               '将在 2 秒后返回主页。',
               { type: 'success' }
             );
             setTimeout(function() { location.href = '/'; }, 2000);
-          } else {
-            await fw.ui.alert('接替失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
-            transferBtn.disabled = false;
-            transferBtn.textContent = '接替站长身份';
+            return;
           }
-        })
-        .catch(async function(e) {
+          await fw.ui.alert(
+            '接替失败：' + ((res && res.error) || '未知错误'),
+            { type: 'error' }
+          );
+        } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          transferBtn.disabled = false;
-          transferBtn.textContent = '接替站长身份';
-        });
+        }
+
+        transferBtn.disabled = false;
+        transferBtn.textContent = '接替站长身份';
       });
     }
   }
