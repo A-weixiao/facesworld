@@ -87,12 +87,15 @@ export async function onRequestGet(context) {
         };
       }
 
-      //  记录最后活跃时间（用于"最近活跃的审核员"）
+      //  记录最后活跃时间（6 小时节流 —— 避免每次页面加载都写 D1）
       if (user) {
-        context.waitUntil(
-          env.DB.prepare('UPDATE users SET last_active_at = ? WHERE id = ?')
-            .bind(Date.now(), user.id).run().catch(function () {})
-        );
+        var nowTs = Date.now();
+        if (nowTs - (user.lastActiveAt || 0) > 6 * 60 * 60 * 1000) {
+          context.waitUntil(
+            env.DB.prepare('UPDATE users SET last_active_at = ? WHERE id = ?')
+              .bind(nowTs, user.id).run().catch(function () {})
+          );
+        }
       }
     }
   } catch (e) {

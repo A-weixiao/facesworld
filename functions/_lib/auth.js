@@ -100,7 +100,7 @@ export async function getUserFromRequest(request, env) {
   if (!token) return null;
   const row = await env.DB.prepare(
     'SELECT s.token, s.expires_at, u.id, u.username, ' +
-    'u.is_owner, u.is_admin, u.mute_until, u.ban_until ' +
+    'u.is_owner, u.is_admin, u.mute_until, u.ban_until, u.last_active_at ' +
     'FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?'
   ).bind(token).first();
   if (!row) return null;
@@ -119,7 +119,8 @@ export async function getUserFromRequest(request, env) {
     mute_until: muteUntil,
     ban_until: banUntil,
     muted:  muteUntil > now,
-    banned: banUntil > now
+    banned: banUntil > now,
+    lastActiveAt: Number(row.last_active_at) || 0
   };
 }
 

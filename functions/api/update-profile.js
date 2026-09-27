@@ -131,7 +131,7 @@ var ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
   'font-size': /^[\d.]+(px|em|rem|%|pt)$|^[a-z]+$/i,
   'font-weight': /^(normal|bold|bolder|lighter|[1-9]00)$/i,
   'font-style': /^(normal|italic|oblique)$/i,
-  'font-family': /^[a-z0-9\s,"\-]+$/i,
+  'font-family': /^[a-z0-9\s,\-]+$/i,
   'line-height': /^[\d.]+(px|em|rem|%)?$|^(normal)$/i,
   'letter-spacing': /^-?[\d.]+(px|em|rem)$|^(normal)$/i,
   'text-align': /^(left|right|center|justify)$/i,

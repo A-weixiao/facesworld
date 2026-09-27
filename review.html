@@ -431,7 +431,9 @@
       var STATUS_LABEL = {
         pending: '待审核',
         approved: '已通过',
-        rejected: '已拒绝'
+        rejected: '已拒绝',
+        deleted: '已删除',
+        ignored: '已忽略'
       };
 
       function formatTime(ts) {
@@ -864,7 +866,7 @@
           } else {
             previewHtml =
               '<iframe class="rv-preview-frame" src="/' + escapeAttr(targetPath) + '" ' +
-                'sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals">' +
+                'sandbox="allow-scripts allow-forms allow-popups allow-modals">' +
               '</iframe>';
           }
         }
