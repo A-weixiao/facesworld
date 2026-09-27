@@ -1284,6 +1284,10 @@
           });
         }
 
+        btn.addEventListener('click', openPanel);
+        closeBtn.addEventListener('click', function() { closePanel(); });
+        saveBtn.addEventListener('click', save);
+
         window.addEventListener('beforeunload', function(e) {
           if (!panel.hidden && isDirty) e.preventDefault();
         });

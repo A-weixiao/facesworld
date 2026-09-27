@@ -51,6 +51,7 @@
       <div class="section-title">创作者工具</div>
       <ul>
         <li><a href="/local--files.html">站内图片</a></li>
+        <li><a href="/tutorial.html">创作者教程</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
