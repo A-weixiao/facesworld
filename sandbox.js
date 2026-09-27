@@ -1,8 +1,5 @@
-/* ==============================================================
-   sandbox.js — 沙盒站专属逻辑
-   依赖：/js/core.js、/js/layout.js、/js/account.js（已注入 header / sidebar / footer / modal / 账号系统）
-        /common.css
-   ============================================================== */
+// 沙盒站专属逻辑
+// 依赖：core.js / layout.js / account.js / common.css
 
 (function() {
   'use strict';
@@ -27,10 +24,6 @@
     ready:    '可上线'
   };
 
-  // ============================================================
-  // 工具函数
-  // ============================================================
-
   function stripHtml(html) {
     var tmp = document.createElement('div');
     tmp.innerHTML = html || '';
@@ -43,12 +36,9 @@
     return fetch(path, opts);
   }
 
-  // ============================================================
-  // 提交审核按钮 —— 事件委托
-  // ============================================================
+  // 事件委托：提交审核按钮优先，整卡点击 → 新标签打开草稿
   if (listEl) {
     listEl.addEventListener('click', function (e) {
-      //  1) 提交审核按钮优先
       var btn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
       if (btn) {
         e.stopPropagation();
@@ -56,7 +46,6 @@
         return;
       }
 
-      //  2) 整卡点击 → 新标签打开草稿
       var card = e.target && e.target.closest && e.target.closest('.sb-card');
       if (!card) return;
       var url = card.getAttribute('data-url');
@@ -65,9 +54,6 @@
     });
   }
 
-  // ============================================================
-  // 加载并渲染草稿列表
-  // ============================================================
   function loadDrafts() {
     statsEl.textContent = '正在加载…';
     api('/api/drafts')
@@ -86,9 +72,6 @@
       });
   }
 
-  // ============================================================
-  // 发布按钮点击处理
-  // ============================================================
   async function onPublishClick(btn) {
     var path = btn.getAttribute('data-path');
     if (!path) return;
@@ -129,11 +112,7 @@
     });
   }
 
-  // ============================================================
-  // 加载并渲染草稿列表
-  // ============================================================
   function render(drafts) {
-    //  搜索过滤
     var kw = (searchInput && searchInput.value || '').trim().toLowerCase();
     var filtered = drafts;
     if (kw) {
@@ -188,7 +167,6 @@
           '</div>'
         : '';
 
-      // 同源，草稿链接用绝对路径
       var draftUrl = '/' + String(d.path).replace(/^\//, '');
 
       var cu = fw.getCurrentUser && fw.getCurrentUser();
@@ -210,11 +188,7 @@
     }).join('');
   }
 
-  // ============================================================
-  // 表单展开 / 收起
-  // ============================================================
-
-  //  搜索框实时过滤（防抖 200ms）
+  // 搜索框实时过滤（防抖 200ms）
   if (searchInput) {
     var searchTimer = null;
     searchInput.addEventListener('input', function() {
@@ -254,9 +228,6 @@
     fileNameInput.focus();
   }
 
-  // ============================================================
-  // 提交新草稿
-  // ============================================================
   submitBtn.addEventListener('click', function() {
     if (!fw.getCurrentUser || !fw.getCurrentUser()) {
       if (window.fw.openAuth) window.fw.openAuth('login');
@@ -271,6 +242,7 @@
 
     fname = fname.replace(/^.*[\\/]/, '');
 
+    // 服务端还会再校验一次
     if (/[\u4e00-\u9fa5]/.test(fname)) {
       showFileError('文件名不能包含中文');
       return;
@@ -330,15 +302,11 @@
     });
   });
 
-  // ============================================================
-  // 监听登录状态变化
-  // ============================================================
+  // 登录/登出后重载列表
   window.addEventListener('authchange', function(e) {
-    //  登录 / 登出后重载列表（草稿列表对所有人都一样）
     loadDrafts();
   });
 
-  // 初始加载
   loadDrafts();
 
 })();

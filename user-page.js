@@ -1,6 +1,4 @@
-/* ==============================================================
-   user-page.js — 用户页面的交互逻辑
-   ============================================================== */
+// 用户页面交互：tab 切换 + 消息 + 设置 + 管理
 
 (function() {
   'use strict';
@@ -16,9 +14,7 @@
 
   function el(id) { return document.getElementById(id); }
 
-  // ============================================================
   // Tab 切换（所有人都能切）
-  // ============================================================
   var tabs = document.querySelectorAll('.user-tab');
   var panes = document.querySelectorAll('.user-pane');
   tabs.forEach(function(tab) {
@@ -38,10 +34,9 @@
     });
   });
 
-  // ============================================================
-  // 消息（仅自己）
-  // ============================================================
   if (isSelf) bindMessages();
+  if (isSelf) bindSettings();
+  if ((isOwnerViewing || isAdminViewing) && !isSelf) bindAdmin();
 
   function bindMessages() {
     var tab = document.getElementById('userMessagesTab');
@@ -90,7 +85,7 @@
           senderName = '<span class="msg-sender-system">系统</span>';
         }
 
-        //  预览：折叠所有空白 + 截断
+        // 预览：折叠所有空白 + 截断
         var flat = String(m.content || '').replace(/\s+/g, ' ').trim();
         var preview = flat.length > 60 ? flat.slice(0, 60) + '…' : flat;
 
@@ -123,15 +118,15 @@
         });
     }
 
-    //  点击消息 → 展开 / 折叠；展开时标记已读
+    // 点击消息 → 展开 / 折叠；展开时标记已读
     listEl.addEventListener('click', function (e) {
       var item = e.target.closest && e.target.closest('.msg-item');
       if (!item) return;
 
-      //  点击详情区域的链接 → 不折叠
+      // 点击详情里的链接 → 不折叠
       if (e.target.closest && e.target.closest('.msg-detail a')) return;
 
-      //  在详情区域选中文字（有选区） → 不折叠
+      // 在详情里选中文字 → 不折叠
       if (item.classList.contains('msg-expanded')) {
         var sel = window.getSelection();
         if (sel && sel.toString().length > 0) return;
@@ -144,21 +139,18 @@
 
       var detailEl = item.querySelector('.msg-detail');
 
-      //  已展开 → 折叠
       if (item.classList.contains('msg-expanded')) {
         item.classList.remove('msg-expanded');
         detailEl.hidden = true;
         return;
       }
 
-      //  展开：渲染完整内容
       item.classList.add('msg-expanded');
       detailEl.hidden = false;
       detailEl.innerHTML = (typeof window.fw.renderUserContent === 'function')
         ? window.fw.renderUserContent(m.content)
         : esc(m.content).replace(/\n/g, '<br>');
 
-      //  标记已读（如果未读）
       if (!m.read_at) {
         fetch('/api/messages', {
           method: 'POST',
@@ -178,12 +170,12 @@
       }
     });
 
-    //  打开 tab 时加载
+    // 打开 tab 时按需加载
     tab.addEventListener('click', function () {
       if (!loaded) fetchMessages();
     });
 
-    //  进页面就拉一次，拿未读数
+    // 进页面就拉一次，拿未读数
     fetch('/api/messages', { credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
       .then(function (data) {
@@ -194,26 +186,10 @@
       .catch(function () {});
   }
 
-
-  // ============================================================
-  // 设置功能（仅自己）
-  // ============================================================
-  if (isSelf) bindSettings();
-
-  // ============================================================
-  // 管理功能（站长看别人）
-  // ============================================================
-  if ((isOwnerViewing || isAdminViewing) && !isSelf) bindAdmin();
-
-  // ============================================================
-  // 设置
-  // ============================================================
   function bindSettings() {
-    //  归一化非法 tabSize
     var VALID_TAB_SIZES = [1, 2, 3, 4, 5, 6, 8, 10, 12];
     if (VALID_TAB_SIZES.indexOf(tabSize) === -1) tabSize = 2;
 
-    // ---- 更改头像 ----
     var avatarBtn = el('usEditAvatar');
     if (avatarBtn) {
       avatarBtn.addEventListener('click', function() {
@@ -231,6 +207,7 @@
           reader.onload = function() {
             var img = new Image();
             img.onload = function() {
+              // 居中裁剪到 256×256
               var size = Math.min(img.width, img.height);
               var sx = (img.width - size) / 2;
               var sy = (img.height - size) / 2;
@@ -276,7 +253,6 @@
       });
     }
 
-    // ---- 更改个人简介（页面内编辑） ----
     var bioBtn = el('usEditBio');
     var bioEditor = el('bioEditor');
     var bioSimple = el('bioSimple');
@@ -304,7 +280,7 @@
       return out.join('\n');
     }
 
-    // HTML → 纯文本（用于切换时同步，不保留标签）
+    // HTML → 纯文本（切换模式时同步，不保留标签）
     function htmlToText(html) {
       var tmp = document.createElement('div');
       tmp.innerHTML = String(html || '')
@@ -317,7 +293,6 @@
         .trim();
     }
 
-    // 切换模式时统一同步
     function setMode(mode) {
       if (mode === 'advanced') {
         bioHtml.value = textToHtml(bioTextarea.value);
@@ -337,20 +312,18 @@
         var rawBio = data.bio || '';
         var rawCss = data.bio_css || '';
 
-        // 检测 bio 是否含 HTML 标签
         var hasHtml = /<[a-z][^>]*>/i.test(rawBio);
 
         bioHtml.value = rawBio;
         bioCss.value = rawCss;
 
         if (hasHtml) {
-          // 默认高级模式
+          // 已含 HTML → 默认高级模式
           bioTextarea.value = '';
           bioSimple.hidden = true;
           bioAdvanced.hidden = false;
           bioAdvancedToggle.textContent = '基础设置';
         } else {
-          // 默认基础模式
           bioTextarea.value = rawBio;
           bioSimple.hidden = false;
           bioAdvanced.hidden = true;
@@ -424,7 +397,6 @@
       });
     }
 
-    // ---- 更改用户名 ----
     var changeUsernameBtn = el('usChangeUsername');
     if (changeUsernameBtn) {
       changeUsernameBtn.addEventListener('click', function () {
@@ -432,7 +404,6 @@
       });
     }
 
-    // ---- 更改密码 ----
     var changePasswordBtn = el('usChangePassword');
     if (changePasswordBtn) {
       changePasswordBtn.addEventListener('click', function () {
@@ -440,9 +411,8 @@
       });
     }
 
-    // ---- Tab 键缩进 ----
-    var VALID_TAB_SIZES = [1, 2, 3, 4, 5, 6, 8, 10, 12];
-    var safeTabSize = VALID_TAB_SIZES.indexOf(tabSize) !== -1 ? tabSize : 2;
+    var VALID_TAB_SIZES_2 = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+    var safeTabSize = VALID_TAB_SIZES_2.indexOf(tabSize) !== -1 ? tabSize : 2;
 
     var tabSizeSelect = el('usTabSize');
     if (tabSizeSelect) {
@@ -462,7 +432,7 @@
         .then(function (res) {
           if (res.ok && res.data.success) {
             tabSize = res.data.tabSize;
-            // 同步更新全局用户对象
+            // 同步全局用户对象
             if (window.fw.getCurrentUser && window.fw.getCurrentUser()) {
               window.fw.getCurrentUser().tab_size = tabSize;
             }
@@ -481,7 +451,7 @@
       });
     }
 
-    // ---- 特殊选项：重建反链（仅站长） ----
+    // 重建反链（仅站长）
     var rebuildBtn = el('usRebuildBacklinks');
     if (rebuildBtn) {
       rebuildBtn.addEventListener('click', async function () {
@@ -525,7 +495,6 @@
       });
     }
 
-    // ---- 退出登录 ----
     var logoutBtn = el('usLogout');
     if (logoutBtn) {
       logoutBtn.addEventListener('click', async function() {
@@ -536,7 +505,6 @@
       });
     }
 
-    // ---- 注销账号 ----
     var deleteAccountBtn = el('usDeleteAccount');
     if (deleteAccountBtn) {
       deleteAccountBtn.addEventListener('click', async function() {
@@ -603,9 +571,7 @@
         });
       });
     }
-    // ============================================================
-    // 更改用户名
-    // ============================================================
+
     function openChangeUsernameModal() {
       var old = document.getElementById('changeUsernameModal');
       if (old) old.parentNode.removeChild(old);
@@ -704,9 +670,6 @@
       });
     }
 
-    // ============================================================
-    // 更改密码
-    // ============================================================
     function openChangePasswordModal() {
       var old = document.getElementById('changePasswordModal');
       if (old) old.parentNode.removeChild(old);
@@ -805,14 +768,7 @@
     }
   }
 
-  // ============================================================
-  // 管理（站长看别人）
-  // ============================================================
   function bindAdmin() {
-
-    // ============================================================
-    // 弹窗注入：时长选择
-    // ============================================================
     if (!document.getElementById('punishModal')) {
       var modalHtml =
         '<div class="auth-modal" id="punishModal" hidden>' +
@@ -863,9 +819,6 @@
       });
     });
 
-    // ============================================================
-    // 提交惩罚（禁言/封禁/解除）
-    // ============================================================
     function submitPunishment(btn, action, durationMs) {
       btn.disabled = true;
       var oldText = btn.textContent;
@@ -908,10 +861,7 @@
         btn.textContent = oldText;
       });
     }
-    
-    // ============================================================
-    // 禁言
-    // ============================================================
+
     var muteBtn = el('uaToggleMute');
     if (muteBtn) {
       muteBtn.addEventListener('click', async function() {
@@ -925,9 +875,6 @@
       });
     }
 
-    // ============================================================
-    // 封禁
-    // ============================================================
     var banBtn = el('uaToggleBan');
     if (banBtn) {
       banBtn.addEventListener('click', async function() {
@@ -941,9 +888,6 @@
       });
     }
 
-    // ============================================================
-    // 设为/取消管理员（合并后）
-    // ============================================================
     var adminToggle = el('uaToggleAdmin');
     if (adminToggle) {
       adminToggle.addEventListener('click', async function() {
@@ -987,9 +931,6 @@
       });
     }
 
-    // ============================================================
-    // 信任此用户
-    // ============================================================
     var trustToggle = el('uaToggleTrust');
     if (trustToggle) {
       trustToggle.addEventListener('click', async function () {
@@ -1040,9 +981,6 @@
       });
     }
 
-    // ============================================================
-    // 接替站长身份（原有逻辑，保持不变）
-    // ============================================================
     var transferBtn = el('uaTransferOwner');
     if (transferBtn) {
       transferBtn.addEventListener('click', async function() {

@@ -515,7 +515,6 @@
       justify-content: flex-end;
     }
 
-    /* ===== 评论区 Markdown 输出 ===== */
     .forum-content p { margin: 0 0 8px 0; }
     .forum-content p:last-child { margin-bottom: 0; }
 
@@ -631,7 +630,6 @@
       box-sizing: border-box;
     }
 
-    /* 已勾选：SVG 对勾 + 边框变亮 */
     .forum-content input[disabled]:checked {
       border-color: var(--text-link-hover);
       background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23d4d4d4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3 8l3.5 3.5L13 5'/%3E%3C/svg%3E");
@@ -728,8 +726,6 @@
     var esc = window.fw.esc;
     var escapeAttr = window.fw.escapeAttr;
 
-    // ---------- 读取 URL 里的 path ----------
-    //  从 hash 读路径：#path=xxx
     function getQueryPath() {
       try {
         var hash = location.hash || '';
@@ -783,7 +779,6 @@
         ? window.fw.renderAvatar(c.author, avatarClass, isDeleted, c.authorId)
         : '<div class="' + avatarClass + '">' + esc((c.author || '?').charAt(0).toUpperCase()) + '</div>';
 
-      //  实时用户名（改名后立即可见，无需刷新）
       var liveName = (typeof window.fw.liveUsername === 'function')
         ? window.fw.liveUsername(c.authorId, c.author)
         : c.author;
@@ -1185,7 +1180,6 @@
       var id = btn.getAttribute('data-id');
       if (!id) return;
 
-      //  防连点：上一个请求没回来时忽略
       if (btn.dataset.pending === '1') return;
       btn.dataset.pending = '1';
 
@@ -1195,9 +1189,6 @@
       var newCount = isLiked ? Math.max(0, oldCount - 1) : oldCount + 1;
       var c = comments.find(function(x) { return x.id === id; });
 
-      // ============================================================
-      //  乐观更新：立即改 UI（不等服务器）
-      // ============================================================
       btn.classList.toggle('liked', !isLiked);
       cntEl.textContent = String(newCount);
       btn.title = !isLiked ? '取消点赞' : '点赞';
@@ -1210,9 +1201,6 @@
         if (c) { c.likedByMe = isLiked; c.likeCount = oldCount; }
       }
 
-      // ============================================================
-      //  后台请求
-      // ============================================================
       fetch('/api/forum-like', {
         method: isLiked ? 'DELETE' : 'POST',
         credentials: 'same-origin',
@@ -1224,7 +1212,6 @@
       })
       .then(function(res) {
         if (res.ok && res.data.success) {
-          //  用服务器的真实值校正（可能和乐观值不同——别人同时点了）
           btn.classList.toggle('liked', res.data.liked);
           cntEl.textContent = String(res.data.likeCount || 0);
           btn.title = res.data.liked ? '取消点赞' : '点赞';

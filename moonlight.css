@@ -1,42 +1,32 @@
-/* ==============================================================
-   moonlight.css — 月之明系列板式专用样式
-   说明：所有规则基于 [data-theme="moonlight"] 选择器，
-        页面只需在 <html> 上写 data-theme="moonlight"，
-        无需额外的 .moonlight-* 类即可获得完整板式。
-   ============================================================== */
+/* 月之明系列板式样式，基于 [data-theme="moonlight"]。
+   页面在 <html> 上写 data-theme="moonlight" 即可，无需额外 class。 */
 
-/* ===== 月之明主题变量 ===== */
 [data-theme="moonlight"] {
   --tab-active-bg: rgba(26, 42, 80, 0.5);
-  /* 背景色（关键：补上 --bg-body / --bg-wrapper / --bg-content） */
   --bg-body: transparent;
   --bg-wrapper: transparent;
-  --bg-content: rgba(16, 28, 52, 0.7);   /* 补上：tab 内容区、激活 tab 都用它 */
+  --bg-content: rgba(16, 28, 52, 0.7);
   --bg-sidebar: rgba(6, 10, 22, 0.7);
   --bg-card: rgba(16, 28, 52, 0.7);
   --bg-nav: rgba(10, 18, 36, 0.8);
   --bg-placeholder: rgba(16, 28, 52, 0.7);
 
-  /* 文字色 */
   --text-primary: #dce8f8;
   --text-secondary: #a8c0e0;
   --text-muted: #7a9ab8;
   --text-link: #7ab0e8;
   --text-link-hover: #a8d0f8;
 
-  /* 边框色（分割线用） */
   --border-main: rgba(26, 42, 80, 0.5);
   --border-light: rgba(20, 40, 68, 0.4);
-  --border-dashed: rgba(42, 74, 122, 0.55);   /* 提亮：分割线更明显 */
+  --border-dashed: rgba(42, 74, 122, 0.55);
   --border-dotted: rgba(32, 56, 96, 0.5);
   --border-hover: rgba(74, 138, 189, 0.6);
 
-  /* 阴影与标题 */
   --shadow-wrapper: 0 0 30px rgba(0, 0, 0, 0.4);
   --link-hover-border: rgba(74, 138, 189, 0.6);
   --shadow-title: 1px 2px 3px rgba(100, 180, 255, 0.3);
 
-  /* 交互色 */
   --toggle-bg: rgba(10, 18, 36, 0.85);
   --toggle-color: #aac8f0;
   --toggle-hover-bg: rgba(20, 40, 68, 0.9);
@@ -44,7 +34,7 @@
   --nav-active-bg: rgba(26, 42, 80, 0.5);
 }
 
-/* ===== 背景（固定模糊背景图 + 深色底） ===== */
+/* 固定模糊背景图 + 深色底 */
 [data-theme="moonlight"] body {
   background: #080c1a;
 }
@@ -61,7 +51,6 @@
   z-index: -2;
 }
 
-/* ===== 主容器 ===== */
 [data-theme="moonlight"] .wiki-wrapper {
   background: rgba(8, 12, 26, 0.80);
   border-color: rgba(26, 42, 80, 0.5);
@@ -77,7 +66,7 @@
   border-right-color: rgba(20, 40, 68, 0.4);
 }
 
-/* ===== 头图 ===== */
+/* 头图：负 margin 撑到 wiki-wrapper 边缘 */
 [data-theme="moonlight"] .site-header {
   position: relative;
   overflow: hidden;
@@ -131,18 +120,15 @@
   text-shadow: 0 0 20px rgba(100, 180, 255, 0.3);
 }
 
-/* ===== 隐藏主题切换 ===== */
 [data-theme="moonlight"] .theme-toggle-wrapper {
   display: none;
 }
 
-/* ===== 基础元素 ===== */
 [data-theme="moonlight"] .site-footer {
   border-top-color: rgba(26, 42, 80, 0.4);
   color: var(--text-muted);
 }
 
-/* 分割线提亮：单独覆盖 opacity 与颜色，确保可见 */
 [data-theme="moonlight"] hr,
 [data-theme="moonlight"] .hr-divider {
   border-color: rgba(74, 138, 189, 0.55);
@@ -150,15 +136,13 @@
   opacity: 1;
 }
 
-/* ===== 标题 ===== */
 [data-theme="moonlight"] :is(.h3-title, .sub-head, h1, h2, h3) {
   color: var(--text-primary);
 }
 [data-theme="moonlight"] .h3-title {
-  border-bottom-color: rgba(74, 138, 189, 0.55);   /* 提亮下划线 */
+  border-bottom-color: rgba(74, 138, 189, 0.55);
 }
 
-/* ===== 区块 ===== */
 [data-theme="moonlight"] .lightblock {
   background: rgba(16, 28, 52, 0.7);
   border-color: rgba(20, 40, 68, 0.4);
@@ -170,7 +154,6 @@
   color: var(--text-secondary);
 }
 
-/* ===== 引用块 ===== */
 [data-theme="moonlight"] .styled-quote {
   background: rgba(16, 28, 52, 0.7);
   border-left-color: #4a8abd;
@@ -182,13 +165,12 @@
   color: var(--text-secondary);
 }
 
-/* ===== 表格 ===== */
 [data-theme="moonlight"] .wiki-content-table {
   border-color: rgba(20, 40, 68, 0.4);
   border-collapse: collapse;
 }
 [data-theme="moonlight"] :is(.wiki-content-table th, .wiki-content-table td) {
-  border-color: rgba(42, 74, 122, 0.5);   /* 提亮表格线 */
+  border-color: rgba(42, 74, 122, 0.5);
   color: var(--text-secondary);
 }
 [data-theme="moonlight"] .wiki-content-table th {
@@ -196,12 +178,10 @@
   color: var(--text-primary);
 }
 
-/* ===== 列表 ===== */
 [data-theme="moonlight"] :is(ul li, ol li) {
   color: var(--text-secondary);
 }
 
-/* ===== 折叠块 ===== */
 [data-theme="moonlight"] .collapsible-block-link {
   color: var(--text-link);
 }
@@ -214,19 +194,17 @@
   color: var(--text-secondary);
 }
 
-/* ===== 图片块 ===== */
 [data-theme="moonlight"] .scp-image-block {
   border-color: rgba(26, 42, 80, 0.4);
   background: rgba(16, 28, 52, 0.5);
 }
 [data-theme="moonlight"] .scp-image-block .scp-image-caption {
   color: #a0c0e0;
-  border-top-color: rgba(42, 74, 122, 0.5);   /* 提亮 */
+  border-top-color: rgba(42, 74, 122, 0.5);
 }
 
-/* ===== 标签页（Tabs） ===== */
 [data-theme="moonlight"] .wiki-tabs {
-  border-color: rgba(42, 74, 122, 0.5);        /* 提亮外框 */
+  border-color: rgba(42, 74, 122, 0.5);
   background: rgba(16, 28, 52, 0.7);
 }
 [data-theme="moonlight"] .wiki-tabs-nav {
@@ -255,7 +233,6 @@
   background: rgba(16, 28, 52, 0.55);
 }
 
-/* ===== 生存难度卡片 ===== */
 [data-theme="moonlight"] .survival-card {
   border-color: rgba(26, 42, 80, 0.6);
 }
@@ -263,14 +240,13 @@
   border-right-color: rgba(26, 42, 80, 0.5);
 }
 [data-theme="moonlight"] .survival-card .indicators .indicator {
-  border-left-color: rgba(42, 74, 122, 0.5);   /* 提亮 */
+  border-left-color: rgba(42, 74, 122, 0.5);
   border-bottom-color: rgba(42, 74, 122, 0.5);
 }
 
-/* ===== 侧栏 ===== */
 [data-theme="moonlight"] .left-sidebar .section-title {
   color: var(--text-muted);
-  border-bottom-color: rgba(42, 74, 122, 0.5);   /* 提亮 */
+  border-bottom-color: rgba(42, 74, 122, 0.5);
 }
 [data-theme="moonlight"] .left-sidebar ul li a {
   color: var(--text-link);
@@ -282,7 +258,6 @@
   background: rgba(20, 40, 68, 0.4);
 }
 
-/* ===== 汉堡按钮 ===== */
 [data-theme="moonlight"] .sidebar-toggle {
   background: rgba(10, 18, 36, 0.85);
   border-color: rgba(42, 74, 122, 0.5);
@@ -294,7 +269,6 @@
   background: #aac8f0;
 }
 
-/* ===== 页脚链接 ===== */
 [data-theme="moonlight"] .site-footer .footer-links a {
   color: var(--text-link);
   border-bottom-color: rgba(32, 56, 96, 0.4);
@@ -303,7 +277,6 @@
   color: var(--text-link-hover);
 }
 
-/* ===== 占位符 ===== */
 [data-theme="moonlight"] .placeholder-content h2 {
   color: var(--text-primary);
 }
@@ -311,7 +284,6 @@
   color: var(--text-muted);
 }
 
-/* ===== 区域页面：通知框 ===== */
 [data-theme="moonlight"] .region-content .notice-box {
   background: rgba(16, 28, 52, 0.7);
 }
@@ -322,20 +294,16 @@
   color: var(--text-primary);
 }
 
-/* ===== 区域页面：主标题（Region =) -1 这类） ===== */
 [data-theme="moonlight"] .level-title {
   color: var(--text-primary);
 }
 
-/* ===== 内联笑脸/哭脸装饰 ===== */
 [data-theme="moonlight"] :is(.inline-smile, .inline-cry, .inline-flat, .inline-joycry) {
   color: var(--text-primary);
 }
 
-/* ===== 响应式 ===== */
 @media (max-width: 768px) {
   [data-theme="moonlight"] .site-header {
-    /* min-height 已由 clamp 处理，这里只留 margin */
     margin: -15px -12px 20px;
     padding: 0;
   }
@@ -354,11 +322,7 @@
   }
 }
 
-/* ================================================================
-   右上角账号区适配
-   月光主题下 .site-header 用负 margin 撑到 wiki-wrapper 边缘，
-   绝对定位的账号区会贴到主栏边框上，需要补回 padding 距离
-   ================================================================ */
+/* 账号区：月光板式 .site-header 负 margin 贴边，账号区需补回 padding */
 [data-theme="moonlight"] .account-area {
   top: 14px;
   right: 27px;  /* 25px padding + 2px border */

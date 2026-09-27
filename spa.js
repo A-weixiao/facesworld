@@ -1,17 +1,6 @@
-/* ==============================================================
-   spa.js — 首页 SPA
+// 首页 SPA
+// 依赖：fw.esc / sanitizeHtml / escapeAttr / showModal（core.js）、/api/pages
 
-   ⚠️ 提供：
-     · 主页 tab 切换（#page-explore / #page-world / ...）
-     · 随机卡片的字符动画
-     · 首页"新增"列表加载
-     · 精品区占位切换
-
-   ⚠️ 依赖：
-     · window.fw.esc / sanitizeHtml / escapeAttr（来自 core.js）
-     · window.fw.showModal（来自 core.js）
-     · pages.json
-   ============================================================== */
 (function M10_spa() {
   'use strict';
 
@@ -61,7 +50,7 @@
   });
   if (location.hash) switchPage(location.hash.replace('#', '') || 'explore');
 
-  // ----- 随机卡片动画 -----
+  // 随机卡片字符动画
   var randomCard = document.getElementById('randomCard');
   if (randomCard) {
     var l1 = document.getElementById('randomCard1');
@@ -128,7 +117,7 @@
     });
   }
 
-  // ----- 加载"新增"列表 -----
+  // 加载"新增"列表
   function loadNew() {
     fetch('/api/pages')
       .then(function(r) { return r.json(); })
@@ -165,7 +154,7 @@
   }
   loadNew();
 
-  // ----- 精品区占位切换 -----
+  // 精品区占位切换
   document.querySelectorAll('.featured-item').forEach(function(item) {
     var content     = item.querySelector('.featured-content');
     var placeholder = item.querySelector('.placeholder-empty');

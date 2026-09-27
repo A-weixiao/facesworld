@@ -1,22 +1,16 @@
-/* ==============================================================
-   common.css — Face's World 维基公共样式
-   说明：所有页面共享的样式（主题变量、侧栏、头部、弹窗、页脚等）
-   月之明板式专用样式已移至 moonlight.css
-   ============================================================== */
+/* Face's World 维基公共样式：主题变量、侧栏、头部、弹窗、页脚等 */
 
-/* ===== CSS 变量（主题） ===== */
 html {
   font-size: 125%;
 }
 
-/* 手机上回到标准基数：正文 15px 左右，可读且不挤 */
+/* 手机上回到标准基数，正文约 15px */
 @media (max-width: 768px) {
   html {
     font-size: 100%;
   }
 }
 
-/* ===== 默认主题（深色） ===== */
 :root {
   --tab-active-bg: #232323;
   --sidebar-width: 280px;
@@ -79,7 +73,6 @@ html {
   --modal-overlay: rgba(0, 0, 0, 0.75);
 }
 
-/* ===== 亮色主题 ===== */
 [data-theme="light"] {
   --tab-active-bg: #c2c2c2;
 
@@ -142,7 +135,6 @@ html.sidebar-collapsed {
   --sidebar-gap: 0px;
 }
 
-/* ===== 全局重置与布局 ===== */
 * {
   margin: 0;
   padding: 0;
@@ -181,7 +173,6 @@ body {
   z-index: 1;
 }
 
-/* ===== 侧栏（fixed） ===== */
 .left-sidebar {
   position: fixed;
   left: 0;
@@ -303,7 +294,6 @@ html.sidebar-collapsed .left-sidebar {
   text-align: left;
 }
 
-/* ===== 汉堡按钮 ===== */
 .sidebar-toggle {
   position: fixed;
   top: 14px;
@@ -362,7 +352,6 @@ html.sidebar-collapsed .sidebar-toggle {
   left: 12px;
 }
 
-/* ===== 头部（含默认头图） ===== */
 .site-header {
   border-bottom: 2px solid var(--border-light);
   padding-bottom: 20px;
@@ -479,7 +468,6 @@ html.sidebar-collapsed .sidebar-toggle {
   color: var(--switch-option-active-color);
 }
 
-/* ===== 模态弹窗 ===== */
 .modal-overlay {
   display: none;
   position: fixed;
@@ -546,7 +534,6 @@ html.sidebar-collapsed .sidebar-toggle {
 }
 .modal-box .modal-btn:active { transform: scale(0.96); }
 
-/* ===== 页面容器 ===== */
 .page-container {
   background: var(--bg-content);
   padding: 12px 22px 20px 22px;
@@ -554,9 +541,6 @@ html.sidebar-collapsed .sidebar-toggle {
   min-height: 300px;
 }
 
-/* ================================================================
-   占位内容（所有占位页面共享） ★
-   ================================================================ */
 .placeholder-content {
   padding: 40px 20px;
   text-align: center;
@@ -577,13 +561,6 @@ html.sidebar-collapsed .sidebar-toggle {
   font-size: 1rem;
 }
 
-/* ================================================================
-   内容组件（引用块、区块、表格、折叠块、标题、分隔线） ★
-   所有内容页面（区域、实体、故事等）共享的基础组件。
-   颜色全部走 CSS 变量，板式差异通过变量覆盖实现。
-   ================================================================ */
-
-/* 分隔线 */
 .hr-divider {
   border: none;
   border-top: 1px solid var(--border-dashed);
@@ -591,7 +568,6 @@ html.sidebar-collapsed .sidebar-toggle {
   opacity: 0.5;
 }
 
-/* 内容标题 */
 .h3-title {
   font-size: 1.5rem;
   font-weight: bold;
@@ -613,7 +589,6 @@ html.sidebar-collapsed .sidebar-toggle {
   margin-bottom: 6px;
 }
 
-/* 引用块 */
 .styled-quote {
   background: var(--bg-card);
   border-left: 4px solid var(--border-hover);
@@ -634,7 +609,6 @@ html.sidebar-collapsed .sidebar-toggle {
 }
 .dark-styled-quote p { margin-bottom: 0; }
 
-/* 区块 */
 .lightblock {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -652,7 +626,6 @@ html.sidebar-collapsed .sidebar-toggle {
   color: var(--text-secondary);
 }
 
-/* 表格 */
 .wiki-content-table {
   width: 100%;
   border-collapse: collapse;
@@ -672,7 +645,6 @@ html.sidebar-collapsed .sidebar-toggle {
   font-weight: bold;
 }
 
-/* 折叠块 */
 .collapsible-block { margin: 12px 0; }
 .collapsible-block-link {
   color: var(--text-link);
@@ -689,12 +661,8 @@ html.sidebar-collapsed .sidebar-toggle {
   margin-top: 6px;
   color: var(--text-secondary);
 }
-/* ================================================================
-   标签页（Tabs）— Backrooms Wiki 风格
-   · 自动宽度：每个 tab 按文字长度分配宽度
-   · 自动换行：挤不下时自动折到第二行
-   · 不加 #：切换只改 class，不碰 URL
-   ================================================================ */
+
+/* 标签页：自动宽度 / 自动换行 / 只改 class 不碰 URL */
 .wiki-tabs {
   margin: 16px 0;
   border: 1px solid var(--border-light);
@@ -705,7 +673,7 @@ html.sidebar-collapsed .sidebar-toggle {
 
 .wiki-tabs-nav {
   display: flex;
-  flex-wrap: wrap;              /* 自动换行 */
+  flex-wrap: wrap;
   list-style: none;
   margin: 0 !important;
   padding: 0 !important;
@@ -715,8 +683,8 @@ html.sidebar-collapsed .sidebar-toggle {
 
 .wiki-tabs-nav li {
   display: flex;
-  flex: 1 1 auto;               /* 按内容自适应，可伸可缩 */
-  min-width: 80px;              /* 太短的 tab 不至于被挤没 */
+  flex: 1 1 auto;
+  min-width: 80px;
   margin: 0 !important;
   padding: 0 !important;
   border-right: 1px solid var(--border-light);
@@ -728,13 +696,13 @@ html.sidebar-collapsed .sidebar-toggle {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 16px !important; /* 左右 padding 给文字留空间 */
+  padding: 10px 16px !important;
   color: var(--text-muted);
   text-decoration: none;
   font-size: 0.92rem;
   text-align: center;
   background: transparent;
-  white-space: nowrap;           /* 文字不折行，tab 宽度由文字决定 */
+  white-space: nowrap;
 }
 
 .wiki-tabs-nav li:hover {
@@ -768,16 +736,14 @@ html.sidebar-collapsed .sidebar-toggle {
 
 @media (max-width: 768px) {
   .wiki-tabs-nav li a {
-    padding: 8px 10px !important;  /* 手机上左右留白收一点 */
+    padding: 8px 10px !important;
     font-size: 0.82rem;
   }
   .wiki-tabs-content {
     padding: 12px 14px !important;
   }
 }
-/* ================================================================
-   区域内容容器（区域页面共享） ★
-   ================================================================ */
+
 .region-content { max-width: 100%; }
 
 .region-content p {
@@ -787,7 +753,6 @@ html.sidebar-collapsed .sidebar-toggle {
   margin-bottom: 14px;
 }
 
-/* 列表（内容容器共享） */
 :is(.region-content, .showcase-content) ul,
 :is(.region-content, .showcase-content) ol {
   margin: 8px 0 14px 0;
@@ -832,9 +797,6 @@ html.sidebar-collapsed .sidebar-toggle {
   color: var(--text-primary);
 }
 
-/* ================================================================
-   区域页面主标题（Region =) -1 这类） ★
-   ================================================================ */
 .level-title {
   font-size: clamp(1.5rem, 3.5vw + 0.8rem, 2rem);
   font-weight: bold;
@@ -871,9 +833,7 @@ html.sidebar-collapsed .sidebar-toggle {
   margin-top: -0.25em;
 }
 
-/* ================================================================
-   笑脸/哭脸/平脸/笑哭 内联装饰 ★
-   ================================================================ */
+/* 内联装饰：把 = ) ( | ∫ 旋转拼成表情 */
 .inline-smile, .inline-cry, .inline-flat, .inline-joycry {
   display: inline-flex;
   flex-direction: column;
@@ -919,7 +879,6 @@ html.sidebar-collapsed .sidebar-toggle {
   font-family: serif;
 }
 
-/* ===== 页脚 ===== */
 .site-footer {
   border-top: 2px solid var(--border-light);
   padding-top: 20px;
@@ -939,7 +898,6 @@ html.sidebar-collapsed .sidebar-toggle {
 }
 .site-footer .footer-notice p { margin: 0; }
 
-/* ===== 响应式 ===== */
 @media (max-width: 768px) {
   body { padding: 0; background: var(--bg-wrapper); }
   .wiki-wrapper {
@@ -976,9 +934,6 @@ html.sidebar-collapsed .sidebar-toggle {
   .header-center::after { padding-bottom: 15%; }
 }
 
-/* ================================================================
-   生存难度卡片 ★
-   ================================================================ */
 .survival-card {
   display: grid;
   grid-template-columns: 1fr 3fr;
@@ -1049,9 +1004,6 @@ html.sidebar-collapsed .sidebar-toggle {
   color: var(--text-muted);
 }
 
-/* ================================================================
-   图片块（带说明文字） ★
-   ================================================================ */
 .scp-image-block {
   border: 1px solid var(--border-light);
   border-radius: 0;
@@ -1110,10 +1062,7 @@ html.sidebar-collapsed .sidebar-toggle {
   clear: both;
 }
 
-/* ================================================================
-   图片块 · 移动端（覆盖浮动的左右布局）
-   原来写在 region-smile-1.html，移到这里让所有用图片块的页面共用
-   ================================================================ */
+/* 图片块：移动端覆盖左右浮动 */
 .scp-image-block.block-right { clear: right; }
 .scp-image-block.block-left  { clear: left; }
 
@@ -1125,10 +1074,7 @@ html.sidebar-collapsed .sidebar-toggle {
   }
 }
 
-/* ================================================================
-   生存难度卡片 · 移动端（改为纵向布局）
-   同理，所有使用 .survival-card 的页面共享
-   ================================================================ */
+/* 生存难度卡片：移动端改纵向 */
 @media (max-width: 768px) {
   .survival-card {
     grid-template-columns: 1fr;
@@ -1160,11 +1106,8 @@ html.sidebar-collapsed .sidebar-toggle {
   .survival-card .indicators .indicator:nth-last-child(2) { border-bottom: 1px solid var(--border-light); }
   .survival-card .indicators .indicator:last-child { border-bottom: none; }
 }
-/* ================================================================
-   账号系统（全站通用）
-   未登录：header 右上角显示"登录 / 注册"
-   已登录：显示头像 + 用户名 + 退出
-   ================================================================ */
+
+/* 账号系统：未登录显示"登录/注册"，已登录显示头像 + 用户名 */
 .account-area {
   position: absolute;
   top: 0;
@@ -1227,7 +1170,6 @@ html.sidebar-collapsed .sidebar-toggle {
   white-space: nowrap;
 }
 
-/* 登录/注册弹窗 */
 .auth-modal {
   position: fixed;
   top: 0; left: 0;
@@ -1315,9 +1257,6 @@ html.sidebar-collapsed .sidebar-toggle {
   .acc-name { max-width: 80px; }
 }
 
-/* ================================================================
-   页面底部工具卡片
-   ================================================================ */
 .page-action-cards {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -1327,12 +1266,10 @@ html.sidebar-collapsed .sidebar-toggle {
   border-top: 1px solid var(--border-dashed);
 }
 
-/* 草稿页底部：3 个卡片 */
 .page-action-cards.draft-mode {
   grid-template-columns: repeat(3, 1fr);
 }
 
-/* 草稿页隐藏的卡片不占位 */
 .page-action-card[hidden] { display: none !important; }
 
 .page-action-card {
@@ -1381,7 +1318,6 @@ html.sidebar-collapsed .sidebar-toggle {
   line-height: 1.4;
 }
 
-/* 源代码块 */
 .page-source-block {
   margin-top: 16px;
   background: var(--bg-card);
@@ -1467,9 +1403,6 @@ html.sidebar-collapsed .sidebar-toggle {
   .page-action-card .card-title { font-size: 0.82rem; }
 }
 
-/* ================================================================
-   页面底部作者信息块
-   ================================================================ */
 .page-author-block {
   margin-top: 16px;
   padding: 16px 20px;
@@ -1514,7 +1447,6 @@ html.sidebar-collapsed .sidebar-toggle {
   background: var(--nav-hover-bg);
 }
 
-/* 内层：头像 + 名字 + 徽章的容器（原来是 <a> 本身，现在 <a> 挪到内层） */
 .page-author-inner {
   display: inline-flex;
   align-items: center;
@@ -1603,9 +1535,6 @@ html.sidebar-collapsed .sidebar-toggle {
   font-style: italic;
 }
 
-/* ================================================================
-   编辑面板（编辑按钮展开后显示）
-   ================================================================ */
 .page-edit-panel {
   margin-top: 12px;
   display: flex;
@@ -1656,9 +1585,7 @@ html.sidebar-collapsed .sidebar-toggle {
   }
 }
 
-/* ================================================================
-   站长 / 管理员 / 旧站长 标签
-   ================================================================ */
+/* 角色标签：站长最亮 → 旧站长最弱 */
 .role-tag {
   display: inline-flex;
   align-items: center;
@@ -1675,30 +1602,22 @@ html.sidebar-collapsed .sidebar-toggle {
   white-space: nowrap;
   box-sizing: border-box;
 }
-/* 站长：最亮，边框最实，走主题变量 */
 .role-tag.owner {
   background: var(--bg-card);
   color: var(--text-primary);
   border: 1px solid var(--border-hover);
 }
-
-/* 管理员：次亮 */
 .role-tag.admin {
   background: var(--bg-card);
   color: var(--text-secondary);
   border: 1px solid var(--border-light);
 }
-
-/* 旧站长：最弱，几乎融进背景 */
 .role-tag.former-owner {
   background: var(--bg-content);
   color: var(--text-muted);
   border: 1px solid var(--border-dotted);
 }
 
-/* ================================================================
-   用户页面布局
-   ================================================================ */
 .user-header-block {
   display: flex;
   align-items: center;
@@ -1761,7 +1680,6 @@ html.sidebar-collapsed .sidebar-toggle {
   line-height: 1.6;
 }
 
-/* 左右分栏 */
 .user-layout {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -1769,18 +1687,17 @@ html.sidebar-collapsed .sidebar-toggle {
   align-items: start;
 }
 
-/* 左侧导航容器 */
+/* 外框宽度由最宽的 tab 决定 */
 .user-nav {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  padding: 10px;              /* ← 灰块到外框的距离，左右一致 */
+  padding: 10px;
   position: sticky;
   top: 20px;
-  width: fit-content;         /* 外框宽度由最宽的 tab 决定 */
+  width: fit-content;
 }
 
-/* tab 列表 */
 .user-nav .user-tab-list {
   list-style: none;
   padding: 0 !important;
@@ -1790,10 +1707,10 @@ html.sidebar-collapsed .sidebar-toggle {
   gap: 4px;
 }
 
-/* 单个 tab —— 所有 tab 同宽，撑满内容区 */
+/* 所有 tab 同宽，撑满内容区 */
 .user-nav .user-tab-list > .user-tab {
   display: block;
-  width: 100%;                /* ← 关键：所有灰块宽度一致 */
+  width: 100%;
   padding: 10px 16px;
   margin: 0;
   font-size: 0.92rem;
@@ -1810,7 +1727,6 @@ html.sidebar-collapsed .sidebar-toggle {
   white-space: nowrap;
 }
 
-/* 悬停 */
 @media (hover: hover) and (pointer: fine) {
   .user-nav .user-tab-list > .user-tab:hover {
     background: var(--nav-hover-bg);
@@ -1861,7 +1777,6 @@ html.sidebar-collapsed .sidebar-toggle {
   gap: 6px;
 }
 
-/* 每条卡片：宽度 100%，去掉 li 默认的 padding */
 :is(.region-content, .showcase-content) .user-page-list > .user-page-item {
   display: flex;
   justify-content: space-between;
@@ -1911,7 +1826,7 @@ html.sidebar-collapsed .sidebar-toggle {
   font-size: 0.9rem;
 }
 
-/* 设置 / 管理 按钮：铺满整行 */
+/* 设置 / 管理按钮：铺满整行 */
 :is(.region-content, .showcase-content) .user-settings-actions,
 :is(.region-content, .showcase-content) .user-admin-actions {
   display: flex;
@@ -1956,7 +1871,6 @@ html.sidebar-collapsed .sidebar-toggle {
   border-color: rgba(224, 80, 80, 0.6);
 }
 
-/* 状态徽章 */
 .sb-badge {
   display: inline-block;
   padding: 1px 8px;
@@ -1968,7 +1882,6 @@ html.sidebar-collapsed .sidebar-toggle {
 .sb-badge.pending  { background: rgba(240,160,48,0.15); color: #f0a030; border: 1px solid rgba(240,160,48,0.4); }
 .sb-badge.ready    { background: rgba(80,200,120,0.15); color: #50c878; border: 1px solid rgba(80,200,120,0.4); }
 
-/* 移动端 */
 @media (max-width: 768px) {
   .user-layout {
     grid-template-columns: 1fr;
@@ -2008,40 +1921,30 @@ html.sidebar-collapsed .sidebar-toggle {
   }
 }
 
-/* ================================================================
-   用户页面：设置相关补充
-   ================================================================ */
 .user-settings-actions .user-setting-btn:disabled,
 .user-admin-actions .user-admin-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* 让 user-avatar-big 在显示 <img> 时也圆润 */
+/* 头像 <img> 时也保持圆润 */
 img.user-avatar-big {
   object-fit: cover;
   border-radius: 50%;
   background: var(--bg-content);
 }
 
-/* ================================================================
-   已注销用户样式
-   ================================================================ */
 .deleted-user {
   color: var(--text-muted);
   font-style: italic;
   opacity: 0.8;
 }
 
-/* 右上角账号区的小头像支持图片 */
 img.acc-avatar {
   object-fit: cover;
   display: block;
 }
 
-/* ================================================================
-   头像统一（img 和 div 都能渲染）
-   ================================================================ */
 .page-author-avatar {
   object-fit: cover;
   overflow: hidden;
@@ -2070,9 +1973,6 @@ img.acc-avatar {
   font-size: 1rem;
 }
 
-/* ================================================================
-   管理员选项面板
-   ================================================================ */
 .page-admin-panel {
   margin-top: 8px;
   padding: 12px;
@@ -2120,9 +2020,6 @@ img.acc-avatar {
   .page-admin-action { width: 100%; }
 }
 
-/* ================================================================
-   个人简介编辑框
-   ================================================================ */
 .bio-editor {
   margin-top: 14px;
   padding: 14px 16px;
@@ -2195,23 +2092,16 @@ img.acc-avatar {
 .bio-editor-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .bio-editor-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
 
-/* user-bio 里 <p> 的间距 */
 .user-bio p { margin-bottom: 10px; }
 .user-bio p:last-child { margin-bottom: 0; }
 
-/* ================================================================
-   主题切换：全站平滑过渡
-   仅在切换主题时由 common.js 临时给 <html> 加上 .theme-transitioning，
-   让所有元素（包括没写 transition 的那些）在这 350ms 内平滑变色，
-   避免暗↔亮切换时背景/文字/边框"啪"一下瞬变。
-   ================================================================ */
+/* 主题切换：切换时给 <html> 挂 .theme-transitioning，
+   让所有元素在 350ms 内平滑变色。
+   刻意不含 color —— 否则深↔亮切换的 50% 处文字和背景会交叉重合，文字短暂"隐身"。 */
 html.theme-transitioning,
 html.theme-transitioning *,
 html.theme-transitioning *::before,
 html.theme-transitioning *::after {
-  /* 不含 color：文字颜色瞬间切换。
-     否则深→亮 / 亮→深的 50% 处，文字色和背景色会交叉重合，
-     文字短暂"隐身"，header 大字最明显。 */
   transition-property: background-color,
                        border-color,
                        border-top-color, border-right-color,
@@ -2222,7 +2112,6 @@ html.theme-transitioning *::after {
   transition-delay: 0s !important;
 }
 
-/* 尊重「减少动画」偏好 */
 @media (prefers-reduced-motion: reduce) {
   html.theme-transitioning,
   html.theme-transitioning *,
@@ -2232,14 +2121,10 @@ html.theme-transitioning *::after {
   }
 }
 
-/* ================================================================
-   简单编号列表（生物 / 物品 / 事件 总览页共用）
-   视觉与 regions.html 的 .level-list 对齐：
-   无项目符号、左边距、点状分隔线、灰色链接、悬停变亮
-   ================================================================ */
+/* 简单编号列表（生物 / 物品 / 事件总览页共用），视觉与 regions.html 的 .level-list 对齐 */
 .simple-list {
   list-style: none;
-  padding: 0 !important;      /* 覆盖 .region-content ul 的 padding-left: 24px */
+  padding: 0 !important;
   margin: 12px 0;
 }
 .simple-list li {
@@ -2263,9 +2148,6 @@ html.theme-transitioning *::after {
   color: var(--text-link-hover);
 }
 
-/* ================================================================
-   页脚协议链接
-   ================================================================ */
 .site-footer .footer-links {
   margin-bottom: 8px;
   font-size: 0.82rem;
@@ -2287,9 +2169,6 @@ html.theme-transitioning *::after {
   opacity: 0.6;
 }
 
-/* ================================================================
-   注册弹窗：协议勾选框
-   ================================================================ */
 .auth-agree-row {
   margin-bottom: 4px;
 }
@@ -2326,15 +2205,11 @@ html.theme-transitioning *::after {
   border-bottom-color: var(--border-hover);
 }
 
-/* 提交按钮被禁用时的视觉反馈（注册未勾选协议时） */
 .auth-actions .acc-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-/* ================================================================
-   注册弹窗：邮箱 + 验证码步骤
-   ================================================================ */
 #authStep2 p {
   font-size: 0.85rem;
   color: var(--text-muted);
@@ -2360,19 +2235,12 @@ html.theme-transitioning *::after {
 }
 #authTurnstileRow[hidden] { display: none; }
 
-/* ================================================================
-   页面底部工具卡片 · 6 格布局（评分/反链加入后）
-   ================================================================ */
-
 @media (max-width: 768px) {
   .page-action-cards {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-/* ================================================================
-   评分面板
-   ================================================================ */
 .page-rate-panel {
   margin-top: 12px;
   padding: 14px 18px;
@@ -2436,7 +2304,6 @@ html.theme-transitioning *::after {
   border-color: rgba(224, 80, 80, 0.55);
 }
 
-/* 折叠块：+ 为此页评分的人 */
 .rate-raters-toggle {
   margin-top: 12px;
   padding: 8px 0 4px;
@@ -2490,9 +2357,6 @@ html.theme-transitioning *::after {
   text-align: center;
 }
 
-/* ================================================================
-   反向链接面板
-   ================================================================ */
 .page-backlinks-panel {
   margin-top: 12px;
   padding: 14px 18px;
@@ -2567,16 +2431,13 @@ html.theme-transitioning *::after {
   .backlinks-list li a { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
 
-/* 底部卡片：平板 3 列 / 手机 2 列（6 列在窄屏会挤） */
+/* 底部卡片：平板 3 列，手机 2 列 */
 @media (max-width: 900px) {
   .page-action-cards {
     grid-template-columns: repeat(3, 1fr);
   }
 }
 
-/* ================================================================
-   作者列表：移除共同创作者按钮
-   ================================================================ */
 .page-author-remove {
   width: 26px;
   height: 26px;
@@ -2606,11 +2467,6 @@ html.theme-transitioning *::after {
   cursor: not-allowed;
 }
 
-/* ================================================================
-   作者列表：删除共同创作者交互
-   ================================================================ */
-
-/* 标题栏右侧：删除共同创作者 / 完成 */
 .page-author-remove-toggle {
   padding: 3px 12px;
   background: transparent;
@@ -2635,7 +2491,7 @@ html.theme-transitioning *::after {
   background: rgba(224, 80, 80, 0.08);
 }
 
-/* 每个共同创作者框内的「−」按钮：默认隐藏，删除模式下显示 */
+/* 移除按钮：默认隐藏，remove-mode 时显示 */
 .page-author-remove {
   width: 24px;
   height: 24px;
@@ -2668,15 +2524,11 @@ html.theme-transitioning *::after {
   cursor: not-allowed;
 }
 
-/* 移动端：字号收一点，别和框撞 */
 @media (max-width: 768px) {
   .page-author-remove-toggle { font-size: 0.72rem; padding: 2px 10px; }
   .page-author-remove { width: 22px; height: 22px; font-size: 0.95rem; }
 }
 
-/* ================================================================
-   惩罚时长选择弹窗
-   ================================================================ */
 .punish-hint {
   font-size: 0.85rem;
   color: var(--text-muted);
@@ -2694,9 +2546,6 @@ html.theme-transitioning *::after {
   padding: 10px 8px;
 }
 
-/* ================================================================
-   UI 弹窗（fw.ui.alert / confirm / prompt）
-   ================================================================ */
 .ui-modal {
   position: fixed;
   top: 0; left: 0;
@@ -2823,9 +2672,6 @@ html.theme-transitioning *::after {
   .ui-modal-btn { width: 100%; }
 }
 
-/* ================================================================
-   用户设置：分区
-   ================================================================ */
 .settings-section {
   margin-bottom: 24px;
 }
@@ -2848,7 +2694,6 @@ html.theme-transitioning *::after {
   border-bottom-color: rgba(224, 80, 80, 0.35);
 }
 
-/* Tab 键缩进：一行 label + select */
 .settings-row {
   display: flex;
   align-items: center;
@@ -2902,11 +2747,7 @@ html.theme-transitioning *::after {
   }
 }
 
-/* ================================================================
-   ★ 编辑源代码面板
-   ================================================================ */
-
-/* 触发按钮：底部卡片下方，右对齐 */
+/* 编辑源代码面板 */
 .page-source-edit-toggle-wrap {
   text-align: right;
   margin-top: 12px;
@@ -2931,7 +2772,6 @@ html.theme-transitioning *::after {
 }
 .page-source-edit-toggle[hidden] { display: none; }
 
-/* 编辑面板 */
 .page-source-edit-panel {
   margin-top: 16px;
   background: var(--bg-card);
@@ -3038,10 +2878,6 @@ html.theme-transitioning *::after {
   border-color: rgba(224, 80, 80, 0.8);
 }
 
-/* ================================================================
-   ★ 用户消息
-   ================================================================ */
-
 .user-tab-badge {
   display: inline-block;
   margin-left: 6px;
@@ -3074,7 +2910,6 @@ html.theme-transitioning *::after {
   font-size: 0.9rem;
 }
 
-/* 折叠态：一行 */
 .msg-item {
   position: relative;
   padding: 10px 14px;
@@ -3138,7 +2973,6 @@ html.theme-transitioning *::after {
   flex-shrink: 0;
 }
 
-/* 展开态 */
 .msg-item.msg-expanded {
   display: block;
   padding: 12px 16px;
@@ -3150,7 +2984,6 @@ html.theme-transitioning *::after {
   margin-right: 8px;
 }
 
-/* 展开时隐藏预览 —— 详情区已经显示完整内容 */
 .msg-item.msg-expanded .msg-preview {
   display: none;
 }
@@ -3199,7 +3032,6 @@ html.theme-transitioning *::after {
   .msg-time { font-size: 0.68rem; }
 }
 
-/* 评论 / 消息里的行内代码 */
 .forum-content code,
 .msg-detail code {
   padding: 1px 6px;
@@ -3211,7 +3043,6 @@ html.theme-transitioning *::after {
   color: var(--text-primary);
 }
 
-/* @ 提及 */
 .mention {
   color: var(--text-link);
   font-weight: bold;

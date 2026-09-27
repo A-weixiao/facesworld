@@ -571,9 +571,6 @@
         }
       }
 
-      // ============================================================
-      // 封禁弹窗
-      // ============================================================
       var banModalEl = null;
       var banTargetId = null;
 
@@ -608,7 +605,6 @@
 
         document.body.appendChild(banModalEl);
 
-        //  点击选项高亮
         banModalEl.querySelectorAll('.ban-option').forEach(function (label) {
           label.addEventListener('click', function () {
             var name = label.querySelector('input').name;
@@ -619,7 +615,6 @@
           });
         });
 
-        //  点击背景关闭
         banModalEl.addEventListener('click', function (e) {
           if (e.target === banModalEl) closeBanModal();
         });
@@ -634,7 +629,6 @@
         ensureBanModal();
         banTargetId = targetId;
 
-        //  重置
         banModalEl.querySelectorAll('input[type="radio"]').forEach(function (inp) {
           inp.checked = false;
           inp.parentNode.classList.remove('checked');

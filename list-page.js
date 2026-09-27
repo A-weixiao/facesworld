@@ -1,35 +1,15 @@
-/* ==============================================================
-   list-page.js — 总览页面的编号列表 + 名称编辑
+// 总览页面的编号列表 + 名称编辑
+//
+// 单组用法：
+//   window.fw.initListPage({
+//     prefix, listKey, itemLabel, listContainerId,
+//     toggleId, modalId, pathId, nameId, errId, cancelId, submitId,
+//     modalTitle, placeholders: { path, name }
+//   })
+//
+// 多组用法：cfg.groups = [{ prefix, listContainerId, labelPrefix, faceClass, faceParts, linkClass }, ...]
+//   多组时不使用 cfg.prefix / cfg.listContainerId
 
-   单组用法：
-     window.fw.initListPage({
-       prefix: 'entity',
-       listKey: 'entities',
-       itemLabel: '生物',
-       listContainerId: 'entity-list',
-       toggleId: 'enedToggle',
-       modalId:  'enedModal',
-       pathId:   'enedPath',
-       nameId:   'enedName',
-       errId:    'enedError',
-       cancelId: 'enedCancel',
-       submitId: 'enedSubmit',
-       modalTitle: '添加生物名称',
-       placeholders: { path: '...', name: '...' }
-     });
-
-   多组用法：
-     window.fw.initListPage({
-       listKey: 'regions',
-       itemLabel: '区域',
-       groups: [
-         { prefix, listContainerId, labelPrefix, faceClass, faceParts, linkClass },
-         ...
-       ],
-       toggleId, modalId, pathId, nameId, errId, cancelId, submitId,
-       modalTitle, placeholders
-     });
-   ============================================================== */
 (function() {
   'use strict';
 
@@ -39,7 +19,7 @@
   window.fw.initListPage = function(cfg) {
     if (!cfg || !cfg.listKey) return;
 
-    // ---- 归一化：单组 / 多组 ----
+    // 归一化：单组 / 多组
     var groups = cfg.groups;
     if (!Array.isArray(groups) || !groups.length) {
       if (!cfg.prefix || !cfg.listContainerId) return;
@@ -65,7 +45,7 @@
     var modalTitle = cfg.modalTitle || ('添加' + itemLabel + '名称');
     var placeholders = cfg.placeholders || {};
 
-    // ---------- 1. 生成列表 ----------
+    // 1. 生成列表
     function renderGroup(g) {
       var ul = document.getElementById(g.listContainerId);
       if (!ul) return;
@@ -102,7 +82,7 @@
     }
     groups.forEach(renderGroup);
 
-    // ---------- 2. 动态插入弹窗 HTML ----------
+    // 2. 动态插入弹窗 HTML
     (function ensureModal() {
       if (!modalId || document.getElementById(modalId)) return;
       var html =
@@ -129,7 +109,7 @@
       document.body.insertAdjacentHTML('beforeend', html);
     })();
 
-    // ---------- 3. 名字缓存 / 渲染 ----------
+    // 3. 名字缓存 / 渲染
     var NAMES = {};
 
     function normalizePath(p) {
@@ -145,6 +125,7 @@
       });
     }
     function loadNames() {
+      // 加时间戳绕过缓存
       fetch(NAMES_URL + '?t=' + Date.now())
         .then(function(r) { return r.ok ? r.json() : []; })
         .then(function(arr) {
@@ -159,7 +140,7 @@
         .catch(function() {});
     }
 
-    // ---------- 4. 弹窗逻辑 ----------
+    // 4. 弹窗逻辑
     (function bindModal() {
       var modalEl   = document.getElementById(modalId);
       var pathInput = document.getElementById(pathId);
