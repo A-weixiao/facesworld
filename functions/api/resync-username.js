@@ -4,7 +4,7 @@
 // 正常改名流程不需要它 —— 前端用 authorId 查 D1 取当前名。
 // 此接口只用于历史数据清理和排查问题。
 
-import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
+import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
 import { listPages, upsertPage } from '../_lib/pages.js';
 import {

@@ -416,12 +416,9 @@
       });
     }
 
-    const VALID_TAB_SIZES_2 = [1, 2, 3, 4, 5, 6, 8, 10, 12];
-    const safeTabSize = VALID_TAB_SIZES_2.indexOf(tabSize) !== -1 ? tabSize : 2;
-
     const tabSizeSelect = el('usTabSize');
     if (tabSizeSelect) {
-      tabSizeSelect.value = String(safeTabSize);
+      tabSizeSelect.value = String(tabSize);
       tabSizeSelect.addEventListener('change', async function() {
         const newSize = Number(tabSizeSelect.value);
         const oldValue = tabSize;

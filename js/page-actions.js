@@ -1072,7 +1072,6 @@
 
         // IME + Tab + Ctrl+S + 自动高度
         let composing = false;
-        let previewTimer = null;
 
         function markDirty() {
           isDirty = true;

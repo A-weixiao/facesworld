@@ -17,12 +17,6 @@ function avatarColor(username) {
   return 'hsl(' + hue + ',55%,38%)';
 }
 
-function recordBelongsToUser(record, user) {
-  if (!record) return false;
-  // 只认 authorId；用户名可被重新注册
-  return record.authorId != null && record.authorId === user.id;
-}
-
 function roleTag(user) {
   if (user.is_owner) return '<span class="role-tag owner">站长</span>';
   if (user.former_owner) return '<span class="role-tag former-owner">旧站长</span>';

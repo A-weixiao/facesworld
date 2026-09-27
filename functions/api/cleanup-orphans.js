@@ -8,7 +8,7 @@
 
 import { json } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileRaw, getFileMeta, deleteFile, listDir
+  getInstallationToken, getFileMeta, deleteFile, listDir
 } from '../_lib/github.js';
 
 const GRACE_MS = 24 * 60 * 60 * 1000;
