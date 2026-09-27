@@ -45,68 +45,67 @@
       // 统一生成同一套卡片；草稿模式用 hidden 隐藏不需要的
       const draftHide = isDraft ? ' hidden' : '';
 
-      const cardsHtml =
-        '<div class="page-action-cards' + (isDraft ? ' draft-mode' : '') + '">' +
-          '<button type="button" class="page-action-card" id="paRate">评分</button>' +
-          '<button type="button" class="page-action-card" id="paEdit"' + draftHide + '>编辑</button>' +
-          '<button type="button" class="page-action-card" id="paAuthor">作者</button>' +
-          '<a href="' + esc(forumUrl) + '" class="page-action-card"' + draftHide + '>讨论</a>' +
-          '<button type="button" class="page-action-card" id="paBacklinks"' + draftHide + '>反向链接</button>' +
-          '<button type="button" class="page-action-card" id="paSource"' + draftHide + '>展示源代码</button>' +
-          (isDraft ? '<button type="button" class="page-action-card" id="paSourceEdit">编辑源代码</button>' : '') +
-        '</div>';
+      const cardsHtml = `
+        <div class="page-action-cards${isDraft ? ' draft-mode' : ''}">
+          <button type="button" class="page-action-card" id="paRate">评分</button>
+          <button type="button" class="page-action-card" id="paEdit"${draftHide}>编辑</button>
+          <button type="button" class="page-action-card" id="paAuthor">作者</button>
+          <a href="${esc(forumUrl)}" class="page-action-card"${draftHide}>讨论</a>
+          <button type="button" class="page-action-card" id="paBacklinks"${draftHide}>反向链接</button>
+          <button type="button" class="page-action-card" id="paSource"${draftHide}>展示源代码</button>
+          ${isDraft ? '<button type="button" class="page-action-card" id="paSourceEdit">编辑源代码</button>' : ''}
+        </div>`;
 
-      const html = cardsHtml +
-        '<div class="page-rate-panel" id="paRatePanel" hidden>' +
-          '<div class="rate-row">' +
-            '<div class="rate-score" id="paRateScore">…</div>' +
-            '<button type="button" class="rate-btn" id="paRateUp" title="+1">+</button>' +
-            '<button type="button" class="rate-btn" id="paRateDown" title="-1">−</button>' +
-            '<button type="button" class="rate-btn" id="paRateNone" title="取消评分">✕</button>' +
-          '</div>' +
-          '<div class="rate-raters-toggle" id="paRateRatersToggle">+ 为此页评分的人（0）</div>' +
-          '<div class="rate-raters" id="paRateRaters" hidden></div>' +
-        '</div>' +
-        '<div class="page-backlinks-panel" id="paBacklinksPanel" hidden></div>' +
-        '<div class="page-edit-panel" id="paEditPanel" hidden>' +
-          '<button type="button" class="page-edit-action" id="paEditInSandbox">在沙盒站内编辑</button>' +
-          '<button type="button" class="page-edit-action" id="paAdminOptions">管理员选项</button>' +
-          '<button type="button" class="page-edit-action danger" id="paAuthorArchive">移至旧页面</button>' +
-        '</div>' +
-        '<div class="page-admin-panel" id="paAdminPanel" hidden>' +
-          '<button type="button" class="page-admin-action" id="paMoveToTrimmed">移至保留页面</button>' +
-          '<button type="button" class="page-admin-action" id="paMoveToOld">移至旧页面</button>' +
-          '<button type="button" class="page-admin-action" id="paAllowMove">允许移动</button>' +
-          '<button type="button" class="page-admin-action danger" id="paDeleteForever">删除页面</button>' +
-        '</div>' +
-        '<div class="page-author-block" id="paAuthorBlock" hidden></div>' +
-        '<div class="page-source-block" id="paSourceBlock" hidden>' +
-          '<div class="page-source-header">' +
-            '<span>页面源代码</span>' +
-            '<div class="page-source-actions">' +
-              '<button type="button" class="page-source-copy" id="paSourceCopy">复制</button>' +
-              '<button type="button" class="page-source-close" id="paSourceClose">✕</button>' +
-            '</div>' +
-          '</div>' +
-          '<pre class="page-source-pre" id="paSourcePre">正在加载…</pre>' +
-        '</div>' +
-        '<div class="auth-modal" id="paCoauthorModal" hidden>' +
-          '<div class="auth-box">' +
-            '<h3>添加共同创作者</h3>' +
-            '<div class="auth-row">' +
-              '<input type="text" id="paCoauthorInput" placeholder="用户名 或 用户 ID" autocomplete="off">' +
-            '</div>' +
-            '<div class="auth-row">' +
-              '<input type="text" id="paCoauthorLabel" placeholder="自定义标签（2-5 字）" autocomplete="off" maxlength="10">' +
-            '</div>' +
-            '<div class="auth-error" id="paCoauthorError"></div>' +
-            '<div class="auth-actions">' +
-              '<button type="button" class="acc-btn" id="paCoauthorCancel">取消</button>' +
-              '<button type="button" class="acc-btn primary" id="paCoauthorSubmit">添加</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
-
+      const html = cardsHtml + `
+        <div class="page-rate-panel" id="paRatePanel" hidden>
+          <div class="rate-row">
+            <div class="rate-score" id="paRateScore">…</div>
+            <button type="button" class="rate-btn" id="paRateUp" title="+1">+</button>
+            <button type="button" class="rate-btn" id="paRateDown" title="-1">−</button>
+            <button type="button" class="rate-btn" id="paRateNone" title="取消评分">✕</button>
+          </div>
+          <div class="rate-raters-toggle" id="paRateRatersToggle">+ 为此页评分的人（0）</div>
+          <div class="rate-raters" id="paRateRaters" hidden></div>
+        </div>
+        <div class="page-backlinks-panel" id="paBacklinksPanel" hidden></div>
+        <div class="page-edit-panel" id="paEditPanel" hidden>
+          <button type="button" class="page-edit-action" id="paEditInSandbox">在沙盒站内编辑</button>
+          <button type="button" class="page-edit-action" id="paAdminOptions">管理员选项</button>
+          <button type="button" class="page-edit-action danger" id="paAuthorArchive">移至旧页面</button>
+        </div>
+        <div class="page-admin-panel" id="paAdminPanel" hidden>
+          <button type="button" class="page-admin-action" id="paMoveToTrimmed">移至保留页面</button>
+          <button type="button" class="page-admin-action" id="paMoveToOld">移至旧页面</button>
+          <button type="button" class="page-admin-action" id="paAllowMove">允许移动</button>
+          <button type="button" class="page-admin-action danger" id="paDeleteForever">删除页面</button>
+        </div>
+        <div class="page-author-block" id="paAuthorBlock" hidden></div>
+        <div class="page-source-block" id="paSourceBlock" hidden>
+          <div class="page-source-header">
+            <span>页面源代码</span>
+            <div class="page-source-actions">
+              <button type="button" class="page-source-copy" id="paSourceCopy">复制</button>
+              <button type="button" class="page-source-close" id="paSourceClose">✕</button>
+            </div>
+          </div>
+          <pre class="page-source-pre" id="paSourcePre">正在加载…</pre>
+        </div>
+        <div class="auth-modal" id="paCoauthorModal" hidden>
+          <div class="auth-box">
+            <h3>添加共同创作者</h3>
+            <div class="auth-row">
+              <input type="text" id="paCoauthorInput" placeholder="用户名 或 用户 ID" autocomplete="off">
+            </div>
+            <div class="auth-row">
+              <input type="text" id="paCoauthorLabel" placeholder="自定义标签（2-5 字）" autocomplete="off" maxlength="10">
+            </div>
+            <div class="auth-error" id="paCoauthorError"></div>
+            <div class="auth-actions">
+              <button type="button" class="acc-btn" id="paCoauthorCancel">取消</button>
+              <button type="button" class="acc-btn primary" id="paCoauthorSubmit">添加</button>
+            </div>
+          </div>
+        </div>`;
       container.insertAdjacentHTML('beforeend', html);
 
       // 注入页面自定义的编辑面板按钮
@@ -254,19 +253,15 @@
 
           let headerRight = '';
           if (canManage && hasCoAuthors) {
-            headerRight =
-              '<button type="button" class="page-author-remove-toggle' +
-                (removeMode ? ' active' : '') + '" id="paRemoveToggle">' +
-                (removeMode ? '完成' : '删除共同创作者') +
-              '</button>';
+            headerRight = `<button type="button" class="page-author-remove-toggle${removeMode ? ' active' : ''}" id="paRemoveToggle">${removeMode ? '完成' : '删除共同创作者'}</button>`;
           }
 
-          let html =
-            '<div class="page-author-header">' +
-              '<span>本页作者</span>' +
-              headerRight +
-            '</div>' +
-            '<div class="page-author-list' + (removeMode ? ' remove-mode' : '') + '">';
+          let html = `
+            <div class="page-author-header">
+              <span>本页作者</span>
+              ${headerRight}
+            </div>
+            <div class="page-author-list${removeMode ? ' remove-mode' : ''}">`;
 
           entries.forEach(function(a) {
             // 实时用户名：优先从 id 查，回退快照
@@ -279,77 +274,42 @@
             // external 有头像 URL → 直接 <img>
             let avatarHtml;
             if (a.external && a.extAvatar) {
-              avatarHtml = '<img class="page-author-avatar" src="' +
-                esc(a.extAvatar) + '" alt="">';
+              avatarHtml = `<img class="page-author-avatar" src="${esc(a.extAvatar)}" alt="">`;
             } else if (typeof window.fw.renderAvatar === 'function') {
               avatarHtml = window.fw.renderAvatar(
                 liveName, 'page-author-avatar', a.isDeleted, a.id
               );
             } else {
-              avatarHtml = '<div class="page-author-avatar">' +
-                esc((liveName || '?').charAt(0).toUpperCase()) +
-              '</div>';
+              avatarHtml = `<div class="page-author-avatar">${esc((liveName || '?').charAt(0).toUpperCase())}</div>`;
             }
 
-            const innerContent =
-              avatarHtml +
-              '<span class="page-author-name' + (a.isDeleted ? ' deleted-user' : '') + '">' +
-                nameHtml +
-              '</span>' +
-              '<span class="page-author-badge ' + (a.primary ? 'primary' : 'co') + '">' +
-                esc(a.primary ? '原作者' : (a.label || '共同创作者')) +
-              '</span>';
+            const innerContent = `${avatarHtml}<span class="page-author-name${a.isDeleted ? ' deleted-user' : ''}">${nameHtml}</span><span class="page-author-badge ${a.primary ? 'primary' : 'co'}">${esc(a.primary ? '原作者' : (a.label || '共同创作者'))}</span>`;
 
             if (a.isDeleted) {
               // 已注销：不可点击，避免指向可能存在的同名新用户
-              html += '<span class="page-author-item is-deleted" title="作者已注销">' +
-                '<span class="page-author-inner">' + innerContent + '</span>' +
-              '</span>';
+              html += `<span class="page-author-item is-deleted" title="作者已注销"><span class="page-author-inner">${innerContent}</span></span>`;
             } else if (a.external) {
               const extLinkCount = Array.isArray(a.extLinks) ? a.extLinks.length : 0;
 
-              html += '<span class="page-author-item is-external' +
-                (extLinkCount > 0 ? ' is-clickable' : '') + '"' +
-                (extLinkCount === 0 ? ' title="未注册贡献者"' : '') + '>';
+              html += `<span class="page-author-item is-external${extLinkCount > 0 ? ' is-clickable' : ''}"${extLinkCount === 0 ? ' title="未注册贡献者"' : ''}>`;
 
               if (extLinkCount === 1) {
-                html += '<a class="page-author-inner" ' +
-                  'href="' + escapeAttr(a.extLinks[0].url) + '" ' +
-                  'target="_blank" rel="noopener noreferrer" ' +
-                  'title="前往 ' + escapeAttr(a.extLinks[0].platform) + '">' +
-                  innerContent +
-                '</a>';
+                html += `<a class="page-author-inner" href="${escapeAttr(a.extLinks[0].url)}" target="_blank" rel="noopener noreferrer" title="前往 ${escapeAttr(a.extLinks[0].platform)}">${innerContent}</a>`;
               } else if (extLinkCount > 1) {
-                html += '<button type="button" ' +
-                  'class="page-author-inner page-author-inner-btn" ' +
-                  'data-ext-name="' + esc(a.name) + '" ' +
-                  'title="查看 TA 的主页">' +
-                  innerContent +
-                '</button>';
+                html += `<button type="button" class="page-author-inner page-author-inner-btn" data-ext-name="${esc(a.name)}" title="查看 TA 的主页">${innerContent}</button>`;
               } else {
-                html += '<span class="page-author-inner">' +
-                  innerContent +
-                '</span>';
+                html += `<span class="page-author-inner">${innerContent}</span>`;
               }
 
               if (!a.primary) {
-                html += '<button type="button" class="page-author-remove" ' +
-                  'data-name="' + esc(a.name) + '" ' +
-                  'data-external="1" ' +
-                  'title="移除">−</button>';
+                html += `<button type="button" class="page-author-remove" data-name="${esc(a.name)}" data-external="1" title="移除">−</button>`;
               }
               html += '</span>';
             } else {
-              html += '<span class="page-author-item">' +
-                '<a class="page-author-inner" href="/users/' +
-                  encodeURIComponent(liveName) + '">' +
-                  innerContent +
-                '</a>';
+              html += `<span class="page-author-item"><a class="page-author-inner" href="/users/${encodeURIComponent(liveName)}">${innerContent}</a>`;
+
               if (!a.primary) {
-                html += '<button type="button" class="page-author-remove"' +
-                  ' data-name="' + esc(a.name) + '"' +
-                  (a.id != null ? ' data-id="' + a.id + '"' : '') +
-                  ' title="移除共同创作者">−</button>';
+                html += `<button type="button" class="page-author-remove" data-name="${esc(a.name)}"${a.id != null ? ' data-id="' + a.id + '"' : ''} title="移除共同创作者">−</button>`;
               }
               html += '</span>';
             }
@@ -357,9 +317,7 @@
 
           // + 添加按钮放最后（删除模式下隐藏）
           if (canManage) {
-            html += '<button type="button" class="page-author-add" id="paAddCoauthor"' +
-              (removeMode ? ' hidden' : '') +
-              ' title="添加共同创作者">+</button>';
+            html += `<button type="button" class="page-author-add" id="paAddCoauthor"${removeMode ? ' hidden' : ''} title="添加共同创作者">+</button>`;
           }
 
           html += '</div>';
@@ -485,24 +443,20 @@
         }
 
         const linksHtml = entry.extLinks.map(function(lk) {
-          return '<a class="ext-link" href="' + escapeAttr(lk.url) + '" ' +
-            'target="_blank" rel="noopener noreferrer">' +
-            esc(lk.platform) +
-            '<span class="ext-link-arrow">↗</span>' +
-          '</a>';
+          return `<a class="ext-link" href="${escapeAttr(lk.url)}" target="_blank" rel="noopener noreferrer">${esc(lk.platform)}<span class="ext-link-arrow">↗</span></a>`;
         }).join('');
 
         const overlay = document.createElement('div');
         overlay.className = 'ext-modal';
         overlay.id = 'paExternalModal';
-        overlay.innerHTML =
-          '<div class="ext-box">' +
-            avatarHtml +
-            '<div class="ext-name">' + esc(entry.name) + '</div>' +
-            '<div class="ext-label">' + esc(entry.label || '贡献者') + '</div>' +
-            '<div class="ext-links">' + linksHtml + '</div>' +
-            '<button type="button" class="ext-close" id="paExtClose">关闭</button>' +
-          '</div>';
+        overlay.innerHTML = `
+          <div class="ext-box">
+            ${avatarHtml}
+            <div class="ext-name">${esc(entry.name)}</div>
+            <div class="ext-label">${esc(entry.label || '贡献者')}</div>
+            <div class="ext-links">${linksHtml}</div>
+            <button type="button" class="ext-close" id="paExtClose">关闭</button>
+          </div>`;
 
         document.body.appendChild(overlay);
         requestAnimationFrame(function() { overlay.classList.add('show'); });
@@ -992,17 +946,17 @@
         panel.className = 'page-source-edit-panel';
         panel.id = 'paSourceEditPanel';
         panel.hidden = true;
-        panel.innerHTML =
-          '<div class="page-source-edit-header">' +
-            '<span class="page-source-edit-title">编辑 · ' + esc(pagePath) + '</span>' +
-            '<div class="page-source-edit-actions">' +
-              '<span class="page-source-edit-status" id="paSourceEditStatus"></span>' +
-              '<button type="button" class="page-source-edit-btn danger" id="paSourceEditDelete">删除草稿</button>' +
-              '<button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>' +
-              '<button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>' +
-            '</div>' +
-          '</div>' +
-          '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>';
+        panel.innerHTML = `
+          <div class="page-source-edit-header">
+            <span class="page-source-edit-title">编辑 · ${esc(pagePath)}</span>
+            <div class="page-source-edit-actions">
+              <span class="page-source-edit-status" id="paSourceEditStatus"></span>
+              <button type="button" class="page-source-edit-btn danger" id="paSourceEditDelete">删除草稿</button>
+              <button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>
+              <button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>
+            </div>
+          </div>
+          <textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>`;
 
         const cardsEl = container.querySelector('.page-action-cards');
         if (cardsEl && cardsEl.parentNode) {
@@ -1383,10 +1337,7 @@
           } else {
             nameHtml = '<span class="deleted-user">de-registered</span>';
           }
-          return '<div class="rate-rater">' +
-            '<span class="rate-rater-name">' + nameHtml + '</span>' +
-            '<span class="rate-rater-score ' + cls + '">' + sign + r.rating + '</span>' +
-          '</div>';
+          return `<div class="rate-rater"><span class="rate-rater-name">${nameHtml}</span><span class="rate-rater-score ${cls}">${sign}${r.rating}</span></div>`;
         }).join('');
       }
 
@@ -1499,12 +1450,7 @@
                   : esc(l.author);
                 authorHtml = '<span class="backlink-author">' + nameHtml + '</span>';
               }
-              return '<li>' +
-                '<a href="/' + esc(p) + '">' +
-                  '<span class="backlink-title">' + esc(title) + '</span>' +
-                  authorHtml +
-                '</a>' +
-              '</li>';
+              return `<li><a href="/${esc(p)}"><span class="backlink-title">${esc(title)}</span>${authorHtml}</a></li>`;
             }).join('') +
           '</ul>';
       }

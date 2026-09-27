@@ -805,52 +805,39 @@
 
       const tag = depth ? 'div' : 'li';
 
-      return '<' + tag + ' class="forum-item" data-id="' + esc(c.id) + '">' +
-        avatar +
-        '<div class="forum-more" data-id="' + esc(c.id) + '">' +
-          '<button type="button" class="forum-more-btn" aria-label="更多操作" title="更多">⋯</button>' +
-          '<div class="forum-more-menu" hidden>' +
-            '<button type="button" class="forum-more-item forum-copy-link-btn" ' +
-              'data-id="' + esc(c.id) + '">复制评论链接</button>' +
-            '<button type="button" class="forum-more-item forum-report-btn" ' +
-              'data-id="' + esc(c.id) + '">举报</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="forum-body">' +
-          '<div class="forum-meta">' +
-            '<span class="forum-author">' + authorHtml + '</span>' +
-          '</div>' +
-          '<div class="forum-content">' + window.fw.renderMarkdown(c.content) + '</div>' +
-          '<div class="forum-actions">' +
-            '<span class="forum-date">' + esc(c.date || '') + '</span>' +
-            '<button type="button" class="forum-action-btn forum-like-btn' + likedClass + '" ' +
-              'data-id="' + esc(c.id) + '"' +
-              (c.likedByMe ? ' title="取消点赞"' : ' title="点赞"') + '>' +
-              '<svg class="forum-icon" viewBox="0 0 24 24" ' +
-                'stroke="currentColor" stroke-width="2" ' +
-                'stroke-linecap="round" stroke-linejoin="round">' +
-                '<path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>' +
-              '</svg>' +
-              '<span class="forum-like-count">' + likeCountText + '</span>' +
-            '</button>' +
-            '<button type="button" class="forum-action-btn forum-reply-btn" ' +
-              'data-id="' + esc(c.id) + '" ' +
-              'data-author="' + escapeAttr(c.author) + '">' +
-              '<svg class="forum-icon" viewBox="0 0 24 24" ' +
-                'stroke="currentColor" stroke-width="2" ' +
-                'stroke-linecap="round" stroke-linejoin="round" fill="none">' +
-                '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' +
-              '</svg>' +
-              '<span>回复</span>' +
-            '</button>' +
-            (canDelete
-              ? '<button type="button" class="forum-action-btn forum-delete-btn" ' +
-                  'data-id="' + esc(c.id) + '">删除</button>'
-              : '') +
-          '</div>' +
-          repliesHtml +
-        '</div>' +
-      '</' + tag + '>';
+      return `<${tag} class="forum-item" data-id="${esc(c.id)}">
+        ${avatar}
+        <div class="forum-more" data-id="${esc(c.id)}">
+          <button type="button" class="forum-more-btn" aria-label="更多操作" title="更多">⋯</button>
+          <div class="forum-more-menu" hidden>
+            <button type="button" class="forum-more-item forum-copy-link-btn" data-id="${esc(c.id)}">复制评论链接</button>
+            <button type="button" class="forum-more-item forum-report-btn" data-id="${esc(c.id)}">举报</button>
+          </div>
+        </div>
+        <div class="forum-body">
+          <div class="forum-meta">
+            <span class="forum-author">${authorHtml}</span>
+          </div>
+          <div class="forum-content">${window.fw.renderMarkdown(c.content)}</div>
+          <div class="forum-actions">
+            <span class="forum-date">${esc(c.date || '')}</span>
+            <button type="button" class="forum-action-btn forum-like-btn${likedClass}" data-id="${esc(c.id)}"${c.likedByMe ? ' title="取消点赞"' : ' title="点赞"'}>
+              <svg class="forum-icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+              </svg>
+              <span class="forum-like-count">${likeCountText}</span>
+            </button>
+            <button type="button" class="forum-action-btn forum-reply-btn" data-id="${esc(c.id)}" data-author="${escapeAttr(c.author)}">
+              <svg class="forum-icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span>回复</span>
+            </button>
+            ${canDelete ? `<button type="button" class="forum-action-btn forum-delete-btn" data-id="${esc(c.id)}">删除</button>` : ''}
+          </div>
+          ${repliesHtml}
+        </div>
+      </${tag}>`;
     }
 
     function render() {

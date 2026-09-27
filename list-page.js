@@ -63,20 +63,15 @@
 
       const buf = [];
       for (let i = 1; i <= MAX_NUM; i++) {
-        const path = '/' + g.prefix + '-' + i + '.html';
+        const path = `/${g.prefix}-${i}.html`;
         let label;
         if (g.faceClass) {
-          label = labelPrefix + faceHtml + ' -' + i + ' - ';
+          label = `${labelPrefix}${faceHtml} -${i} - `;
         } else {
-          label = g.prefix + '-' + i + ' - ';
+          label = `${g.prefix}-${i} - `;
         }
-        const aClass = g.linkClass ? ' class="' + g.linkClass + '"' : '';
-        buf.push(
-          '<li><a href="' + path + '"' + aClass + '>' +
-            label +
-            '<span class="list-item-name" data-path="' + path + '">[No Data]</span>' +
-          '</a></li>'
-        );
+        const aClass = g.linkClass ? ` class="${g.linkClass}"` : '';
+        buf.push(`<li><a href="${path}"${aClass}>${label}<span class="list-item-name" data-path="${path}">[No Data]</span></a></li>`);
       }
       ul.innerHTML = buf.join('');
     }
@@ -85,27 +80,23 @@
     // 2. 动态插入弹窗 HTML
     (function ensureModal() {
       if (!modalId || document.getElementById(modalId)) return;
-      const html =
-        '<div class="auth-modal" id="' + modalId + '" hidden>' +
-          '<div class="auth-box">' +
-            '<h3>' + modalTitle + '</h3>' +
-            '<div class="auth-row">' +
-              '<input type="text" id="' + pathId + '" placeholder="' +
-              (placeholders.path || ('文件名（不含 .html）')) +
-              '" autocomplete="off" spellcheck="false">' +
-            '</div>' +
-            '<div class="auth-row">' +
-              '<input type="text" id="' + nameId + '" placeholder="' +
-              (placeholders.name || '名称') +
-              '" autocomplete="off">' +
-            '</div>' +
-            '<div class="auth-error" id="' + errId + '"></div>' +
-            '<div class="auth-actions">' +
-              '<button type="button" class="acc-btn" id="' + cancelId + '">取消</button>' +
-              '<button type="button" class="acc-btn primary" id="' + submitId + '">保存</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
+      const html = `
+        <div class="auth-modal" id="${modalId}" hidden>
+          <div class="auth-box">
+            <h3>${modalTitle}</h3>
+            <div class="auth-row">
+              <input type="text" id="${pathId}" placeholder="${placeholders.path || '文件名（不含 .html）'}" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="auth-row">
+              <input type="text" id="${nameId}" placeholder="${placeholders.name || '名称'}" autocomplete="off">
+            </div>
+            <div class="auth-error" id="${errId}"></div>
+            <div class="auth-actions">
+              <button type="button" class="acc-btn" id="${cancelId}">取消</button>
+              <button type="button" class="acc-btn primary" id="${submitId}">保存</button>
+            </div>
+          </div>
+        </div>`;
       document.body.insertAdjacentHTML('beforeend', html);
     })();
 

@@ -21,33 +21,33 @@
   header.appendChild(accountArea);
 
   if (!document.getElementById('authModal')) {
-    const modalHTML =
-      '<div class="auth-modal" id="authModal" hidden>' +
-        '<div class="auth-box">' +
-          '<h3 id="authTitle">登录</h3>' +
-          '<div class="auth-row"><input type="text" id="authUsername" placeholder="用户名" autocomplete="username"></div>' +
-          '<div class="auth-row"><input type="password" id="authPassword" placeholder="密码" autocomplete="current-password"></div>' +
-          '<div class="auth-row auth-agree-row" id="authAgreeRow" hidden>' +
-            '<label class="auth-agree-label">' +
-              '<input type="checkbox" id="authAgreeCheck">' +
-              '<span>我已阅读并同意 ' +
-                '<a href="/terms.html" target="_blank" rel="noopener">《用户服务协议》</a>' +
-                ' 和 ' +
-                '<a href="/privacy.html" target="_blank" rel="noopener">《隐私政策》</a>' +
-              '</span>' +
-            '</label>' +
-          '</div>' +
-          '<div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true">' +
-            '<input type="text" id="authHoneypot" name="website" tabindex="-1" autocomplete="off">' +
-          '</div>' +
-          '<div class="auth-error" id="authError"></div>' +
-          '<div class="auth-actions">' +
-            '<button type="button" class="acc-btn" id="authCancel">取消</button>' +
-            '<button type="button" class="acc-btn primary" id="authSubmit">登录</button>' +
-          '</div>' +
-          '<div class="auth-switch" id="authSwitch"></div>' +
-        '</div>' +
-      '</div>';
+    const modalHTML = `
+      <div class="auth-modal" id="authModal" hidden>
+        <div class="auth-box">
+          <h3 id="authTitle">登录</h3>
+          <div class="auth-row"><input type="text" id="authUsername" placeholder="用户名" autocomplete="username"></div>
+          <div class="auth-row"><input type="password" id="authPassword" placeholder="密码" autocomplete="current-password"></div>
+          <div class="auth-row auth-agree-row" id="authAgreeRow" hidden>
+            <label class="auth-agree-label">
+              <input type="checkbox" id="authAgreeCheck">
+              <span>我已阅读并同意
+                <a href="/terms.html" target="_blank" rel="noopener">《用户服务协议》</a>
+                和
+                <a href="/privacy.html" target="_blank" rel="noopener">《隐私政策》</a>
+              </span>
+            </label>
+          </div>
+          <div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true">
+            <input type="text" id="authHoneypot" name="website" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="auth-error" id="authError"></div>
+          <div class="auth-actions">
+            <button type="button" class="acc-btn" id="authCancel">取消</button>
+            <button type="button" class="acc-btn primary" id="authSubmit">登录</button>
+          </div>
+          <div class="auth-switch" id="authSwitch"></div>
+        </div>
+      </div>`;
     document.body.insertAdjacentHTML('beforeend', modalHTML);
   }
 
@@ -67,11 +67,7 @@
       } else {
         avatarHtml = window.fw.renderAvatar(currentUser.username, 'acc-avatar', false);
       }
-      accountArea.innerHTML =
-        '<a href="/users/' + encodeURIComponent(currentUser.username) + '" class="acc-user" style="text-decoration:none;color:inherit;">' +
-          avatarHtml +
-          '<span class="acc-name">' + esc(currentUser.username) + '</span>' +
-        '</a>';
+      accountArea.innerHTML = `<a href="/users/${encodeURIComponent(currentUser.username)}" class="acc-user" style="text-decoration:none;color:inherit;">${avatarHtml}<span class="acc-name">${esc(currentUser.username)}</span></a>`;
       // 退出按钮已移除，退出在个人页面的"设置"里
     } else {
       accountArea.innerHTML =
@@ -116,13 +112,11 @@
       const tsRow = document.createElement('div');
       tsRow.className = 'auth-row';
       tsRow.id = 'authTurnstileRow';
-      tsRow.innerHTML =
-        '<div class="cf-turnstile" ' +
-          'data-sitekey="0x4AAAAAAE8tJGI6EDjjLnMO" ' +
-          'data-callback="onTurnstileSuccess" ' +
-          'data-expired-callback="onTurnstileExpire" ' +
-          'data-error-callback="onTurnstileError">' +
-        '</div>';
+      tsRow.innerHTML = `<div class="cf-turnstile"
+        data-sitekey="0x4AAAAAAE8tJGI6EDjjLnMO"
+        data-callback="onTurnstileSuccess"
+        data-expired-callback="onTurnstileExpire"
+        data-error-callback="onTurnstileError"></div>`;
 
       const passRow = authPass.parentNode;
       passRow.parentNode.insertBefore(tsRow, passRow.nextSibling);

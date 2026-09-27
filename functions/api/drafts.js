@@ -41,54 +41,52 @@ function buildDraftHtml(title) {
   const S = '<' + 'script';
   const E = '<' + '/' + 'script' + '>';
 
-  return [
-    '<!DOCTYPE html>',
-    '<html lang="zh-CN" data-theme="dark">',
-    '<head>',
-    '  <meta charset="UTF-8">',
-    '  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">',
-    '  <title>' + titleEsc + " · Face's World维基</title>",
-    '  <meta name="description" content="Face\'s World维基 - ' + titleEsc + '">',
-    '  ' + S + ' src="/theme-init.js">' + E,
-    '  <link rel="stylesheet" href="/common.css">',
-    '  <!-- STYLE_START -->',
-    '  <!-- STYLE_END -->',
-    '</head>',
-    '<body>',
-    '',
-    '  <aside class="left-sidebar" id="leftSidebar"></aside>',
-    '',
-    '  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">',
-    '    <span class="hamburger-box">',
-    '      <span class="hamburger-line"></span>',
-    '      <span class="hamburger-line"></span>',
-    '      <span class="hamburger-line"></span>',
-    '    </span>',
-    '  </button>',
-    '',
-    '  <div class="wiki-wrapper">',
-    '    <header class="site-header"></header>',
-    '',
-    '    <div class="page-container">',
-    '      <div class="region-content">',
-    '        <div class="h3-title">' + renderFaceInTitle(titleEsc) + '</div>',
-    '        <!-- EDIT_START -->',
-    '        <!-- EDIT_END -->',
-    '      </div>',
-    '    </div>',
-    '',
-    '    <footer class="site-footer"></footer>',
-    '  </div>',
-    '',
-    '  ' + S + ' src="/js/core.js">' + E,
-    '  ' + S + ' src="/js/layout.js">' + E,
-    '  ' + S + ' src="/js/content.js">' + E,
-    '  ' + S + ' src="/js/account.js">' + E,
-    '  ' + S + ' src="/js/page-actions.js">' + E,
-    '</body>',
-    '</html>',
-    ''
-  ].join('\n');
+  return `<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>${titleEsc} · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - ${titleEsc}">
+  ${S} src="/theme-init.js">${E}
+  <link rel="stylesheet" href="/common.css">
+  <!-- STYLE_START -->
+  <!-- STYLE_END -->
+</head>
+<body>
+
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+
+    <div class="page-container">
+      <div class="region-content">
+        <div class="h3-title">${renderFaceInTitle(titleEsc)}</div>
+        <!-- EDIT_START -->
+        <!-- EDIT_END -->
+      </div>
+    </div>
+
+    <footer class="site-footer"></footer>
+  </div>
+
+  ${S} src="/js/core.js">${E}
+  ${S} src="/js/layout.js">${E}
+  ${S} src="/js/content.js">${E}
+  ${S} src="/js/account.js">${E}
+  ${S} src="/js/page-actions.js">${E}
+</body>
+</html>
+`;
 }
 
 function formatDate(d) {

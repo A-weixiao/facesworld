@@ -589,25 +589,25 @@
       const overlay = document.createElement('div');
       overlay.className = 'ui-modal';
       overlay.id = 'changeUsernameModal';
-      overlay.innerHTML =
-        '<div class="ui-modal-box">' +
-          '<div class="ui-modal-title">更改用户名</div>' +
-          '<div class="ui-modal-message">' +
-            '改用户名会同步更新你发布的所有页面、草稿和评论中的署名。<br>' +
-            '此操作无法撤销。' +
-          '</div>' +
-          '<div class="ui-modal-input-wrap">' +
-            '<input type="text" class="ui-modal-input" id="cuNew" placeholder="新用户名（3-20 字符）" autocomplete="off">' +
-          '</div>' +
-          '<div class="ui-modal-input-wrap">' +
-            '<input type="password" class="ui-modal-input" id="cuPwd" placeholder="当前密码" autocomplete="current-password">' +
-          '</div>' +
-          '<div class="ui-modal-error" id="cuError"></div>' +
-          '<div class="ui-modal-actions">' +
-            '<button type="button" class="ui-modal-btn" id="cuCancel">取消</button>' +
-            '<button type="button" class="ui-modal-btn primary" id="cuSubmit">确认更改</button>' +
-          '</div>' +
-        '</div>';
+      overlay.innerHTML = `
+        <div class="ui-modal-box">
+          <div class="ui-modal-title">更改用户名</div>
+          <div class="ui-modal-message">
+            改用户名会同步更新你发布的所有页面、草稿和评论中的署名。<br>
+            此操作无法撤销。
+          </div>
+          <div class="ui-modal-input-wrap">
+            <input type="text" class="ui-modal-input" id="cuNew" placeholder="新用户名（3-20 字符）" autocomplete="off">
+          </div>
+          <div class="ui-modal-input-wrap">
+            <input type="password" class="ui-modal-input" id="cuPwd" placeholder="当前密码" autocomplete="current-password">
+          </div>
+          <div class="ui-modal-error" id="cuError"></div>
+          <div class="ui-modal-actions">
+            <button type="button" class="ui-modal-btn" id="cuCancel">取消</button>
+            <button type="button" class="ui-modal-btn primary" id="cuSubmit">确认更改</button>
+          </div>
+        </div>`;
 
       document.body.appendChild(overlay);
       requestAnimationFrame(function() { overlay.classList.add('show'); });
@@ -686,24 +686,24 @@
       const overlay = document.createElement('div');
       overlay.className = 'ui-modal';
       overlay.id = 'changePasswordModal';
-      overlay.innerHTML =
-        '<div class="ui-modal-box">' +
-          '<div class="ui-modal-title">更改密码</div>' +
-          '<div class="ui-modal-input-wrap">' +
-            '<input type="password" class="ui-modal-input" id="cpOld" placeholder="当前密码" autocomplete="current-password">' +
-          '</div>' +
-          '<div class="ui-modal-input-wrap">' +
-            '<input type="password" class="ui-modal-input" id="cpNew" placeholder="新密码（至少 6 位）" autocomplete="new-password">' +
-          '</div>' +
-          '<div class="ui-modal-input-wrap">' +
-            '<input type="password" class="ui-modal-input" id="cpConfirm" placeholder="再次输入新密码" autocomplete="new-password">' +
-          '</div>' +
-          '<div class="ui-modal-error" id="cpError"></div>' +
-          '<div class="ui-modal-actions">' +
-            '<button type="button" class="ui-modal-btn" id="cpCancel">取消</button>' +
-            '<button type="button" class="ui-modal-btn primary" id="cpSubmit">确认更改</button>' +
-          '</div>' +
-        '</div>';
+      overlay.innerHTML = `
+        <div class="ui-modal-box">
+          <div class="ui-modal-title">更改密码</div>
+          <div class="ui-modal-input-wrap">
+            <input type="password" class="ui-modal-input" id="cpOld" placeholder="当前密码" autocomplete="current-password">
+          </div>
+          <div class="ui-modal-input-wrap">
+            <input type="password" class="ui-modal-input" id="cpNew" placeholder="新密码（至少 6 位）" autocomplete="new-password">
+          </div>
+          <div class="ui-modal-input-wrap">
+            <input type="password" class="ui-modal-input" id="cpConfirm" placeholder="再次输入新密码" autocomplete="new-password">
+          </div>
+          <div class="ui-modal-error" id="cpError"></div>
+          <div class="ui-modal-actions">
+            <button type="button" class="ui-modal-btn" id="cpCancel">取消</button>
+            <button type="button" class="ui-modal-btn primary" id="cpSubmit">确认更改</button>
+          </div>
+        </div>`;
 
       document.body.appendChild(overlay);
       requestAnimationFrame(function() { overlay.classList.add('show'); });
@@ -778,23 +778,23 @@
 
   function bindAdmin() {
     if (!document.getElementById('punishModal')) {
-      const modalHtml =
-        '<div class="auth-modal" id="punishModal" hidden>' +
-          '<div class="auth-box">' +
-            '<h3 id="punishTitle">禁言</h3>' +
-            '<p class="punish-hint">选择时长（最多 7 天）</p>' +
-            '<div class="punish-durations">' +
-              '<button type="button" class="acc-btn" data-ms="3600000">1 小时</button>' +
-              '<button type="button" class="acc-btn" data-ms="21600000">6 小时</button>' +
-              '<button type="button" class="acc-btn" data-ms="86400000">1 天</button>' +
-              '<button type="button" class="acc-btn" data-ms="259200000">3 天</button>' +
-              '<button type="button" class="acc-btn" data-ms="604800000">7 天</button>' +
-            '</div>' +
-            '<div class="auth-actions">' +
-              '<button type="button" class="acc-btn" id="punishCancel">取消</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
+      const modalHtml = `
+        <div class="auth-modal" id="punishModal" hidden>
+          <div class="auth-box">
+            <h3 id="punishTitle">禁言</h3>
+            <p class="punish-hint">选择时长（最多 7 天）</p>
+            <div class="punish-durations">
+              <button type="button" class="acc-btn" data-ms="3600000">1 小时</button>
+              <button type="button" class="acc-btn" data-ms="21600000">6 小时</button>
+              <button type="button" class="acc-btn" data-ms="86400000">1 天</button>
+              <button type="button" class="acc-btn" data-ms="259200000">3 天</button>
+              <button type="button" class="acc-btn" data-ms="604800000">7 天</button>
+            </div>
+            <div class="auth-actions">
+              <button type="button" class="acc-btn" id="punishCancel">取消</button>
+            </div>
+          </div>
+        </div>`;
       document.body.insertAdjacentHTML('beforeend', modalHtml);
     }
 

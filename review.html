@@ -580,28 +580,28 @@
         banModalEl = document.createElement('div');
         banModalEl.className = 'ban-modal';
         banModalEl.id = 'banModal';
-        banModalEl.innerHTML =
-          '<div class="ban-box">' +
-            '<h3>封禁作者</h3>' +
-            '<div class="ban-label">类型</div>' +
-            '<div class="ban-options" id="banTypeOptions">' +
-              '<label class="ban-option"><input type="radio" name="banType" value="mute"> 禁言（禁止发言、上传等写操作）</label>' +
-              '<label class="ban-option"><input type="radio" name="banType" value="ban"> 封禁（禁止所有写操作）</label>' +
-            '</div>' +
-            '<div class="ban-label">时长</div>' +
-            '<div class="ban-durations" id="banDurationOptions">' +
-              '<label class="ban-option"><input type="radio" name="banDuration" value="3600000"> 1 小时</label>' +
-              '<label class="ban-option"><input type="radio" name="banDuration" value="21600000"> 6 小时</label>' +
-              '<label class="ban-option"><input type="radio" name="banDuration" value="86400000"> 1 天</label>' +
-              '<label class="ban-option"><input type="radio" name="banDuration" value="259200000"> 3 天</label>' +
-              '<label class="ban-option"><input type="radio" name="banDuration" value="604800000"> 7 天</label>' +
-            '</div>' +
-            '<div class="ban-error" id="banError"></div>' +
-            '<div class="ban-actions">' +
-              '<button type="button" class="rv-btn" id="banCancel">取消</button>' +
-              '<button type="button" class="rv-btn ban" id="banSubmit">提交</button>' +
-            '</div>' +
-          '</div>';
+        banModalEl.innerHTML = `
+          <div class="ban-box">
+            <h3>封禁作者</h3>
+            <div class="ban-label">类型</div>
+            <div class="ban-options" id="banTypeOptions">
+              <label class="ban-option"><input type="radio" name="banType" value="mute"> 禁言（禁止发言、上传等写操作）</label>
+              <label class="ban-option"><input type="radio" name="banType" value="ban"> 封禁（禁止所有写操作）</label>
+            </div>
+            <div class="ban-label">时长</div>
+            <div class="ban-durations" id="banDurationOptions">
+              <label class="ban-option"><input type="radio" name="banDuration" value="3600000"> 1 小时</label>
+              <label class="ban-option"><input type="radio" name="banDuration" value="21600000"> 6 小时</label>
+              <label class="ban-option"><input type="radio" name="banDuration" value="86400000"> 1 天</label>
+              <label class="ban-option"><input type="radio" name="banDuration" value="259200000"> 3 天</label>
+              <label class="ban-option"><input type="radio" name="banDuration" value="604800000"> 7 天</label>
+            </div>
+            <div class="ban-error" id="banError"></div>
+            <div class="ban-actions">
+              <button type="button" class="rv-btn" id="banCancel">取消</button>
+              <button type="button" class="rv-btn ban" id="banSubmit">提交</button>
+            </div>
+          </div>`;
 
         document.body.appendChild(banModalEl);
 
