@@ -394,7 +394,7 @@
 
             (async function() {
               try {
-                const r = await fetch('/api/remove-coauthor', {
+                const r = await fetch('/api/coauthor', {
                   method: 'POST',
                   credentials: 'same-origin',
                   headers: { 'Content-Type': 'application/json' },
@@ -534,9 +534,9 @@
         // 纯数字 → 当作 id；否则当用户名
         let payload;
         if (/^\d+$/.test(input)) {
-          payload = { path: pagePath, userId: parseInt(input, 10), label: label };
+          payload = { action: 'add', path: pagePath, userId: parseInt(input, 10), label: label };
         } else {
-          payload = { path: pagePath, username: input, label: label };
+          payload = { action: 'add', path: pagePath, username: input, label: label };
         }
 
         coauthorSubmit.disabled = true;
@@ -545,7 +545,7 @@
 
         (async function() {
           try {
-            const r = await fetch('/api/add-coauthor', {
+            const r = await fetch('/api/coauthor', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },

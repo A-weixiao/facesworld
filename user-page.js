@@ -472,9 +472,11 @@
         rebuildBtn.textContent = '重建中…';
 
         try {
-          const r = await fetch('/api/rebuild-backlinks', {
+          const r = await fetch('/api/rebuild', {
             method: 'POST',
-            credentials: 'same-origin'
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'backlinks' })
           });
           const res = await r.json();
           if (r.ok && res.success) {

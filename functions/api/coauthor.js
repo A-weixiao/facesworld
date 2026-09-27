@@ -1,6 +1,9 @@
-// POST /api/add-coauthor  { path, username?, userId?, label? }
-// username / userId 二选一；label 可选，2-5 字，默认「共同创作者」
+// POST /api/coauthor  { action: 'add' | 'remove', ... }
 // 只有页面原作者可以调用
+// 原 add-coauthor.js / remove-coauthor.js 已合并到此
+//
+//   add:    { path, username? | userId?, label? }
+//   remove: { path, name, userId? }
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
@@ -19,6 +22,15 @@ export async function onRequestPost(context) {
   let body;
   try { body = await request.json(); }
   catch (e) { return json({ error: '请求格式错误' }, 400); }
+
+  const action = String(body.action || '').trim();
+  if (action === 'add')    return handleAdd(context, user, body);
+  if (action === 'remove') return handleRemove(context, user, body);
+  return json({ error: 'action 必须是 add 或 remove' }, 400);
+}
+
+async function handleAdd(context, user, body) {
+  const { env } = context;
 
   const pagePath   = (body.path || '').trim().replace(/^\//, '');
   const coUsername = (body.username || '').trim();
@@ -84,10 +96,7 @@ export async function onRequestPost(context) {
         if (arr.length > MAX_LABEL) arr = arr.slice(0, MAX_LABEL);
         let lbl = arr.join('');
         if (Array.from(lbl).length < MIN_LABEL) lbl = DEFAULT_LABEL;
-        const entry = {
-          name: ca.name,
-          label: lbl
-        };
+        const entry = { name: ca.name, label: lbl };
         if (ca.id != null) entry.id = ca.id;
         if (ca.external) {
           entry.external = true;
@@ -122,6 +131,68 @@ export async function onRequestPost(context) {
       label: label,
       coAuthors: normalized
     });
+
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
+  }
+}
+
+async function handleRemove(context, user, body) {
+  const { env } = context;
+
+  const pagePath   = (body.path || '').trim().replace(/^\//, '');
+  const targetName = (body.name || '').trim();
+  const targetId   = body.userId;
+
+  if (!pagePath || !targetName) {
+    return json({ error: '参数不完整' }, 400);
+  }
+  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath) || pagePath.indexOf('..') !== -1) {
+    return json({ error: '路径不合法' }, 400);
+  }
+
+  try {
+    const token = await getInstallationToken(env);
+
+    const record = await getPage(env, pagePath);
+    if (!record) return json({ error: '找不到该页面' }, 404);
+
+    if (record.authorId == null) {
+      return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
+    }
+    if (record.authorId !== user.id) {
+      return json({ error: '只有原作者可以移除共同创作者' }, 403);
+    }
+
+    // 不能移除原作者
+    // 优先用 id 判断（改名后 record.author 快照会过时）
+    if (targetId != null && record.authorId === targetId) {
+      return json({ error: '不能移除原作者' }, 400);
+    }
+    if (targetId == null && record.author === targetName) {
+      return json({ error: '不能移除原作者' }, 400);
+    }
+
+    if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
+    const before = record.coAuthors.length;
+
+    record.coAuthors = record.coAuthors.filter(function(ca) {
+      if (!ca) return false;
+      if (typeof ca === 'string') return ca !== targetName;
+      if (!ca.name || ca.name !== targetName) return true;
+      if (targetId != null && ca.id != null && ca.id !== targetId) return true;
+      return false;
+    });
+
+    const removed = record.coAuthors.length < before;
+    if (!removed) {
+      return json({ error: '该用户不是共同创作者' }, 404);
+    }
+
+    await upsertPage(env, record);
+    scheduleMirror(token, env, context);
+
+    return json({ success: true, coAuthors: record.coAuthors });
 
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
