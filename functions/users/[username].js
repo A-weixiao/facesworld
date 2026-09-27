@@ -6,14 +6,11 @@
 // ==============================================================
 
 import { getUserFromRequest } from '../_lib/auth.js';
-import {
-  getInstallationToken, getFileRaw
-} from '../_lib/github.js';
+import { getInstallationToken } from '../_lib/github.js';
+import { listDraftsByAuthor } from '../_lib/drafts.js';
 import { listPagesByAuthor } from '../_lib/pages.js';
 import { esc, stripHtml } from '../_lib/util.js';
 import { formatBeijingDay } from '../_lib/datetime.js';
-
-const DRAFTS_FILE = 'drafts.json';
 
 // ---------- 工具 ----------
 
@@ -432,16 +429,7 @@ export async function onRequestGet(context) {
 
       // drafts 仍然读 JSON
       const token = await getInstallationToken(env);
-      const rawDrafts = await getFileRaw(token, DRAFTS_FILE);
-      if (rawDrafts) {
-        const all = JSON.parse(rawDrafts);
-        if (Array.isArray(all)) {
-          drafts = all.filter(function(d) { return recordBelongsToUser(d, user); });
-          drafts.sort(function(a, b) {
-            return (b.date || '').localeCompare(a.date || '');
-          });
-        }
-      }
+      drafts = await listDraftsByAuthor(env, user.id);
     } catch (e) {
       // 读取失败不影响用户信息
     }

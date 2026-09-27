@@ -8,9 +8,8 @@
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getFileRaw } from '../_lib/github.js';
 import { getInstallationToken } from '../_lib/github.js';
+import { getDraft } from '../_lib/drafts.js';
 import { publishDraft } from '../_lib/publish-draft.js';
-
-const DRAFTS_FILE = 'drafts.json';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -30,16 +29,8 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    // 校验作者
-    const draftsRaw = await getFileRaw(token, DRAFTS_FILE);
-    if (!draftsRaw) return json({ error: 'drafts.json 不存在' }, 500);
-
-    let drafts;
-    try { drafts = JSON.parse(draftsRaw); }
-    catch (e) { return json({ error: 'drafts.json 格式错误' }, 500); }
-    if (!Array.isArray(drafts)) return json({ error: 'drafts.json 格式错误' }, 500);
-
-    const record = drafts.find(function (d) { return d.path === draftPath; });
+    // 从 D1 读草稿
+    const record = await getDraft(env, draftPath);
     if (!record) return json({ error: '找不到该草稿' }, 404);
     if (record.authorId == null) return json({ error: '草稿缺少 authorId' }, 400);
     if (record.authorId !== user.id && !user.is_owner) {

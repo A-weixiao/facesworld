@@ -12,8 +12,8 @@ import {
   getInstallationToken, getFileRaw, getFileMeta, putFile
 } from '../_lib/github.js';
 import { getPage } from '../_lib/pages.js';
+import { getDraft } from '../_lib/drafts.js';
 
-const DRAFTS_FILE = 'drafts.json';
 const MAX_CONTENT = 1024 * 1024;
 
 const STYLE_RE = /(<!--\s*STYLE_START\s*-->)([\s\S]*?)(<!--\s*STYLE_END\s*-->)/;
@@ -34,16 +34,9 @@ function mergeSection(original, re, newInner) {
   });
 }
 
-async function checkAuth(env, token, pagePath, user) {
+async function checkAuth(env, pagePath, user) {
   if (pagePath.indexOf('drafts/') === 0) {
-    const raw = await getFileRaw(token, DRAFTS_FILE);
-    if (!raw) return { ok: false, reason: '草稿索引不存在' };
-    let drafts;
-    try { drafts = JSON.parse(raw); }
-    catch (e) { return { ok: false, reason: 'drafts.json 格式错误' }; }
-    if (!Array.isArray(drafts)) return { ok: false, reason: 'drafts.json 格式错误' };
-
-    const rec = drafts.find(function (d) { return d && d.path === pagePath; });
+    const rec = await getDraft(env, pagePath);
     if (!rec) return { ok: false, reason: '草稿不在索引中' };
     if (rec.authorId == null) return { ok: false, reason: '此草稿缺少 authorId' };
 
@@ -79,7 +72,7 @@ export async function onRequestGet(context) {
 
   try {
     const token = await getInstallationToken(env);
-    const auth = await checkAuth(env, token, pagePath, user);
+    const auth = await checkAuth(env, pagePath, user);
     if (!auth.ok) return json({ error: auth.reason }, 403);
 
     const content = await getFileRaw(token, pagePath);
@@ -130,7 +123,7 @@ export async function onRequestPost(context) {
 
   try {
     const token = await getInstallationToken(env);
-    const auth = await checkAuth(env, token, pagePath, user);
+    const auth = await checkAuth(env, pagePath, user);
     if (!auth.ok) return json({ error: auth.reason }, 403);
 
     const meta = await getFileMeta(token, pagePath);

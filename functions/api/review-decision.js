@@ -5,7 +5,8 @@
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
-import { getInstallationToken, getFileRaw } from '../_lib/github.js';
+import { getInstallationToken } from '../_lib/github.js';
+import { getDraft } from '../_lib/drafts.js';
 import { publishDraft } from '../_lib/publish-draft.js';
 import { sendMessage } from '../_lib/messages.js';
 
@@ -57,16 +58,11 @@ export async function onRequestPost(context) {
       return json({ error: '不能审核自己的草稿' }, 403);
     }
 
-    // 读草稿标题（用于消息）
+    // 从 D1 读草稿标题
     var draftTitle = draftPath;
     try {
-      const token = await getInstallationToken(env);
-      const draftsRaw = await getFileRaw(token, DRAFTS_FILE);
-      if (draftsRaw) {
-        var drafts = JSON.parse(draftsRaw);
-        var rec = Array.isArray(drafts) ? drafts.find(function (d) { return d.path === draftPath; }) : null;
-        if (rec && rec.title) draftTitle = rec.title;
-      }
+      const rec = await getDraft(env, draftPath);
+      if (rec && rec.title) draftTitle = rec.title;
     } catch (e) {}
 
     const now = Date.now();

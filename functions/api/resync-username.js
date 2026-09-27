@@ -6,12 +6,11 @@
 // ==============================================================
 
 import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
-import {
-  getInstallationToken, getFileRaw, safeUpdate
-} from '../_lib/github.js';
+import { getInstallationToken } from '../_lib/github.js';
 import { listPages, upsertPage } from '../_lib/pages.js';
-
-const DRAFTS_FILE = 'drafts.json';
+import {
+  listDrafts, upsertDraft, scheduleDraftsMirror
+} from '../_lib/drafts.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -65,38 +64,21 @@ export async function onRequestPost(context) {
     return json({ error: 'pages 同步失败：' + e.message, partial: true }, 500);
   }
 
-  // 2. 同步 drafts.json
+  // 2. 同步 D1 drafts 表
   try {
-    const rawDrafts = await getFileRaw(token, DRAFTS_FILE);
-    if (rawDrafts) {
-      var drafts = JSON.parse(rawDrafts);
-      if (Array.isArray(drafts)) {
-        var draftsAny = false;
-        drafts.forEach(function (d) {
-          if (d.authorId === target.id && d.author !== target.username) {
-            d.author = target.username;
-            draftsAny = true;
-            draftsChanged++;
-          }
-          if (Array.isArray(d.coAuthors)) {
-            d.coAuthors.forEach(function (ca) {
-              if (ca && ca.id === target.id && ca.name !== target.username) {
-                ca.name = target.username;
-                draftsAny = true;
-                draftsChanged++;
-              }
-            });
-          }
-        });
-        if (draftsAny) {
-          await safeUpdate(
-            token,
-            DRAFTS_FILE,
-            function () { return formatJsonArray(drafts); },
-            'Resync username in drafts: ' + username
-          );
-        }
+    const allDrafts = await listDrafts(env);
+    var draftsAny = false;
+    for (var di = 0; di < allDrafts.length; di++) {
+      var d = allDrafts[di];
+      if (d.authorId === target.id && d.author !== target.username) {
+        d.author = target.username;
+        await upsertDraft(env, d);
+        draftsAny = true;
+        draftsChanged++;
       }
+    }
+    if (draftsAny) {
+      scheduleDraftsMirror(token, env, context);
     }
   } catch (e) {
     console.warn('[resync] drafts 同步失败:', e.message);

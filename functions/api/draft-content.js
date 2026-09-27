@@ -3,38 +3,28 @@
 // GET  /api/draft-content?path=drafts/xxx.html   读草稿原文
 // POST /api/draft-content  { path, content }     保存草稿
 // 仅草稿作者本人 / 站长可操作
+//
+//  数据源：D1（drafts 表）—— 草稿 HTML 文件仍在 GitHub
 // ==============================================================
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
   getInstallationToken, getFileRaw, getFileMeta, putFile
 } from '../_lib/github.js';
+import { getDraft } from '../_lib/drafts.js';
 
-const DRAFTS_FILE = 'drafts.json';
-const MAX_CONTENT = 500 * 1024;   // 500 KB
+const MAX_CONTENT = 500 * 1024;
 
 function isValidDraftPath(p) {
   return /^drafts\/[a-z0-9-]+\.html?$/i.test(p);
 }
 
-// 检查当前用户是否有权编辑这个草稿
-async function checkDraftAuth(env, token, draftPath, user) {
-  const raw = await getFileRaw(token, DRAFTS_FILE);
-  if (!raw) return { ok: false, reason: '草稿索引不存在' };
+async function checkDraftAuth(env, draftPath, user) {
+  const rec = await getDraft(env, draftPath);
 
-  let drafts;
-  try { drafts = JSON.parse(raw); }
-  catch (e) { return { ok: false, reason: '草稿索引格式错误' }; }
-  if (!Array.isArray(drafts)) return { ok: false, reason: '草稿索引格式错误' };
-
-  const rec = drafts.find(function (d) { return d && d.path === draftPath; });
-
-  // 不在索引里的（edit-copy 创建的副本）——按文件作者判断
   if (!rec) {
-    // edit-copy 的副本没进 drafts.json，允许站长编辑
     if (user.is_owner) return { ok: true, record: null };
-    // 从文件名推断：xxx-edit-{timestamp}.html 无法反推作者
-    return { ok: false, reason: '该草稿未在索引中，仅站长可编辑' };
+    return { ok: false, reason: '该草稿不在索引中，仅站长可编辑' };
   }
 
   if (rec.authorId == null) {
@@ -46,10 +36,8 @@ async function checkDraftAuth(env, token, draftPath, user) {
   return { ok: true, record: rec };
 }
 
-// ---------- GET ----------
 export async function onRequestGet(context) {
   const { request, env } = context;
-
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
@@ -60,11 +48,10 @@ export async function onRequestGet(context) {
   }
 
   try {
-    const token = await getInstallationToken(env);
-
-    const auth = await checkDraftAuth(env, token, draftPath, user);
+    const auth = await checkDraftAuth(env, draftPath, user);
     if (!auth.ok) return json({ error: auth.reason }, 403);
 
+    const token = await getInstallationToken(env);
     const content = await getFileRaw(token, draftPath);
     if (content === null) return json({ error: '草稿文件不存在' }, 404);
 
@@ -78,10 +65,8 @@ export async function onRequestGet(context) {
   }
 }
 
-// ---------- POST ----------
 export async function onRequestPost(context) {
   const { request, env } = context;
-
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
@@ -100,11 +85,10 @@ export async function onRequestPost(context) {
   }
 
   try {
-    const token = await getInstallationToken(env);
-
-    const auth = await checkDraftAuth(env, token, draftPath, user);
+    const auth = await checkDraftAuth(env, draftPath, user);
     if (!auth.ok) return json({ error: auth.reason }, 403);
 
+    const token = await getInstallationToken(env);
     const meta = await getFileMeta(token, draftPath);
     if (!meta) return json({ error: '草稿文件不存在' }, 404);
 
