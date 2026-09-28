@@ -2,7 +2,7 @@
 // POST   /api/forum  { path, content, parentId? }
 // DELETE /api/forum  { path, id }     删评论（父评论级联删子评论）
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 import { formatBeijingDate } from '../_lib/datetime.js';
 
@@ -92,12 +92,13 @@ export async function onRequestPost(context) {
     return json({ error: '请求过大' }, 413);
   }
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const path = normalizePath(body.path || '');
   const content = String(body.content || '').trim();
@@ -201,12 +202,13 @@ export async function onRequestPost(context) {
 export async function onRequestDelete(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const path = normalizePath(body.path || '');
   const id = String(body.id || '').trim();

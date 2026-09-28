@@ -1,7 +1,7 @@
 // POST /api/punish-user  { targetId, action: 'mute'|'ban'|'unmute'|'unban', durationMs? }
 // 站长直接执行；管理员需 2 票
 
-import { json, getUserFromRequest } from '../_lib/auth.js';
+import { json, requireModerator, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 import { formatBeijingDate } from '../_lib/datetime.js';
 
@@ -12,15 +12,13 @@ const REQUIRED_VOTES  = 2;
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
-  if (!user.is_owner && !user.is_admin) {
-    return json({ error: '只有管理员或站长可以使用此功能' }, 403);
-  }
+  const r = await requireModerator(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const targetId   = Number(body.targetId);
   const action     = String(body.action || '').trim();

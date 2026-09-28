@@ -1,18 +1,18 @@
 // POST /api/set-trusted  { targetId, trusted }
 // 仅站长可调用
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireOwner, readJsonBody } from '../_lib/auth.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
-  if (!user.is_owner) return json({ error: '只有站长可以操作' }, 403);
+  const r = await requireOwner(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const targetId = Number(body.targetId);
   const trusted = !!body.trusted;

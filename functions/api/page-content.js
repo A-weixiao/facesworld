@@ -4,7 +4,7 @@
 // { path, style?, editable? }     —— 局部写（服务端拼回骨架）
 // 仅作者 / 站长可操作
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import {
   getInstallationToken, getFileRaw, getFileMeta, putFile
 } from '../_lib/github.js';
@@ -60,8 +60,9 @@ async function checkAuth(env, pagePath, user) {
 
 export async function onRequestGet(context) {
   const { request, env } = context;
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
   const url = new URL(request.url);
   const pagePath = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
@@ -93,12 +94,13 @@ export async function onRequestGet(context) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const pagePath = String(body.path || '').trim().replace(/^\//, '');
   if (!isValidPath(pagePath)) return json({ error: '路径不合法' }, 400);

@@ -1,7 +1,7 @@
 // POST   /api/forum-like  { path, id }   点赞
 // DELETE /api/forum-like  { path, id }   取消点赞
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 
 function normalizePath(p) {
   return String(p || '').trim().replace(/^\//, '');
@@ -18,12 +18,13 @@ async function checkComment(env, fullPath, id) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const path = normalizePath(body.path || '');
   const id = String(body.id || '').trim();
@@ -65,12 +66,13 @@ export async function onRequestPost(context) {
 
 export async function onRequestDelete(context) {
   const { request, env } = context;
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const path = normalizePath(body.path || '');
   const id = String(body.id || '').trim();

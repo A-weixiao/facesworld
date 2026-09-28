@@ -1,7 +1,9 @@
 // GET  /api/local--files  列出已通过的图片（+ 待审核，仅审核员）
 // POST /api/local--files  上传图片（进入待审核）
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import {
+  json, requireLogin, readJsonBody, checkContentLength
+} from '../_lib/auth.js';
 import {
   getInstallationToken, listDir, putBinaryFile, getFileMeta
 } from '../_lib/github.js';
@@ -70,20 +72,19 @@ export async function onRequestGet(context) {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
   const rl = await checkRateLimit(env, 'lfup:' + user.id, 24 * 60 * 60 * 1000, 20);
   if (!rl.ok) return json({ error: '今日上传已达上限（20 张/天）' }, 429);
 
-  const cl = request.headers.get('content-length');
-  if (cl && parseInt(cl, 10) > 8 * 1024 * 1024) {
-    return json({ error: '请求过大' }, 413);
-  }
+  const clErr = checkContentLength(request, 8 * 1024 * 1024);
+  if (clErr) return clErr;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   let rawName = String(body.name || '').trim();
   const dataUrl = String(body.image || '');

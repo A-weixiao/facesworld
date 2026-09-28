@@ -1,20 +1,14 @@
 // GET /api/review-list —— 待审核项（草稿 + 图片 + 举报）
 // 仅管理员 / 站长可见
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireModerator } from '../_lib/auth.js';
 import { listDrafts } from '../_lib/drafts.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
-
-  const isOwner = user.is_owner === true;
-  const isAdmin = user.is_admin === true;
-  if (!isOwner && !isAdmin) {
-    return json({ error: '只有管理员或站长可以查看审核列表' }, 403);
-  }
+  const r = await requireModerator(request, env);
+  if (r.error) return r.error;
 
   try {
     // 草稿审核

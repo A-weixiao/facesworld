@@ -3,7 +3,7 @@
 // 站长 → 直接走 publishDraft，发"已通过审核"消息
 // 其他 → 选最近活跃的 1-2 位管理员，发消息通知
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
 import { publishDraft } from '../_lib/publish-draft.js';
 import { getDraft } from '../_lib/drafts.js';
@@ -12,12 +12,13 @@ import { sendMessage } from '../_lib/messages.js';
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const draftPath = (body.path || '').trim();
   if (!draftPath || !/^drafts\/[a-z0-9-]+\.html$/.test(draftPath)) {

@@ -1,7 +1,7 @@
 // GET  /api/page-ratings?path=/xxx.html   读取页面评分
 // POST /api/page-ratings  { path, rating } rating: 1 / -1 / 0（取消）
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
 
 function isValidPath(p) {
   return /^(drafts\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
@@ -74,12 +74,13 @@ export async function onRequestGet(context) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const path = (body.path || '').trim().replace(/^\//, '');
   if (!isValidPath(path)) return json({ error: '路径不合法' }, 400);

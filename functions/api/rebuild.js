@@ -6,7 +6,7 @@
 //   drafts-mirror  把 D1 drafts 表 dump 回 drafts.json
 //   pages-mirror   把 D1 pages 表 dump 回 pages.json
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireOwner, readJsonBody } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
 import { rebuildBacklinks } from '../_lib/backlinks.js';
 import { dumpToGitHub as dumpDrafts } from '../_lib/drafts.js';
@@ -15,13 +15,12 @@ import { dumpToGitHub as dumpPages } from '../_lib/pages.js';
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
-  if (!user.is_owner) return json({ error: '只有站长可以执行' }, 403);
+  const r = await requireOwner(request, env);
+  if (r.error) return r.error;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const type = String(body.type || '').trim();
 

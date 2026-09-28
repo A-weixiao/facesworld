@@ -1,7 +1,7 @@
 // POST /api/set-list-name  { list, path, name }
 // 给总览页面的条目起名/改名（如 regions.html 里 "Region =) -1 - XXX" 的 XXX）
 
-import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody, formatJsonArray } from '../_lib/auth.js';
 import {
   getInstallationToken, safeUpdate
 } from '../_lib/github.js';
@@ -22,12 +22,12 @@ const MAX_NAME_LENGTH = 100;
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const list = String(body.list || '').trim().toLowerCase();
   let rawPath = String(body.path || '').trim().replace(/^\//, '');

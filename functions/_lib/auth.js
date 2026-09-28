@@ -167,3 +167,12 @@ export function checkContentLength(request, limitBytes) {
   }
   return null;
 }
+
+export async function requireModerator(request, env) {
+  const r = await requireLogin(request, env);
+  if (r.error) return r;
+  if (!r.user.is_owner && !r.user.is_admin) {
+    return { error: json({ error: '只有管理员或站长可以操作' }, 403) };
+  }
+  return r;
+}

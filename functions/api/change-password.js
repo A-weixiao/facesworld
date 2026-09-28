@@ -1,15 +1,16 @@
 // POST /api/change-password  { oldPassword, newPassword }
 
 import {
-  getUserFromRequest, json, hashPassword, randomHex, validatePassword
+  json, requireLogin, readJsonBody, hashPassword, randomHex, validatePassword
 } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
   // 按用户，1 小时 5 次
   const rl = await checkRateLimit(env, 'chpwd:' + user.id, 60 * 60 * 1000, 5);
@@ -17,9 +18,9 @@ export async function onRequestPost(context) {
     return json({ error: '操作过于频繁，请 1 小时后再试' }, 429);
   }
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const oldPassword = body.oldPassword || '';
   const newPassword = body.newPassword || '';

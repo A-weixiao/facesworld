@@ -1,18 +1,19 @@
 // POST /api/update-preferences  { tabSize }
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 
 const VALID_TAB_SIZES = [1, 2, 3, 4, 5, 6, 8, 10, 12];
 
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const tabSize = Number(body.tabSize);
   if (VALID_TAB_SIZES.indexOf(tabSize) === -1) {

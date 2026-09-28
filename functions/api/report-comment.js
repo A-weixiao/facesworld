@@ -1,6 +1,6 @@
 // POST /api/report-comment  { path, commentId, reason, note? }
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 
 const VALID_REASONS = ['垃圾广告', '骚扰辱骂', '违法违规', '色情低俗', '其他'];
@@ -13,12 +13,13 @@ function genId() {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const rawPath = String(body.path || '').trim().replace(/^\//, '');
   const commentId = String(body.commentId || '').trim();

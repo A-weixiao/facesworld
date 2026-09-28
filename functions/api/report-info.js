@@ -1,12 +1,13 @@
 // GET /api/report-info?id=r-xxx
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireLogin } from '../_lib/auth.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
   const url = new URL(request.url);
   const id = (url.searchParams.get('id') || '').trim();

@@ -1,15 +1,12 @@
 // GET /api/report-list —— 待处理举报列表（仅管理员/站长）
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireModerator, json } from '../_lib/auth.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
-  if (!user.is_owner && !user.is_admin) {
-    return json({ error: '只有管理员或站长可以查看' }, 403);
-  }
+  const r = await requireModerator(request, env);
+  if (r.error) return r.error;
 
   try {
     const rows = await env.DB.prepare(

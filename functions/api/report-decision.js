@@ -1,21 +1,21 @@
 // POST /api/report-decision  { id, decision: 'delete'|'ignore' }
 // 审核员处理举报
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import {
+  json, requireLogin, readJsonBody
+} from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
-  if (!user.is_owner && !user.is_admin) {
-    return json({ error: '只有管理员或站长可以处理' }, 403);
-  }
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const id = String(body.id || '').trim();
   const decision = String(body.decision || '').trim();
