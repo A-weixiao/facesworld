@@ -285,6 +285,9 @@ ${user.is_owner ? `        <div class="settings-section">
   <script src="/js/content.js"></script>
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
+  <script src="/js/page-actions/author.js"></script>
+  <script src="/js/page-actions/source.js"></script>
+  <script src="/js/page-actions/rating.js"></script>
   <script src="/js/rating-card.js"></script>
   <script>window.fw = window.fw || {}; window.fw.userPageData = ${JSON.stringify({
     username: user.username,
@@ -328,6 +331,9 @@ function renderNotFound(username) {
   <script src="/js/content.js"></script>
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
+  <script src="/js/page-actions/author.js"></script>
+  <script src="/js/page-actions/source.js"></script>
+  <script src="/js/page-actions/rating.js"></script>
   <script src="/js/rating-card.js"></script>
 </body>
 </html>`;
