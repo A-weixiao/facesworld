@@ -1,25 +1,9 @@
 // drafts 表的 D1 封装。和 _lib/pages.js 同构，drafts.json 降级为镜像
 
 import { getFileMeta, putFile } from './github.js';
+import { formatJsonArray, safeJsonParse } from './util.js';
 
 const DRAFTS_FILE = 'drafts.json';
-
-function safeJsonParse(s, fallback) {
-  if (s == null) return fallback;
-  try {
-    const v = JSON.parse(s);
-    return v == null ? fallback : v;
-  } catch (e) {
-    return fallback;
-  }
-}
-
-function formatJsonArray(arr) {
-  if (!Array.isArray(arr) || arr.length === 0) return '[]\n';
-  return '[\n' +
-    arr.map(function(item) { return '  ' + JSON.stringify(item); }).join(',\n') +
-    '\n]\n';
-}
 
 export function rowToDraft(row) {
   if (!row) return null;

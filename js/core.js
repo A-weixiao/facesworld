@@ -55,8 +55,8 @@
   }
 
   window.fw.sanitizeHtml = sanitizeHtml;
-  window.fw.escapeAttr = escapeAttr;
   window.fw.esc = esc;
+  window.fw.escapeAttr = esc;
 
   // 用户长文本渲染：转义 + 自动识别 URL / 图片 / 提及 / 加粗等
   // 责任边界：
@@ -559,4 +559,9 @@
       });
     }
   };
+  // 兼容层：老的 fw.showModal / fw.hideModal 统一走 fw.ui.alert
+  window.fw.showModal = function(message) {
+    window.fw.ui.alert(message || '此内容不存在', { type: 'info' });
+  };
+  window.fw.hideModal = function() {};
 })();

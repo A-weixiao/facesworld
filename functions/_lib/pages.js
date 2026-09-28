@@ -1,19 +1,10 @@
 // pages 表的 D1 封装。所有读写走这里，不再直接读 pages.json
 // pages.json 降级为镜像文件（dumpToGitHub），前端读的是这个静态文件
 
-import { getFileMeta, putFile, safeUpdate } from './github.js';
+import { getFileMeta, putFile } from './github.js';
+import { formatJsonArray, safeJsonParse } from './util.js';
 
 const PAGES_FILE = 'pages.json';
-
-function safeJsonParse(s, fallback) {
-  if (s == null) return fallback;
-  try {
-    const v = JSON.parse(s);
-    return v == null ? fallback : v;
-  } catch (e) {
-    return fallback;
-  }
-}
 
 export function rowToPage(row) {
   if (!row) return null;
@@ -119,13 +110,6 @@ function pageToJsonEntry(p) {
   if (p.allowMoveByAdmin) o.allowMoveByAdmin = true;
   if (p.lastMovedAt) o.lastMovedAt = p.lastMovedAt;
   return o;
-}
-
-function formatJsonArray(arr) {
-  if (!Array.isArray(arr) || arr.length === 0) return '[]\n';
-  return '[\n' +
-    arr.map(function(item) { return '  ' + JSON.stringify(item); }).join(',\n') +
-    '\n]\n';
 }
 
 export async function dumpToGitHub(token, env) {

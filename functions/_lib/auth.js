@@ -1,5 +1,7 @@
 // 账号系统公共函数（_lib/ 下划线目录不路由，仅作共享模块）
 
+export { formatJsonArray } from './util.js';
+
 export const SESSION_DAYS = 30;
 
 export function json(obj, status, extraHeaders) {
@@ -126,13 +128,42 @@ export async function deleteSession(env, token) {
   await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
 }
 
-export function formatJsonArray(arr) {
-  if (!Array.isArray(arr) || arr.length === 0) {
-    return '[]\n';
+// ============================================================
+// 端点样板：减少重复的"登录检查 / 站长检查 / 读取 body"
+//   用法：
+//     const r = await requireLogin(request, env);
+//     if (r.error) return r.error;
+//     const { user } = r;
+// ============================================================
+
+export async function requireLogin(request, env) {
+  const user = await getUserFromRequest(request, env);
+  if (!user) return { error: json({ error: '请先登录' }, 401) };
+  return { user };
+}
+
+export async function requireOwner(request, env) {
+  const r = await requireLogin(request, env);
+  if (r.error) return r;
+  if (!r.user.is_owner) {
+    return { error: json({ error: '只有站长可以操作' }, 403) };
   }
-  return '[\n' +
-    arr.map(function(item) {
-      return '  ' + JSON.stringify(item);
-    }).join(',\n') +
-    '\n]\n';
+  return r;
+}
+
+export async function readJsonBody(request) {
+  try {
+    return { body: await request.json() };
+  } catch (e) {
+    return { error: json({ error: '请求格式错误' }, 400) };
+  }
+}
+
+// Content-Length 预检：超过 limit 字节返回 413
+export function checkContentLength(request, limitBytes) {
+  const cl = request.headers.get('content-length');
+  if (cl && parseInt(cl, 10) > limitBytes) {
+    return json({ error: '请求过大' }, 413);
+  }
+  return null;
 }
