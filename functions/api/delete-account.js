@@ -26,9 +26,17 @@ export async function onRequestPost(context) {
   if (!password) return json({ error: '请输入密码' }, 400);
 
   const row = await env.DB.prepare(
-    'SELECT password_hash, password_salt, avatar_url, is_owner FROM users WHERE id = ?'
+    'SELECT password_hash, password_salt, avatar_url, is_owner, ban_until FROM users WHERE id = ?'
   ).bind(user.id).first();
   if (!row) return json({ error: '用户不存在' }, 404);
+
+  // 封禁期间不允许注销
+  const banUntil = Number(row.ban_until) || 0;
+  if (banUntil > Date.now()) {
+    return json({
+      error: '账号处于封禁期，暂时无法注销。请等待封禁解除后再试。'
+    }, 403);
+  }
 
   // 现任站长不允许直接注销
   if (row.is_owner) {

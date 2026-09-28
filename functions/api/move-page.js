@@ -211,18 +211,38 @@ async function performMove(token, env, context, pagePath, target, user) {
   }
 
   // 从最深往最浅推 —— 保证每步目标位是空的
+  // 记录已完成步骤，失败时反向回滚
+  const completed = [];
   for (let ci = cascadeMoves.length - 1; ci >= 0; ci--) {
     const mv = cascadeMoves[ci];
     try {
       await renamePageFile(token, mv.from, mv.to);
       await renamePageInD1(env, mv.from, mv.to);
       await renameInListNames(token, mv.from, mv.to);
+      completed.push(mv);
     } catch (e) {
+      // 反向回滚已完成步骤（从最后完成的开始，保证每步源位空出）
+      let rollbackFailed = 0;
+      for (let k = completed.length - 1; k >= 0; k--) {
+        const rb = completed[k];
+        try {
+          await renamePageFile(token, rb.to, rb.from);
+          await renamePageInD1(env, rb.to, rb.from);
+          await renameInListNames(token, rb.to, rb.from);
+        } catch (e2) {
+          rollbackFailed++;
+          console.error('[move-page] 回滚失败:', rb.from, '→', rb.to, ':', e2.message);
+        }
+      }
+      const rollbackMsg = rollbackFailed === 0
+        ? '已回滚 ' + completed.length + ' 个已完成步骤。'
+        : '已回滚 ' + (completed.length - rollbackFailed) + ' 个步骤，' +
+          rollbackFailed + ' 个失败（需手动检查）。';
       return json({
         error: '级联重命名失败（' + mv.from + ' → ' + mv.to + '）：' + e.message +
-               '\n\n已成功重命名 ' + (cascadeMoves.length - 1 - ci) + ' 个文件，' +
-               '剩余 ' + (ci + 1) + ' 个可能残留。',
-        cascadeDone: cascadeMoves.length - 1 - ci,
+               '\n\n' + rollbackMsg,
+        rolledBack: completed.length - rollbackFailed,
+        rollbackFailed: rollbackFailed,
         cascadeTotal: cascadeMoves.length
       }, 500);
     }

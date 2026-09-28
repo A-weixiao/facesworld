@@ -38,8 +38,15 @@ function renderBio(bio) {
   if (BIO_BAD_TAG_RE.test(b)) {
     b = b.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   } else if (BIO_TAG_RE.test(b)) {
-    // 只含白名单标签 → 原样返回
-    return b;
+    // 只含白名单标签 → 显式清洗属性兜底
+    // 服务端正则已拦住带属性标签，这里再做一次防未来正则被改弱
+    return b.replace(
+      /<(\/?)(p|br|b|i|u|s|strong|em)\b[^>]*>/gi,
+      function (m, slash, name) {
+        const lower = name.toLowerCase();
+        return lower === 'br' ? '<br />' : '<' + slash + lower + '>';
+      }
+    );
   }
 
   // 纯文本：按行分段
