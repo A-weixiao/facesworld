@@ -49,14 +49,6 @@
 
     function esc(s) { return window.fw.esc(s); }
 
-    function formatTime(ts) {
-      if (!ts) return '';
-      const d = new Date(ts);
-      const pad = function(n) { return String(n).padStart(2, '0'); };
-      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
-             ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-    }
-
     function updateBadge(n) {
       if (!badge) return;
       if (n > 0) {
@@ -93,7 +85,7 @@
           'data-id="' + esc(m.id) + '">' +
           '<span class="msg-sender">' + senderName + '</span>' +
           '<span class="msg-preview">' + esc(preview) + '</span>' +
-          '<span class="msg-time">' + esc(formatTime(m.created_at)) + '</span>' +
+          '<span class="msg-time">' + esc(fw.util.formatTime(m.created_at)) + '</span>' +
           '<div class="msg-detail" hidden></div>' +
         '</div>';
       }).join('');

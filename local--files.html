@@ -383,25 +383,6 @@
           : '共 ' + ALL.length + ' 张';
       }
 
-      function copyText(text) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          return navigator.clipboard.writeText(text);
-        }
-        return new Promise(function (resolve, reject) {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.left = '-9999px';
-          document.body.appendChild(ta);
-          ta.select();
-          try {
-            const ok = document.execCommand('copy');
-            document.body.removeChild(ta);
-            ok ? resolve() : reject(new Error('复制失败'));
-          } catch (e) { document.body.removeChild(ta); reject(e); }
-        });
-      }
-
       gridEl.addEventListener('click', function (e) {
         const card = e.target.closest && e.target.closest('.lf-card');
         if (!card) return;

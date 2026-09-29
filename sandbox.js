@@ -24,12 +24,6 @@
     ready:    '可上线'
   };
 
-  function stripHtml(html) {
-    const tmp = document.createElement('div');
-    tmp.innerHTML = html || '';
-    return (tmp.textContent || tmp.innerText || '').trim();
-  }
-
   function api(path, opts) {
     opts = opts || {};
     opts.credentials = 'same-origin';
@@ -174,7 +168,7 @@
       }
 
       return '<div class="sb-card" data-url="' + esc(draftUrl) + '">' +
-        '<div class="sb-title">' + esc(stripHtml(d.title)) + '</div>' +
+        '<div class="sb-title">' + esc(fw.util.stripHtmlStrict(d.title)) + '</div>' +
         '<div class="sb-meta">' + metaLines.join('') + '</div>' +
         '<div class="sb-tags-wrap">' + tagsHtml + '</div>' +
         '<div class="sb-actions-wrap">' + publishBtn + '</div>' +

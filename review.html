@@ -440,14 +440,6 @@
         ignored: '已忽略'
       };
 
-      function formatTime(ts) {
-        if (!ts) return '';
-        const d = new Date(ts);
-        const pad = function(n) { return String(n).padStart(2, '0'); };
-        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
-               ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-      }
-
       function loadReport() {
         contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
         fetch('/api/report-info?id=' + encodeURIComponent(reportId), {
@@ -742,7 +734,7 @@
                       '<span class="rv-list-title">' + esc(d.title) + '</span>' +
                       '<span class="rv-list-meta">' +
                         (authorHtml ? authorHtml + '<br>' : '') +
-                        esc(formatTime(d.createdAt)) +
+                        esc(fw.util.formatTime(d.createdAt)) +
                       '</span>' +
                     '</a>';
                   }).join('') +
@@ -766,7 +758,7 @@
                       '<span class="rv-list-title">' + esc(d.title) + '</span>' +
                       '<span class="rv-list-meta">' +
                         (authorHtml ? authorHtml + '<br>' : '') +
-                        esc(formatTime(d.createdAt)) +
+                        esc(fw.util.formatTime(d.createdAt)) +
                       '</span>' +
                     '</a>';
                   }).join('') +
@@ -786,7 +778,7 @@
                         esc(r.path) + '</span>' +
                       '<span class="rv-list-meta">' +
                         'by ' + esc(r.reporter || '未知') + '<br>' +
-                        esc(formatTime(r.createdAt)) +
+                        esc(fw.util.formatTime(r.createdAt)) +
                       '</span>' +
                     '</a>';
                   }).join('') +

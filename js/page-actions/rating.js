@@ -143,10 +143,6 @@
     const backlinksPanel = document.getElementById('paBacklinksPanel');
     let backlinksLoaded = false;
 
-    function stripTags(s) {
-      return String(s == null ? '' : s).replace(/<[^>]*>/g, '');
-    }
-
     function renderBacklinks(links) {
       const head = '<div class="backlinks-title">反向链接（' + links.length + '）</div>';
 
@@ -160,7 +156,7 @@
         '<ul class="backlinks-list">' +
           links.map(function(l) {
             const p = String(l.path || '').replace(/^\//, '');
-            const title = stripTags(l.title || p);
+            const title = fw.util.stripHtml(l.title || p);
             let authorHtml = '';
             if (l.authorDeleted) {
               authorHtml = '<span class="backlink-author deleted-user">de-registered</span>';

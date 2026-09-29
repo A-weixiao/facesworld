@@ -59,24 +59,7 @@
           fw.ui.alert('复制失败，请手动选中复制', { type: 'error' });
         };
 
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done).catch(fail);
-        } else {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.left = '-9999px';
-          document.body.appendChild(ta);
-          ta.select();
-          try {
-            const ok = document.execCommand('copy');
-            document.body.removeChild(ta);
-            if (ok) done(); else fail();
-          } catch (e) {
-            document.body.removeChild(ta);
-            fail();
-          }
-        }
+        fw.util.copyText(text).then(done).catch(fail);
       });
     }
 

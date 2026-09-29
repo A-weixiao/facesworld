@@ -314,6 +314,53 @@
 
   window.fw.renderMarkdown = renderMarkdown;
   window.fw.renderUserContent = renderUserContent;
+
+  // 前端小工具：全站共用
+  window.fw.util = {
+    // 宽松去标签（正则），不解码实体
+    stripHtml: function(s) {
+      return String(s == null ? '' : s).replace(/<[^>]*>/g, '');
+    },
+
+    // 严格去标签（DOM 解析），会解码 &amp; 等实体
+    stripHtmlStrict: function(s) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = s || '';
+      return (tmp.textContent || tmp.innerText || '').trim();
+    },
+
+    // 本地时间 YYYY-MM-DD HH:MM
+    formatTime: function(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      const pad = function(n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+             ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    },
+
+    // 复制文本：clipboard API 优先，fallback execCommand
+    copyText: function(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text);
+      }
+      return new Promise(function(resolve, reject) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          ok ? resolve() : reject(new Error('复制失败'));
+        } catch (e) {
+          document.body.removeChild(ta);
+          reject(e);
+        }
+      });
+    }
+  };
 })();
 
 
