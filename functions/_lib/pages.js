@@ -1,6 +1,7 @@
 // pages 表的 D1 封装。所有读写走这里，不再直接读 pages.json
 // pages.json 降级为镜像文件（dumpToGitHub），前端读的是这个静态文件
 
+import { makeScheduler } from './mirror.js';
 import { getFileMeta, putFile } from './github.js';
 import { formatJsonArray, safeJsonParse } from './util.js';
 
@@ -130,31 +131,6 @@ export async function dumpToGitHub(token, env) {
   return { count: pages.length };
 }
 
-// 镜像降级：6 小时内最多一次，避免高频写打爆 GitHub API
-const MIRROR_INTERVAL_MS = 6 * 60 * 60 * 1000;
-
-export function scheduleMirror(token, env, context) {
-  if (!context || typeof context.waitUntil !== 'function') return;
-  context.waitUntil(
-    (async function() {
-      try {
-        const now = Date.now();
-        const row = await env.DB.prepare(
-          "SELECT value FROM meta WHERE key = 'last_pages_mirror'"
-        ).first();
-        const last = row ? Number(row.value) || 0 : 0;
-
-        if (now - last < MIRROR_INTERVAL_MS) return;
-
-        // 先 dump 再写时间戳：dump 失败时下次请求会重试
-        await dumpToGitHub(token, env);
-
-        await env.DB.prepare(
-          "INSERT OR REPLACE INTO meta (key, value) VALUES ('last_pages_mirror', ?)"
-        ).bind(String(now)).run();
-      } catch (e) {
-        console.error('[pages] 镜像失败:', e.message);
-      }
-    })()
-  );
-}
+export const scheduleMirror = makeScheduler(
+  'last_pages_mirror', 'pages', dumpToGitHub
+);

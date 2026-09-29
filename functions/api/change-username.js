@@ -4,15 +4,16 @@
 // pages / drafts / forum_comments 里的 author 降级为历史快照，不参与显示判断
 
 import {
-  getUserFromRequest, json, hashPassword, validateUsername
+  json, requireLogin, readJsonBody, hashPassword, validateUsername
 } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
   // 24 小时 2 次
   const rl = await checkRateLimit(env, 'chuname:' + user.id, 24 * 60 * 60 * 1000, 2);
@@ -20,9 +21,9 @@ export async function onRequestPost(context) {
     return json({ error: '改用户名过于频繁，24 小时内最多 2 次' }, 429);
   }
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const newUsername = (body.newUsername || '').trim();
   const password = body.password || '';

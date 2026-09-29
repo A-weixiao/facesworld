@@ -1,5 +1,6 @@
 // drafts 表的 D1 封装。和 _lib/pages.js 同构，drafts.json 降级为镜像
 
+import { makeScheduler } from './mirror.js';
 import { getFileMeta, putFile } from './github.js';
 import { formatJsonArray, safeJsonParse } from './util.js';
 
@@ -104,30 +105,6 @@ export async function dumpToGitHub(token, env) {
   return { count: drafts.length };
 }
 
-// 镜像降级：6 小时内最多一次
-const MIRROR_INTERVAL_MS = 6 * 60 * 60 * 1000;
-
-export function scheduleDraftsMirror(token, env, context) {
-  if (!context || typeof context.waitUntil !== 'function') return;
-  context.waitUntil(
-    (async function() {
-      try {
-        const now = Date.now();
-        const row = await env.DB.prepare(
-          "SELECT value FROM meta WHERE key = 'last_drafts_mirror'"
-        ).first();
-        const last = row ? Number(row.value) || 0 : 0;
-
-        if (now - last < MIRROR_INTERVAL_MS) return;
-
-        await dumpToGitHub(token, env);
-
-        await env.DB.prepare(
-          "INSERT OR REPLACE INTO meta (key, value) VALUES ('last_drafts_mirror', ?)"
-        ).bind(String(now)).run();
-      } catch (e) {
-        console.error('[drafts] 镜像失败:', e.message);
-      }
-    })()
-  );
-}
+export const scheduleDraftsMirror = makeScheduler(
+  'last_drafts_mirror', 'drafts', dumpToGitHub
+);

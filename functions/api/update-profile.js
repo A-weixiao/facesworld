@@ -3,7 +3,7 @@
 //   bio_css — 只作用于 .user-bio 内的自定义 CSS
 //   avatar  — data:image/png;base64,...
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import {
   getInstallationToken, getFileMeta, putBinaryFile, deleteFile
 } from '../_lib/github.js';
@@ -155,8 +155,9 @@ function sanitizeBioCss(css) {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
   // 站长 / 管理员 / 被信任用户 → 跳过 bio HTML / CSS 过滤
   const trustRow = await env.DB.prepare(
@@ -164,9 +165,9 @@ export async function onRequestPost(context) {
   ).bind(user.id).first();
   const trusted = !!(trustRow && (trustRow.is_owner || trustRow.is_admin || trustRow.trusted));
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const hasBio    = typeof body.bio === 'string';
   const hasCss    = typeof body.bio_css === 'string';

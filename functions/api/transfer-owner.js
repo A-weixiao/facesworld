@@ -2,15 +2,14 @@
 // 站长把身份转给别人；原站长变成旧站长（former_owner = 1）
 // 需要密码验证
 
-import {
-  getUserFromRequest, json, hashPassword
-} from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody, hashPassword } from '../_lib/auth.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
   const caller = await env.DB.prepare(
     'SELECT is_owner, password_hash, password_salt FROM users WHERE id = ?'
@@ -19,9 +18,9 @@ export async function onRequestPost(context) {
     return json({ error: '只有站长可以接替身份' }, 403);
   }
 
-  let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
 
   const targetUsername = (body.username || '').trim();
   const password = body.password || '';

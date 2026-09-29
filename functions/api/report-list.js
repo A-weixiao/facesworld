@@ -1,6 +1,6 @@
 // GET /api/report-list —— 待处理举报列表（仅管理员/站长）
 
-import { json, requireModerator, json } from '../_lib/auth.js';
+import { json, requireModerator } from '../_lib/auth.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
