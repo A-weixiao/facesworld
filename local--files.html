@@ -255,7 +255,7 @@
       const uploadBtn = document.getElementById('lfUploadBtn');
 
       const lightbox = document.getElementById('lfLightbox');
-      const lightboxImg = document.getElementById('lfLightboxImage');
+      const lightboxImg = document.getElementById('lfLightboxImg');
       const lightboxInfo = document.getElementById('lfLightboxInfo');
 
       const uploadFile = document.getElementById('lfUploadFile');
@@ -411,7 +411,7 @@
       document.getElementById('lfLightboxClose').addEventListener('click', closeLightbox);
       document.getElementById('lfCopyPath').addEventListener('click', function () {
         if (!currentFile) return;
-        copyText('/local--files/' + currentFile).then(function () {
+        fw.util.copyText('/local--files/' + currentFile).then(function () {
           lightboxInfo.textContent = '已复制路径';
           setTimeout(function () {
             lightboxInfo.textContent = '/local--files/' + currentFile;
@@ -421,7 +421,7 @@
       document.getElementById('lfCopyMd').addEventListener('click', function () {
         if (!currentFile) return;
         const alt = currentFile.replace(/\.[^.]+$/, '');
-        copyText('![' + alt + '](/local--files/' + currentFile + ')').then(function () {
+        fw.util.copyText('![' + alt + '](/local--files/' + currentFile + ')').then(function () {
           lightboxInfo.textContent = '已复制 Markdown';
           setTimeout(function () {
             lightboxInfo.textContent = '/local--files/' + currentFile;

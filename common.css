@@ -21,9 +21,6 @@ html {
   --bg-content: #141414;
   --bg-sidebar: #111;
   --bg-nav: #1a1a1a;
-  --bg-placeholder: #1a1a1a;
-  --bg-module: #1a1a1a;
-  --bg-feature: #1a1a1a;
   --bg-card: #1a1a1a;
 
   --text-primary: #d4d4d4;
@@ -81,9 +78,6 @@ html {
   --bg-content: #d0d0d0;
   --bg-sidebar: #dcdcdc;
   --bg-nav: #c0c0c0;
-  --bg-placeholder: #c0c0c0;
-  --bg-module: #c0c0c0;
-  --bg-feature: #c0c0c0;
   --bg-card: #d8d8d8;
 
   --text-primary: #222222;

@@ -5,14 +5,43 @@
 (function M3_layout() {
   'use strict';
 
-  // Header（页面自带 data-custom-header 时不注入）
+  // ----- Header -----
+  // 按 <html data-theme> 自动选择标题 / 副标题
+  // 页面可用 <html data-header-title="..." data-header-subtitle="..."> 覆盖
+  // 想完全自定义头的页面，加 data-custom-header 并自己写内容
   const headerEl = document.querySelector('.site-header');
   const isCustomHeader = headerEl && headerEl.hasAttribute('data-custom-header');
   if (headerEl && !isCustomHeader) {
+    const htmlEl = document.documentElement;
+    const currentTheme = htmlEl.getAttribute('data-theme');
+
+    // 板式 → 默认标题
+    const THEME_HEADERS = {
+      moonlight: { title: '月之明', subtitle: '海上生明月' }
+    };
+
+    let headerTitle = "Face's World";
+    let headerSubtitle = '与脸共度余生';
+
+    if (THEME_HEADERS[currentTheme]) {
+      headerTitle = THEME_HEADERS[currentTheme].title;
+      headerSubtitle = THEME_HEADERS[currentTheme].subtitle;
+    }
+
+    // 页面属性可覆盖（任何板式通用）
+    if (htmlEl.hasAttribute('data-header-title')) {
+      headerTitle = htmlEl.getAttribute('data-header-title');
+    }
+    if (htmlEl.hasAttribute('data-header-subtitle')) {
+      headerSubtitle = htmlEl.getAttribute('data-header-subtitle');
+    }
+
+    const hEsc = window.fw.esc;
+
     headerEl.innerHTML = `
       <div class="header-center">
-        <h1><a href="/">Face's World</a></h1>
-        <div class="subtitle">与脸共度余生</div>
+        <h1><a href="/">${hEsc(headerTitle)}</a></h1>
+        <div class="subtitle">${hEsc(headerSubtitle)}</div>
       </div>
       <div class="theme-toggle-wrapper">
         <div class="theme-switch" id="themeSwitch">
