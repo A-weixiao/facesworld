@@ -581,43 +581,48 @@
       });
     }
 
-    function openChangeUsernameModal() {
-      const old = document.getElementById('changeUsernameModal');
+    // ============================================================
+    // 通用输入型 modal 工厂
+    //   opts.fields     [{ id, type, placeholder, autocomplete }]
+    //   opts.validate   (values) => string | null
+    //   opts.onSubmit   async (values, { submitBtn, close }) => void
+    // ============================================================
+    function createInputModal(opts) {
+      const old = document.getElementById(opts.id);
       if (old) old.parentNode.removeChild(old);
+
+      const fieldsHtml = opts.fields.map(function(f) {
+        return `<div class="ui-modal-input-wrap">
+          <input type="${f.type || 'text'}" class="ui-modal-input" id="${f.id}" placeholder="${f.placeholder || ''}" autocomplete="${f.autocomplete || 'off'}">
+        </div>`;
+      }).join('');
 
       const overlay = document.createElement('div');
       overlay.className = 'ui-modal';
-      overlay.id = 'changeUsernameModal';
+      overlay.id = opts.id;
       overlay.innerHTML = `
         <div class="ui-modal-box">
-          <div class="ui-modal-title">更改用户名</div>
-          <div class="ui-modal-message">
-            改用户名会同步更新你发布的所有页面、草稿和评论中的署名。<br>
-            此操作无法撤销。
-          </div>
-          <div class="ui-modal-input-wrap">
-            <input type="text" class="ui-modal-input" id="cuNew" placeholder="新用户名（3-20 字符）" autocomplete="off">
-          </div>
-          <div class="ui-modal-input-wrap">
-            <input type="password" class="ui-modal-input" id="cuPwd" placeholder="当前密码" autocomplete="current-password">
-          </div>
-          <div class="ui-modal-error" id="cuError"></div>
+          <div class="ui-modal-title">${opts.title}</div>
+          ${opts.message ? '<div class="ui-modal-message">' + opts.message + '</div>' : ''}
+          ${fieldsHtml}
+          <div class="ui-modal-error" id="${opts.id}-error"></div>
           <div class="ui-modal-actions">
-            <button type="button" class="ui-modal-btn" id="cuCancel">取消</button>
-            <button type="button" class="ui-modal-btn primary" id="cuSubmit">确认更改</button>
+            <button type="button" class="ui-modal-btn" id="${opts.id}-cancel">取消</button>
+            <button type="button" class="ui-modal-btn primary" id="${opts.id}-submit">${opts.submitLabel || '确认'}</button>
           </div>
         </div>`;
 
       document.body.appendChild(overlay);
       requestAnimationFrame(function() { overlay.classList.add('show'); });
 
-      const newInput = overlay.querySelector('#cuNew');
-      const pwdInput = overlay.querySelector('#cuPwd');
-      const errEl = overlay.querySelector('#cuError');
-      const cancelBtn = overlay.querySelector('#cuCancel');
-      const submitBtn = overlay.querySelector('#cuSubmit');
+      const errEl = overlay.querySelector('#' + opts.id + '-error');
+      const cancelBtn = overlay.querySelector('#' + opts.id + '-cancel');
+      const submitBtn = overlay.querySelector('#' + opts.id + '-submit');
+      const inputs = opts.fields.map(function(f) {
+        return overlay.querySelector('#' + f.id);
+      });
 
-      setTimeout(function() { newInput.focus(); }, 60);
+      setTimeout(function() { inputs[0].focus(); }, 60);
 
       function close() {
         overlay.classList.remove('show');
@@ -632,45 +637,28 @@
       });
 
       submitBtn.addEventListener('click', async function() {
-        const newName = newInput.value.trim();
-        const pwd = pwdInput.value;
+        const values = {};
+        opts.fields.forEach(function(f, i) {
+          values[f.id] = inputs[i].value;
+        });
 
-        errEl.textContent = '';
-        if (!newName) { errEl.textContent = '请填写新用户名'; return; }
-        if (!pwd) { errEl.textContent = '请输入密码'; return; }
-        if (newName === username) { errEl.textContent = '新用户名和当前用户名相同'; return; }
+        const err = opts.validate ? opts.validate(values) : null;
+        if (err) { errEl.textContent = err; return; }
 
         submitBtn.disabled = true;
-        submitBtn.textContent = '更改中…';
+        const oldText = submitBtn.textContent;
+        submitBtn.textContent = opts.submittingLabel || '处理中…';
+        errEl.textContent = '';
 
         try {
-          const r = await fetch('/api/change-username', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ newUsername: newName, password: pwd })
-          });
-          const res = await r.json();
-
-          if (r.ok && res.success) {
-            close();
-            await fw.ui.alert(
-              '用户名已改为「' + res.username + '」\n\n页面将跳转到新地址。',
-              { type: 'success' }
-            );
-            location.href = '/users/' + encodeURIComponent(res.username);
-            return;
-          }
-          errEl.textContent = (res && res.error) || '更改失败';
-        } catch (e) {
-          errEl.textContent = '网络错误：' + e.message;
+          await opts.onSubmit(values, { submitBtn, close, errEl });
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = oldText;
         }
-
-        submitBtn.disabled = false;
-        submitBtn.textContent = '确认更改';
       });
 
-      [newInput, pwdInput].forEach(function(inp) {
+      inputs.forEach(function(inp) {
         inp.addEventListener('keydown', function(e) {
           if (e.key === 'Enter') submitBtn.click();
         });
@@ -678,99 +666,89 @@
       });
     }
 
-    function openChangePasswordModal() {
-      const old = document.getElementById('changePasswordModal');
-      if (old) old.parentNode.removeChild(old);
+    function openChangeUsernameModal() {
+      createInputModal({
+        id: 'changeUsernameModal',
+        title: '更改用户名',
+        message: '改用户名会同步更新你发布的所有页面、草稿和评论中的署名。<br>此操作无法撤销。',
+        submitLabel: '确认更改',
+        submittingLabel: '更改中…',
+        fields: [
+          { id: 'cuNew', type: 'text', placeholder: '新用户名（3-20 字符）', autocomplete: 'off' },
+          { id: 'cuPwd', type: 'password', placeholder: '当前密码', autocomplete: 'current-password' }
+        ],
+        validate: function(v) {
+          if (!v.cuNew.trim()) return '请填写新用户名';
+          if (!v.cuPwd) return '请输入密码';
+          if (v.cuNew.trim() === username) return '新用户名和当前用户名相同';
+          return null;
+        },
+        onSubmit: async function(v, { close, errEl }) {
+          try {
+            const r = await fetch('/api/change-username', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ newUsername: v.cuNew.trim(), password: v.cuPwd })
+            });
+            const res = await r.json();
 
-      const overlay = document.createElement('div');
-      overlay.className = 'ui-modal';
-      overlay.id = 'changePasswordModal';
-      overlay.innerHTML = `
-        <div class="ui-modal-box">
-          <div class="ui-modal-title">更改密码</div>
-          <div class="ui-modal-input-wrap">
-            <input type="password" class="ui-modal-input" id="cpOld" placeholder="当前密码" autocomplete="current-password">
-          </div>
-          <div class="ui-modal-input-wrap">
-            <input type="password" class="ui-modal-input" id="cpNew" placeholder="新密码（至少 6 位）" autocomplete="new-password">
-          </div>
-          <div class="ui-modal-input-wrap">
-            <input type="password" class="ui-modal-input" id="cpConfirm" placeholder="再次输入新密码" autocomplete="new-password">
-          </div>
-          <div class="ui-modal-error" id="cpError"></div>
-          <div class="ui-modal-actions">
-            <button type="button" class="ui-modal-btn" id="cpCancel">取消</button>
-            <button type="button" class="ui-modal-btn primary" id="cpSubmit">确认更改</button>
-          </div>
-        </div>`;
-
-      document.body.appendChild(overlay);
-      requestAnimationFrame(function() { overlay.classList.add('show'); });
-
-      const oldInput = overlay.querySelector('#cpOld');
-      const newInput = overlay.querySelector('#cpNew');
-      const confirmInput = overlay.querySelector('#cpConfirm');
-      const errEl = overlay.querySelector('#cpError');
-      const cancelBtn = overlay.querySelector('#cpCancel');
-      const submitBtn = overlay.querySelector('#cpSubmit');
-
-      setTimeout(function() { oldInput.focus(); }, 60);
-
-      function close() {
-        overlay.classList.remove('show');
-        setTimeout(function() {
-          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-        }, 200);
-      }
-
-      cancelBtn.addEventListener('click', close);
-      overlay.addEventListener('click', function(e) {
-        if (e.target === overlay) close();
-      });
-
-      submitBtn.addEventListener('click', async function() {
-        const oldPwd = oldInput.value;
-        const newPwd = newInput.value;
-        const confirmPwd = confirmInput.value;
-
-        errEl.textContent = '';
-        if (!oldPwd) { errEl.textContent = '请输入当前密码'; return; }
-        if (!newPwd) { errEl.textContent = '请输入新密码'; return; }
-        if (newPwd.length < 6) { errEl.textContent = '密码至少需要 6 位'; return; }
-        if (newPwd !== confirmPwd) { errEl.textContent = '两次输入的新密码不一致'; return; }
-        if (newPwd === oldPwd) { errEl.textContent = '新密码不能和旧密码相同'; return; }
-
-        submitBtn.disabled = true;
-        submitBtn.textContent = '更改中…';
-
-        try {
-          const r = await fetch('/api/change-password', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ oldPassword: oldPwd, newPassword: newPwd })
-          });
-          const res = await r.json();
-
-          if (r.ok && res.success) {
-            close();
-            await fw.ui.alert('密码已更改。', { type: 'success' });
-            return;
+            if (r.ok && res.success) {
+              close();
+              await fw.ui.alert(
+                '用户名已改为「' + res.username + '」\n\n页面将跳转到新地址。',
+                { type: 'success' }
+              );
+              location.href = '/users/' + encodeURIComponent(res.username);
+              return;
+            }
+            errEl.textContent = (res && res.error) || '更改失败';
+          } catch (e) {
+            errEl.textContent = '网络错误：' + e.message;
           }
-          errEl.textContent = (res && res.error) || '更改失败';
-        } catch (e) {
-          errEl.textContent = '网络错误：' + e.message;
         }
-
-        submitBtn.disabled = false;
-        submitBtn.textContent = '确认更改';
       });
+    }
 
-      [oldInput, newInput, confirmInput].forEach(function(inp) {
-        inp.addEventListener('keydown', function(e) {
-          if (e.key === 'Enter') submitBtn.click();
-        });
-        inp.addEventListener('input', function() { errEl.textContent = ''; });
+    function openChangePasswordModal() {
+      createInputModal({
+        id: 'changePasswordModal',
+        title: '更改密码',
+        submitLabel: '确认更改',
+        submittingLabel: '更改中…',
+        fields: [
+          { id: 'cpOld', type: 'password', placeholder: '当前密码', autocomplete: 'current-password' },
+          { id: 'cpNew', type: 'password', placeholder: '新密码（至少 6 位）', autocomplete: 'new-password' },
+          { id: 'cpConfirm', type: 'password', placeholder: '再次输入新密码', autocomplete: 'new-password' }
+        ],
+        validate: function(v) {
+          if (!v.cpOld) return '请输入当前密码';
+          if (!v.cpNew) return '请输入新密码';
+          if (v.cpNew.length < 6) return '密码至少需要 6 位';
+          if (v.cpNew !== v.cpConfirm) return '两次输入的新密码不一致';
+          if (v.cpNew === v.cpOld) return '新密码不能和旧密码相同';
+          return null;
+        },
+        onSubmit: async function(v, { close, errEl }) {
+          try {
+            const r = await fetch('/api/change-password', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ oldPassword: v.cpOld, newPassword: v.cpNew })
+            });
+            const res = await r.json();
+
+            if (r.ok && res.success) {
+              close();
+              await fw.ui.alert('密码已更改。', { type: 'success' });
+              return;
+            }
+            errEl.textContent = (res && res.error) || '更改失败';
+          } catch (e) {
+            errEl.textContent = '网络错误：' + e.message;
+          }
+        }
       });
     }
   }

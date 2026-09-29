@@ -36,26 +36,20 @@ export async function onRequestGet(context) {
             "INSERT OR REPLACE INTO meta (key, value) VALUES ('last_cleanup', ?)"
           ).bind(String(now)).run();
 
-          // session 清理：每轮 100 条，最多 20 轮
-          const maxRounds = 20;
-          for (let ri = 0; ri < maxRounds; ri++) {
-            const r = await env.DB.prepare(
-              "DELETE FROM sessions WHERE token IN (" +
-              "  SELECT token FROM sessions WHERE expires_at < ? LIMIT 100" +
-              ")"
-            ).bind(new Date().toISOString()).run();
-            if (!r.meta || r.meta.changes < 100) break;
-          }
+          // session 清理：单次最多 1000 条，剩余的留给下次清理周期
+          // 用 LIMIT 1000 是为了防止单条 SQL 在大表上超时
+          await env.DB.prepare(
+            "DELETE FROM sessions WHERE token IN (" +
+            "  SELECT token FROM sessions WHERE expires_at < ? LIMIT 1000" +
+            ")"
+          ).bind(new Date().toISOString()).run();
 
-          // 删除日志清理：同样循环
-          for (let rj = 0; rj < maxRounds; rj++) {
-            const r2 = await env.DB.prepare(
-              "DELETE FROM forum_delete_log WHERE rowid IN (" +
-              "  SELECT rowid FROM forum_delete_log WHERE deleted_at < ? LIMIT 100" +
-              ")"
-            ).bind(now - 7 * 24 * 60 * 60 * 1000).run();
-            if (!r2.meta || r2.meta.changes < 100) break;
-          }
+          // 删除日志清理：同样一次 1000 条
+          await env.DB.prepare(
+            "DELETE FROM forum_delete_log WHERE rowid IN (" +
+            "  SELECT rowid FROM forum_delete_log WHERE deleted_at < ? LIMIT 1000" +
+            ")"
+          ).bind(now - 7 * 24 * 60 * 60 * 1000).run();
         } catch (e) {
           console.error('[bootstrap] cleanup failed:', e.message);
         }

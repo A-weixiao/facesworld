@@ -38,15 +38,16 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    // 1. 收集所有被引用的图片路径（分页读取）
+    // 1. 收集所有被引用的图片路径（keyset 分页，按 id 递增）
+    // 大表上 OFFSET 会越翻越慢，keyset 只看 id > lastId
     const referenced = {};
     try {
       const PAGE_SIZE = 500;
-      let offset = 0;
+      let lastId = '';
       while (true) {
         const res = await env.DB.prepare(
-          'SELECT content FROM forum_comments LIMIT ? OFFSET ?'
-        ).bind(PAGE_SIZE, offset).all();
+          'SELECT id, content FROM forum_comments WHERE id > ? ORDER BY id LIMIT ?'
+        ).bind(lastId, PAGE_SIZE).all();
         const pageRows = res.results || [];
         if (pageRows.length === 0) break;
 
@@ -59,7 +60,7 @@ export async function onRequestPost(context) {
         });
 
         if (pageRows.length < PAGE_SIZE) break;
-        offset += PAGE_SIZE;
+        lastId = pageRows[pageRows.length - 1].id;
       }
     } catch (e) {
       return json({ error: '读取 forum_comments 失败：' + e.message }, 500);
