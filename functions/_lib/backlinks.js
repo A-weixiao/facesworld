@@ -112,15 +112,14 @@ export async function rebuildBacklinks(token, env) {
     }
   });
 
-  const json = JSON.stringify(result, null, 2) + '\n';
+  const jsonText = JSON.stringify(result, null, 2) + '\n';
   const targetCount = Object.keys(result).length;
 
-  // 覆盖写（不是读-改-写）。safeUpdate 只用来并发时自动重试
   await safeUpdate(
     token,
     BACKLINKS_FILE,
-    function() {
-      return json;
+    function () {
+      return jsonText;
     },
     'Rebuild backlinks (' + targetCount + ' targets)'
   );

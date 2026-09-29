@@ -38,7 +38,7 @@ export async function onRequestPost(context) {
 
   const uErr = validateUsername(username);
   if (uErr) return json({ error: uErr }, 400);
-  const pErr = validatePassword(password);
+  validatePassword(password, username);
   if (pErr) return json({ error: pErr }, 400);
   if (!token) return json({ error: '缺少人机验证' }, 400);
 

@@ -3,6 +3,7 @@
 // 需要密码验证
 
 import { json, requireLogin, readJsonBody, hashPassword } from '../_lib/auth.js';
+import { checkRateLimit } from '../_lib/ratelimit.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -10,6 +11,12 @@ export async function onRequestPost(context) {
   const r = await requireLogin(request, env);
   if (r.error) return r.error;
   const user = r.user;
+
+  // 按用户，1 小时 3 次
+  const rl = await checkRateLimit(env, 'xferowner:' + user.id, 60 * 60 * 1000, 3);
+  if (!rl.ok) {
+    return json({ error: '操作过于频繁，请 1 小时后再试' }, 429);
+  }
 
   const caller = await env.DB.prepare(
     'SELECT is_owner, password_hash, password_salt FROM users WHERE id = ?'

@@ -9,6 +9,7 @@ import { json, requireLogin, readJsonBody, hashPassword } from '../_lib/auth.js'
 import {
   getInstallationToken, getFileMeta, deleteFile
 } from '../_lib/github.js';
+import { checkRateLimit } from '../_lib/ratelimit.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -16,6 +17,12 @@ export async function onRequestPost(context) {
   const r = await requireLogin(request, env);
   if (r.error) return r.error;
   const user = r.user;
+
+  // 按用户，1 小时 5 次
+  const rl = await checkRateLimit(env, 'delacct:' + user.id, 60 * 60 * 1000, 5);
+  if (!rl.ok) {
+    return json({ error: '操作过于频繁，请稍后再试' }, 429);
+  }
 
   const b = await readJsonBody(request);
   if (b.error) return b.error;

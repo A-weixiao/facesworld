@@ -294,6 +294,8 @@ async function performMove(token, env, context, pagePath, target, user) {
   }
 
   // 2) 改 D1 记录 —— 用 batch 保证原子性
+  // 重新读一次：中间隔着 GitHub 文件操作和级联重命名，状态可能已变
+  // 这里有意防止 TOCTOU：不用第一次的 record，确保基于最新状态写入
   const rec = await getPage(env, pagePath);
   if (!rec) {
     return json({ error: '页面记录消失' }, 500);

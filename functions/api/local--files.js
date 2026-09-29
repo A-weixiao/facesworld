@@ -24,9 +24,6 @@ function pickReviewers(env, userId) {
 export async function onRequestGet(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  void user;
-
   const cache = caches.default;
   const cacheKey = new Request(
     new URL('/api/local--files', request.url).toString(),

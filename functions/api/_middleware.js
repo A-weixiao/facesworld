@@ -15,11 +15,20 @@ const ALLOWED_PATHS = {
 };
 
 // 同源校验（仅对写操作生效）
-// 允许的 Pages 部署域名：production / preview / 自定义域名
-const ALLOWED_ORIGINS = [
-  'https://facesworld.pages.dev',
-  // 如有自定义域名加在这里，比如 'https://facesworld.example.com'
-];
+// 基础域名硬编码 production，自定义域名走 env.ALLOWED_ORIGINS 环境变量
+// 环境变量格式：逗号分隔的完整 origin，如 "https://a.com,https://b.com"
+const BASE_ORIGINS = ['https://facesworld.pages.dev'];
+
+function getAllowedOrigins(env) {
+  const list = BASE_ORIGINS.slice();
+  if (env && env.ALLOWED_ORIGINS) {
+    env.ALLOWED_ORIGINS.split(',').forEach(function(o) {
+      const trimmed = o.trim();
+      if (trimmed) list.push(trimmed);
+    });
+  }
+  return list;
+}
 
 export async function onRequest(context) {
   const { request, env, next } = context;
@@ -34,9 +43,10 @@ export async function onRequest(context) {
   // 没有 Origin 头的请求（curl、服务端到服务端）放行 —— 它们不受浏览器 CSRF 影响
   const origin = request.headers.get('Origin');
   if (origin) {
+    const allowedOrigins = getAllowedOrigins(env);
     let allowed = false;
-    for (let i = 0; i < ALLOWED_ORIGINS.length; i++) {
-      if (origin === ALLOWED_ORIGINS[i]) { allowed = true; break; }
+    for (let i = 0; i < allowedOrigins.length; i++) {
+      if (origin === allowedOrigins[i]) { allowed = true; break; }
     }
     // 预览部署兼容：<hash>.facesworld.pages.dev / <branch>.facesworld.pages.dev
     // 必须是 facesworld.pages.dev 的子域，不能是 facesworld-xxx.pages.dev
