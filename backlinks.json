@@ -1,18 +1,4 @@
 {
-  "/theme-faces-world.html": [
-    {
-      "path": "/themes.html",
-      "title": "板式总览",
-      "authorId": 1
-    }
-  ],
-  "/theme-moonlight.html": [
-    {
-      "path": "/themes.html",
-      "title": "板式总览",
-      "authorId": 1
-    }
-  ],
   "/regions.html": [
     {
       "path": "/index.html",
