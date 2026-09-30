@@ -622,7 +622,9 @@
       border: 1px solid var(--border-hover);
       border-radius: 3px;
       background-color: transparent;
-      position: relative;
+      background-repeat: no-repeat;
+      background-position: center center;
+      background-size: 10px 10px;
       cursor: default;
       pointer-events: none;
       box-sizing: border-box;
@@ -631,19 +633,13 @@
 
     .forum-content input:checked {
       border-color: var(--text-link-hover);
+      background-color: rgba(180, 220, 255, 0.22);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23d4d4d4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-6'/%3E%3C/svg%3E");
     }
 
-    .forum-content input:checked::after {
-      content: '';
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 9px;
-      height: 5px;
-      border-left: 2px solid var(--text-link-hover);
-      border-bottom: 2px solid var(--text-link-hover);
-      transform: translate(-50%, -65%) rotate(-45deg);
-      box-sizing: border-box;
+    [data-theme="light"] .forum-content input:checked {
+      background-color: rgba(40, 80, 140, 0.16);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%231a1a1a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-6'/%3E%3C/svg%3E");
     }
 
     .forum-content li > input {
