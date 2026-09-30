@@ -1359,19 +1359,36 @@
       const hash = location.hash.replace(/^#/, '');
       if (!hash) return;
       if (hash.indexOf('path=') === 0) return;
-      const id = decodeURIComponent(hash);
-      const item = listEl.querySelector('.forum-item[data-id="' + id + '"]');
-      if (!item) return;
 
-      item.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      item.classList.add('forum-item-flash');
-      setTimeout(function() {
-        item.classList.remove('forum-item-flash');
-      }, 2000);
+      let id;
+      try { id = decodeURIComponent(hash); } catch (e) { id = hash; }
+      if (!id) return;
+
+      const selector = '.forum-item[data-id="' + CSS.escape(id) + '"]';
+
+      let elapsed = 0;
+      const STEP = 100;
+      const MAX_WAIT = 8000;
+
+      function attempt() {
+        const item = listEl.querySelector(selector);
+        if (item) {
+          item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          item.classList.add('forum-item-flash');
+          setTimeout(function() {
+            item.classList.remove('forum-item-flash');
+          }, 2000);
+          return;
+        }
+        elapsed += STEP;
+        if (elapsed < MAX_WAIT) setTimeout(attempt, STEP);
+      }
+
+      attempt();
     }
 
     loadComments();
-    setTimeout(scrollToHashComment, 400);
+    scrollToHashComment();
   })();
   </script>
 </body>
