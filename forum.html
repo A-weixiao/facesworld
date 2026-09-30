@@ -605,16 +605,17 @@
       font-weight: bold;
     }
 
-    .forum-content input[type="checkbox"] {
+    .forum-content input {
       appearance: none;
       -webkit-appearance: none;
       width: 14px !important;
+      min-width: 14px !important;
+      max-width: 14px !important;
       height: 14px !important;
-      min-width: 14px;
-      min-height: 14px;
-      max-width: 14px;
-      max-height: 14px;
-      display: inline-block;
+      min-height: 14px !important;
+      max-height: 14px !important;
+      flex: 0 0 14px !important;
+      display: inline-block !important;
       vertical-align: -2px;
       margin: 0 6px 0 0;
       padding: 0;
@@ -624,8 +625,29 @@
       position: relative;
       cursor: default;
       pointer-events: none;
-      flex-shrink: 0;
       box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .forum-content input:checked {
+      border-color: var(--text-link-hover);
+    }
+
+    .forum-content input:checked::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 9px;
+      height: 5px;
+      border-left: 2px solid var(--text-link-hover);
+      border-bottom: 2px solid var(--text-link-hover);
+      transform: translate(-50%, -65%) rotate(-45deg);
+      box-sizing: border-box;
+    }
+
+    .forum-content li > input {
+      flex: none;
     }
 
     .forum-content input[type="checkbox"]:checked {
