@@ -232,9 +232,9 @@
     }
 
     .forum-replies {
-      margin-top: 12px;
-      padding-left: 12px;
-      border-left: 2px solid var(--border-dotted);
+      margin-top: 10px;
+      padding-left: var(--indent, 14px);
+      border-left: 1px solid var(--border-dotted);
     }
     .forum-replies .forum-item {
       grid-template-columns: 32px 1fr;
@@ -782,7 +782,17 @@
       errEl.hidden = false;
     }
 
-    function renderItem(c, replies, depth) {
+    // 层级 → 缩进像素。前几层明显缩进，第 5 层起固定不再增加
+    function indentForLevel(level) {
+      if (level <= 0) return 0;
+      if (level === 1) return 14;
+      if (level === 2) return 22;
+      if (level === 3) return 28;
+      if (level === 4) return 32;
+      return 34;
+    }
+
+    function renderItem(c, childMap, depth) {
       const isAuthor = currentUser && c.authorId === currentUser.id;
       const canDelete = currentUser && (isAuthor || isModerator);
 
@@ -791,7 +801,8 @@
         : true;
       const isDeleted = !alive;
 
-      const avatarClass = depth ? 'forum-avatar forum-avatar-sm' : 'forum-avatar';
+      const isTop = depth === 0;
+      const avatarClass = isTop ? 'forum-avatar' : 'forum-avatar forum-avatar-sm';
       const avatar = (typeof window.fw.renderAvatar === 'function')
         ? window.fw.renderAvatar(c.author, avatarClass, isDeleted, c.authorId)
         : '<div class="' + avatarClass + '">' + esc((c.author || '?').charAt(0).toUpperCase()) + '</div>';
@@ -813,14 +824,18 @@
       const likedClass = c.likedByMe ? ' liked' : '';
       const likeCountText = String(c.likeCount || 0);
 
+      const childReplies = childMap[c.id] || [];
       let repliesHtml = '';
-      if (replies.length && depth === 0) {
-        repliesHtml = '<div class="forum-replies">' +
-          replies.map(function(r) { return renderItem(r, [], 1); }).join('') +
+      if (childReplies.length) {
+        const indent = indentForLevel(depth + 1);
+        repliesHtml = '<div class="forum-replies" style="--indent: ' + indent + 'px;">' +
+          childReplies.map(function(r) {
+            return renderItem(r, childMap, depth + 1);
+          }).join('') +
         '</div>';
       }
 
-      const tag = depth ? 'div' : 'li';
+      const tag = isTop ? 'li' : 'div';
 
       return `<${tag} class="forum-item" data-id="${esc(c.id)}">
         ${avatar}
@@ -883,7 +898,7 @@
       countEl.textContent = '共 ' + comments.length + ' 条评论';
 
       listEl.innerHTML = tops.map(function(c) {
-        return renderItem(c, childMap[c.id] || [], 0);
+        return renderItem(c, childMap, 0);
       }).join('');
     }
 
@@ -1257,9 +1272,21 @@
         })
         .then(function(res) {
           if (res.ok && res.data.success) {
-            comments = comments.filter(function(c) {
-              return c.id !== id && c.parentId !== id;
-            });
+            // 本地同步删除：收集目标 + 所有后代 ID，避免刷新才生效
+            const toRemove = {};
+            toRemove[id] = 1;
+            let changed = true;
+            while (changed) {
+              changed = false;
+              for (let i = 0; i < comments.length; i++) {
+                const c = comments[i];
+                if (c.parentId && toRemove[c.parentId] && !toRemove[c.id]) {
+                  toRemove[c.id] = 1;
+                  changed = true;
+                }
+              }
+            }
+            comments = comments.filter(function(c) { return !toRemove[c.id]; });
             render();
           } else {
             showError((res.data && res.data.error) || '删除失败');

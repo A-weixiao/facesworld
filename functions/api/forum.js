@@ -131,13 +131,23 @@ export async function onRequestPost(context) {
     }
 
     if (parentId) {
-      const parent = await env.DB.prepare(
-        'SELECT id, parent_id FROM forum_comments WHERE id = ? AND path = ?'
-      ).bind(parentId, fullPath).first();
-      if (!parent) return json({ error: '父评论不存在' }, 404);
-      // 只允许两层：不能回复"已经是子评论"的评论
-      if (parent.parent_id != null) {
-        return json({ error: '只能回复顶级评论' }, 400);
+      // 允许任意层级嵌套，但设上限防止滥用（前端 UI 也按 8 层缩进）
+      const MAX_DEPTH = 8;
+      let cur = parentId;
+      let depth = 0;
+
+      while (cur && depth < MAX_DEPTH) {
+        const p = await env.DB.prepare(
+          'SELECT id, parent_id FROM forum_comments WHERE id = ? AND path = ?'
+        ).bind(cur, fullPath).first();
+        if (!p) return json({ error: '父评论不存在' }, 404);
+        cur = p.parent_id;
+        depth++;
+      }
+
+      // 循环跑满 MAX_DEPTH 而 cur 还没到 null → 说明超出深度上限
+      if (cur) {
+        return json({ error: '评论嵌套过多（最多 ' + MAX_DEPTH + ' 层）' }, 400);
       }
     }
 
@@ -250,11 +260,18 @@ export async function onRequestDelete(context) {
       }, 429);
     }
 
-    // 找出所有要删的 id（父评论 + 子评论）
-    const childRes = await env.DB.prepare(
-      'SELECT id FROM forum_comments WHERE parent_id = ?'
+    // 递归查出所有后代 ID（包括自己）—— 用 SQLite 的递归 CTE，
+    // 一次性拿到整棵子树，不用在应用层递归查询
+    const descRes = await env.DB.prepare(
+      'WITH RECURSIVE descendants(id) AS (' +
+      '  SELECT id FROM forum_comments WHERE id = ?' +
+      '  UNION ALL' +
+      '  SELECT c.id FROM forum_comments c' +
+      '  INNER JOIN descendants d ON c.parent_id = d.id' +
+      ') SELECT id FROM descendants'
     ).bind(id).all();
-    const toDelete = [id].concat((childRes.results || []).map(function(r) { return r.id; }));
+
+    const toDelete = (descRes.results || []).map(function(r) { return r.id; });
 
     const placeholders = toDelete.map(function() { return '?'; }).join(',');
     await env.DB.prepare(
