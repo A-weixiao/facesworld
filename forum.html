@@ -629,21 +629,8 @@
       background-color: rgba(40, 80, 140, 0.16);
     }
 
-    .forum-content .md-task-done::after {
-      content: '';
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 8px;
-      height: 4px;
-      border-left: 2px solid var(--text-link-hover);
-      border-bottom: 2px solid var(--text-link-hover);
-      transform: translate(-50%, -70%) rotate(-45deg);
-      box-sizing: border-box;
-    }
-
-    .forum-content li > .md-task {
-      flex: none;
+    .forum-content li {
+      list-style-position: inside;
     }
 
     .forum-content input[type="checkbox"]:checked {

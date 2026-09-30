@@ -312,16 +312,13 @@
       return esc(src);
     }
 
-    // 把 marked 生成的 <input type="checkbox"> 替换成 <span>。
-    // <input> 是 replaced element，自定义样式在 Firefox / Safari 上不稳定；
-    // <span> 是普通元素，样式在所有浏览器上一致。
-    // 用正则匹配整个 input 标签（marked 输出固定格式，无嵌套）。
+    // 把 marked 生成的 <input type="checkbox"> 替换成 Unicode 复选框字符。
+    // 不用 <span> / <input>：前者依赖 DOMPurify 标签白名单，后者跨浏览器样式不稳。
+    // Unicode 字符是纯文本，任何环节都不会被剥掉。
     html = html.replace(
       /<input[^>]*\btype\s*=\s*["']?checkbox["']?[^>]*>/gi,
       function(m) {
-        var isChecked = /\bchecked\b/i.test(m);
-        return '<span class="md-task' + (isChecked ? ' md-task-done' : '') +
-               '" aria-hidden="true"></span>';
+        return /\bchecked\b/i.test(m) ? '☑' : '☐';
       }
     );
 
