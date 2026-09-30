@@ -1,0 +1,13 @@
+{
+  "name": "facesworld-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:readonly": "playwright test --grep-invert @write",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0"
+  }
+}

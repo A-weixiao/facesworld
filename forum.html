@@ -324,7 +324,7 @@
       justify-content: center;
       opacity: 0;
     }
-    .forum-item:hover > .forum-more > .forum-more-btn,
+    .forum-item:hover:not(:has(.forum-item:hover)) > .forum-more > .forum-more-btn,
     .forum-more.open > .forum-more-btn {
       opacity: 1;
     }
@@ -605,7 +605,7 @@
       font-weight: bold;
     }
 
-    .forum-content input[disabled] {
+    .forum-content input[type="checkbox"] {
       appearance: none;
       -webkit-appearance: none;
       width: 14px !important;
@@ -621,21 +621,28 @@
       border: 1px solid var(--border-hover);
       border-radius: 3px;
       background-color: transparent;
-      background-repeat: no-repeat;
-      background-position: center;
-      background-size: 11px 11px;
+      position: relative;
       cursor: default;
       pointer-events: none;
       flex-shrink: 0;
       box-sizing: border-box;
     }
 
-    .forum-content input[disabled]:checked {
+    .forum-content input[type="checkbox"]:checked {
       border-color: var(--text-link-hover);
-      background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23d4d4d4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3 8l3.5 3.5L13 5'/%3E%3C/svg%3E");
     }
-    [data-theme="light"] .forum-content input[disabled]:checked {
-      background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%231a1a1a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3 8l3.5 3.5L13 5'/%3E%3C/svg%3E");
+
+    .forum-content input[type="checkbox"]:checked::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 9px;
+      height: 5px;
+      border-left: 2px solid var(--text-link-hover);
+      border-bottom: 2px solid var(--text-link-hover);
+      transform: translate(-50%, -65%) rotate(-45deg);
+      box-sizing: border-box;
     }
   </style>
 </head>
@@ -717,9 +724,6 @@
   <script src="/js/content.js"></script>
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
-  <script src="/js/page-actions/author.js"></script>
-  <script src="/js/page-actions/source.js"></script>
-  <script src="/js/page-actions/rating.js"></script>
   <script src="/js/rating-card.js"></script>
   <script src="/js/vendor/marked.min.js"></script>
   <script src="/js/vendor/purify.min.js"></script>
@@ -732,6 +736,10 @@
 
     function getQueryPath() {
       try {
+        const params = new URLSearchParams(location.search);
+        const p = params.get('path');
+        if (p) return p.replace(/^\//, '');
+
         const hash = location.hash || '';
         const m = hash.match(/^#path=(.+)$/);
         if (!m) return '';
@@ -1345,6 +1353,7 @@
     function scrollToHashComment() {
       const hash = location.hash.replace(/^#/, '');
       if (!hash) return;
+      if (hash.indexOf('path=') === 0) return;
       const id = decodeURIComponent(hash);
       const item = listEl.querySelector('.forum-item[data-id="' + id + '"]');
       if (!item) return;

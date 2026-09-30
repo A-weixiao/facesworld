@@ -273,7 +273,7 @@
     // 预处理 2：裸站内图片路径 → Markdown 图片语法
     // 跳过已经在 ![](...) 或 [](...) 里的路径
     src = src.replace(
-      /(^|[\s。，、；：！？!?])?(\/(?:local--files|forum-images)\/[^\s<>"'）】\)\]，。；！？]+)/g,
+      /(^|[\s。，、；：！？!?])?(\/(?:local--files|forum-images)\/[^\s@<>"'）】\)\]，。；！？]+)/g,
       function(m, pre, url, offset, full) {
         // 匹配位置前两个字符是 "](" → 已在 Markdown 语法里 → 不动
         const before = full.slice(Math.max(0, offset - 2), offset);
@@ -281,6 +281,28 @@
         return (pre || '') + '![图片](' + url + ')';
       }
     );
+
+    // 预处理 3：@提及 → Markdown 链接
+    // 保护已有的 markdown 链接，避免把 [@user](url) 里的 @user 二次处理
+    const mdLinkStore = [];
+    src = src.replace(/\[[^\]]+\]\([^)]+\)/g, function(m) {
+      mdLinkStore.push(m);
+      return '\uE001L' + (mdLinkStore.length - 1) + '\uE001';
+    });
+
+    // 前面不能是 \w / @ / /，避免 email 和 URL 里的 @ 被误伤
+    // 后面不能是 \w，避免 @user123abc 被截成 @user123
+    src = src.replace(
+      /(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})(?=[^\w]|$)/g,
+      function(m, prefix, name) {
+        return prefix + '[@' + name + '](/users/' + encodeURIComponent(name) + ')';
+      }
+    );
+
+    // 恢复被保护的 markdown 链接
+    src = src.replace(/\uE001L(\d+)\uE001/g, function(m, idx) {
+      return mdLinkStore[parseInt(idx, 10)] || '';
+    });
 
     let html;
     try {

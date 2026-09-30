@@ -174,7 +174,7 @@ export async function onRequestPost(context) {
         const users = uRes.results || [];
 
         if (users.length) {
-          const forumUrl = '/forum#path=' + encodeURIComponent(fullPath);
+          const forumUrl = '/forum.html?path=' + encodeURIComponent(fullPath);
           const preview = content.length > 80
             ? content.slice(0, 80) + '…'
             : content;
