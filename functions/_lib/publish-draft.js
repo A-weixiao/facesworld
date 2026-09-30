@@ -13,6 +13,16 @@ import {
 } from './page-rename.js';
 
 export async function publishDraft(env, token, draftPath, user, context) {
+  // 板式草稿走独立分支
+  // 只匹配两种真实板式路径：
+  //   drafts/xxx.css.html   （预览页）
+  //   drafts/theme-xxx.html （展示页）
+  // 普通草稿 drafts/xxx.html 和编辑副本 drafts/xxx-edit-123.html 都不能命中
+  if (/^drafts\/[a-z0-9-]+\.css\.html$/i.test(draftPath) ||
+      /^drafts\/theme-[a-z0-9-]+\.html$/i.test(draftPath)) {
+    return await publishTheme(env, token, draftPath, user, context);
+  }
+
   const record = await getDraft(env, draftPath);
 
   if (!record) {
@@ -203,4 +213,120 @@ export async function publishDraft(env, token, draftPath, user, context) {
 
 export async function getTokenForPublish(env) {
   return await getInstallationToken(env);
+}
+
+// 从 CSS 注释头解析元数据
+// 格式：/* ... @theme-image: xxx ... */
+function parseThemeMeta(cssContent) {
+  const meta = { image: '', category: '', desc: '', title: '', subtitle: '' };
+  const re = /@theme-(image|category|desc|title|subtitle):\s*([^\n]*)/g;
+  let m;
+  while ((m = re.exec(cssContent)) !== null) {
+    meta[m[1]] = m[2].trim();
+  }
+  return meta;
+}
+
+// 从草稿路径提取 themeId
+//   drafts/moonlight.css.html  → moonlight
+//   drafts/theme-moonlight.html → moonlight
+function extractThemeId(draftPath) {
+  const m = draftPath.match(/^drafts\/(?:theme-)?([a-z0-9-]+)(?:\.css)?\.html$/i);
+  return m ? m[1] : null;
+}
+
+async function publishTheme(env, token, draftPath, user, context) {
+  const themeId = extractThemeId(draftPath);
+  if (!themeId) throw new Error('无法从路径提取主题 ID');
+
+  const cssDraftPath      = 'drafts/' + themeId + '.css';
+  const previewDraftPath  = 'drafts/' + themeId + '.css.html';
+  const showcaseDraftPath = 'drafts/theme-' + themeId + '.html';
+
+  const cssFinalPath      = 'css/' + themeId + '.css';
+  const showcaseFinalPath = 'theme-' + themeId + '.html';
+
+  // ---- 1. 读 CSS 草稿 ----
+  const cssContent = await getFileRaw(token, cssDraftPath);
+  if (cssContent === null) throw new Error('找不到板式 CSS 文件');
+
+  const meta = parseThemeMeta(cssContent);
+  if (!meta.title) throw new Error('板式 CSS 缺少 @theme-title');
+
+  // ---- 2. 写 CSS 到 css/ ----
+  const cssMeta = await getFileMeta(token, cssFinalPath);
+  if (cssMeta) {
+    await putFile(token, cssFinalPath, cssContent,
+      'Update theme css: ' + themeId + ' (by ' + user.username + ')', cssMeta.sha);
+  } else {
+    await putFile(token, cssFinalPath, cssContent,
+      'Publish theme css: ' + themeId + ' (by ' + user.username + ')');
+  }
+
+  // ---- 3. 读展示页草稿，写根目录 ----
+  const showcaseContent = await getFileRaw(token, showcaseDraftPath);
+  if (showcaseContent === null) throw new Error('找不到板式展示页');
+
+  const showcaseMeta = await getFileMeta(token, showcaseFinalPath);
+  if (showcaseMeta) {
+    await putFile(token, showcaseFinalPath, showcaseContent,
+      'Update theme showcase: ' + themeId + ' (by ' + user.username + ')', showcaseMeta.sha);
+  } else {
+    await putFile(token, showcaseFinalPath, showcaseContent,
+      'Publish theme showcase: ' + themeId + ' (by ' + user.username + ')');
+  }
+
+  // ---- 4. 写 pages 表 ----
+  const tags = ['功能', '板式'];
+  if (meta.category) tags.push(meta.category);
+
+  await upsertPage(env, {
+    path: '/' + showcaseFinalPath,
+    title: meta.title + '板式',
+    tags: tags,
+    author: user.username,
+    authorId: user.id,
+    date: formatBeijingDate(),
+    coAuthors: [],
+    moveVotes: [],
+    moveVoteTarget: null,
+    allowMoveByAdmin: false,
+    lastMovedAt: 0
+  });
+
+  // ---- 5. 删三个草稿文件 ----
+  for (const p of [cssDraftPath, previewDraftPath, showcaseDraftPath]) {
+    try {
+      const m = await getFileMeta(token, p);
+      if (m) await deleteFile(token, p, 'Remove theme draft: ' + p, m.sha);
+    } catch (e) {
+      console.warn('[publish-theme] 删草稿文件失败:', p, e.message);
+    }
+  }
+
+  // ---- 6. 删 drafts 表记录 ----
+  await deleteDraft(env, previewDraftPath);
+  await deleteDraft(env, showcaseDraftPath);
+
+  // ---- 7. 清 draft_reviews ----
+  try {
+    await env.DB.prepare(
+      'DELETE FROM draft_reviews WHERE draft_path IN (?, ?)'
+    ).bind(previewDraftPath, showcaseDraftPath).run();
+  } catch (e) {
+    console.warn('[publish-theme] 清 draft_reviews 失败:', e.message);
+  }
+
+  // ---- 8. 异步镜像 ----
+  if (context) {
+    scheduleMirror(token, env, context);
+    scheduleDraftsMirror(token, env, context);
+  }
+
+  return {
+    success: true,
+    path: '/' + showcaseFinalPath,
+    type: 'theme',
+    themeId: themeId
+  };
 }

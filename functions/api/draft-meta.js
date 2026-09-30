@@ -9,7 +9,7 @@ export async function onRequestGet(context) {
 
   const url = new URL(request.url);
   const draftPath = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
-  if (!/^drafts\/[a-z0-9-]+\.html?$/i.test(draftPath)) {
+  if (!/^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(draftPath)) {
     return json({ error: '路径不合法' }, 400);
   }
 

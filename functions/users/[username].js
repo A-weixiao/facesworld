@@ -227,8 +227,8 @@ ${user.is_owner ? `        <div class="settings-section">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>${esc(user.username)} · Face's World维基</title>
-  <script src="/theme-init.js"></script>
-  <link rel="stylesheet" href="/common.css">
+  <script src="/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/css/common.css">
 </head>
 <body>
   <aside class="left-sidebar" id="leftSidebar"></aside>
@@ -299,7 +299,7 @@ ${user.is_owner ? `        <div class="settings-section">
     bio_css: user.bio_css || '',
     tabSize: user.tab_size || 2
   }).replace(/</g, '\\u003c')};</script>
-  <script src="/user-page.js"></script>
+  <script src="/js/user-page.js"></script>
 </body>
 </html>`;
 }
@@ -310,8 +310,8 @@ function renderNotFound(username) {
 <head>
   <meta charset="UTF-8">
   <title>用户不存在 · Face's World维基</title>
-  <script src="/theme-init.js"></script>
-  <link rel="stylesheet" href="/common.css">
+  <script src="/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/css/common.css">
 </head>
 <body>
   <aside class="left-sidebar" id="leftSidebar"></aside>

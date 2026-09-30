@@ -17,7 +17,12 @@ const STYLE_RE = /(<!--\s*STYLE_START\s*-->)([\s\S]*?)(<!--\s*STYLE_END\s*-->)/;
 const EDIT_RE  = /(<!--\s*EDIT_START\s*-->)([\s\S]*?)(<!--\s*EDIT_END\s*-->)/;
 
 function isValidPath(p) {
-  return /^(drafts\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p) && p.indexOf('..') === -1;
+  if (p.indexOf('..') !== -1) return false;
+  // 板式草稿：drafts/xxx.css.html 或 drafts/theme-xxx.html
+  if (/^drafts\/[a-z0-9-]+\.css\.html$/.test(p)) return true;
+  if (/^drafts\/theme-[a-z0-9-]+\.html$/.test(p)) return true;
+  // 普通页面/草稿
+  return /^(drafts\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
 }
 
 function extractSection(content, re) {
@@ -33,6 +38,11 @@ function mergeSection(original, re, newInner) {
 
 async function checkAuth(env, pagePath, user) {
   if (pagePath.indexOf('drafts/') === 0) {
+    // 板式展示页由系统生成，禁止任何人编辑
+    if (/^drafts\/theme-[a-z0-9-]+\.html$/.test(pagePath)) {
+      return { ok: false, reason: '板式展示页不可编辑' };
+    }
+
     const rec = await getDraft(env, pagePath);
     if (!rec) return { ok: false, reason: '草稿不在索引中' };
     if (rec.authorId == null) return { ok: false, reason: '此草稿缺少 authorId' };

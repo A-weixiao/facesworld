@@ -34,8 +34,8 @@ export async function onRequestPost(context) {
     return json({ error: '新用户名和当前用户名相同' }, 400);
   }
 
-  const uErr = validateUsername(newUsername);
-  if (uErr) return json({ error: uErr }, 400);
+  const pErr = validatePassword(password, user.username);
+  if (pErr) return json({ error: pErr }, 400);
 
   try {
     const row = await env.DB.prepare(

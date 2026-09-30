@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>板式总览 · Face's World维基</title>
   <meta name="description" content="Face's World维基 - 板式总览">
-    <script src="/theme-init.js"></script>
-
-  <link rel="stylesheet" href="/common.css">
+  <script src="/theme-init.js"></script>
+  <link rel="stylesheet" href="/css/common.css">
 
   <style>
     .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--border-dashed); padding-bottom:12px; }
@@ -81,6 +80,16 @@
       font-weight: normal;
     }
 
+    .themes-loading,
+    .themes-error {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 0.95rem;
+    }
+    .themes-error { color: #e05050; font-style: normal; }
+
     @media (max-width:768px) {
       .page-header h2 { font-size:1.3rem; }
       .theme-grid { grid-template-columns:1fr; }
@@ -105,55 +114,9 @@
 
     <div class="page-container">
       <div class="page-header"><h2>板式总览</h2></div>
-
-      <div class="category-section">
-        <div class="category-title">默认板式</div>
-        <div class="theme-grid">
-          <a href="/theme-faces-world.html" class="theme-card-link">
-            <div class="preview">
-              <img class="theme-preview-img" src="/local--files/Face's World板式.jpg" alt="板式预览图">
-            </div>
-            <div class="theme-title">Face's World板式</div>
-            <div class="theme-desc">
-              站点的默认主题，支持深色/浅色模式切换，适用于所有页面。采用等宽字体与极简边框设计。
-            </div>
-            <div class="theme-author">
-              by <strong>A_weixiao</strong>
-            </div>
-          </a>
-        </div>
+      <div id="themesContent">
+        <div class="themes-loading">正在加载…</div>
       </div>
-
-      <div class="category-section">
-        <div class="category-title">月之明系列板式</div>
-        <div class="theme-grid">
-          <a href="/theme-moonlight.html" class="theme-card-link">
-            <div class="preview">
-              <img class="theme-preview-img-moon" src="/local--files/月之明-海上生明月板式.jpg" alt="板式预览图">
-            </div>
-            <div class="theme-title">海上生明月</div>
-            <div class="theme-desc"><i>月色真美</i></div>
-            <div class="theme-author">by <strong>A_weixiao</strong></div>
-          </a>
-        </div>
-      </div>
-
-      <!-- 新增分类模板（复制此块并修改分类名称） -->
-      <!--
-      <div class="category-section">
-        <div class="category-title">新分类名称</div>
-        <div class="theme-grid">
-          <a href="板式名称" class="theme-card-link">
-            <div class="preview">
-              <img class="theme-preview-img" src="/local--files/板式图片" alt="板式预览图">
-            </div>
-            <div class="theme-title">板式名称</div>
-            <div class="theme-desc">板式描述。</div>
-            <div class="theme-author">by <strong>作者名称</strong></div>
-          </a>
-        </div>
-      </div>
-      -->
     </div>
 
     <footer class="site-footer"></footer>
@@ -168,28 +131,69 @@
   <script src="/js/page-actions/source.js"></script>
   <script src="/js/page-actions/rating.js"></script>
   <script src="/js/rating-card.js"></script>
-
   <script>
     (function() {
-      function updateThemeImage() {
-        var isLight = document.documentElement.getAttribute('data-theme') === 'light';
-        var imgs = document.querySelectorAll('.theme-preview-img');
-        var src = isLight ? '/local--files/Face\'s World板式l.jpg' : '/local--files/Face\'s World板式.jpg';
-        imgs.forEach(function(img) {
-          img.src = src;
+      'use strict';
+
+      const esc = window.fw.esc;
+      const escapeAttr = window.fw.escapeAttr;
+      const contentEl = document.getElementById('themesContent');
+
+      function render(themes) {
+        if (!themes.length) {
+          contentEl.innerHTML = '<div class="themes-loading">暂无板式</div>';
+          return;
+        }
+
+        const groups = {};
+        const order = [];
+        themes.forEach(function(t) {
+          const cat = t.category || '未分类';
+          if (!groups[cat]) {
+            groups[cat] = [];
+            order.push(cat);
+          }
+          groups[cat].push(t);
         });
+
+        let html = '';
+        order.forEach(function(cat) {
+          html += '<div class="category-section">';
+          html += '<div class="category-title">' + esc(cat) + '</div>';
+          html += '<div class="theme-grid">';
+          groups[cat].forEach(function(t) {
+            html += renderCard(t);
+          });
+          html += '</div></div>';
+        });
+
+        contentEl.innerHTML = html;
       }
 
-      updateThemeImage();
+      function renderCard(t) {
+        const imageHtml = t.image
+          ? '<div class="preview"><img src="/local--files/' + escapeAttr(t.image) + '" alt="板式预览图" loading="lazy"></div>'
+          : '<div class="preview"></div>';
 
-      var observer = new MutationObserver(function(mutations) {
-        mutations.forEach(function(mutation) {
-          if (mutation.attributeName === 'data-theme') {
-            updateThemeImage();
-          }
+        const descHtml = t.desc ? esc(t.desc) : '<i>暂无描述</i>';
+
+        return '<a href="' + escapeAttr(t.path) + '" class="theme-card-link">' +
+          imageHtml +
+          '<div class="theme-title">' + esc(t.displayTitle || t.id) + '</div>' +
+          '<div class="theme-desc">' + descHtml + '</div>' +
+          '<div class="theme-author">by <strong>' + esc(t.author || '未知') + '</strong></div>' +
+        '</a>';
+      }
+
+      fetch('/api/themes-list')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          const themes = Array.isArray(data.themes) ? data.themes : [];
+          render(themes);
+        })
+        .catch(function(e) {
+          contentEl.innerHTML = '<div class="themes-error">加载失败：' + esc(e.message) + '</div>';
         });
-      });
-      observer.observe(document.documentElement, { attributes: true });
     })();
   </script>
 </body>

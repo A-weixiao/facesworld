@@ -21,7 +21,7 @@ export async function onRequestPost(context) {
   const body = b.body;
 
   const draftPath = (body.path || '').trim();
-  if (!draftPath || !/^drafts\/[a-z0-9-]+\.html$/.test(draftPath)) {
+  if (!draftPath || !/^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(draftPath)) {
     return json({ error: '草稿路径不合法' }, 400);
   }
 

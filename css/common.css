@@ -3474,3 +3474,89 @@ r-row {
 .collapsible-block-unfolded-link .collapsible-block-link::before {
   content: '−';
 }
+
+/* ================================================================
+   板式编辑器（drafts/xxx.css.html 专用）
+   ================================================================ */
+.theme-editor {
+  margin-top: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.theme-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-light);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.theme-editor-status { font-size: 0.75rem; }
+
+.theme-editor-actions { display: flex; gap: 8px; }
+
+.theme-editor-btn {
+  padding: 4px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-link);
+  font-family: inherit;
+  font-size: 0.78rem;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.theme-editor-btn:hover:not(:disabled) {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+}
+.theme-editor-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
+.theme-editor-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.theme-editor-textarea {
+  width: 100%;
+  min-height: 400px;
+  padding: 14px 16px;
+  background: var(--bg-body);
+  border: none;
+  color: var(--text-secondary);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  resize: none;
+  outline: none;
+  tab-size: 2;
+  -moz-tab-size: 2;
+  white-space: pre;
+  overflow-y: hidden;
+  overflow-x: auto;
+  box-sizing: border-box;
+  display: block;
+}
+
+.theme-source-pre {
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--bg-body);
+  border: 1px solid var(--border-light);
+  border-radius: 3px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  overflow-x: auto;
+  white-space: pre;
+  tab-size: 2;
+}
+
+@media (max-width: 768px) {
+  .theme-editor-textarea { min-height: 300px; font-size: 0.78rem; }
+}

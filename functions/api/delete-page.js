@@ -26,7 +26,7 @@ export async function onRequestPost(context) {
 
   const rawPath = (body.path || '').trim().replace(/^\//, '');
 
-  const isDraft = /^drafts\/[a-z0-9-]+\.html?$/i.test(rawPath);
+  const isDraft = /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(rawPath);
   const isPage = /^[a-zA-Z0-9_\-\.]+\.html?$/i.test(rawPath);
 
   if (!isDraft && !isPage) {

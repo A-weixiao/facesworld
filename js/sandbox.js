@@ -17,6 +17,14 @@
   const titleInput     = document.getElementById('sbTitle');
   const tagsInput      = document.getElementById('sbTags');
   const searchInput    = document.getElementById('sbSearch');
+  const sbTypeRadios    = document.querySelectorAll('input[name="sbType"]');
+  const sbPageFields    = document.getElementById('sbPageFields');
+  const sbThemeFields   = document.getElementById('sbThemeFields');
+  const themeImageInput = document.getElementById('sbThemeImage');
+  const themeCategoryInput = document.getElementById('sbThemeCategory');
+  const themeDescInput  = document.getElementById('sbThemeDesc');
+  const themeTitleInput = document.getElementById('sbThemeTitle');
+  const themeSubtitleInput = document.getElementById('sbThemeSubtitle');
 
   const STATUS_LABEL = {
     pending:  '待审',
@@ -182,7 +190,6 @@
     searchInput.addEventListener('input', function() {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(function() {
-        // 从缓存重绘
         if (window._sbAllDrafts) render(window._sbAllDrafts);
       }, 200);
     });
@@ -204,33 +211,43 @@
     resultEl.hidden = true;
   });
 
-  fileNameInput.addEventListener('input', function() {
-    fileNameInput.classList.remove('error');
-    fileNameErr.hidden = true;
+  function currentType() {
+    const checked = document.querySelector('input[name="sbType"]:checked');
+    return checked ? checked.value : 'page';
+  }
+
+  // radio 切换：只控制表单字段显示
+  sbTypeRadios.forEach(function(r) {
+    r.addEventListener('change', function() {
+      const isTheme = currentType() === 'theme';
+      sbPageFields.hidden = isTheme;
+      sbThemeFields.hidden = !isTheme;
+      fileNameErr.hidden = true;
+      fileNameInput.classList.remove('error');
+    });
   });
 
   function showFileError(msg) {
-    fileNameInput.classList.add('error');
     fileNameErr.textContent = msg;
     fileNameErr.hidden = false;
+    fileNameInput.classList.add('error');
     fileNameInput.focus();
   }
 
-  submitBtn.addEventListener('click', async function() {
-    if (!fw.getCurrentUser || !fw.getCurrentUser()) {
-      if (window.fw.openAuth) window.fw.openAuth('login');
-      return;
-    }
-
-    let fname   = fileNameInput.value.trim();
-    let title   = titleInput.value.trim();
+  // 提交按钮
+  submitBtn.addEventListener('click', function() {
+    const type = currentType();
+    let fname = fileNameInput.value.trim();
+    let title = titleInput.value.trim();
     const tagsRaw = tagsInput.value.trim();
+
+    fileNameErr.hidden = true;
+    fileNameInput.classList.remove('error');
 
     if (!fname) { showFileError('请填写文件名'); return; }
 
     fname = fname.replace(/^.*[\\/]/, '');
 
-    // 服务端还会再校验一次
     if (/[\u4e00-\u9fa5]/.test(fname)) {
       showFileError('文件名不能包含中文');
       return;
@@ -239,12 +256,46 @@
       showFileError('文件名不能包含大写字母，请改用小写');
       return;
     }
-    if (!/^[a-z0-9-]+(\.[a-z0-9]+)?$/.test(fname)) {
-      showFileError('只能使用小写字母、数字和连字符 -，后缀可选（如 .html）');
-      return;
+
+    if (type === 'theme') {
+      if (!/^[a-z0-9-]+\.css$/.test(fname)) {
+        showFileError('板式文件名格式：小写字母、数字、连字符 + .css');
+        return;
+      }
+    } else {
+      if (!/^[a-z0-9-]+\.html?$/.test(fname)) {
+        showFileError('页面文件名格式：小写字母、数字、连字符 + .html');
+        return;
+      }
     }
 
-    if (!title) title = fname.replace(/\.html?$/i, '');
+    const themePayload = {};
+    if (type === 'theme') {
+      const img = themeImageInput.value.trim();
+      const cat = themeCategoryInput.value.trim();
+      const desc = themeDescInput.value.trim();
+      const ttl = themeTitleInput.value.trim();
+      const sub = themeSubtitleInput.value.trim();
+
+      if (!img) { showFileError('请填写展示图片'); themeImageInput.focus(); return; }
+      if (!/^[a-zA-Z0-9_\u4e00-\u9fa5\-\.]+\.(png|jpe?g|gif|webp|svg)$/i.test(img)) {
+        showFileError('展示图片必须是一个图片文件名（png/jpg/gif/webp/svg）');
+        themeImageInput.focus();
+        return;
+      }
+      if (!cat) { showFileError('请填写板式分类'); themeCategoryInput.focus(); return; }
+      if (!ttl) { showFileError('请填写板式主标题'); themeTitleInput.focus(); return; }
+
+      themePayload.themeImage = img;
+      themePayload.themeCategory = cat;
+      themePayload.themeDesc = desc;
+      themePayload.themeTitle = ttl;
+      themePayload.themeSubtitle = sub;
+
+      title = ttl;
+    } else {
+      if (!title) title = fname.replace(/\.html?$/i, '');
+    }
 
     const tags = tagsRaw
       ? tagsRaw.split(/[,，]/).map(function(s) { return s.trim(); }).filter(Boolean)
@@ -255,33 +306,51 @@
     resultEl.hidden = true;
     resultEl.className = 'sb-result';
 
-    try {
-      const r = await api('/api/drafts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName: fname, title: title, tags: tags })
+    const payload = Object.assign({
+      type: type,
+      fileName: fname,
+      title: title,
+      tags: tags
+    }, themePayload);
+
+    api('/api/drafts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(function(r) {
+      return r.json().then(function(data) {
+        return { ok: r.ok, status: r.status, data: data };
       });
-      const data = await r.json();
+    })
+    .then(function(res) {
       resultEl.hidden = false;
-      if (r.ok) {
+      if (res.ok) {
         resultEl.className = 'sb-result ok';
-        resultEl.textContent = '✅ 草稿已创建。';
+        resultEl.textContent = type === 'theme' ? '✅ 板式已创建。' : '✅ 草稿已创建。';
         fileNameInput.value = '';
         titleInput.value = '';
         tagsInput.value = '';
+        themeImageInput.value = '';
+        themeCategoryInput.value = '';
+        themeDescInput.value = '';
+        themeTitleInput.value = '';
+        themeSubtitleInput.value = '';
         loadDrafts();
       } else {
         resultEl.className = 'sb-result err';
-        resultEl.textContent = '❌ ' + (data && data.error ? data.error : '提交失败（HTTP ' + r.status + '）');
+        resultEl.textContent = '❌ ' + (res.data && res.data.error ? res.data.error : '提交失败（HTTP ' + res.status + '）');
       }
-    } catch (e) {
+    })
+    .catch(function(e) {
       resultEl.hidden = false;
       resultEl.className = 'sb-result err';
       resultEl.textContent = '❌ 网络错误：' + e.message;
-    } finally {
+    })
+    .finally(function() {
       submitBtn.disabled = false;
       submitBtn.textContent = '创建草稿';
-    }
+    });
   });
 
   // 登录/登出后重载列表
