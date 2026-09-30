@@ -242,6 +242,7 @@
     'table', 'thead', 'tbody', 'tr', 'th', 'td',
     'hr',
     'input',
+    'span',
     'sup', 'sub'
   ];
 
@@ -310,6 +311,19 @@
     } catch (e) {
       return esc(src);
     }
+
+    // 把 marked 生成的 <input type="checkbox"> 替换成 <span>。
+    // <input> 是 replaced element，自定义样式在 Firefox / Safari 上不稳定；
+    // <span> 是普通元素，样式在所有浏览器上一致。
+    // 用正则匹配整个 input 标签（marked 输出固定格式，无嵌套）。
+    html = html.replace(
+      /<input[^>]*\btype\s*=\s*["']?checkbox["']?[^>]*>/gi,
+      function(m) {
+        var isChecked = /\bchecked\b/i.test(m);
+        return '<span class="md-task' + (isChecked ? ' md-task-done' : '') +
+               '" aria-hidden="true"></span>';
+      }
+    );
 
     // 恢复高亮（内容 escape，不解析嵌套 Markdown）
     html = html.replace(/\uE100HL(\d+)\uE100/g, function(m, idx) {
