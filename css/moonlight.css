@@ -1,5 +1,15 @@
 /* 月之明系列板式样式，基于 [data-theme="moonlight"]。
-   页面在 <html> 上写 data-theme="moonlight" 即可，无需额外 class。 */
+   页面在 <html> 上写 data-theme="moonlight" 即可，无需额外 class。
+
+   结构：
+   1. 变量覆盖    2. 全局背景   3. 主容器      4. 侧栏 + 开关
+   5. 头部        6. 页脚       7. 通用排版    8. 内容组件
+   9. 响应式     10. 主题变量补充（弹窗相关）
+   ================================================================ */
+
+/* ================================================================
+   1. 变量覆盖
+   ================================================================ */
 
 [data-theme="moonlight"] {
   --tab-active-bg: rgba(26, 42, 80, 0.5);
@@ -15,6 +25,8 @@
   --text-muted: #7a9ab8;
   --text-link: #7ab0e8;
   --text-link-hover: #a8d0f8;
+  --text-placeholder: #5a7a9a;
+  --text-module: #5a7a9a;
 
   --border-main: rgba(26, 42, 80, 0.5);
   --border-light: rgba(20, 40, 68, 0.4);
@@ -31,7 +43,25 @@
   --toggle-hover-bg: rgba(20, 40, 68, 0.9);
   --nav-hover-bg: rgba(20, 40, 68, 0.35);
   --nav-active-bg: rgba(26, 42, 80, 0.5);
+
+  /* 弹窗覆盖：默认 common.css 用的是灰调 #141414，与月光板式的深蓝调脱节，
+     这里整套覆盖一遍。色值取自本文件已有的调色板：
+       深蓝底（sidebar / toggle）、中蓝底（card）、亮蓝边框（border-hover）。 */
+  --modal-bg: rgba(16, 28, 52, 0.95);
+  --modal-border: rgba(74, 138, 189, 0.45);
+  --modal-text: #a8c0e0;
+  --modal-title: #dce8f8;
+  --modal-btn-bg: rgba(10, 18, 36, 0.85);
+  --modal-btn-hover: rgba(20, 40, 68, 0.9);
+  --modal-btn-border: rgba(74, 138, 189, 0.45);
+  --modal-btn-text: #b8d0e8;
+  --modal-btn-hover-text: #dce8f8;
+  --modal-overlay: rgba(0, 0, 0, 0.55);
 }
+
+/* ================================================================
+   2. 全局背景
+   ================================================================ */
 
 /* 固定模糊背景图 + 深色底 */
 [data-theme="moonlight"] body {
@@ -50,20 +80,61 @@
   z-index: -2;
 }
 
+/* ================================================================
+   3. 主容器
+   ================================================================ */
+
 [data-theme="moonlight"] .wiki-wrapper {
   background: rgba(8, 12, 26, 0.80);
   border-color: rgba(26, 42, 80, 0.5);
   box-shadow: 0 0 30px rgba(0, 0, 0, 0.4);
+  /* overflow: clip 让 border-radius 裁剪更干净（不创建滚动容器）；
+     hidden 是旧浏览器回退。 */
   overflow: hidden;
   overflow: clip;
 }
-[data-theme="moonlight"] :is(.page-container, .left-sidebar) {
+
+[data-theme="moonlight"] .page-container {
   background: transparent;
 }
+
+/* ================================================================
+   4. 侧栏 + 侧栏开关
+   ================================================================ */
+
 [data-theme="moonlight"] .left-sidebar {
   background: rgba(6, 10, 22, 0.90);
   border-right-color: rgba(20, 40, 68, 0.4);
 }
+
+[data-theme="moonlight"] .left-sidebar .section-title {
+  color: var(--text-muted);
+  border-bottom-color: rgba(42, 74, 122, 0.5);
+}
+[data-theme="moonlight"] .left-sidebar ul li a {
+  color: var(--text-link);
+  border-bottom-color: rgba(32, 56, 96, 0.4);
+}
+[data-theme="moonlight"] .left-sidebar ul li a:hover {
+  color: var(--text-link-hover);
+  border-bottom-color: rgba(74, 138, 189, 0.6);
+  background: rgba(20, 40, 68, 0.4);
+}
+
+[data-theme="moonlight"] .sidebar-toggle {
+  background: rgba(10, 18, 36, 0.85);
+  border-color: rgba(42, 74, 122, 0.5);
+}
+[data-theme="moonlight"] .sidebar-toggle:hover {
+  background: rgba(20, 40, 68, 0.9);
+}
+[data-theme="moonlight"] .hamburger-line {
+  background: #aac8f0;
+}
+
+/* ================================================================
+   5. 头部
+   ================================================================ */
 
 /* 头图：负 margin 撑到 wiki-wrapper 边缘 */
 [data-theme="moonlight"] .site-header {
@@ -97,6 +168,7 @@
   padding: 20px 0;
   background: transparent;
 }
+/* 取消默认头图水印 */
 [data-theme="moonlight"] .site-header .header-center::after {
   display: none !important;
   content: none !important;
@@ -119,14 +191,51 @@
   text-shadow: 0 0 20px rgba(100, 180, 255, 0.3);
 }
 
+/* 月光板式不支持浅/深主题切换，隐藏切换按钮 */
 [data-theme="moonlight"] .theme-toggle-wrapper {
   display: none;
 }
+
+/* 账号区：月光板式 .site-header 负 margin 贴边，账号区需补回 padding
+   （25px padding + 2px border = 27px） */
+[data-theme="moonlight"] .account-area {
+  top: 14px;
+  right: 27px;
+}
+[data-theme="moonlight"] .acc-user,
+[data-theme="moonlight"] .acc-btn {
+  background: rgba(30, 48, 80, 0.55);
+  border-color: rgba(74, 138, 189, 0.45);
+}
+[data-theme="moonlight"] .acc-user:hover,
+[data-theme="moonlight"] .acc-btn:hover:not(:disabled) {
+  background: rgba(40, 62, 100, 0.65);
+  border-color: rgba(100, 160, 210, 0.6);
+}
+[data-theme="moonlight"] .acc-name,
+[data-theme="moonlight"] .acc-btn {
+  color: #b8d0e8;
+}
+
+/* ================================================================
+   6. 页脚
+   ================================================================ */
 
 [data-theme="moonlight"] .site-footer {
   border-top-color: rgba(26, 42, 80, 0.4);
   color: var(--text-muted);
 }
+[data-theme="moonlight"] .site-footer .footer-links a {
+  color: var(--text-link);
+  border-bottom-color: rgba(32, 56, 96, 0.4);
+}
+[data-theme="moonlight"] .site-footer .footer-links a:hover {
+  color: var(--text-link-hover);
+}
+
+/* ================================================================
+   7. 通用排版
+   ================================================================ */
 
 [data-theme="moonlight"] hr,
 [data-theme="moonlight"] .hr-divider {
@@ -181,6 +290,36 @@
   color: var(--text-secondary);
 }
 
+[data-theme="moonlight"] .placeholder-content h2 {
+  color: var(--text-primary);
+}
+[data-theme="moonlight"] .placeholder-content p {
+  color: var(--text-muted);
+}
+
+[data-theme="moonlight"] .region-content .notice-box {
+  background: rgba(16, 28, 52, 0.7);
+}
+[data-theme="moonlight"] .region-content .notice-box .text {
+  color: var(--text-secondary);
+}
+[data-theme="moonlight"] .region-content .notice-box .text strong {
+  color: var(--text-primary);
+}
+
+[data-theme="moonlight"] .level-title {
+  color: var(--text-primary);
+}
+
+[data-theme="moonlight"] :is(.inline-smile, .inline-cry, .inline-flat, .inline-joycry) {
+  color: var(--text-primary);
+}
+
+/* ================================================================
+   8. 内容组件
+   ================================================================ */
+
+/* --- 折叠块 --- */
 [data-theme="moonlight"] .collapsible-block-link {
   color: var(--text-link);
 }
@@ -193,6 +332,7 @@
   color: var(--text-secondary);
 }
 
+/* --- 图片块 --- */
 [data-theme="moonlight"] .scp-image-block {
   border-color: rgba(26, 42, 80, 0.4);
   background: rgba(16, 28, 52, 0.5);
@@ -202,6 +342,7 @@
   border-top-color: rgba(42, 74, 122, 0.5);
 }
 
+/* --- 标签页 --- */
 [data-theme="moonlight"] .wiki-tabs {
   border-color: rgba(42, 74, 122, 0.5);
   background: rgba(16, 28, 52, 0.7);
@@ -232,74 +373,9 @@
   background: rgba(16, 28, 52, 0.55);
 }
 
-[data-theme="moonlight"] .survival-card {
-  border-color: rgba(26, 42, 80, 0.6);
-}
-[data-theme="moonlight"] .survival-card .level-badge {
-  border-right-color: rgba(26, 42, 80, 0.5);
-}
-[data-theme="moonlight"] .survival-card .indicators .indicator {
-  border-left-color: rgba(42, 74, 122, 0.5);
-  border-bottom-color: rgba(42, 74, 122, 0.5);
-}
-
-[data-theme="moonlight"] .left-sidebar .section-title {
-  color: var(--text-muted);
-  border-bottom-color: rgba(42, 74, 122, 0.5);
-}
-[data-theme="moonlight"] .left-sidebar ul li a {
-  color: var(--text-link);
-  border-bottom-color: rgba(32, 56, 96, 0.4);
-}
-[data-theme="moonlight"] .left-sidebar ul li a:hover {
-  color: var(--text-link-hover);
-  border-bottom-color: rgba(74, 138, 189, 0.6);
-  background: rgba(20, 40, 68, 0.4);
-}
-
-[data-theme="moonlight"] .sidebar-toggle {
-  background: rgba(10, 18, 36, 0.85);
-  border-color: rgba(42, 74, 122, 0.5);
-}
-[data-theme="moonlight"] .sidebar-toggle:hover {
-  background: rgba(20, 40, 68, 0.9);
-}
-[data-theme="moonlight"] .hamburger-line {
-  background: #aac8f0;
-}
-
-[data-theme="moonlight"] .site-footer .footer-links a {
-  color: var(--text-link);
-  border-bottom-color: rgba(32, 56, 96, 0.4);
-}
-[data-theme="moonlight"] .site-footer .footer-links a:hover {
-  color: var(--text-link-hover);
-}
-
-[data-theme="moonlight"] .placeholder-content h2 {
-  color: var(--text-primary);
-}
-[data-theme="moonlight"] .placeholder-content p {
-  color: var(--text-muted);
-}
-
-[data-theme="moonlight"] .region-content .notice-box {
-  background: rgba(16, 28, 52, 0.7);
-}
-[data-theme="moonlight"] .region-content .notice-box .text {
-  color: var(--text-secondary);
-}
-[data-theme="moonlight"] .region-content .notice-box .text strong {
-  color: var(--text-primary);
-}
-
-[data-theme="moonlight"] .level-title {
-  color: var(--text-primary);
-}
-
-[data-theme="moonlight"] :is(.inline-smile, .inline-cry, .inline-flat, .inline-joycry) {
-  color: var(--text-primary);
-}
+/* ================================================================
+   9. 响应式
+   ================================================================ */
 
 @media (max-width: 768px) {
   [data-theme="moonlight"] .site-header {
@@ -316,29 +392,8 @@
   [data-theme="moonlight"] .wiki-wrapper {
     background: rgba(8, 12, 26, 0.88);
   }
+  /* 手机端屏幕小，加深 strong/b 让它在深蓝底上更醒目 */
   [data-theme="moonlight"] :is(strong, b) {
     color: #c8dcf0;
   }
-}
-
-/* 账号区：月光板式 .site-header 负 margin 贴边，账号区需补回 padding */
-[data-theme="moonlight"] .account-area {
-  top: 14px;
-  right: 27px;  /* 25px padding + 2px border */
-}
-[data-theme="moonlight"] .acc-user,
-[data-theme="moonlight"] .acc-btn {
-  background: rgba(30, 48, 80, 0.55);
-  border-color: rgba(74, 138, 189, 0.45);
-}
-
-[data-theme="moonlight"] .acc-user:hover,
-[data-theme="moonlight"] .acc-btn:hover:not(:disabled) {
-  background: rgba(40, 62, 100, 0.65);
-  border-color: rgba(100, 160, 210, 0.6);
-}
-
-[data-theme="moonlight"] .acc-name,
-[data-theme="moonlight"] .acc-btn {
-  color: #b8d0e8;
 }
