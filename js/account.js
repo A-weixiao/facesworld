@@ -67,8 +67,14 @@
       } else {
         avatarHtml = window.fw.renderAvatar(currentUser.username, 'acc-avatar', false);
       }
-      accountArea.innerHTML = `<a href="/users/${encodeURIComponent(currentUser.username)}" class="acc-user" style="text-decoration:none;color:inherit;">${avatarHtml}<span class="acc-name">${esc(currentUser.username)}</span></a>`;
-      // 退出按钮已移除，退出在个人页面的"设置"里
+      accountArea.innerHTML =
+        '<a href="/users/' + encodeURIComponent(currentUser.username) + '" ' +
+          'class="acc-user" style="text-decoration:none;color:inherit;">' +
+          avatarHtml +
+          '<span class="acc-name">' + esc(currentUser.username) + '</span>' +
+          '<span class="acc-unread-badge" id="accUnreadBadge" hidden></span>' +
+        '</a>';
+      refreshUnreadBadge();
     } else {
       accountArea.innerHTML =
         '<button type="button" class="acc-btn" id="accLogin">登录</button>' +
@@ -78,6 +84,33 @@
     }
     window.dispatchEvent(new CustomEvent('authchange', { detail: { user: currentUser } }));
   }
+
+  // 拉取未读数，显示在账号区用户名旁边。
+  // 全局暴露 fw.refreshUnreadBadge() —— 消息页读消息后可主动触发更新。
+  function refreshUnreadBadge() {
+    if (!currentUser) return;
+    fetch('/api/messages?count=1', { credentials: 'same-origin' })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(d) {
+        if (!d || typeof d.unread !== 'number') return;
+        setUnreadBadge(d.unread);
+      })
+      .catch(function() {});
+  }
+
+  function setUnreadBadge(n) {
+    const badge = document.getElementById('accUnreadBadge');
+    if (!badge) return;
+    if (n > 0) {
+      badge.textContent = n > 99 ? '99+' : String(n);
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+  }
+
+  window.fw.refreshUnreadBadge = refreshUnreadBadge;
+  window.fw.setUnreadBadge = setUnreadBadge;
 
   function openAuth(mode) {
     window._authOpenedAt = Date.now();

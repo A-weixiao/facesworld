@@ -13,6 +13,13 @@ export async function onRequestGet(context) {
   const user = r.user;
 
   try {
+    // ?count=1 → 只返回未读数，用于右上角账号区的红点
+    const url = new URL(request.url);
+    if (url.searchParams.get('count') === '1') {
+      const unread = await unreadCount(env, user.id);
+      return json({ unread: unread });
+    }
+
     const list = await listMessages(env, user.id, 200);
     const unread = await unreadCount(env, user.id);
     return json({ messages: list, unread: unread });

@@ -50,12 +50,17 @@
     function esc(s) { return window.fw.esc(s); }
 
     function updateBadge(n) {
-      if (!badge) return;
-      if (n > 0) {
-        badge.textContent = n > 99 ? '99+' : String(n);
-        badge.hidden = false;
-      } else {
-        badge.hidden = true;
+      if (badge) {
+        if (n > 0) {
+          badge.textContent = n > 99 ? '99+' : String(n);
+          badge.hidden = false;
+        } else {
+          badge.hidden = true;
+        }
+      }
+      // 同步右上角账号区的红点
+      if (typeof window.fw.setUnreadBadge === 'function') {
+        window.fw.setUnreadBadge(n);
       }
     }
 

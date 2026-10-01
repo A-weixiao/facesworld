@@ -1027,6 +1027,24 @@ img.acc-avatar {
   white-space: nowrap;
 }
 
+.acc-unread-badge {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 0 5px;
+  min-width: 16px;
+  height: 16px;
+  line-height: 16px;
+  font-size: 0.65rem;
+  font-weight: bold;
+  text-align: center;
+  color: #fff;
+  background: #e05050;
+  border-radius: 8px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.acc-unread-badge[hidden] { display: none; }
+
 /* 登录/注册弹窗 */
 .auth-modal {
   position: fixed;
