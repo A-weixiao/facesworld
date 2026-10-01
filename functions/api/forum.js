@@ -5,6 +5,7 @@
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 import { formatBeijingDate } from '../_lib/datetime.js';
+import { getPage } from '../_lib/pages.js';
 
 const MAX_LENGTH = 2000;
 const RATE_WINDOW_MS = 30 * 1000;
@@ -223,6 +224,31 @@ export async function onRequestPost(context) {
         }
       } catch (e) {
         console.warn('[forum] 回复通知失败:', e.message);
+      }
+    }
+
+    // 顶级评论通知：通知页面作者
+    // 若评论里 @ 了页面作者，@ 提及通知已经发过，这里跳过
+    if (!parentId) {
+      try {
+        const page = await getPage(env, path);
+        if (page && page.authorId != null && page.authorId !== user.id) {
+          const mentions = extractMentions(content);
+          const authorName = page.author || '';
+          const alreadyMentioned = authorName && mentions.indexOf(authorName) !== -1;
+
+          if (!alreadyMentioned) {
+            const preview = content.length > 60 ? content.slice(0, 60) + '…' : content;
+            const forumUrl = '/forum.html?path=' + encodeURIComponent(fullPath);
+            const msg = '评论了你创建的页面「' + (page.title || path) + '」：\n\n「' + preview + '」\n\n查看：' + forumUrl;
+            await sendMessage(env, page.authorId, msg, {
+              id: user.id,
+              username: user.username
+            });
+          }
+        }
+      } catch (e) {
+        console.warn('[forum] 页面评论通知失败:', e.message);
       }
     }
 
