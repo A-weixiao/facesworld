@@ -2812,76 +2812,15 @@ img.user-avatar-big {
 }
 .rating-card .r-value.is-level { color: var(--accent); }
 
-/* --- 区域 / 生存难度：等高线 + 深度标尺 --- */
+/* --- 区域 / 生存难度 --- */
 .rating-card.kind-survival {
   border-left: 4px solid var(--accent);
   border-radius: 0 3px 3px 0;
 }
 .rating-card.kind-survival .rating-side {
-  background-color: var(--bg-wrapper);
-  background-image:
-    repeating-radial-gradient(
-      ellipse 160% 100% at 50% 112%,
-      transparent 0 13px,
-      color-mix(in srgb, var(--accent) 13%, transparent) 13px 14px
-    ),
-    linear-gradient(
-      0deg,
-      color-mix(in srgb, var(--accent) 20%, transparent) 0%,
-      transparent 68%
-    );
+  /* 纯色块，不带图案 */
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg-wrapper));
   border-right: 1px solid var(--accent-line);
-}
-.rating-card.kind-survival .rating-side::before {
-  content: '';
-  position: absolute;
-  left: 9px;
-  top: 15%;
-  bottom: 15%;
-  width: 6px;
-  background: repeating-linear-gradient(
-    180deg,
-    var(--accent-line) 0 1px,
-    transparent 1px 7px
-  );
-  opacity: 0.8;
-  z-index: 1;
-  pointer-events: none;
-}
-.rating-card.kind-survival .rating-side::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    transparent,
-    color-mix(in srgb, var(--accent) 15%, transparent),
-    transparent
-  );
-  animation: terrain-scan 5.5s ease-in-out infinite;
-  pointer-events: none;
-  z-index: 1;
-}
-@keyframes terrain-scan {
-  0%, 100% { transform: translateY(-100%); opacity: 0; }
-  45%, 55% { opacity: 1; }
-  50% { transform: translateY(100%); }
-}
-.rating-card.kind-survival .rating-mark { padding-bottom: 15px; }
-.rating-card.kind-survival .rating-mark::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  transform: translateX(-50%);
-  width: 78%;
-  height: 8px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--accent) 0 1px,
-    transparent 1px 5px
-  );
-  opacity: 0.55;
 }
 .rating-card.kind-survival .rating-main {
   background-color: color-mix(in srgb, var(--accent) 7%, var(--bg-card));
@@ -2934,29 +2873,15 @@ img.user-avatar-big {
   );
 }
 
-/* --- 生物 / 生物评级：有机光晕 + 呼吸动画 --- */
+/* --- 生物 / 生物评级 --- */
 .rating-card.kind-creature {
   border-radius: 6px 20px 20px 6px;
   border-color: var(--accent-line);
 }
 .rating-card.kind-creature .rating-side {
-  background-color: var(--bg-wrapper);
-  background-image:
-    radial-gradient(circle 55px at 50% 48%, var(--accent-soft), transparent 100%),
-    radial-gradient(circle 95px at 50% 48%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 100%);
-}
-.rating-card.kind-creature .rating-side::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle 62px at 50% 48%, var(--accent-soft), transparent 70%);
-  animation: creature-breathe 3.6s ease-in-out infinite;
-  pointer-events: none;
-  z-index: 0;
-}
-@keyframes creature-breathe {
-  0%, 100% { opacity: 0.35; transform: scale(0.9); }
-  50%      { opacity: 1;    transform: scale(1.08); }
+  /* 纯色块，不带图案 */
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg-wrapper));
+  border-right: 1px solid var(--accent-line);
 }
 .rating-card.kind-creature .rating-main {
   background-image: radial-gradient(100% 140% at 0% 50%, var(--accent-soft), transparent 55%);
@@ -2973,35 +2898,15 @@ img.user-avatar-big {
   box-shadow: 0 0 12px var(--accent-glow);
 }
 
-/* --- 物品 / 物品评级：工程蓝图 + 网格底纹 --- */
+/* --- 物品 / 物品评级 --- */
 .rating-card.kind-object { border-radius: 2px; }
 .rating-card.kind-object .rating-side {
-  background-color: var(--bg-wrapper);
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px);
-  background-size: 18px 18px;
+  /* 纯色块，不带图案 */
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg-wrapper));
+  border-right: 1px solid var(--accent-line);
 }
 .rating-card.kind-object .rating-main {
   background-image: radial-gradient(120% 100% at 100% 0%, var(--accent-soft), transparent 60%);
-}
-.rating-card.kind-object .rating-mark { padding-bottom: 15px; }
-.rating-card.kind-object .rating-mark::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  transform: translateX(-50%);
-  width: 42px;
-  height: 7px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--accent) 0 1px,
-    transparent 1px 2px,
-    var(--accent) 2px 3px,
-    transparent 3px 5px
-  );
-  opacity: 0.55;
 }
 .rating-card.kind-object .rating-top::after {
   background: repeating-linear-gradient(
@@ -3026,8 +2931,6 @@ img.user-avatar-big {
 @media (prefers-reduced-motion: reduce) {
   .rating-card,
   .rating-card .r-bar::after { transition: none; }
-  .rating-card.kind-survival .rating-side::after,
-  .rating-card.kind-creature .rating-side::after { animation: none !important; }
 }
 
 /* 自定义元素占位 */
@@ -3286,14 +3189,7 @@ html.theme-transitioning *::after {
   .rating-card .rating-id { margin-left: auto; }
   .rating-card .rating-class { font-size: 1.7rem; }
   .rating-card .rating-mark { width: auto; padding-bottom: 0; }
-  .rating-card.kind-survival .rating-side::before,
-  .rating-card.kind-survival .rating-side::after,
-  .rating-card.kind-survival .rating-mark::after { display: none; }
   .rating-card.kind-survival .rating-attrs { padding-left: 0; }
-  .rating-card.kind-survival .rating-attrs::before,
-  .rating-card.kind-survival .rating-row::before { display: none; }
-  .rating-card.kind-creature .rating-side::after { display: none; }
-  .rating-card.kind-object .rating-mark::after { display: none; }
   .rating-card .rating-main { padding: 12px 14px 14px; }
   .rating-card .rating-name { font-size: 0.94rem; }
   .rating-card .rating-row {
