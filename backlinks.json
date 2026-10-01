@@ -1,4 +1,11 @@
 {
+  "/region-1.html": [
+    {
+      "path": "/tutorial.html",
+      "title": "创作者教程",
+      "authorId": 1
+    }
+  ],
   "/regions.html": [
     {
       "path": "/index.html",
