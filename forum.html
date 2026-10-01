@@ -236,6 +236,10 @@
       padding-left: var(--indent, 14px);
       border-left: 1px solid var(--border-dotted);
     }
+
+    .forum-replies.no-border {
+      border-left: none;
+    }
     .forum-replies .forum-item {
       grid-template-columns: 32px 1fr;
       gap: 8px;
@@ -782,14 +786,14 @@
       errEl.hidden = false;
     }
 
-    // 层级 → 缩进像素。前几层明显缩进，第 5 层起固定不再增加
     function indentForLevel(level) {
       if (level <= 0) return 0;
       if (level === 1) return 14;
-      if (level === 2) return 22;
-      if (level === 3) return 28;
-      if (level === 4) return 32;
-      return 34;
+      if (level === 2) return 10;
+      if (level === 3) return 8;
+      if (level === 4) return 4;
+      if (level === 5) return 2;
+      return 0;
     }
 
     function renderItem(c, childMap, depth) {
@@ -828,7 +832,8 @@
       let repliesHtml = '';
       if (childReplies.length) {
         const indent = indentForLevel(depth + 1);
-        repliesHtml = '<div class="forum-replies" style="--indent: ' + indent + 'px;">' +
+        const borderClass = depth < 3 ? '' : ' no-border';
+        repliesHtml = '<div class="forum-replies' + borderClass + '" style="--indent: ' + indent + 'px;">' +
           childReplies.map(function(r) {
             return renderItem(r, childMap, depth + 1);
           }).join('') +
@@ -1272,7 +1277,6 @@
         })
         .then(function(res) {
           if (res.ok && res.data.success) {
-            // 本地同步删除：收集目标 + 所有后代 ID，避免刷新才生效
             const toRemove = {};
             toRemove[id] = 1;
             let changed = true;
