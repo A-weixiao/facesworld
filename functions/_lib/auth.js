@@ -97,34 +97,49 @@ export async function createSession(env, userId) {
   return token;
 }
 
+// 请求级用户缓存。中间件与路由层会各调一次 getUserFromRequest，
+// 用 WeakMap 以 request 对象为 key 缓存结果，同一请求内只查一次 D1。
+// 请求结束、request 被 GC 后缓存自动清理，不需要手动维护。
+const USER_CACHE = new WeakMap();
+
 export async function getUserFromRequest(request, env) {
-  const token = getCookie(request, 'sid');
-  if (!token) return null;
-  const row = await env.DB.prepare(
-    'SELECT s.token, s.expires_at, u.id, u.username, ' +
-    'u.is_owner, u.is_admin, u.mute_until, u.ban_until, u.last_active_at, u.trusted ' +
-    'FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?'
-  ).bind(token).first();
-  if (!row) return null;
-  if (new Date(row.expires_at) < new Date()) {
-    await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
-    return null;
+  // 命中缓存直接返回（存的是 Promise，避免并发时重复查询）
+  if (USER_CACHE.has(request)) {
+    return USER_CACHE.get(request);
   }
-  const now = Date.now();
-  const muteUntil = Number(row.mute_until) || 0;
-  const banUntil  = Number(row.ban_until)  || 0;
-  return {
-    id: row.id,
-    username: row.username,
-    is_owner: !!row.is_owner,
-    is_admin: !!row.is_admin,
-    trusted: !!row.trusted,
-    mute_until: muteUntil,
-    ban_until: banUntil,
-    muted:  muteUntil > now,
-    banned: banUntil > now,
-    lastActiveAt: Number(row.last_active_at) || 0
-  };
+
+  const promise = (async function() {
+    const token = getCookie(request, 'sid');
+    if (!token) return null;
+    const row = await env.DB.prepare(
+      'SELECT s.token, s.expires_at, u.id, u.username, ' +
+      'u.is_owner, u.is_admin, u.mute_until, u.ban_until, u.last_active_at, u.trusted ' +
+      'FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?'
+    ).bind(token).first();
+    if (!row) return null;
+    if (new Date(row.expires_at) < new Date()) {
+      await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
+      return null;
+    }
+    const now = Date.now();
+    const muteUntil = Number(row.mute_until) || 0;
+    const banUntil  = Number(row.ban_until)  || 0;
+    return {
+      id: row.id,
+      username: row.username,
+      is_owner: !!row.is_owner,
+      is_admin: !!row.is_admin,
+      trusted: !!row.trusted,
+      mute_until: muteUntil,
+      ban_until: banUntil,
+      muted:  muteUntil > now,
+      banned: banUntil > now,
+      lastActiveAt: Number(row.last_active_at) || 0
+    };
+  })();
+
+  USER_CACHE.set(request, promise);
+  return promise;
 }
 
 export async function deleteSession(env, token) {
