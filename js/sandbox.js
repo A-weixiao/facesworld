@@ -216,6 +216,34 @@
     return checked ? checked.value : 'page';
   }
 
+  // 拉取板式列表填充下拉（只拉一次）
+  const themeSelect = document.getElementById('sbTheme');
+  let themesLoaded = false;
+
+  function loadThemes() {
+    if (themesLoaded || !themeSelect) return;
+    themesLoaded = true;
+
+    fetch('/api/themes-list')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        const themes = Array.isArray(data.themes) ? data.themes : [];
+        themes.forEach(function(t) {
+          // 跳过默认板式 —— 已经有"默认板式"选项
+          if (t.id === 'faces-world') return;
+          const opt = document.createElement('option');
+          opt.value = t.id;
+          opt.textContent = t.displayTitle || t.id;
+          themeSelect.appendChild(opt);
+        });
+      })
+      .catch(function() {
+        // 拉取失败不阻断，只留默认选项
+      });
+  }
+
+  loadThemes();
+
   // radio 切换：只控制表单字段显示
   sbTypeRadios.forEach(function(r) {
     r.addEventListener('change', function() {
@@ -313,6 +341,11 @@
       tags: tags
     }, themePayload);
 
+    // 页面模式：带板式选择
+    if (type === 'page' && themeSelect) {
+      payload.theme = themeSelect.value;
+    }
+
     api('/api/drafts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -331,6 +364,7 @@
         fileNameInput.value = '';
         titleInput.value = '';
         tagsInput.value = '';
+        if (themeSelect) themeSelect.value = '';
         themeImageInput.value = '';
         themeCategoryInput.value = '';
         themeDescInput.value = '';

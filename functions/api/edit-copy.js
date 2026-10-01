@@ -58,6 +58,14 @@ export async function onRequestPost(context) {
       'Edit copy of ' + srcPath + ' (by ' + user.username + ')'
     );
 
+    // 从原页面 HTML 里解析 theme —— 把 dark/light 归一化为空串
+    let theme = '';
+    const themeMatch = srcContent.match(/<html[^>]*\sdata-theme="([^"]+)"/);
+    if (themeMatch) {
+      const t = themeMatch[1];
+      if (t !== 'dark' && t !== 'light') theme = t;
+    }
+
     const entry = {
       id: 'draft-' + draftName.replace(/\.html?$/i, ''),
       path: draftPath,
@@ -66,7 +74,8 @@ export async function onRequestPost(context) {
       date: formatBeijingDate(),
       status: 'revision',
       author: user.username,
-      authorId: user.id
+      authorId: user.id,
+      theme: theme
     };
 
     await upsertDraft(env, entry);

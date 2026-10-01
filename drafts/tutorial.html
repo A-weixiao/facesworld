@@ -1257,6 +1257,20 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           <strong>板式通常覆盖变量而非重写元素：</strong>最常见的做法是只改一套 CSS 变量——改完 <code>--bg-*</code> 和 <code>--text-*</code>，整站配色就变了。这样工作量小，而且不会和 <code>common.css</code> 里的规则冲突。
         </div>
 
+        <p><strong>怎么引用一个板式：</strong></p>
+        <ol>
+          <li>沙盒站 → 新建页面 → 类型选"页面（.html）"</li>
+          <li>在表单的"板式"下拉里选择你想要的板式（默认板式 / 月光板式 / 其他）</li>
+          <li>系统会自动把 <code>data-theme</code> 和 <code>&lt;link&gt;</code> 写进页面的 <code>&lt;head&gt;</code></li>
+        </ol>
+        <p>
+          你不需要手动改 HTML——页面的板式一旦选定，就在创建时固定下来。
+        </p>
+
+        <div class="tut-warn">
+          <strong>板式不能中途更改。</strong>创建页面时选定的板式会写进 <code>&lt;html&gt;</code> 标签，编辑器（<code>page-source</code>）不允许修改这里。如果想换板式，只能新建一个页面重新写内容。
+        </div>
+
         <div class="sub-head" id="sec-theme-required">24. 必选变量清单</div>
 
         <p>

@@ -261,17 +261,24 @@ function renderFaceInTitle(escapedTitle) {
   });
 }
 
-function buildDraftHtml(title) {
+function buildDraftHtml(title, theme) {
   const plainTitle = String(title || '').replace(/<[^>]*>/g, '');
   const titleEsc = plainTitle.replace(/[&<>"']/g, function(c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 
+  // theme 为空 → 默认板式（data-theme="dark"，允许用户切深浅）
+  // theme 非空 → 特殊板式，写 data-theme 并加载对应 CSS
+  const themeId = theme ? String(theme).trim() : 'dark';
+  const themeLink = theme
+    ? `  <link rel="stylesheet" href="/css/${themeId}.css">\n`
+    : '';
+
   const S = '<' + 'script';
   const E = '<' + '/' + 'script' + '>';
 
   return `<!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="${themeId}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -279,7 +286,7 @@ function buildDraftHtml(title) {
   <meta name="description" content="Face's World维基 - ${titleEsc}">
   ${S} src="/js/theme-init.js">${E}
   <link rel="stylesheet" href="/css/common.css">
-  <!-- STYLE_START -->
+${themeLink}  <!-- STYLE_START -->
   <!-- STYLE_END -->
 </head>
 <body>
@@ -459,6 +466,14 @@ export async function onRequest(context) {
       const baseName  = finalName.replace(/\.html?$/i, '');
       const title     = (body.title || '').trim();
 
+      // 板式：只允许小写字母、数字、连字符；空串表示默认板式
+      let theme = String(body.theme || '').trim().toLowerCase();
+      if (theme && !/^[a-z0-9-]+$/.test(theme)) {
+        return json({ error: '板式名称不合法' }, 400, cors);
+      }
+      // "dark" / "light" 是默认板式的内部值，不应作为 theme 传入
+      if (theme === 'dark' || theme === 'light') theme = '';
+
       const token = await getInstallationToken(env);
 
       if (await getFileMeta(token, draftPath)) {
@@ -471,7 +486,7 @@ export async function onRequest(context) {
         return json({ error: '同名草稿已在索引中' }, 409, cors);
       }
 
-      const htmlContent = buildDraftHtml(title || baseName);
+      const htmlContent = buildDraftHtml(title || baseName, theme);
       await putFile(token, draftPath, htmlContent,
         'Add draft: ' + finalName + ' (by ' + user.username + ')');
 
@@ -483,7 +498,8 @@ export async function onRequest(context) {
         date: formatDate(new Date()),
         status: 'revision',
         author: user.username,
-        authorId: user.id
+        authorId: user.id,
+        theme: theme
       };
 
       await upsertDraft(env, entry);

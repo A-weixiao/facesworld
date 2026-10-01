@@ -16,7 +16,8 @@ export function rowToDraft(row) {
     date: row.date || '',
     status: row.status || 'revision',
     author: row.author || '',
-    authorId: row.author_id != null ? row.author_id : null
+    authorId: row.author_id != null ? row.author_id : null,
+    theme: row.theme || ''
   };
 }
 
@@ -30,6 +31,7 @@ function draftToJsonEntry(d) {
   o.status = d.status || 'revision';
   o.author = d.author || '';
   if (d.authorId != null) o.authorId = d.authorId;
+  if (d.theme) o.theme = d.theme;
   return o;
 }
 
@@ -65,16 +67,17 @@ export async function upsertDraft(env, draft) {
     date: d.date || '',
     status: d.status || 'revision',
     author: d.author || '',
-    author_id: (d.authorId != null) ? d.authorId : null
+    author_id: (d.authorId != null) ? d.authorId : null,
+    theme: d.theme || ''
   };
 
   await env.DB.prepare(
     'INSERT OR REPLACE INTO drafts ' +
-    '(path, id, title, tags, date, status, author, author_id) ' +
-    'VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    '(path, id, title, tags, date, status, author, author_id, theme) ' +
+    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
   ).bind(
     row.path, row.id, row.title, row.tags,
-    row.date, row.status, row.author, row.author_id
+    row.date, row.status, row.author, row.author_id, row.theme
   ).run();
 }
 

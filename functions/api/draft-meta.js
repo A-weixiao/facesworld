@@ -25,7 +25,8 @@ export async function onRequestGet(context) {
         authorId: rec.authorId != null ? rec.authorId : null,
         date: rec.date || '',
         coAuthors: [],
-        isDraft: true
+        isDraft: true,
+        theme: rec.theme || ''
       }
     });
   } catch (e) {
