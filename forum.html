@@ -914,11 +914,11 @@
     function alignReplyBorders() {
       const tops = listEl.querySelectorAll(':scope > .forum-item');
       tops.forEach(function(topItem) {
-        const topBottom = topItem.offsetTop + topItem.offsetHeight;
+        const topBottom = topItem.getBoundingClientRect().bottom;
 
         const repliesList = topItem.querySelectorAll('.forum-replies');
         repliesList.forEach(function(r) {
-          const rBottom = r.offsetTop + r.offsetHeight;
+          const rBottom = r.getBoundingClientRect().bottom;
           const gap = Math.max(0, topBottom - rBottom);
           r.style.setProperty('--align-bottom', gap + 'px');
         });
