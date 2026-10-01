@@ -71,7 +71,8 @@
       }
 
       listEl.innerHTML = messages.map(function(m) {
-        const isUnread = !m.read_at;
+        // silent = 1 的消息（用户关闭了对应类型的通知）不显示未读红竖条
+        const isUnread = !m.read_at && !m.silent;
 
         let senderName;
         if (m.from_username) {
