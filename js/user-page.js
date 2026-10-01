@@ -911,7 +911,7 @@
     const trustToggle = el('uaToggleTrust');
     if (trustToggle) {
       trustToggle.addEventListener('click', async function() {
-        const isCurrentlyTrusted = trustToggle.textContent.trim() === '取消信任';
+        const isCurrentlyTrusted = trustToggle.textContent.trim() === '不再信任此用户';
         const makeTrusted = !isCurrentlyTrusted;
 
         const ok = await fw.ui.confirm(
