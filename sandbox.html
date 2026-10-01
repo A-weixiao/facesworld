@@ -307,16 +307,21 @@
 
     .sb-type-toggle {
       display: flex;
-      gap: 16px;
+      flex-direction: row;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 24px;
       padding: 8px 0;
     }
     .sb-radio {
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      flex: 0 0 auto;
       font-size: 0.88rem;
       color: var(--text-secondary);
       cursor: pointer;
+      white-space: nowrap;
     }
     .sb-radio input[type="radio"] {
       accent-color: var(--border-hover);
