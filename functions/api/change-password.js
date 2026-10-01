@@ -31,7 +31,7 @@ export async function onRequestPost(context) {
     return json({ error: '新密码不能和旧密码相同' }, 400);
   }
 
-  validatePassword(newPassword, user.username);
+  const pErr = validatePassword(newPassword, user.username);
   if (pErr) return json({ error: pErr }, 400);
 
   try {
