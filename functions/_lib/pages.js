@@ -115,20 +115,25 @@ function pageToJsonEntry(p) {
 
 export async function dumpToGitHub(token, env) {
   const pages = await listPages(env);
-  const entries = pages.map(pageToJsonEntry);
+
+  // 同 drafts：e2e 测试页面不进入 GitHub 备份
+  const clean = pages.filter(function(p) {
+    return !/^\/e2e-[a-z0-9-]+\.html?$/.test(p.path || '');
+  });
+
+  const entries = clean.map(pageToJsonEntry);
   const content = formatJsonArray(entries);
 
-  // 直接覆盖写，本地已算好完整 JSON，无需乐观锁
   const meta = await getFileMeta(token, PAGES_FILE);
   await putFile(
     token,
     PAGES_FILE,
     content,
-    'Sync pages.json from D1 (' + pages.length + ' entries)',
+    'Sync pages.json from D1 (' + clean.length + ' entries)',
     meta ? meta.sha : null
   );
 
-  return { count: pages.length };
+  return { count: clean.length };
 }
 
 export const scheduleMirror = makeScheduler(

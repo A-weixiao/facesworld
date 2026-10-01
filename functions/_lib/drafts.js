@@ -89,20 +89,27 @@ export async function clearAllDrafts(env) {
 
 export async function dumpToGitHub(token, env) {
   const drafts = await listDrafts(env);
-  const entries = drafts.map(draftToJsonEntry);
+
+  // e2e 测试产生的草稿（drafts/e2e-*）不写入 GitHub 备份 ——
+  // 避免每次测试都往 git 历史里加一个 "Sync drafts.json from D1" commit。
+  // 这些草稿的真实数据仍在 D1 里，测试代码靠 API 读取/删除。
+  const clean = drafts.filter(function(d) {
+    return !/^drafts\/e2e-/.test(d.path || '');
+  });
+
+  const entries = clean.map(draftToJsonEntry);
   const content = formatJsonArray(entries);
 
-  // 直接覆盖写，本地已算好完整 JSON
   const meta = await getFileMeta(token, DRAFTS_FILE);
   await putFile(
     token,
     DRAFTS_FILE,
     content,
-    'Sync drafts.json from D1 (' + drafts.length + ' entries)',
+    'Sync drafts.json from D1 (' + clean.length + ' entries)',
     meta ? meta.sha : null
   );
 
-  return { count: drafts.length };
+  return { count: clean.length };
 }
 
 export const scheduleDraftsMirror = makeScheduler(
