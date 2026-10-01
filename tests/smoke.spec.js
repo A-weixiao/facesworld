@@ -8,6 +8,11 @@
 //   npx playwright test                        全部
 //   npx playwright test --grep-invert @write   只读
 //
+// 登录：由 tests/auth.setup.js 在测试开始前跑一次，把 Cookie 存到
+//       tests/.auth/user.json，所有 spec 从这里恢复登录状态。
+//       @write 测试**不再**各自登录 —— 否则会撞 login.js 的
+//       "60 秒 3 次"按用户限流。
+//
 import { test, expect } from '@playwright/test';
 import {
   login, logout, waitModal, closeModal,
@@ -102,11 +107,23 @@ test.describe('注册接口', () => {
 
 // ============================================================
 // 登录 / 登出
+// 覆盖修复：change-password.js 的 pErr
+//
+// 注意：这条测试会真的调用 logout → 清掉当前 context 的 Cookie。
+// 但因为每个测试都从 storageState 重新恢复，不会影响其他测试。
 // ============================================================
 test.describe('登录/登出', () => {
   test.skip(!hasUser, '需要 TEST_USERNAME / TEST_PASSWORD');
 
   test('正确密码能登录，错误密码不能', async ({ page }) => {
+    // 先清掉 setup 恢复的登录态，从零开始
+    await page.goto('/');
+    await page.evaluate(async () => {
+      await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+    });
+    await page.goto('/');
+    await waitForFw(page);
+
     await login(page, TEST_USER, TEST_PASS);
     await expect(page.locator('.acc-user')).toBeVisible();
     const shown = (await page.locator('.acc-name').textContent()).trim();
@@ -145,8 +162,7 @@ test.describe('改密码接口', () => {
   test.skip(!hasUser, '需要 TEST_USERNAME / TEST_PASSWORD');
 
   test('旧密码错误应返回 401，不是 500', async ({ page }) => {
-    await login(page, TEST_USER, TEST_PASS);
-
+    // storageState 已带登录态，直接用
     const r = await apiPost(page, '/api/change-password', {
       oldPassword: 'definitely-wrong-password-' + Date.now(),
       newPassword: 'new-password-123'
@@ -156,8 +172,6 @@ test.describe('改密码接口', () => {
     // 修复后：旧密码错误 → 401
     expect(r.status).toBe(401);
     expect(r.data.error).toMatch(/当前密码错误/);
-
-    await logout(page);
   });
 });
 
@@ -213,13 +227,13 @@ test.describe('页面工具卡片', () => {
 // ============================================================
 // @write 论坛互动
 // 覆盖修复：@ 提及、评论嵌套 4 层上限、级联删除
+//
+// 登录由 setup 阶段提供（storageState），这里不再各自 login。
 // ============================================================
 test.describe('@write 论坛互动', () => {
   test.skip(!hasUser, '需要 TEST_USERNAME / TEST_PASSWORD');
 
   test('发评论 → @ 提及渲染为链接 → 删除', { tag: '@write' }, async ({ page }) => {
-    await login(page, TEST_USER, TEST_PASS);
-
     const suffix = uniqueSuffix();
     const mentionTarget = 'e2e_mentioned_' + suffix.slice(0, 4);
     const content = 'e2e 冒烟测试 @' + mentionTarget + ' 内容 ' + suffix;
@@ -255,13 +269,10 @@ test.describe('@write 论坛互动', () => {
           id: commentId
         });
       }
-      await logout(page);
     }
   });
 
   test('嵌套回复最多 4 层', { tag: '@write' }, async ({ page }) => {
-    await login(page, TEST_USER, TEST_PASS);
-
     const suffix = uniqueSuffix();
     const createdIds = [];
 
@@ -304,13 +315,10 @@ test.describe('@write 论坛互动', () => {
           id: createdIds[0]
         });
       }
-      await logout(page);
     }
   });
 
   test('级联删除：删父评论后整棵子树消失', { tag: '@write' }, async ({ page }) => {
-    await login(page, TEST_USER, TEST_PASS);
-
     const suffix = uniqueSuffix();
     let topId = null;
     const childIds = [];
@@ -376,7 +384,6 @@ test.describe('@write 论坛互动', () => {
           id: topId
         });
       }
-      await logout(page);
     }
   });
 });
@@ -390,8 +397,6 @@ test.describe('@write 沙盒站草稿流程', () => {
   test.skip(!hasUser, '需要 TEST_USERNAME / TEST_PASSWORD');
 
   test('建草稿 → 提交审核 → 清理', { tag: '@write' }, async ({ page }) => {
-    await login(page, TEST_USER, TEST_PASS);
-
     const suffix = uniqueSuffix();
     const draftBase = 'e2e-smoke-' + suffix;
     const draftPath = 'drafts/' + draftBase + '.html';
@@ -433,7 +438,6 @@ test.describe('@write 沙盒站草稿流程', () => {
     } finally {
       // 兜底再删一次（可能已被上面删过，404 无所谓）
       await cleanupPost(page, '/api/delete-page', { path: draftPath });
-      await logout(page);
     }
   });
 });
@@ -447,8 +451,6 @@ test.describe('@write 草稿页 UI', () => {
   test.skip(!hasUser, '需要 TEST_USERNAME / TEST_PASSWORD');
 
   test('草稿页不显示评分按钮，评分接口也拒绝草稿路径', { tag: '@write' }, async ({ page }) => {
-    await login(page, TEST_USER, TEST_PASS);
-
     const suffix = uniqueSuffix();
     const draftBase = 'e2e-ui-' + suffix;
     const draftPath = 'drafts/' + draftBase + '.html';
@@ -484,7 +486,6 @@ test.describe('@write 草稿页 UI', () => {
       expect(rate.status).toBe(400);
     } finally {
       await cleanupPost(page, '/api/delete-page', { path: draftPath });
-      await logout(page);
     }
   });
 });

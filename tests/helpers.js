@@ -70,15 +70,21 @@ export async function closeModal(page) {
 }
 
 // 直接走 API 的封装（自动带 cookie）
+//
+// ⚠️ 关键：用 page.context().request 而不是 page.request。
+//    - page.request       → 独立 API request context，**不共享** browser 的 cookie jar
+//    - page.context().request → 绑定在 browser context 上，**共享** cookie jar
+//    storageState 恢复的 sid cookie 只在 browser context 里，
+//    用 page.request 会带上"未登录"身份 → 401。
 export async function apiPost(page, path, body) {
-  const r = await page.request.post(path, { data: body });
+  const r = await page.context().request.post(path, { data: body });
   let data = null;
   try { data = await r.json(); } catch (e) {}
   return { ok: r.ok(), status: r.status(), data };
 }
 
 export async function apiDelete(page, path, body) {
-  const r = await page.request.delete(path, { data: body });
+  const r = await page.context().request.delete(path, { data: body });
   let data = null;
   try { data = await r.json(); } catch (e) {}
   return { ok: r.ok(), status: r.status(), data };
@@ -87,8 +93,8 @@ export async function apiDelete(page, path, body) {
 // 静默清理，失败只打日志，不抛异常
 export async function cleanupPost(page, path, body) {
   try {
-    const r = await page.request.post(path, { data: body });
-    if (!r.ok()) {
+    const r = await page.context().request.post(path, { data: body });
+    if (!r.ok() && r.status() !== 404) {
       console.warn('[cleanup] 清理失败', path, r.status());
     }
   } catch (e) {
@@ -98,7 +104,7 @@ export async function cleanupPost(page, path, body) {
 
 export async function cleanupDelete(page, path, body) {
   try {
-    const r = await page.request.delete(path, { data: body });
+    const r = await page.context().request.delete(path, { data: body });
     if (!r.ok() && r.status() !== 404) {
       console.warn('[cleanup] 清理失败', path, r.status());
     }

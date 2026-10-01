@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: '.',
@@ -20,4 +20,23 @@ export default defineConfig({
     video: 'retain-on-failure',
     actionTimeout: 15_000,
   },
+
+  projects: [
+    // 阶段 1：登录一次，把状态存到 tests/.auth/user.json
+    {
+      name: 'setup',
+      testMatch: /auth\.setup\.js/,
+    },
+    // 阶段 2：所有 spec 跑之前，从 setup 保存的状态恢复
+    // 注意：storageState 路径相对于**本配置文件所在目录**（tests/），
+    // 不是相对于仓库根目录 —— 写 'tests/.auth/...' 会拼成 tests/tests/...
+    {
+      name: 'chromium',
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: '.auth/user.json',
+      },
+    },
+  ],
 });
