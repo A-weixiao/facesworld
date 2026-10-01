@@ -233,11 +233,12 @@
 
     .forum-replies {
       margin-top: 10px;
-      padding-left: var(--indent, 14px);
+      padding-left: 15px;
       border-left: 1px solid var(--border-dotted);
     }
 
-    .forum-replies.no-border {
+    .forum-replies .forum-replies .forum-replies .forum-replies {
+      padding-left: 0;
       border-left: none;
     }
     .forum-replies .forum-item {
@@ -786,16 +787,6 @@
       errEl.hidden = false;
     }
 
-    function indentForLevel(level) {
-      if (level <= 0) return 0;
-      if (level === 1) return 14;
-      if (level === 2) return 10;
-      if (level === 3) return 8;
-      if (level === 4) return 4;
-      if (level === 5) return 2;
-      return 0;
-    }
-
     function renderItem(c, childMap, depth) {
       const isAuthor = currentUser && c.authorId === currentUser.id;
       const canDelete = currentUser && (isAuthor || isModerator);
@@ -831,9 +822,7 @@
       const childReplies = childMap[c.id] || [];
       let repliesHtml = '';
       if (childReplies.length) {
-        const indent = indentForLevel(depth + 1);
-        const borderClass = depth < 3 ? '' : ' no-border';
-        repliesHtml = '<div class="forum-replies' + borderClass + '" style="--indent: ' + indent + 'px;">' +
+        repliesHtml = '<div class="forum-replies">' +
           childReplies.map(function(r) {
             return renderItem(r, childMap, depth + 1);
           }).join('') +

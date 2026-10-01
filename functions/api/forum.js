@@ -131,8 +131,9 @@ export async function onRequestPost(context) {
     }
 
     if (parentId) {
-      // 允许任意层级嵌套，但设上限防止滥用（前端 UI 也按 8 层缩进）
-      const MAX_DEPTH = 8;
+      // 最多 4 层回复（顶层评论 = 第 0 层，往下最多到第 4 层）。
+      // 从 parentId 往上数，数到 null 说明这条父评论深度合法。
+      const MAX_DEPTH = 4;
       let cur = parentId;
       let depth = 0;
 
@@ -145,9 +146,8 @@ export async function onRequestPost(context) {
         depth++;
       }
 
-      // 循环跑满 MAX_DEPTH 而 cur 还没到 null → 说明超出深度上限
       if (cur) {
-        return json({ error: '评论嵌套过多（最多 ' + MAX_DEPTH + ' 层）' }, 400);
+        return json({ error: '已达最大回复层数' }, 400);
       }
     }
 
