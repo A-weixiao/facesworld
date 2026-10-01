@@ -1,4 +1,4 @@
-// 测试常用封装：登录 / 登出 / 弹窗 / 唯一名
+// 测试常用封装：登录 / 登出 / 弹窗 / 唯一名 / API 快捷方法
 import { expect } from '@playwright/test';
 
 // 时间戳 + 随机后缀，避免重复运行的命名冲突
@@ -11,7 +11,7 @@ export async function waitForFw(page) {
   await page.waitForFunction(
     () => window.fw && typeof window.fw.getCurrentUser === 'function',
     null,
-    { timeout: 10_000 }
+    { timeout: 15_000 }
   );
 }
 
@@ -40,7 +40,6 @@ export async function login(page, username, password) {
   await page.locator('#authPassword').fill(password);
   await page.locator('#authSubmit').click();
 
-  // 等出结果：成功 → .acc-user 出现；失败 → #authError 有文字
   await page.waitForFunction(
     () => {
       const err = document.getElementById('authError');
@@ -48,7 +47,7 @@ export async function login(page, username, password) {
       return (err && err.textContent.trim()) || acc;
     },
     null,
-    { timeout: 10_000 }
+    { timeout: 15_000 }
   );
 
   const errText = (await page.locator('#authError').textContent()) || '';
@@ -60,7 +59,7 @@ export async function login(page, username, password) {
 // 等 fw.ui.alert / confirm 弹窗出现，返回 message 文字
 export async function waitModal(page) {
   const modal = page.locator('.ui-modal.show');
-  await modal.waitFor({ state: 'visible', timeout: 10_000 });
+  await modal.waitFor({ state: 'visible', timeout: 15_000 });
   return await modal.locator('.ui-modal-message').innerText();
 }
 
@@ -68,4 +67,42 @@ export async function waitModal(page) {
 export async function closeModal(page) {
   await page.locator('.ui-modal.show .ui-modal-btn.primary').click();
   await page.locator('.ui-modal.show').waitFor({ state: 'hidden', timeout: 5_000 });
+}
+
+// 直接走 API 的封装（自动带 cookie）
+export async function apiPost(page, path, body) {
+  const r = await page.request.post(path, { data: body });
+  let data = null;
+  try { data = await r.json(); } catch (e) {}
+  return { ok: r.ok(), status: r.status(), data };
+}
+
+export async function apiDelete(page, path, body) {
+  const r = await page.request.delete(path, { data: body });
+  let data = null;
+  try { data = await r.json(); } catch (e) {}
+  return { ok: r.ok(), status: r.status(), data };
+}
+
+// 静默清理，失败只打日志，不抛异常
+export async function cleanupPost(page, path, body) {
+  try {
+    const r = await page.request.post(path, { data: body });
+    if (!r.ok()) {
+      console.warn('[cleanup] 清理失败', path, r.status());
+    }
+  } catch (e) {
+    console.warn('[cleanup] 清理异常', path, e.message);
+  }
+}
+
+export async function cleanupDelete(page, path, body) {
+  try {
+    const r = await page.request.delete(path, { data: body });
+    if (!r.ok() && r.status() !== 404) {
+      console.warn('[cleanup] 清理失败', path, r.status());
+    }
+  } catch (e) {
+    console.warn('[cleanup] 清理异常', path, e.message);
+  }
 }

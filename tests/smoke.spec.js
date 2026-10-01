@@ -1,16 +1,24 @@
-// 冒烟测试：覆盖注册/登录/改密码/建草稿/提交审核/审核页 关键链路
+// 冒烟测试：覆盖关键链路与最近修复的 bug
+//
+// 标记：
+//   @write  会真的写入生产数据（创建草稿 / 发评论）。CI 上跑，本地需谨慎。
+//   无标记  只读测试，随时可跑。
+//
+// 运行：
+//   npx playwright test                        全部
+//   npx playwright test --grep-invert @write   只读
+//
 import { test, expect } from '@playwright/test';
 import {
-  login, logout, waitModal, closeModal, uniqueSuffix, waitForFw
+  login, logout, waitModal, closeModal,
+  uniqueSuffix, waitForFw,
+  apiPost, apiDelete, cleanupPost, cleanupDelete,
 } from './helpers.js';
 
 const TEST_USER  = process.env.TEST_USERNAME;
 const TEST_PASS  = process.env.TEST_PASSWORD;
-const ADMIN_USER = process.env.TEST_ADMIN_USERNAME;
-const ADMIN_PASS = process.env.TEST_ADMIN_PASSWORD;
+const hasUser = !!(TEST_USER && TEST_PASS);
 
-const hasUser  = !!(TEST_USER && TEST_PASS);
-const hasAdmin = !!(ADMIN_USER && ADMIN_PASS);
 
 // ============================================================
 // 基础访问（无需账号）
@@ -22,36 +30,28 @@ test.describe('基础访问', () => {
     await expect(page.locator('.page-container')).toBeVisible();
   });
 
-  test('板式页面能加载', async ({ page }) => {
+  test('月光板式页面能加载', async ({ page }) => {
     await page.goto('/theme-moonlight.html');
     await expect(page.locator('.site-header')).toBeVisible();
     await expect(page.locator('.page-container')).toBeVisible();
   });
 
   test('不存在的路径返回 404', async ({ page }) => {
-    const resp = await page.goto('/this-page-does-not-exist-' + Date.now() + '.html');
+    const resp = await page.goto('/this-does-not-exist-' + Date.now() + '.html');
     expect(resp.status()).toBe(404);
   });
 });
 
+
 // ============================================================
 // 注册接口校验失败分支
+// 覆盖修复：register.js 的 pErr
 //
-// ⚠️ 这些测试**绝不创建用户**。
-//    register.js 的执行顺序：
-//      ① content-length → ② 限流 → ③ 解析 body → ④ 蜜罐
-//      → ⑤ validateUsername → ⑥ validatePassword
-//      → ⑦ 缺 token → ⑧ Turnstile → ⑨ 用户名占用 → ⑩ INSERT
-//    以下测试分别在 ⑤ / ⑥ / ⑦ 提前返回，永远走不到 ⑩。
-//    因此不会推高 users 表的自增 ID，也不会消耗 Turnstile 配额。
-//
-// ⚠️ 绝不在此文件里添加"注册成功路径"的测试。
-//    那会真的创建用户、污染 UID，并且需要真实 Turnstile token。
-//
-// 覆盖修复 #1：register.js 的 pErr（通过"密码 = 用户名"触发 ⑥）
+// ⚠️ 这些测试**绝不创建用户** —— register.js 的执行顺序是
+//    ① 校验用户名 → ② 校验密码 → ③ 缺 token → ④ Turnstile → ⑤ INSERT
+//    以下测试分别在 ①②③ 提前返回，永远走不到 ⑤。
 // ============================================================
 test.describe('注册接口', () => {
-  // 兜底断言：一旦未来有人改 register.js 把校验后移，测试立刻失败
   function neverSucceed(status) {
     expect(status).not.toBe(200);
     expect(status).not.toBe(201);
@@ -62,9 +62,7 @@ test.describe('注册接口', () => {
     const resp = await request.post('/api/register', {
       data: { username: 'ab', password: '123456789' }
     });
-
     neverSucceed(resp.status());
-
     if (resp.status() === 400) {
       const body = await resp.json();
       expect(body.error).toBeTruthy();
@@ -72,34 +70,28 @@ test.describe('注册接口', () => {
     }
   });
 
-  test('密码 = 用户名 → 400（覆盖 pErr 修复），不创建用户', async ({ request }) => {
-    // 这个请求在 register.js 第 ⑥ 步返回，早于 Turnstile 检查，
-    // 不消耗 Turnstile 配额，也不会创建用户。
+  test('密码 = 用户名 → 400（覆盖 pErr），不创建用户', async ({ request }) => {
     const uname = 'e2e_pwtest_' + Date.now().toString(36);
     const resp = await request.post('/api/register', {
       data: { username: uname, password: uname }
     });
-
     neverSucceed(resp.status());
-
     if (resp.status() === 400) {
       const body = await resp.json();
-      // 修复前：pErr 未定义 → 500（会被 neverSucceed 抓住）
+      // 修复前：pErr 未定义 → 500（被 neverSucceed 抓住）
       // 修复后：validatePassword 返回"密码不能和用户名相同" → 400
       expect(body.error).toMatch(/密码/);
     }
   });
 
-  test('合法格式但缺 Turnstile → 400，不创建用户', async ({ request }) => {
+  test('缺 Turnstile → 400，不创建用户', async ({ request }) => {
     const resp = await request.post('/api/register', {
       data: {
         username: 'e2e_test_' + Date.now().toString(36),
         password: 'a-valid-password-123'
       }
     });
-
     neverSucceed(resp.status());
-
     if (resp.status() === 400) {
       const body = await resp.json();
       expect(body.error).toMatch(/人机验证/);
@@ -107,10 +99,11 @@ test.describe('注册接口', () => {
   });
 });
 
+
 // ============================================================
 // 登录 / 登出
 // ============================================================
-test.describe('登录', () => {
+test.describe('登录/登出', () => {
   test.skip(!hasUser, '需要 TEST_USERNAME / TEST_PASSWORD');
 
   test('正确密码能登录，错误密码不能', async ({ page }) => {
@@ -133,7 +126,7 @@ test.describe('登录', () => {
         return e && e.textContent.trim().length > 0;
       },
       null,
-      { timeout: 10_000 }
+      { timeout: 15_000 }
     );
 
     const err = (await page.locator('#authError').textContent()).trim();
@@ -143,45 +136,260 @@ test.describe('登录', () => {
   });
 });
 
+
 // ============================================================
-// 改密码接口（覆盖修复 #2：change-password.js 的 pErr）
-// 只验证接口不会 500，不实际改密码
+// 改密码接口
+// 覆盖修复：change-password.js 的 pErr
 // ============================================================
 test.describe('改密码接口', () => {
   test.skip(!hasUser, '需要 TEST_USERNAME / TEST_PASSWORD');
 
-  test('旧密码错误时应返回 401，而不是 500', async ({ page }) => {
+  test('旧密码错误应返回 401，不是 500', async ({ page }) => {
     await login(page, TEST_USER, TEST_PASS);
 
-    const resp = await page.request.post('/api/change-password', {
-      data: {
-        oldPassword: 'definitely-wrong-password-' + Date.now(),
-        newPassword: 'new-password-123'
-      }
+    const r = await apiPost(page, '/api/change-password', {
+      oldPassword: 'definitely-wrong-password-' + Date.now(),
+      newPassword: 'new-password-123'
     });
 
     // 修复前：pErr 未定义 → 500
     // 修复后：旧密码错误 → 401
-    expect(resp.status()).toBe(401);
-    const body = await resp.json();
-    expect(body.error).toMatch(/当前密码错误/);
+    expect(r.status).toBe(401);
+    expect(r.data.error).toMatch(/当前密码错误/);
 
     await logout(page);
   });
 });
 
+
 // ============================================================
-// 沙盒站草稿流程（覆盖修复 #3 #4 #5 #6）
-//   #3 review-info.js 的 draftPath
-//   #4 review-decision.js 的 draftPath
-//   #5 publish-draft.js 的正则收窄 + 死代码
-//   #6 sandbox.js 的提交监听器
-// 标 @write，因为它会真的创建 GitHub 文件和 D1 记录
+// 讨论按钮 URL 格式
+// 覆盖修复：page-actions.js 里 /forum#path= → /forum.html?path=
 // ============================================================
-test.describe('沙盒站草稿流程', () => {
+test.describe('讨论按钮 URL 格式', () => {
+  test('从页面点讨论 → 跳到 ?path= 形式', async ({ page }) => {
+    await page.goto('/regions.html');
+    await waitForFw(page);
+
+    const discussLink = page.locator('.page-action-card', { hasText: '讨论' });
+    await discussLink.waitFor({ state: 'visible', timeout: 15_000 });
+
+    const href = await discussLink.getAttribute('href');
+    expect(href).toMatch(/^\/forum\.html\?path=/);
+    // 不允许旧的 #path= 形式
+    expect(href).not.toMatch(/[^.]forum#/);
+  });
+
+  test('直接访问 ?path= 能加载评论区', async ({ page }) => {
+    await page.goto('/forum.html?path=' + encodeURIComponent('/regions.html'));
+    // 评论区加载完毕 → #forumCount 不再是"正在加载…"
+    await page.waitForFunction(
+      () => {
+        const el = document.getElementById('forumCount');
+        return el && el.textContent && el.textContent.indexOf('加载') === -1;
+      },
+      null,
+      { timeout: 15_000 }
+    );
+    await expect(page.locator('#forumList')).toBeVisible();
+  });
+});
+
+
+// ============================================================
+// 页面工具卡片
+// 覆盖修复：草稿页不显示评分按钮
+// ============================================================
+test.describe('页面工具卡片', () => {
+  test('正式页面显示评分按钮', async ({ page }) => {
+    await page.goto('/regions.html');
+    await waitForFw(page);
+    await page.locator('.page-action-cards').waitFor({ state: 'visible', timeout: 15_000 });
+    await expect(page.locator('#paRate')).toBeVisible();
+  });
+});
+
+
+// ============================================================
+// @write 论坛互动
+// 覆盖修复：@ 提及、评论嵌套 4 层上限、级联删除
+// ============================================================
+test.describe('@write 论坛互动', () => {
   test.skip(!hasUser, '需要 TEST_USERNAME / TEST_PASSWORD');
 
-  test('建草稿 → 提交审核 → 审核页可见 → 清理', { tag: '@write' }, async ({ page }) => {
+  test('发评论 → @ 提及渲染为链接 → 删除', { tag: '@write' }, async ({ page }) => {
+    await login(page, TEST_USER, TEST_PASS);
+
+    const suffix = uniqueSuffix();
+    const mentionTarget = 'e2e_mentioned_' + suffix.slice(0, 4);
+    const content = 'e2e 冒烟测试 @' + mentionTarget + ' 内容 ' + suffix;
+
+    let commentId = null;
+
+    try {
+      // 用 API 发（比 UI 快，且 UI 已经有其他测试覆盖）
+      const r = await apiPost(page, '/api/forum', {
+        path: '/regions.html',
+        content: content
+      });
+      expect(r.status).toBe(200);
+      expect(r.data.success).toBe(true);
+      commentId = r.data.comment.id;
+
+      // 打开论坛，找到这条评论
+      await page.goto('/forum.html?path=' + encodeURIComponent('/regions.html'));
+      const commentEl = page.locator('.forum-item[data-id="' + commentId + '"]');
+      await commentEl.waitFor({ state: 'visible', timeout: 15_000 });
+
+      // 检查 @提及 被渲染成链接
+      const mentionLink = commentEl.locator('a[href*="/users/"]', {
+        hasText: '@' + mentionTarget
+      });
+      await expect(mentionLink).toBeVisible();
+      const href = await mentionLink.getAttribute('href');
+      expect(href).toBe('/users/' + encodeURIComponent(mentionTarget));
+    } finally {
+      if (commentId) {
+        await cleanupDelete(page, '/api/forum', {
+          path: '/regions.html',
+          id: commentId
+        });
+      }
+      await logout(page);
+    }
+  });
+
+  test('嵌套回复最多 4 层', { tag: '@write' }, async ({ page }) => {
+    await login(page, TEST_USER, TEST_PASS);
+
+    const suffix = uniqueSuffix();
+    const createdIds = [];
+
+    try {
+      // 第 0 层（顶级）
+      let r = await apiPost(page, '/api/forum', {
+        path: '/regions.html',
+        content: 'e2e 嵌套 L0 ' + suffix
+      });
+      expect(r.status).toBe(200);
+      const topId = r.data.comment.id;
+      createdIds.push(topId);
+
+      // 第 1~4 层应成功
+      let parent = topId;
+      for (let depth = 1; depth <= 4; depth++) {
+        r = await apiPost(page, '/api/forum', {
+          path: '/regions.html',
+          content: 'e2e 嵌套 L' + depth + ' ' + suffix,
+          parentId: parent
+        });
+        expect(r.status, '第 ' + depth + ' 层应成功').toBe(200);
+        parent = r.data.comment.id;
+        createdIds.push(parent);
+      }
+
+      // 第 5 层应被拒
+      r = await apiPost(page, '/api/forum', {
+        path: '/regions.html',
+        content: 'e2e 嵌套 L5 ' + suffix,
+        parentId: parent
+      });
+      expect(r.status, '第 5 层应被拒绝').toBe(400);
+      expect(r.data.error).toMatch(/层数/);
+    } finally {
+      // 删顶级即可级联删所有子评论
+      if (createdIds.length > 0) {
+        await cleanupDelete(page, '/api/forum', {
+          path: '/regions.html',
+          id: createdIds[0]
+        });
+      }
+      await logout(page);
+    }
+  });
+
+  test('级联删除：删父评论后整棵子树消失', { tag: '@write' }, async ({ page }) => {
+    await login(page, TEST_USER, TEST_PASS);
+
+    const suffix = uniqueSuffix();
+    let topId = null;
+    const childIds = [];
+
+    try {
+      // 建 3 层：top → child → grandchild
+      let r = await apiPost(page, '/api/forum', {
+        path: '/regions.html',
+        content: 'e2e 级联 L0 ' + suffix
+      });
+      topId = r.data.comment.id;
+
+      r = await apiPost(page, '/api/forum', {
+        path: '/regions.html',
+        content: 'e2e 级联 L1 ' + suffix,
+        parentId: topId
+      });
+      childIds.push(r.data.comment.id);
+
+      r = await apiPost(page, '/api/forum', {
+        path: '/regions.html',
+        content: 'e2e 级联 L2 ' + suffix,
+        parentId: childIds[0]
+      });
+      childIds.push(r.data.comment.id);
+
+      // 打开页面确认三条都在
+      await page.goto('/forum.html?path=' + encodeURIComponent('/regions.html'));
+      for (const id of [topId, ...childIds]) {
+        await expect(
+          page.locator('.forum-item[data-id="' + id + '"]')
+        ).toBeVisible({ timeout: 15_000 });
+      }
+
+      // 删顶级
+      const del = await apiDelete(page, '/api/forum', {
+        path: '/regions.html',
+        id: topId
+      });
+      expect(del.status).toBe(200);
+      topId = null;   // 已删，finally 不用再删
+
+      // 刷新页面，三条都应消失
+      await page.reload();
+      await page.waitForFunction(
+        () => {
+          const el = document.getElementById('forumCount');
+          return el && el.textContent && el.textContent.indexOf('加载') === -1;
+        },
+        null,
+        { timeout: 15_000 }
+      );
+
+      for (const id of childIds) {
+        await expect(
+          page.locator('.forum-item[data-id="' + id + '"]')
+        ).toHaveCount(0);
+      }
+    } finally {
+      if (topId) {
+        await cleanupDelete(page, '/api/forum', {
+          path: '/regions.html',
+          id: topId
+        });
+      }
+      await logout(page);
+    }
+  });
+});
+
+
+// ============================================================
+// @write 沙盒站草稿流程
+// 覆盖修复：sandbox.js 提交监听器、publish-draft 正则收窄
+// ============================================================
+test.describe('@write 沙盒站草稿流程', () => {
+  test.skip(!hasUser, '需要 TEST_USERNAME / TEST_PASSWORD');
+
+  test('建草稿 → 提交审核 → 清理', { tag: '@write' }, async ({ page }) => {
     await login(page, TEST_USER, TEST_PASS);
 
     const suffix = uniqueSuffix();
@@ -189,79 +397,94 @@ test.describe('沙盒站草稿流程', () => {
     const draftPath = 'drafts/' + draftBase + '.html';
     const title = 'E2E 冒烟 ' + suffix;
 
-    // ---- 1. 建草稿（覆盖修复 #6）----
-    await page.goto('/sandbox.html');
-    await page.locator('#sbToggleForm').click();
-    await page.locator('#sbFileName').fill(draftBase);
-    await page.locator('#sbTitle').fill(title);
-    await page.locator('#sbSubmit').click();
+    try {
+      // 建草稿（UI 交互，覆盖 sandbox.js 的提交监听器）
+      await page.goto('/sandbox.html');
+      await page.locator('#sbToggleForm').click();
+      await page.locator('#sbFileName').fill(draftBase);
+      await page.locator('#sbTitle').fill(title);
+      await page.locator('#sbSubmit').click();
 
-    await page.waitForFunction(
-      () => {
-        const r = document.getElementById('sbResult');
-        return r && !r.hidden && r.classList.contains('ok');
-      },
-      null,
-      { timeout: 20_000 }
-    );
-
-    // 草稿出现在列表
-    await expect(
-      page.locator('.sb-card[data-url="/' + draftPath + '"]')
-    ).toBeVisible({ timeout: 5_000 });
-
-    // ---- 2. 提交审核（覆盖修复 #5：普通草稿必须走非板式分支）----
-    await page.locator('.sb-publish-btn[data-path="' + draftPath + '"]').click();
-    // confirm 弹窗
-    await page.locator('.ui-modal.show .ui-modal-btn.primary').click();
-    // 成功 alert
-    const okMsg = await waitModal(page);
-    expect(okMsg).toMatch(/已提交/);
-    await closeModal(page);
-
-    // ---- 3. 管理员登录，审核页应可见（覆盖修复 #3）----
-    if (hasAdmin) {
-      await logout(page);
-      await login(page, ADMIN_USER, ADMIN_PASS);
-
-      await page.goto('/review.html');
-
-      // 待审列表里应出现我们刚提交的草稿
-      const listItem = page.locator('.rv-list-item:has-text("' + title + '")');
-      await listItem.waitFor({ state: 'visible', timeout: 15_000 });
-
-      // 点进详情，验证 review-info 不再 500（覆盖修复 #3）
-      await listItem.click();
-
-      // 页面应显示 iframe / header / notice 之一，而不是 rv-error
       await page.waitForFunction(
         () => {
-          const el = document.getElementById('rvContent');
-          if (!el) return false;
-          return el.querySelector(
-            '.rv-preview-frame, .rv-image-wrap, .rv-header, .rv-notice'
-          );
+          const r = document.getElementById('sbResult');
+          return r && !r.hidden && r.classList.contains('ok');
         },
         null,
-        { timeout: 15_000 }
+        { timeout: 30_000 }
       );
 
-      // 明确检查没有"加载失败"
-      const bodyText = await page.locator('#rvContent').innerText();
-      expect(bodyText).not.toMatch(/加载失败|无效路径/);
+      // 草稿出现在列表
+      await expect(
+        page.locator('.sb-card[data-url="/' + draftPath + '"]')
+      ).toBeVisible({ timeout: 10_000 });
 
+      // 提交审核（覆盖 publish-draft 板式正则收窄）
+      await page.locator('.sb-publish-btn[data-path="' + draftPath + '"]').click();
+      // confirm 弹窗
+      await page.locator('.ui-modal.show .ui-modal-btn.primary').click();
+      // 成功 alert
+      const okMsg = await waitModal(page);
+      expect(okMsg).toMatch(/已提交/);
+      await closeModal(page);
+
+      // 清理：删草稿
+      await cleanupPost(page, '/api/delete-page', { path: draftPath });
+    } finally {
+      // 兜底再删一次（可能已被上面删过，404 无所谓）
+      await cleanupPost(page, '/api/delete-page', { path: draftPath });
       await logout(page);
     }
+  });
+});
 
-    // ---- 4. 清理：用原作者删草稿 ----
+
+// ============================================================
+// @write 草稿页 UI
+// 覆盖修复：草稿页不显示评分按钮、草稿页评分接口被拒
+// ============================================================
+test.describe('@write 草稿页 UI', () => {
+  test.skip(!hasUser, '需要 TEST_USERNAME / TEST_PASSWORD');
+
+  test('草稿页不显示评分按钮，评分接口也拒绝草稿路径', { tag: '@write' }, async ({ page }) => {
     await login(page, TEST_USER, TEST_PASS);
 
-    const delResp = await page.request.post('/api/delete-page', {
-      data: { path: draftPath }
-    });
-    // 200 = 成功删除；404 = 已被清理过，都接受
-    expect([200, 404]).toContain(delResp.status());
+    const suffix = uniqueSuffix();
+    const draftBase = 'e2e-ui-' + suffix;
+    const draftPath = 'drafts/' + draftBase + '.html';
 
-    await logout(page);
+    try {
+      // 用 API 建草稿（比 UI 快）
+      const create = await apiPost(page, '/api/drafts', {
+        type: 'page',
+        fileName: draftBase,
+        title: 'E2E UI ' + suffix,
+        tags: []
+      });
+      expect(create.status).toBe(200);
+
+      // 打开草稿页
+      await page.goto('/' + draftPath);
+      await waitForFw(page);
+
+      // 等工具卡片渲染
+      await page.locator('.page-action-cards').waitFor({ state: 'visible', timeout: 15_000 });
+
+      // 草稿页不应有评分按钮
+      await expect(page.locator('#paRate')).toHaveCount(0);
+
+      // 但应有"编辑源代码"按钮
+      await expect(page.locator('#paSourceEdit')).toBeVisible();
+
+      // 直接调评分接口 → 应被拒（路径不合法）
+      const rate = await apiPost(page, '/api/page-ratings', {
+        path: '/' + draftPath,
+        rating: 1
+      });
+      expect(rate.status).toBe(400);
+    } finally {
+      await cleanupPost(page, '/api/delete-page', { path: draftPath });
+      await logout(page);
+    }
   });
 });

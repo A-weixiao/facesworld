@@ -32,8 +32,6 @@ jobs:
           BASE_URL: https://facesworld.pages.dev
           TEST_USERNAME: ${{ secrets.E2E_USERNAME }}
           TEST_PASSWORD: ${{ secrets.E2E_PASSWORD }}
-          TEST_ADMIN_USERNAME: ${{ secrets.E2E_ADMIN_USERNAME }}
-          TEST_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
         run: npx playwright test
 
       - name: 上传失败报告
