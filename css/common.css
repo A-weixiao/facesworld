@@ -1309,7 +1309,9 @@ img.acc-avatar {
   padding-top: 24px;
   border-top: 1px solid var(--border-dashed);
 }
-.page-action-cards.draft-mode { grid-template-columns: repeat(3, 1fr); }
+.page-action-cards.draft-mode {
+  grid-template-columns: repeat(2, 1fr);
+}
 
 .page-action-card[hidden] { display: none !important; }
 .page-action-card {
