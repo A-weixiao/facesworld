@@ -64,6 +64,11 @@ export async function onRequestPost(context) {
     const inserted = batchResults[0] && batchResults[0].meta && batchResults[0].meta.changes > 0;
     if (inserted && comment.author_id !== user.id) {
       try {
+        const prefs = await env.DB.prepare(
+          'SELECT notify_like FROM users WHERE id = ?'
+        ).bind(comment.author_id).first();
+        const silent = prefs && prefs.notify_like === 0;
+
         const preview = (comment.content || '').replace(/\s+/g, ' ').trim();
         const previewShort = preview.length > 60 ? preview.slice(0, 60) + '…' : preview;
         const forumUrl = '/forum.html?path=' + encodeURIComponent(fullPath);
@@ -71,7 +76,7 @@ export async function onRequestPost(context) {
         await sendMessage(env, comment.author_id, msg, {
           id: user.id,
           username: user.username
-        });
+        }, silent);
       } catch (e) {
         console.warn('[forum-like] 通知失败:', e.message);
       }

@@ -1,4 +1,6 @@
-// POST /api/update-preferences  { tabSize }
+// POST /api/update-preferences
+//   { tabSize?, notifyLike?, notifyReply?, notifyMention? }
+// 只更新传入的字段，其余保持不变。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 
@@ -15,17 +17,42 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const tabSize = Number(body.tabSize);
-  if (VALID_TAB_SIZES.indexOf(tabSize) === -1) {
-    return json({ error: '无效的缩进值' }, 400);
+  const sets = [];
+  const vals = [];
+
+  if (body.tabSize !== undefined) {
+    const tabSize = Number(body.tabSize);
+    if (VALID_TAB_SIZES.indexOf(tabSize) === -1) {
+      return json({ error: '无效的缩进值' }, 400);
+    }
+    sets.push('tab_size = ?');
+    vals.push(tabSize);
+  }
+
+  if (body.notifyLike !== undefined) {
+    sets.push('notify_like = ?');
+    vals.push(body.notifyLike ? 1 : 0);
+  }
+  if (body.notifyReply !== undefined) {
+    sets.push('notify_reply = ?');
+    vals.push(body.notifyReply ? 1 : 0);
+  }
+  if (body.notifyMention !== undefined) {
+    sets.push('notify_mention = ?');
+    vals.push(body.notifyMention ? 1 : 0);
+  }
+
+  if (!sets.length) {
+    return json({ error: '没有要更新的内容' }, 400);
   }
 
   try {
+    vals.push(user.id);
     await env.DB.prepare(
-      'UPDATE users SET tab_size = ? WHERE id = ?'
-    ).bind(tabSize, user.id).run();
+      'UPDATE users SET ' + sets.join(', ') + ' WHERE id = ?'
+    ).bind(...vals).run();
 
-    return json({ success: true, tabSize: tabSize });
+    return json({ success: true });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

@@ -175,7 +175,7 @@ export async function onRequestPost(context) {
       if (mentions.length) {
         const placeholders = mentions.map(function() { return '?'; }).join(',');
         const uStmt = env.DB.prepare(
-          'SELECT id, username FROM users WHERE username IN (' + placeholders + ')'
+          'SELECT id, username, notify_mention FROM users WHERE username IN (' + placeholders + ')'
         );
         const uRes = await uStmt.bind(...mentions).all();
         const users = uRes.results || [];
@@ -189,10 +189,11 @@ export async function onRequestPost(context) {
 
           for (let i = 0; i < users.length; i++) {
             if (users[i].id === user.id) continue;   // 不通知自己
+            const silent = users[i].notify_mention === 0;
             await sendMessage(env, users[i].id, msg, {
               id: user.id,
               username: user.username
-            });
+            }, silent);
           }
         }
       }
@@ -213,13 +214,18 @@ export async function onRequestPost(context) {
           const alreadyMentioned = mentions.indexOf(parentAuthor.author) !== -1;
 
           if (!alreadyMentioned) {
+            const prefs = await env.DB.prepare(
+              'SELECT notify_reply FROM users WHERE id = ?'
+            ).bind(parentAuthor.author_id).first();
+            const silent = prefs && prefs.notify_reply === 0;
+
             const preview = content.length > 60 ? content.slice(0, 60) + '…' : content;
             const forumUrl = '/forum.html?path=' + encodeURIComponent(fullPath);
             const msg = '回复了你的评论：\n\n「' + preview + '」\n\n查看：' + forumUrl;
             await sendMessage(env, parentAuthor.author_id, msg, {
               id: user.id,
               username: user.username
-            });
+            }, silent);
           }
         }
       } catch (e) {
@@ -238,13 +244,18 @@ export async function onRequestPost(context) {
           const alreadyMentioned = authorName && mentions.indexOf(authorName) !== -1;
 
           if (!alreadyMentioned) {
+            const prefs = await env.DB.prepare(
+              'SELECT notify_reply FROM users WHERE id = ?'
+            ).bind(page.authorId).first();
+            const silent = prefs && prefs.notify_reply === 0;
+
             const preview = content.length > 60 ? content.slice(0, 60) + '…' : content;
             const forumUrl = '/forum.html?path=' + encodeURIComponent(fullPath);
             const msg = '评论了你创建的页面「' + (page.title || path) + '」：\n\n「' + preview + '」\n\n查看：' + forumUrl;
             await sendMessage(env, page.authorId, msg, {
               id: user.id,
               username: user.username
-            });
+            }, silent);
           }
         }
       } catch (e) {

@@ -431,8 +431,7 @@
           const res = await r.json();
 
           if (r.ok && res.success) {
-            tabSize = res.tabSize;
-            // 同步全局用户对象
+            tabSize = newSize;
             if (window.fw.getCurrentUser && window.fw.getCurrentUser()) {
               window.fw.getCurrentUser().tab_size = tabSize;
             }
@@ -451,6 +450,51 @@
         }
       });
     }
+
+    // 消息偏好开关
+    function bindNotifySelect(id, key, payloadKey) {
+      const selectEl = el(id);
+      if (!selectEl) return;
+      selectEl.value = data[key] ? '1' : '0';
+
+      selectEl.addEventListener('change', async function() {
+        const newVal = selectEl.value === '1';
+        const oldVal = selectEl.value;
+        selectEl.disabled = true;
+
+        const payload = {};
+        payload[payloadKey] = newVal;
+
+        try {
+          const r = await fetch('/api/update-preferences', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const res = await r.json();
+
+          if (r.ok && res.success) {
+            data[key] = newVal;
+          } else {
+            selectEl.value = oldVal;
+            fw.ui.alert(
+              '保存失败：' + ((res && res.error) || '未知错误'),
+              { type: 'error' }
+            );
+          }
+        } catch (e) {
+          selectEl.value = oldVal;
+          fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+        } finally {
+          selectEl.disabled = false;
+        }
+      });
+    }
+
+    bindNotifySelect('usNotifyLike',    'notifyLike',    'notifyLike');
+    bindNotifySelect('usNotifyReply',   'notifyReply',   'notifyReply');
+    bindNotifySelect('usNotifyMention', 'notifyMention', 'notifyMention');
 
     // 重建反链（仅站长）
     const rebuildBtn = el('usRebuildBacklinks');

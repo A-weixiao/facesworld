@@ -203,6 +203,34 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
           </div>
         </div>
 
+        <div class="settings-section">
+          <div class="settings-section-title">消息设置</div>
+          <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 8px;line-height:1.6;">
+            关闭后，对应类型的通知<strong>仍然会发送</strong>到你的消息列表，但不再出现红点。
+          </p>
+          <div class="settings-row">
+            <label class="settings-row-label" for="usNotifyLike">点赞 / 评分</label>
+            <select class="settings-select" id="usNotifyLike">
+              <option value="1">开启</option>
+              <option value="0">关闭</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <label class="settings-row-label" for="usNotifyReply">回复 / 评论</label>
+            <select class="settings-select" id="usNotifyReply">
+              <option value="1">开启</option>
+              <option value="0">关闭</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <label class="settings-row-label" for="usNotifyMention">@ 提及</label>
+            <select class="settings-select" id="usNotifyMention">
+              <option value="1">开启</option>
+              <option value="0">关闭</option>
+            </select>
+          </div>
+        </div>
+
 ${user.is_owner ? `        <div class="settings-section">
           <div class="settings-section-title">特殊选项</div>
           <div class="user-settings-actions">
@@ -294,7 +322,10 @@ ${user.is_owner ? `        <div class="settings-section">
     isAdminViewing: isAdminViewing,
     bio: user.bio || '',
     bio_css: user.bio_css || '',
-    tabSize: user.tab_size || 2
+    tabSize: user.tab_size || 2,
+    notifyLike: user.notify_like !== 0,
+    notifyReply: user.notify_reply !== 0,
+    notifyMention: user.notify_mention !== 0
   }).replace(/</g, '\\u003c')};</script>
   <script src="/js/user-page.js"></script>
 </body>
@@ -360,11 +391,11 @@ export async function onRequestGet(context) {
     let user;
     if (numericId !== null) {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, trusted FROM users WHERE id = ?'
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, trusted, notify_like, notify_reply, notify_mention FROM users WHERE id = ?'
       ).bind(numericId).first();
     } else {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, trusted FROM users WHERE username = ?'
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, trusted, notify_like, notify_reply, notify_mention FROM users WHERE username = ?'
       ).bind(rawParam).first();
     }
 

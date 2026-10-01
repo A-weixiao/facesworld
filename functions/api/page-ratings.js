@@ -118,6 +118,11 @@ export async function onRequestPost(context) {
         try {
           const page = await getPage(env, path);
           if (page && page.authorId != null && page.authorId !== user.id) {
+            const prefs = await env.DB.prepare(
+              'SELECT notify_like FROM users WHERE id = ?'
+            ).bind(page.authorId).first();
+            const silent = prefs && prefs.notify_like === 0;
+
             const scoreStr = rating > 0 ? '+1' : '-1';
             const pageUrl = '/' + path.replace(/^\//, '');
             const msg =
@@ -126,7 +131,7 @@ export async function onRequestPost(context) {
             await sendMessage(env, page.authorId, msg, {
               id: user.id,
               username: user.username
-            });
+            }, silent);
           }
         } catch (e) {
           console.warn('[page-ratings] 通知失败:', e.message);
