@@ -186,24 +186,6 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
         </div>
 
         <div class="settings-section">
-          <div class="settings-section-title">创作者设置</div>
-          <div class="settings-row">
-            <label class="settings-row-label" for="usTabSize">Tab 键缩进</label>
-            <select class="settings-select" id="usTabSize">
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5">5</option>
-              <option value="6">6</option>
-              <option value="8">8</option>
-              <option value="10">10</option>
-              <option value="12">12</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="settings-section">
           <div class="settings-section-title">消息设置</div>
           <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 8px;line-height:1.6;">
             关闭后，对应类型的通知<strong>仍然会发送</strong>到你的消息列表，但不再出现红点。
@@ -227,6 +209,24 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
             <select class="settings-select" id="usNotifyMention">
               <option value="1">开启</option>
               <option value="0">关闭</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">创作者设置</div>
+          <div class="settings-row">
+            <label class="settings-row-label" for="usTabSize">Tab 键缩进</label>
+            <select class="settings-select" id="usTabSize">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="8">8</option>
+              <option value="10">10</option>
+              <option value="12">12</option>
             </select>
           </div>
         </div>
