@@ -3,8 +3,9 @@
 
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
 
+// 草稿页不支持评分 —— 评分发布时不会迁移到正式页面，会造成孤儿记录
 function isValidPath(p) {
-  return /^(drafts\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
+  return /^[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
 }
 
 async function loadRatings(env, fullPath) {

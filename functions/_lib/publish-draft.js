@@ -28,7 +28,8 @@ export async function publishDraft(env, token, draftPath, user, context) {
   if (!record) {
     // 可能上次已发布完成（D1 记录已删）；检查目标文件是否存在
     const rawName = draftPath.replace(/^drafts\//, '');
-    const editMatch = rawName.match(/^(.+)-edit-\d+\.html?$/i);
+    // 兼容旧数据（纯数字时间戳）和新数据（hex 随机 ID）
+    const editMatch = rawName.match(/^(.+)-edit-[a-z0-9]+\.html?$/i);
     const checkName = editMatch ? editMatch[1] + '.html' : rawName;
     const targetMetaCheck = await getFileMeta(token, checkName);
     if (targetMetaCheck) {

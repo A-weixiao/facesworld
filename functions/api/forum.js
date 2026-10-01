@@ -114,22 +114,6 @@ export async function onRequestPost(context) {
   const now = Date.now();
 
   try {
-    // 全站频率：30 秒内最多 5 条（兜底）
-    const globalRecent = await env.DB.prepare(
-      'SELECT COUNT(*) as c FROM forum_comments WHERE author_id = ? AND created_at > ?'
-    ).bind(user.id, now - RATE_WINDOW_MS).first();
-    if (globalRecent && globalRecent.c >= 5) {
-      return json({ error: '发言过快，请稍后再试' }, 429);
-    }
-
-    // 单页频率：30 秒内同一页面最多 3 条
-    const recent = await env.DB.prepare(
-      'SELECT COUNT(*) as c FROM forum_comments WHERE author_id = ? AND path = ? AND created_at > ?'
-    ).bind(user.id, fullPath, now - RATE_WINDOW_MS).first();
-    if (recent && recent.c >= RATE_MAX) {
-      return json({ error: '发言过快，请稍后再试' }, 429);
-    }
-
     if (parentId) {
       // 最多 4 层回复（顶层评论 = 第 0 层，往下最多到第 4 层）。
       // 从 parentId 往上数，数到 null 说明这条父评论深度合法。
@@ -163,14 +147,26 @@ export async function onRequestPost(context) {
       likedByMe: false
     };
 
-    await env.DB.prepare(
+    // 原子性：频率检查 + 插入在同一条 SQL 里完成。
+    // D1 的写操作串行执行 —— 并发请求不会突破限制。
+    // 用 INSERT ... SELECT ... WHERE 实现"条件插入"：
+    //   WHERE 不成立 → 插入 0 行 → meta.changes === 0 → 说明被限流。
+    const insertResult = await env.DB.prepare(
       'INSERT INTO forum_comments (id, path, parent_id, author_id, author, content, created_at, date_str, like_count) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)'
+      'SELECT ?, ?, ?, ?, ?, ?, ?, ?, 0 ' +
+      'WHERE (SELECT COUNT(*) FROM forum_comments WHERE author_id = ? AND created_at > ?) < 5 ' +
+      'AND (SELECT COUNT(*) FROM forum_comments WHERE author_id = ? AND path = ? AND created_at > ?) < ?'
     ).bind(
       comment.id, fullPath, comment.parentId,
       comment.authorId, comment.author, comment.content,
-      comment.ts, comment.date
+      comment.ts, comment.date,
+      user.id, now - RATE_WINDOW_MS,
+      user.id, fullPath, now - RATE_WINDOW_MS, RATE_MAX
     ).run();
+
+    if (!insertResult.meta || insertResult.meta.changes === 0) {
+      return json({ error: '发言过快，请稍后再试' }, 429);
+    }
 
     // @ 提及通知
     try {

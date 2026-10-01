@@ -38,7 +38,7 @@
 
       const cardsHtml = `
         <div class="page-action-cards${isDraft ? ' draft-mode' : ''}">
-          <button type="button" class="page-action-card" id="paRate">评分</button>
+          ${isDraft ? '' : '<button type="button" class="page-action-card" id="paRate">评分</button>'}
           <button type="button" class="page-action-card" id="paEdit"${draftHide}>编辑</button>
           <button type="button" class="page-action-card" id="paAuthor">作者</button>
           <a href="${esc(forumUrl)}" class="page-action-card"${draftHide}>讨论</a>
@@ -604,9 +604,8 @@
               html += `<span class="page-author-inner">${innerContent}</span>`;
             }
 
-            if (!a.primary) {
-              html += `<button type="button" class="page-author-remove" data-name="${esc(a.name)}" data-external="1" title="移除">−</button>`;
-            }
+            // 外部协作者不支持通过前端移除 —— 只能由站长在 GitHub 上
+            // 手动编辑 pages.json。故意不渲染移除按钮，避免误导。
             html += '</span>';
           } else {
             html += `<span class="page-author-item"><a class="page-author-inner" href="/users/${encodeURIComponent(liveName)}">${innerContent}</a>`;
@@ -1055,7 +1054,8 @@
           return;
         }
         if (type === 'deleteByCut' || type === 'deleteByDrag') {
-          e.preventDefault();
+          // 有选区且命中锁定区才拦，否则放行
+          if (rangeHitsLocked(s, en)) e.preventDefault();
           return;
         }
 
@@ -1293,7 +1293,15 @@
     const esc = ctx.esc;
     const closeAllBlocks = ctx.closeAllBlocks;
 
-    const rateBtn = document.getElementById('paRate');
+    // 草稿页没有评分按钮 → 整个评分模块跳过初始化（含 rate panel）
+    const _rateBtnProbe = document.getElementById('paRate');
+    if (!_rateBtnProbe) {
+      // 但 backlinks 仍需初始化（草稿页隐藏了按钮，但函数调用不冲突）
+      initBacklinks();
+      return;
+    }
+
+    const rateBtn = _rateBtnProbe;
     const ratePanel = document.getElementById('paRatePanel');
     const rateScoreEl = document.getElementById('paRateScore');
     const rateUpBtn = document.getElementById('paRateUp');
@@ -1421,8 +1429,10 @@
       if (ratersOpen) renderRate();
     });
 
+    function initBacklinks() {
     const backlinksBtn = document.getElementById('paBacklinks');
     const backlinksPanel = document.getElementById('paBacklinksPanel');
+    if (!backlinksBtn || !backlinksPanel) return;
     let backlinksLoaded = false;
 
     function renderBacklinks(links) {
@@ -1480,6 +1490,10 @@
         }
       })();
     });
+    }
+
+    // 走到这里说明 rateBtn 存在，正常初始化 backlinks
+    initBacklinks();
   }
 
   window.fw.pageActions.rating = { register: register };

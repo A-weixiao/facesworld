@@ -109,20 +109,17 @@ export async function onRequestPost(context) {
 
       const files = await listDir(token, 'drafts');
       if (Array.isArray(files)) {
-        const now2 = Date.now();
         for (let fi = 0; fi < files.length; fi++) {
           const f = files[fi];
           if (!f || f.type !== 'file') continue;
-          if (!/-edit-\d+\.html?$/i.test(f.name)) continue;
+          // 匹配新旧两种 edit-copy 命名
+          if (!/-edit-[a-z0-9]+\.html?$/i.test(f.name)) continue;
+          // 已在 drafts 表里 → 是活跃草稿，不删
           if (officialDrafts['drafts/' + f.name]) continue;
-          // GitHub 不直接给 mtime，用文件名里的 timestamp
-          const m = f.name.match(/-edit-(\d+)\.html?$/i);
-          if (m) {
-            const ts = parseInt(m[1], 10);
-            if (now2 - ts > GRACE_MS) {
-              orphanDrafts.push({ path: 'drafts/' + f.name, sha: f.sha });
-            }
-          }
+          // 不在 drafts 表里 → 孤儿。
+          // 不再依赖文件名里的时间戳判断年龄 —— UUID 格式没有时间信息。
+          // 表里查不到就删，安全：所有正常创建的 edit-copy 都会写进 drafts 表。
+          orphanDrafts.push({ path: 'drafts/' + f.name, sha: f.sha });
         }
       }
     } catch (e) {

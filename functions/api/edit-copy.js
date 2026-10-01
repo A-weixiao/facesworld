@@ -44,9 +44,11 @@ export async function onRequestPost(context) {
     const srcContent = await getFileRaw(token, srcPath);
     if (srcContent === null) return json({ error: '源文件不存在' }, 404);
 
-    const timestamp = Date.now();
+    // 用随机 ID 做唯一键：双击按钮时两次请求不会撞车。
+    // 旧数据用毫秒时间戳，新数据用 12 位 hex —— 下游正则都兼容 [a-z0-9]+
+    const uniq = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     const baseName = srcPath.replace(/\.html?$/i, '');
-    const draftName = baseName + '-edit-' + timestamp + '.html';
+    const draftName = baseName + '-edit-' + uniq + '.html';
     const draftPath = 'drafts/' + draftName;
 
     await putFile(

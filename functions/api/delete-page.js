@@ -84,19 +84,10 @@ export async function onRequestPost(context) {
     const record = await getPage(env, pagePath);
     if (!record) return json({ error: '找不到该页面记录' }, 404);
 
-    const fileMeta = await getFileMeta(token, pagePath);
-    if (fileMeta) {
-      await deleteFile(
-        token,
-        pagePath,
-        'Delete: ' + pagePath + ' (by ' + user.username + ')',
-        fileMeta.sha
-      );
-    }
-
     const fullPath = '/' + pagePath;
 
-    // 原子级联删除：pages + 评论 + 点赞 + 评分
+    // 先删 D1（原子级联）—— D1 失败会整体回滚，不会留下半删状态。
+    // 反过来的话（先删 GitHub 文件），D1 失败会留下"记录还在、文件没了"的孤儿。
     await env.DB.batch([
       env.DB.prepare('DELETE FROM pages WHERE path = ?').bind(fullPath),
       env.DB.prepare(
@@ -107,6 +98,23 @@ export async function onRequestPost(context) {
       env.DB.prepare('DELETE FROM forum_comments WHERE path = ?').bind(fullPath),
       env.DB.prepare('DELETE FROM page_ratings WHERE path = ?').bind(fullPath)
     ]);
+
+    // D1 已成功 → 再删 GitHub 文件。
+    // 这步失败会留下孤儿 HTML（无害，占点仓库空间），
+    // 记一条日志以便后续手动清理。
+    const fileMeta = await getFileMeta(token, pagePath);
+    if (fileMeta) {
+      try {
+        await deleteFile(
+          token,
+          pagePath,
+          'Delete: ' + pagePath + ' (by ' + user.username + ')',
+          fileMeta.sha
+        );
+      } catch (e) {
+        console.warn('[delete-page] GitHub 文件删除失败（D1 已删）:', pagePath, e.message);
+      }
+    }
 
     // 清 list-names.json
     try {
