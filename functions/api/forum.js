@@ -199,6 +199,33 @@ export async function onRequestPost(context) {
       console.warn('[forum] @ 通知失败:', e.message);
     }
 
+    // 回复通知：通知被回复的评论作者
+    // 若 @ 提及里已经包含了他，则不重复发
+    if (parentId) {
+      try {
+        const parentAuthor = await env.DB.prepare(
+          'SELECT author_id, author FROM forum_comments WHERE id = ? AND path = ?'
+        ).bind(parentId, fullPath).first();
+
+        if (parentAuthor && parentAuthor.author_id !== user.id) {
+          const mentions = extractMentions(content);
+          const alreadyMentioned = mentions.indexOf(parentAuthor.author) !== -1;
+
+          if (!alreadyMentioned) {
+            const preview = content.length > 60 ? content.slice(0, 60) + '…' : content;
+            const forumUrl = '/forum.html?path=' + encodeURIComponent(fullPath);
+            const msg = '回复了你的评论：\n\n「' + preview + '」\n\n查看：' + forumUrl;
+            await sendMessage(env, parentAuthor.author_id, msg, {
+              id: user.id,
+              username: user.username
+            });
+          }
+        }
+      } catch (e) {
+        console.warn('[forum] 回复通知失败:', e.message);
+      }
+    }
+
     return json({ success: true, comment: comment });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

@@ -2,6 +2,7 @@
 // DELETE /api/forum-like  { path, id }   取消点赞
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
+import { sendMessage } from '../_lib/messages.js';
 
 function normalizePath(p) {
   return String(p || '').trim().replace(/^\//, '');
@@ -12,7 +13,7 @@ function isValidPath(p) {
 
 async function checkComment(env, fullPath, id) {
   return await env.DB.prepare(
-    'SELECT id FROM forum_comments WHERE id = ? AND path = ?'
+    'SELECT id, author_id, author, content FROM forum_comments WHERE id = ? AND path = ?'
   ).bind(id, fullPath).first();
 }
 
@@ -57,6 +58,24 @@ export async function onRequestPost(context) {
 
     const row = batchResults[2] && batchResults[2].results && batchResults[2].results[0];
     const likeCount = (row && row.like_count) || 0;
+
+    // 点赞通知：仅"新增点赞"才发（重复点赞、取消再点都忽略）
+    // INSERT OR IGNORE 被跳过时 changes = 0
+    const inserted = batchResults[0] && batchResults[0].meta && batchResults[0].meta.changes > 0;
+    if (inserted && comment.author_id !== user.id) {
+      try {
+        const preview = (comment.content || '').replace(/\s+/g, ' ').trim();
+        const previewShort = preview.length > 60 ? preview.slice(0, 60) + '…' : preview;
+        const forumUrl = '/forum.html?path=' + encodeURIComponent(fullPath);
+        const msg = '点赞了你的评论：\n\n「' + previewShort + '」\n\n查看：' + forumUrl;
+        await sendMessage(env, comment.author_id, msg, {
+          id: user.id,
+          username: user.username
+        });
+      } catch (e) {
+        console.warn('[forum-like] 通知失败:', e.message);
+      }
+    }
 
     return json({ success: true, liked: true, likeCount: likeCount });
   } catch (e) {

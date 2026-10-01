@@ -2,6 +2,8 @@
 // POST /api/page-ratings  { path, rating } rating: 1 / -1 / 0（取消）
 
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
+import { sendMessage } from '../_lib/messages.js';
+import { getPage } from '../_lib/pages.js';
 
 // 草稿页不支持评分 —— 评分发布时不会迁移到正式页面，会造成孤儿记录
 function isValidPath(p) {
@@ -99,11 +101,37 @@ export async function onRequestPost(context) {
       ).bind(fullPath, user.id).run();
     } else {
       const now = Date.now();
+
+      // 先查有没有旧评分 —— 只有"首次评分"才发通知
+      const existing = await env.DB.prepare(
+        'SELECT rating FROM page_ratings WHERE path = ? AND user_id = ?'
+      ).bind(fullPath, user.id).first();
+
       await env.DB.prepare(
         'INSERT INTO page_ratings (path, user_id, rating, created_at, updated_at) ' +
         'VALUES (?, ?, ?, ?, ?) ' +
         'ON CONFLICT(path, user_id) DO UPDATE SET rating = excluded.rating, updated_at = excluded.updated_at'
       ).bind(fullPath, user.id, rating, now, now).run();
+
+      // 通知：只在首次评分时发（改分 / 改 -1 不重复骚扰作者）
+      if (!existing) {
+        try {
+          const page = await getPage(env, path);
+          if (page && page.authorId != null && page.authorId !== user.id) {
+            const scoreStr = rating > 0 ? '+1' : '-1';
+            const pageUrl = '/' + path.replace(/^\//, '');
+            const msg =
+              '给「' + (page.title || path) + '」评了 ' + scoreStr +
+              '\n\n查看：' + pageUrl;
+            await sendMessage(env, page.authorId, msg, {
+              id: user.id,
+              username: user.username
+            });
+          }
+        } catch (e) {
+          console.warn('[page-ratings] 通知失败:', e.message);
+        }
+      }
     }
 
     const data = await loadRatings(env, fullPath);
