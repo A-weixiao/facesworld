@@ -79,7 +79,7 @@ export async function onRequestPost(context) {
     } catch (e) {}
 
     const origin = new URL(request.url).origin;
-    const reviewUrl = origin + '/review.html?report=' + encodeURIComponent(reportId);
+    const reviewUrl = origin + '/review#report=' + encodeURIComponent(reportId);
     const msg = '有人举报了一条评论：' + reason + '\n' +
               '举报人：' + user.username + '\n' +
               '评论作者：' + (comment.author || '未知') + '\n' +

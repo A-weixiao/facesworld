@@ -412,23 +412,6 @@
       targetPath = targetPath.trim().replace(/^\//, '');
       reportId = reportId.trim();
 
-      if (!targetPath) {
-        showList();
-        return;
-      }
-
-      const isDraft = /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(targetPath);
-      const isImage = /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath);
-
-      if (!isDraft && !isImage) {
-        contentEl.innerHTML =
-          '<div class="rv-notice">' +
-            '<div class="rv-notice-title">无效路径</div>' +
-            '无法识别的审核类型。' +
-          '</div>';
-        return;
-      }
-
       const STATUS_LABEL = {
         pending: '待审核',
         approved: '已通过',
@@ -976,22 +959,9 @@
       }
 
       window.addEventListener('hashchange', function() {
-        const params = new URLSearchParams(location.search);
-        const qPath = params.get('path');
-        const qReport = params.get('report');
-
-        let mPath = null;
-        let mReport = null;
-
-        if (qPath) {
-          mPath = [null, qPath];
-        } else if (qReport) {
-          mReport = [null, qReport];
-        } else {
-          const hash = location.hash || '';
-          mPath = hash.match(/^#path=(.+)$/);
-          mReport = hash.match(/^#report=(.+)$/);
-        }
+        const hash = location.hash || '';
+        const mPath = hash.match(/^#path=(.+)$/);
+        const mReport = hash.match(/^#report=(.+)$/);
 
         targetPath = '';
         reportId = '';
