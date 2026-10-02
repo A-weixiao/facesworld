@@ -25,8 +25,14 @@
       <div class="auth-modal" id="authModal" hidden>
         <div class="auth-box">
           <h3 id="authTitle">登录</h3>
-          <div class="auth-row"><input type="text" id="authUsername" placeholder="用户名" autocomplete="username"></div>
-          <div class="auth-row"><input type="password" id="authPassword" placeholder="密码" autocomplete="current-password"></div>
+          <div class="auth-row">
+            <input type="text" id="authUsername" placeholder="用户名" autocomplete="username">
+            <div class="auth-field-hint" id="authUsernameHint" hidden>3-20 位，只能包含字母、数字、下划线</div>
+          </div>
+          <div class="auth-row">
+            <input type="password" id="authPassword" placeholder="密码" autocomplete="current-password">
+            <div class="auth-field-hint" id="authPasswordHint" hidden>至少 8 位</div>
+          </div>
           <div class="auth-row auth-agree-row" id="authAgreeRow" hidden>
             <label class="auth-agree-label">
               <input type="checkbox" id="authAgreeCheck">
@@ -131,6 +137,11 @@
 
     const oldTS = document.getElementById('authTurnstileRow');
     if (oldTS) oldTS.remove();
+
+    const usernameHint = document.getElementById('authUsernameHint');
+    const passwordHint = document.getElementById('authPasswordHint');
+    if (usernameHint) usernameHint.hidden = (mode !== 'register');
+    if (passwordHint) passwordHint.hidden = (mode !== 'register');
 
     if (mode === 'register') {
       // Turnstile 脚本只在注册时加载

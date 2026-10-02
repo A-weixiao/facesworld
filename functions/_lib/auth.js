@@ -79,7 +79,7 @@ export function validateUsername(u) {
 
 export function validatePassword(p, username) {
   if (typeof p !== 'string') return '密码格式不正确';
-  if (p.length < 6) return '密码至少 6 位';
+  if (p.length < 8) return '密码至少 8 位';
   if (p.length > 100) return '密码过长';
   if (username && p.toLowerCase() === String(username).toLowerCase()) {
     return '密码不能和用户名相同';
