@@ -113,7 +113,7 @@ const ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
   'font-size': /^[\d.]+(px|em|rem|%|pt)$|^[a-z]+$/i,
   'font-weight': /^(normal|bold|bolder|lighter|[1-9]00)$/i,
   'font-style': /^(normal|italic|oblique)$/i,
-  'font-family': /^[a-z0-9\s,\-]+$/i,
+  'font-family': /^[a-z0-9\s,\-_.'"]+$/i,
   'line-height': /^[\d.]+(px|em|rem|%)?$|^(normal)$/i,
   'letter-spacing': /^-?[\d.]+(px|em|rem)$|^(normal)$/i,
   'text-align': /^(left|right|center|justify)$/i,
@@ -141,10 +141,23 @@ function sanitizeBioCss(css) {
       const pattern = ALLOWED_CSS_PROPS[prop];
       if (!(pattern instanceof RegExp)) return;
       if (!pattern.test(val)) return;
+
       // 挡能"逃出 style 上下文"的字符：
-      // ; { } 声明分隔，\ 转义，< > 构造 </style>，引号逃逸属性，
-      // & HTML 实体，/* */ CSS 注释可能藏 token
-      if (/[;{}\\"'<>&]/.test(val)) return;
+      //   ; { } 声明分隔，\ 转义，< > 构造 </style>，
+      //   & HTML 实体，/* */ CSS 注释可能藏 token
+      // 引号 " ' 会逃逸属性值 —— 但对 font-family 是合法的
+      // （包裹含空格的字体名，如 'Courier New'），单独处理。
+      if (prop === 'font-family') {
+        // 引号必须成对，且不允许两种引号混用
+        const dq = (val.match(/"/g) || []).length;
+        const sq = (val.match(/'/g) || []).length;
+        if (dq % 2 !== 0 || sq % 2 !== 0) return;
+        if (dq > 0 && sq > 0) return;
+        // 白名单字符集已排除危险字符（见 ALLOWED_CSS_PROPS），无需重复检查
+      } else {
+        if (/[;{}\\"'<>&]/.test(val)) return;
+      }
+
       if (val.indexOf('/*') !== -1 || val.indexOf('*/') !== -1) return;
       out.push(prop + ': ' + val);
     });
