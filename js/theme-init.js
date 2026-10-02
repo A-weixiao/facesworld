@@ -4,13 +4,13 @@
    依赖：无。必须在 common.css 之前加载。
    ============================================================== */
 (function() {
-  var html = document.documentElement;
+  const html = document.documentElement;
 
   // 主题
-  var t = html.getAttribute('data-theme');
+  const t = html.getAttribute('data-theme');
   if (!t || t === 'dark' || t === 'light') {
     try {
-      var stored = localStorage.getItem('theme');
+      const stored = localStorage.getItem('theme');
       if (stored) html.setAttribute('data-theme', stored);
     } catch (e) {}
   }
@@ -20,23 +20,24 @@
   // - 触摸设备 + max-width: 1024px → 是（覆盖手机横屏 / 平板）
   function isNarrowViewport() {
     if (window.matchMedia('(max-width: 768px)').matches) return true;
-    var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     if (isTouch && window.matchMedia('(max-width: 1024px)').matches) return true;
     return false;
   }
-  // 挂到 window.fw，供 common.js 使用
+
+  // 挂到 window.fw，供其他模块使用
   window.fw = window.fw || {};
   window.fw.isNarrowViewport = isNarrowViewport;
 
-  var narrow = isNarrowViewport();
-  var forceExpand = html.hasAttribute('data-force-expand-sidebar');
+  const narrow = isNarrowViewport();
+  const forceExpand = html.hasAttribute('data-force-expand-sidebar');
 
   if (narrow) {
     html.classList.add('sidebar-collapsed');
   } else if (forceExpand) {
     html.classList.remove('sidebar-collapsed');
   } else {
-    var sc = null;
+    let sc = null;
     try { sc = localStorage.getItem('sidebarCollapsed'); } catch (e) {}
     if (sc === null) sc = 'true';
     if (sc === 'true') html.classList.add('sidebar-collapsed');
