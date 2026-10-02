@@ -2396,10 +2396,10 @@ img.user-avatar-big {
   letter-spacing: 1px;
 }
 .settings-select {
-  padding: 8px 30px 8px 14px;
+  padding: 8px 44px 8px 14px;
   background: var(--bg-content);
   border: 1px solid var(--border-light);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-family: inherit;
   font-size: 0.9rem;
   border-radius: 4px;
@@ -2407,15 +2407,40 @@ img.user-avatar-big {
   outline: none;
   appearance: none;
   -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  transition: border-color 0.2s;
-  min-width: 80px;
+  min-width: 100px;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+
+  /* 右侧箭头：菱形 + 竖分割线，用两层背景图叠出来 */
+  background-image:
+    /* 箭头（菱形） */
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M1.5 3.5L5 7L8.5 3.5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>"),
+    /* 分隔线 */
+    linear-gradient(to right, transparent 0, transparent calc(100% - 30px), var(--border-light) calc(100% - 30px), var(--border-light) calc(100% - 29px), transparent calc(100% - 29px));
+  background-repeat: no-repeat, no-repeat;
+  background-position: right 10px center, 0 0;
+  background-size: 10px 10px, 100% 100%;
 }
-.settings-select:hover:not(:disabled) { border-color: var(--border-hover); }
-.settings-select:focus { border-color: var(--border-hover); }
-.settings-select:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.settings-select:hover:not(:disabled) {
+  border-color: var(--border-hover);
+  background-color: var(--nav-hover-bg);
+}
+
+.settings-select:focus {
+  border-color: var(--border-hover);
+  box-shadow: 0 0 0 3px var(--accent-soft, rgba(122, 160, 200, 0.15));
+}
+
+.settings-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 深色系统主题下原生下拉面板也跟随主题 */
+.settings-select option {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
 
 /* --- 9.6 个人简介编辑器 --- */
 
