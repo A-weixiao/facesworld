@@ -832,9 +832,11 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
   &lt;/div&gt;
 &lt;/div&gt;</pre>
 
-        <div class="tut-code-label">JS</div>
+        <div class="tut-code-label">JS（放在页面末尾，且在上面那段 HTML 之后）</div>
         <pre class="tut-code">(function () {
   var modal = document.getElementById('my-modal');
+  if (!modal) return;
+
   document.getElementById('open-custom').addEventListener('click', function () {
     modal.hidden = false;
   });
@@ -850,6 +852,10 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           <code>.auth-modal</code> 和 <code>.auth-box</code> 的样式都在 <code>common.css</code> 里，
           直接套用即可。不需要自己写 CSS。
         </p>
+
+        <div class="tut-warn">
+          <strong>关键顺序：</strong><code>&lt;script&gt;</code> 里的 <code>getElementById</code> 只能找到**在它之前**出现过的元素。所以弹窗的 HTML 要写在脚本**上面**，或者把脚本包在 <code>document.addEventListener('DOMContentLoaded', function () { ... })</code> 里。
+        </div>
 
         <div class="tut-tip">
           <strong>什么时候用哪个：</strong>
