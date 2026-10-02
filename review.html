@@ -417,7 +417,7 @@
         return;
       }
 
-      const isDraft = /^drafts\/[a-z0-9-]+\.html?$/i.test(targetPath);
+      const isDraft = /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(targetPath);
       const isImage = /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath);
 
       if (!isDraft && !isImage) {
@@ -941,7 +941,7 @@
           return;
         }
 
-        const isDraft = /^drafts\/[a-z0-9-]+\.html?$/i.test(targetPath);
+        const isDraft = /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(targetPath);
         const isImage = /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath);
         if (!isDraft && !isImage) {
           contentEl.innerHTML =
