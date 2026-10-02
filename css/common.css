@@ -2562,10 +2562,14 @@ img.user-avatar-big {
   border: 1px solid var(--border-light);
   border-radius: 4px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-  padding: 4px;
+  padding: 6px;
   list-style: none;
   margin: 0;
   z-index: 200;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 
   opacity: 0;
   transform: translateY(-6px) scale(0.98);
@@ -2581,7 +2585,7 @@ img.user-avatar-big {
 }
 
 .fw-select-option {
-  padding: 6px 12px;
+  padding: 7px 12px;
   font-size: 0.85rem;
   letter-spacing: 1px;
   color: var(--text-secondary);
