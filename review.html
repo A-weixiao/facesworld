@@ -936,21 +936,8 @@
           loadReport();
           return;
         }
-        if (!targetPath) {
-          showList();
-          return;
-        }
-
-        const isDraft = /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(targetPath);
-        const isImage = /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath);
-        if (!isDraft && !isImage) {
-          contentEl.innerHTML =
-            '<div class="rv-notice">' +
-              '<div class="rv-notice-title">无效路径</div>' +
-              '无法识别的审核类型。' +
-            '</div>';
-          return;
-        }
+        const isDraft = targetPath ? /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(targetPath) : false;
+        const isImage = targetPath ? /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath) : false;
 
         const infoUrl = '/api/review-info?type=' + (isDraft ? 'draft' : 'file') +
                         '&path=' + encodeURIComponent(targetPath);
