@@ -2478,7 +2478,7 @@ img.user-avatar-big {
 .fw-select {
   position: relative;
   display: inline-block;
-  min-width: 90px;
+  min-width: 100px;
   vertical-align: middle;
 }
 
@@ -2555,7 +2555,7 @@ img.user-avatar-big {
   top: calc(100% + 4px);
   left: 0;
   width: max-content;
-  min-width: 100%;
+  min-width: 120px;
   max-width: 320px;
   max-height: 320px;
   overflow-y: auto;
