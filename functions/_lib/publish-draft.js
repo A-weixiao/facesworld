@@ -16,8 +16,8 @@ export async function publishDraft(env, token, draftPath, user, context) {
   // 板式草稿走独立分支
   // 只匹配两种真实板式路径：
   //   drafts/xxx.css.html   （预览页）
-  //   drafts/theme-xxx.html （展示页）
-  // 普通草稿 drafts/xxx.html 和编辑副本 drafts/xxx-edit-123.html 都不能命中
+  //   drafts/theme-xxx （展示页）
+  // 普通草稿 drafts/xxx 和编辑副本 drafts/xxx 都不能命中
   if (/^drafts\/[a-z0-9-]+\.css\.html$/i.test(draftPath) ||
       /^drafts\/theme-[a-z0-9-]+\.html$/i.test(draftPath)) {
     return await publishTheme(env, token, draftPath, user, context);
@@ -230,7 +230,7 @@ function parseThemeMeta(cssContent) {
 
 // 从草稿路径提取 themeId
 //   drafts/moonlight.css.html  → moonlight
-//   drafts/theme-moonlight.html → moonlight
+//   drafts/theme-moonlight → moonlight
 function extractThemeId(draftPath) {
   const m = draftPath.match(/^drafts\/(?:theme-)?([a-z0-9-]+)(?:\.css)?\.html$/i);
   return m ? m[1] : null;

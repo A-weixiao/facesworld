@@ -89,7 +89,7 @@ function buildThemePreviewHtml(themeId, meta) {
   ].join('\n');
 }
 
-// 生成 drafts/theme-xxx.html —— 板式展示页
+// 生成 drafts/theme-xxx —— 板式展示页
 // 正文是固定模板，作者不能改
 function buildThemeShowcaseHtml(themeId, meta) {
   const titleEsc = escHtml(meta.themeTitle);

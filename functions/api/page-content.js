@@ -1,4 +1,4 @@
-// GET  /api/page-content?path=/xxx.html 或 drafts/xxx.html
+// GET  /api/page-content?path=/xxx 或 drafts/xxx.html
 // POST /api/page-content
 // { path, content }               —— 写完整内容
 // { path, style?, editable? }     —— 局部写（服务端拼回骨架）

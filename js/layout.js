@@ -58,38 +58,38 @@
       <div class="section-title">站点导航</div>
       <ul>
         <li><a href="/">主页</a></li>
-        <li><a href="/sandbox.html">沙盒站</a></li>
+        <li><a href="/sandbox">沙盒站</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
       <div class="section-title">页面</div>
       <ul>
-        <li><a href="/regions.html">区域</a></li>
-        <li><a href="/random-region.html">随机区域</a></li>
-        <li><a href="/entities.html">生物</a></li>
-        <li><a href="/random-entity.html">随机生物</a></li>
-        <li><a href="/objects.html">物品</a></li>
-        <li><a href="/random-object.html">随机物品</a></li>
-        <li><a href="/events.html">事件</a></li>
-        <li><a href="/random-event.html">随机事件</a></li>
-        <li><a href="/old-hub.html">旧页面</a></li>
-        <li><a href="/trimmed-hub.html">保留页</a></li>
+        <li><a href="/regions">区域</a></li>
+        <li><a href="/random-region">随机区域</a></li>
+        <li><a href="/entities">生物</a></li>
+        <li><a href="/random-entity">随机生物</a></li>
+        <li><a href="/objects">物品</a></li>
+        <li><a href="/random-object">随机物品</a></li>
+        <li><a href="/events">事件</a></li>
+        <li><a href="/random-event">随机事件</a></li>
+        <li><a href="/old-hub">旧页面</a></li>
+        <li><a href="/trimmed-hub">保留页</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
       <div class="section-title">创作者工具</div>
       <ul>
-        <li><a href="/local--files.html">站内图片</a></li>
-        <li><a href="/tutorial.html">创作者教程</a></li>
+        <li><a href="/local--files">站内图片</a></li>
+        <li><a href="/tutorial">创作者教程</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
       <div class="section-title">功能与管理</div>
       <ul>
-        <li><a href="/search.html">页面搜索</a></li>
-        <li><a href="/users.html">用户搜索</a></li>
-        <li><a href="/themes.html">原创板式</a></li>
-        <li><a href="/review.html">审核页</a></li>
+        <li><a href="/search">页面搜索</a></li>
+        <li><a href="/users">用户搜索</a></li>
+        <li><a href="/themes">原创板式</a></li>
+        <li><a href="/review">审核页</a></li>
       </ul>
     </div>
   `;
@@ -106,9 +106,9 @@
         <p>如本页无特殊声明，未经著作权人书面许可，任何单位或个人不得以任何方式使用本作品。</p>
       </div>
       <div class="footer-links">
-        <a href="/terms.html">用户服务协议</a>
+        <a href="/terms">用户服务协议</a>
         <span class="footer-sep">·</span>
-        <a href="/privacy.html">隐私政策</a>
+        <a href="/privacy">隐私政策</a>
       </div>
       <div>© Face's World维基</div>
     `;

@@ -1,4 +1,4 @@
-// POST /api/publish  { path: "drafts/xxx.html" }
+// POST /api/publish  { path: "drafts/xxx" }
 // 作者直接发布（旧接口，保留）。新流程用 /api/submit-review
 
 import { getUserFromRequest, json } from '../_lib/auth.js';

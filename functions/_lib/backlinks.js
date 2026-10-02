@@ -8,8 +8,8 @@ const BACKLINKS_FILE = 'backlinks.json';
 // Contents API 建议并发 ≤10，太高压会触发 secondary rate limit
 const CONCURRENCY = 3;
 
-// 匹配 href="/xxx.html" / href='/xxx.html' / href="xxx.html"
-const LINK_RE = /href\s*=\s*["']\/?([a-zA-Z0-9_\-\.]+\.html?)(?:[#?][^"']*)?["']/gi;
+// 匹配 href="/xxx" / href='/xxx' / href="xxx.html"
+const LINK_RE = /href\s*=\s*["']\/?([a-zA-Z0-9_\-]+)(?:\.html?)?(?:[#?][^"']*)?["']/gi;
 
 async function fetchRaw(token, path, errors) {
   try {
@@ -72,6 +72,8 @@ export async function rebuildBacklinks(token, env) {
     return String(p.path || '').replace(/^\//, '');
   });
 
+  const validPaths = new Set(paths);
+
   const htmls = await mapLimit(paths, CONCURRENCY, function(p) {
     return fetchRaw(token, p, fetchErrors);
   });
@@ -90,8 +92,12 @@ export async function rebuildBacklinks(token, env) {
     LINK_RE.lastIndex = 0;
     let m;
     while ((m = LINK_RE.exec(stripped)) !== null) {
-      const target = m[1];
+      let target = m[1];
+      // 新正则同时匹配带/不带 .html 的链接，统一补成 D1 里的格式
+      if (!/\.html?$/i.test(target)) target += '.html';
       if (target === src) continue;
+      // 只保留 pages 表里存在的路径（过滤 /users、/local--files 之类的误匹配）
+      if (!validPaths.has(target)) continue;
       if (seen[target]) continue;
       seen[target] = 1;
 

@@ -1,4 +1,4 @@
-// GET  /api/draft-content?path=drafts/xxx.html   读草稿原文
+// GET  /api/draft-content?path=drafts/xxx   读草稿原文
 // POST /api/draft-content  { path, content }     保存草稿
 // 仅草稿作者本人 / 站长可操作。数据源 D1，草稿 HTML 文件仍在 GitHub
 

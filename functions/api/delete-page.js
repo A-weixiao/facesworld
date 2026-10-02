@@ -1,6 +1,6 @@
 // POST /api/delete-page  { path }
-// /xxx.html 或 xxx.html    → 删除正式页面（仅站长）
-// drafts/xxx.html          → 删除草稿（作者本人或站长）
+// /xxx 或 xxx.html    → 删除正式页面（仅站长）
+// drafts/xxx          → 删除草稿（作者本人或站长）
 //
 // 正式页面：HTML + pages + 评论 + 点赞 + 评分 + list-names
 // 草稿：drafts/ HTML 文件 + drafts 表 + 镜像

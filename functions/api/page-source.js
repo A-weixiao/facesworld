@@ -1,4 +1,4 @@
-// GET /api/page-source?path=/xxx.html —— 返回页面源代码（纯文本，原样返回）
+// GET /api/page-source?path=/xxx —— 返回页面源代码（纯文本，原样返回）
 // Cloudflare Cache 60 秒
 
 import {

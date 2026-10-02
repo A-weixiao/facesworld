@@ -71,7 +71,7 @@ export async function onRequestPost(context) {
 
         const preview = (comment.content || '').replace(/\s+/g, ' ').trim();
         const previewShort = preview.length > 60 ? preview.slice(0, 60) + '…' : preview;
-        const forumUrl = '/forum.html?path=' + encodeURIComponent(fullPath);
+        const forumUrl = '/forum?path=' + encodeURIComponent(fullPath);
         const msg = '点赞了你的评论：\n\n「' + previewShort + '」\n\n查看：' + forumUrl;
         await sendMessage(env, comment.author_id, msg, {
           id: user.id,

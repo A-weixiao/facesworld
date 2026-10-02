@@ -1,4 +1,4 @@
-// POST /api/submit-review  { path: "drafts/xxx.html" }
+// POST /api/submit-review  { path: "drafts/xxx" }
 // 提交草稿审核：
 // 站长 → 直接走 publishDraft，发"已通过审核"消息
 // 其他 → 选最近活跃的 1-2 位管理员，发消息通知

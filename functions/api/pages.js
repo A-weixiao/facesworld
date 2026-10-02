@@ -1,6 +1,6 @@
 // GET /api/pages               全量
 // GET /api/pages?tag=区域       按 tag 过滤
-// GET /api/pages?path=/x.html   单条
+// GET /api/pages?path=/x   单条
 // 读 D1，不读 pages.json（已降级为镜像文件）。Cache 30 秒
 
 import { json } from '../_lib/auth.js';

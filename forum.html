@@ -1187,7 +1187,7 @@
     function copyCommentLink(id) {
       if (!id) return;
 
-      const base = location.origin + '/forum.html?path=' +
+      const base = location.origin + '/forum?path=' +
                  encodeURIComponent('/' + TARGET);
       const url = base + '#' + encodeURIComponent(id);
 

@@ -1,4 +1,4 @@
-// GET  /api/page-ratings?path=/xxx.html   读取页面评分
+// GET  /api/page-ratings?path=/xxx   读取页面评分
 // POST /api/page-ratings  { path, rating } rating: 1 / -1 / 0（取消）
 
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';

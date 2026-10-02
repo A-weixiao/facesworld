@@ -3,7 +3,7 @@
 // 本文件自包含三个子模块：author / source / rating
 // （原 js/page-actions/* 已合并到此，无需单独引入）
 //
-// 流程：location.pathname → /xxx.html → 查 /api/pages?path=
+// 流程：location.pathname → /xxx → 查 /api/pages?path=
 //       D1 里找不到记录时静默退出（用于用户页 / 讨论页 / 搜索页等）
 
 (function M9_pageActions() {
@@ -33,7 +33,7 @@
       const container = document.querySelector('.page-container');
       if (!container) return;
 
-      const forumUrl = '/forum.html?path=' + encodeURIComponent(pagePath);
+      const forumUrl = '/forum?path=' + encodeURIComponent(pagePath);
       const draftHide = isDraft ? ' hidden' : '';
 
       const cardsHtml = `
@@ -187,7 +187,7 @@
                 '副本已创建。\n\n即将跳转到沙盒站——副本会出现在草稿列表中。\n\n编辑完成后点"提交审核"即可发布。',
                 { type: 'success' }
               );
-              location.href = '/sandbox.html';
+              location.href = '/sandbox';
               return;
             }
 
@@ -1251,7 +1251,7 @@
             if (r.ok && data.success) {
               isDirty = false;
               await window.fw.ui.alert('草稿已删除。', { type: 'success' });
-              location.href = '/sandbox.html';
+              location.href = '/sandbox';
             } else {
               await window.fw.ui.alert(
                 '删除失败：' + ((data && data.error) || '未知错误'),

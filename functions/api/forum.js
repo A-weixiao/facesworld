@@ -1,4 +1,4 @@
-// GET    /api/forum?path=/xxx.html   读评论（含点赞、楼中楼）
+// GET    /api/forum?path=/xxx   读评论（含点赞、楼中楼）
 // POST   /api/forum  { path, content, parentId? }
 // DELETE /api/forum  { path, id }     删评论（父评论级联删子评论）
 
@@ -181,7 +181,7 @@ export async function onRequestPost(context) {
         const users = uRes.results || [];
 
         if (users.length) {
-          const forumUrl = '/forum.html?path=' + encodeURIComponent(fullPath);
+          const forumUrl = '/forum?path=' + encodeURIComponent(fullPath);
           const preview = content.length > 80
             ? content.slice(0, 80) + '…'
             : content;
@@ -220,7 +220,7 @@ export async function onRequestPost(context) {
             const silent = prefs && prefs.notify_reply === 0;
 
             const preview = content.length > 60 ? content.slice(0, 60) + '…' : content;
-            const forumUrl = '/forum.html?path=' + encodeURIComponent(fullPath);
+            const forumUrl = '/forum?path=' + encodeURIComponent(fullPath);
             const msg = '回复了你的评论：\n\n「' + preview + '」\n\n查看：' + forumUrl;
             await sendMessage(env, parentAuthor.author_id, msg, {
               id: user.id,
@@ -250,7 +250,7 @@ export async function onRequestPost(context) {
             const silent = prefs && prefs.notify_reply === 0;
 
             const preview = content.length > 60 ? content.slice(0, 60) + '…' : content;
-            const forumUrl = '/forum.html?path=' + encodeURIComponent(fullPath);
+            const forumUrl = '/forum?path=' + encodeURIComponent(fullPath);
             const msg = '评论了你创建的页面「' + (page.title || path) + '」：\n\n「' + preview + '」\n\n查看：' + forumUrl;
             await sendMessage(env, page.authorId, msg, {
               id: user.id,

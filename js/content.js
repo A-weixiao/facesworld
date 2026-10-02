@@ -157,20 +157,20 @@
 
   // 这些页面几乎不变，或属于工具页，不轮询
   const SKIP = {
-    '/sandbox.html': 1,
-    '/review.html': 1,
-    '/search.html': 1,
-    '/forum.html': 1,
-    '/users.html': 1,
-    '/themes.html': 1,
-    '/local--files.html': 1,
-    '/timeline.html': 1,
-    '/random-region.html': 1,
-    '/random-entity.html': 1,
-    '/random-object.html': 1,
-    '/random-event.html': 1,
-    '/terms.html': 1,
-    '/privacy.html': 1
+    '/sandbox': 1,
+    '/review': 1,
+    '/search': 1,
+    '/forum': 1,
+    '/users': 1,
+    '/themes': 1,
+    '/local--files': 1,
+    '/timeline': 1,
+    '/random-region': 1,
+    '/random-entity': 1,
+    '/random-object': 1,
+    '/random-event': 1,
+    '/terms': 1,
+    '/privacy': 1
   };
   if (SKIP[pagePath]) return;
 

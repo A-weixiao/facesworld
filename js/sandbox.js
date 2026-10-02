@@ -163,7 +163,7 @@
           '</div>'
         : '';
 
-      const draftUrl = '/' + String(d.path).replace(/^\//, '');
+      const draftUrl = '/' + String(d.path).replace(/^\//, '').replace(/\.html?$/i, '');
 
       const cu = fw.getCurrentUser && fw.getCurrentUser();
       const canPublish = cu && d.authorId === cu.id;

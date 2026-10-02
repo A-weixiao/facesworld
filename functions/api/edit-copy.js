@@ -1,4 +1,4 @@
-// POST /api/edit-copy  { path: "/xxx.html" }
+// POST /api/edit-copy  { path: "/xxx" }
 // 权限：页面作者本人 或 站长
 // 在 drafts/ 下创建副本并写入 drafts 表 → 副本会出现在沙盒站
 

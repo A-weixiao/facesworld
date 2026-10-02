@@ -73,7 +73,7 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
   }
 
   const publishedItems = published.map(function(p) {
-    const path = String(p.path || '').replace(/^\//, '');
+    const path = String(p.path || '').replace(/^\//, '').replace(/\.html?$/i, '');
     const title = stripHtml(p.title || p.path);
     const date = p.date || '';
     return `<li class="user-page-item">
@@ -85,7 +85,7 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
   }).join('');
 
   const draftItems = drafts.map(function(d) {
-    const path = String(d.path || '').replace(/^\//, '');
+    const path = String(d.path || '').replace(/^\//, '').replace(/\.html?$/i, '');
     const title = stripHtml(d.title || d.path);
     const date = d.date || '';
     const status = d.status || 'pending';
