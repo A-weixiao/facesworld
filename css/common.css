@@ -3191,9 +3191,40 @@ select.settings-select[hidden],
   .rating-card .r-bar::after { transition: none; }
 }
 
-/* 自定义元素占位 */
+/* 评级卡：JS 加载成功 → 组件替换成完整卡片；加载失败 → 降级为简单列表 */
 rating-card { display: block; }
+
+rating-card:not(:defined) {
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  margin: 16px 0;
+}
+rating-card:not(:defined)::before {
+  content: attr(name);
+  display: block;
+  font-weight: bold;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+rating-card:not(:defined) r-row {
+  display: block;
+  padding: 3px 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+rating-card:not(:defined) r-row::before {
+  content: attr(data-label);
+  display: inline-block;
+  min-width: 5em;
+  color: var(--text-muted);
+  margin-right: 8px;
+}
+/* 提升后隐藏 r-row（此时 host.innerHTML 已被组件替换，这条主要是防御） */
 r-row { display: none; }
+rating-card:not(:defined) r-row { display: block; }
 
 /* ================================================================
    11. 板式编辑器

@@ -88,6 +88,12 @@ export async function onRequestPost(context) {
 
     // 先删 D1（原子级联）—— D1 失败会整体回滚，不会留下半删状态。
     // 反过来的话（先删 GitHub 文件），D1 失败会留下"记录还在、文件没了"的孤儿。
+    //
+    // batch 内部的顺序：
+    //   1. 先删 forum_likes（引用方）再删 forum_comments（被引用方）
+    //   2. 最后删 pages / page_ratings
+    // SQLite 默认 FK 关闭，顺序其实无所谓；但保留"先删引用方"的写法，
+    // 未来若启用 FK 约束也不需要调整。
     await env.DB.batch([
       env.DB.prepare('DELETE FROM pages WHERE path = ?').bind(fullPath),
       env.DB.prepare(
