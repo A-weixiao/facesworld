@@ -2506,10 +2506,6 @@ img.user-avatar-big {
   border-color: var(--border-hover);
 }
 
-.fw-select.is-open .fw-select-trigger {
-  border-color: var(--border-hover);
-}
-
 .fw-select-label {
   flex: 1;
   min-width: 0;
