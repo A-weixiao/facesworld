@@ -29,7 +29,7 @@
     .input-wrapper-keyword .clear-btn:hover, .input-wrapper-tag .clear-btn:hover { color:var(--text-link-hover); }
     .sort-select-wrapper { flex-shrink:0; }
     .sort-select-wrapper select {
-      padding: 10px 28px 10px 14px;
+      padding: 10px 32px 10px 14px;
       background: var(--bg-card);
       border: 1px solid var(--border-main);
       color: var(--text-primary);
@@ -39,15 +39,15 @@
       border-radius: 2px;
       outline: none;
       cursor: pointer;
-      appearance: none;
       -webkit-appearance: none;
+      appearance: none;
+      appearance: base-select;
       transition: border-color 0.15s;
 
-      background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
-                        linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
-      background-position: calc(100% - 14px) center, calc(100% - 10px) center;
-      background-size: 4px 4px, 4px 4px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M1.5 3.5L5 7L8.5 3.5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
       background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 10px 10px;
     }
     .sort-select-wrapper select:hover {
       border-color: var(--border-hover);
@@ -55,9 +55,37 @@
     .sort-select-wrapper select:focus {
       border-color: var(--border-hover);
     }
-    .sort-select-wrapper select option {
+    .sort-select-wrapper select::picker-icon {
+      display: none;
+    }
+    .sort-select-wrapper select::picker(select) {
+      appearance: base-select;
       background: var(--bg-card);
+      border: 1px solid var(--border-main);
+      border-radius: 2px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      margin-top: 4px;
+      padding: 4px;
+    }
+    .sort-select-wrapper select option {
+      padding: 7px 14px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.88rem;
+      letter-spacing: 1px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .sort-select-wrapper select option:hover,
+    .sort-select-wrapper select option:focus {
+      background: var(--nav-hover-bg);
       color: var(--text-primary);
+    }
+    .sort-select-wrapper select option:checked {
+      background: var(--nav-active-bg);
+      color: var(--text-primary);
+      font-weight: bold;
     }
     .search-actions { display:flex; gap:8px; flex-shrink:0; }
     .search-actions button {

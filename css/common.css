@@ -2396,7 +2396,7 @@ img.user-avatar-big {
   letter-spacing: 1px;
 }
 .settings-select {
-  padding: 6px 26px 6px 10px;
+  padding: 6px 30px 6px 10px;
   background: var(--bg-wrapper);
   border: 1px solid var(--border-main);
   color: var(--text-primary);
@@ -2406,17 +2406,19 @@ img.user-avatar-big {
   border-radius: 2px;
   cursor: pointer;
   outline: none;
-  appearance: none;
-  -webkit-appearance: none;
   min-width: 90px;
   transition: border-color 0.15s;
 
-  /* 用 CSS 边框画一个向下的小三角，不用图片 */
-  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
-                    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
-  background-position: calc(100% - 14px) center, calc(100% - 10px) center;
-  background-size: 4px 4px, 4px 4px;
+  /* appearance: base-select 让展开面板可定制（Chrome 135+ / Firefox 130+）；
+     不支持的浏览器忽略它，保留 appearance: none 的扁平外观。 */
+  -webkit-appearance: none;
+  appearance: none;
+  appearance: base-select;
+
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M1.5 3.5L5 7L8.5 3.5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
   background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 10px 10px;
 }
 
 .settings-select:hover:not(:disabled) {
@@ -2432,9 +2434,43 @@ img.user-avatar-big {
   cursor: not-allowed;
 }
 
+/* base-select 会带一个原生箭头，用 SVG 替代它 */
+.settings-select::picker-icon {
+  display: none;
+}
+
+/* 展开面板 */
+.settings-select::picker(select) {
+  appearance: base-select;
+  background: var(--bg-card);
+  border: 1px solid var(--border-main);
+  border-radius: 2px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  margin-top: 4px;
+  padding: 4px;
+}
+
 .settings-select option {
-  background: var(--bg-wrapper);
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.settings-select option:hover,
+.settings-select option:focus {
+  background: var(--nav-hover-bg);
   color: var(--text-primary);
+}
+
+.settings-select option:checked {
+  background: var(--nav-active-bg);
+  color: var(--text-primary);
+  font-weight: bold;
 }
 
 /* --- 9.6 个人简介编辑器 --- */

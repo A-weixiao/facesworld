@@ -99,15 +99,16 @@
     .sb-input-wrap input,
     .sb-input-wrap select {
       cursor: pointer;
-      appearance: none;
       -webkit-appearance: none;
+      appearance: none;
+      appearance: base-select;
       padding-right: 30px;
-      background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
-                        linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
-      background-position: calc(100% - 16px) center, calc(100% - 12px) center;
-      background-size: 4px 4px, 4px 4px;
-      background-repeat: no-repeat;
       transition: border-color 0.15s;
+
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M1.5 3.5L5 7L8.5 3.5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 10px 10px;
     }
     .sb-input-wrap select:hover {
       border-color: var(--border-hover);
@@ -115,9 +116,36 @@
     .sb-input-wrap select:focus {
       border-color: var(--border-hover);
     }
+    .sb-input-wrap select::picker-icon {
+      display: none;
+    }
+    .sb-input-wrap select::picker(select) {
+      appearance: base-select;
+      background: var(--bg-card);
+      border: 1px solid var(--border-main);
+      border-radius: 2px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      margin-top: 4px;
+      padding: 4px;
+    }
     .sb-input-wrap select option {
-      background: var(--bg-wrapper);
+      padding: 6px 12px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .sb-input-wrap select option:hover,
+    .sb-input-wrap select option:focus {
+      background: var(--nav-hover-bg);
       color: var(--text-primary);
+    }
+    .sb-input-wrap select option:checked {
+      background: var(--nav-active-bg);
+      color: var(--text-primary);
+      font-weight: bold;
     }
     .sb-input-wrap input.error {
       border-color: #e05050;
