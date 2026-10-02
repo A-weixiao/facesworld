@@ -2554,9 +2554,10 @@ img.user-avatar-big {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  min-width: 100%;
+  width: 100%;
   max-height: 320px;
   overflow-y: auto;
+  overflow-x: hidden;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 4px;
@@ -2587,6 +2588,8 @@ img.user-avatar-big {
   border-radius: 3px;
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: background 0.1s, color 0.1s;
 }
 
