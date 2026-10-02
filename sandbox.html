@@ -101,25 +101,22 @@
       cursor: pointer;
       appearance: none;
       -webkit-appearance: none;
-      padding-right: 44px;
-      background-image:
-        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M1.5 3.5L5 7L8.5 3.5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>"),
-        linear-gradient(to right, transparent 0, transparent calc(100% - 30px), var(--border-light) calc(100% - 30px), var(--border-light) calc(100% - 29px), transparent calc(100% - 29px));
-      background-repeat: no-repeat, no-repeat;
-      background-position: right 10px center, 0 0;
-      background-size: 10px 10px, 100% 100%;
-      transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+      padding-right: 30px;
+      background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+                        linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+      background-position: calc(100% - 16px) center, calc(100% - 12px) center;
+      background-size: 4px 4px, 4px 4px;
+      background-repeat: no-repeat;
+      transition: border-color 0.15s;
     }
     .sb-input-wrap select:hover {
       border-color: var(--border-hover);
-      background-color: var(--nav-hover-bg);
     }
     .sb-input-wrap select:focus {
       border-color: var(--border-hover);
-      box-shadow: 0 0 0 3px rgba(122, 160, 200, 0.15);
     }
     .sb-input-wrap select option {
-      background: var(--bg-card);
+      background: var(--bg-wrapper);
       color: var(--text-primary);
     }
     .sb-input-wrap input.error {
