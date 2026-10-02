@@ -29,10 +29,38 @@
     .input-wrapper-keyword .clear-btn:hover, .input-wrapper-tag .clear-btn:hover { color:var(--text-link-hover); }
     .sort-select-wrapper { flex-shrink:0; }
     .sort-select-wrapper select {
-      padding:10px 10px; background:var(--bg-card); border:1px solid var(--border-light);
-      color:var(--text-secondary); font-family:inherit; font-size:0.9rem; border-radius:4px; outline:none; cursor:pointer;
+      padding: 10px 44px 10px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+
+      background-image:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M1.5 3.5L5 7L8.5 3.5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>"),
+        linear-gradient(to right, transparent 0, transparent calc(100% - 30px), var(--border-light) calc(100% - 30px), var(--border-light) calc(100% - 29px), transparent calc(100% - 29px));
+      background-repeat: no-repeat, no-repeat;
+      background-position: right 10px center, 0 0;
+      background-size: 10px 10px, 100% 100%;
     }
-    .sort-select-wrapper select:focus { border-color:var(--border-hover); }
+    .sort-select-wrapper select:hover {
+      border-color: var(--border-hover);
+      background-color: var(--nav-hover-bg);
+    }
+    .sort-select-wrapper select:focus {
+      border-color: var(--border-hover);
+      box-shadow: 0 0 0 3px rgba(122, 160, 200, 0.15);
+    }
+    .sort-select-wrapper select option {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
     .search-actions { display:flex; gap:8px; flex-shrink:0; }
     .search-actions button {
       padding:10px 32px; min-width:80px; background:var(--bg-card); border:1px solid var(--border-light);
