@@ -238,12 +238,37 @@ async function performMove(token, env, context, pagePath, target, user) {
         ? '已回滚 ' + completed.length + ' 个已完成步骤。'
         : '已回滚 ' + (completed.length - rollbackFailed) + ' 个步骤，' +
           rollbackFailed + ' 个失败（需手动检查）。';
+
+      // 回滚失败 → D1 和 GitHub 可能不一致，记录待处理项供人工修复。
+      // 用时间戳作为 key，每条独立不互相覆盖；
+      // 查询：SELECT * FROM meta WHERE key LIKE 'pending_rollback_%'
+      if (rollbackFailed > 0) {
+        try {
+          const logKey = 'pending_rollback_' + Date.now();
+          await env.DB.prepare(
+            'INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)'
+          ).bind(logKey, JSON.stringify({
+            at: Date.now(),
+            operator: user.username,
+            operatorId: user.id,
+            pagePath: pagePath,
+            target: target,
+            failedAt: { from: mv.from, to: mv.to, error: e.message },
+            completedMoves: completed,
+            rollbackFailed: rollbackFailed
+          })).run();
+        } catch (logErr) {
+          console.error('[move-page] 记录待处理项失败:', logErr.message);
+        }
+      }
+
       return json({
         error: '级联重命名失败（' + mv.from + ' → ' + mv.to + '）：' + e.message +
                '\n\n' + rollbackMsg,
         rolledBack: completed.length - rollbackFailed,
         rollbackFailed: rollbackFailed,
-        cascadeTotal: cascadeMoves.length
+        cascadeTotal: cascadeMoves.length,
+        needsManualFix: rollbackFailed > 0
       }, 500);
     }
   }

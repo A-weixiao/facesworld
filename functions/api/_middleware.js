@@ -3,9 +3,15 @@
 import { json, getUserFromRequest } from '../_lib/auth.js';
 
 // 这些路径即使被禁言/封禁也放行：
-// login / register / logout 登录状态本身要能操作
-// bootstrap 被禁言后仍要能知道"我是谁"
-// delete-account 被禁言不等于剥夺一切权利，用户仍能注销 —— 有意为之
+//   login / register / logout — 登录状态本身要能操作
+//   bootstrap                 — 被禁言后仍要能知道"我是谁"
+//   delete-account            — 禁言/封禁不等于剥夺一切权利，用户仍能注销
+//
+// 关于"封禁用户也能注销"的取舍：
+//   风险：封禁期间注销，账号数据立即清除，惩罚随之作废。
+//   权衡：封禁本来就有时间上限（最长 7 天），而"被惩罚就不能离开"
+//        对用户不公平，也容易被滥用为"扣账号"。
+//        若未来需要更严，可在 delete-account 里检查 ban_until > now 时拒绝。
 const ALLOWED_PATHS = {
   '/api/login': 1,
   '/api/register': 1,

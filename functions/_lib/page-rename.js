@@ -1,6 +1,7 @@
 // 页面路径重命名的公共逻辑
-// 用于 publishDraft 后把 trimmed-xxx.html 降级为 old-xxx.html
-// move-page.js 有同名 helper 未合并 —— 保持不动已工作代码
+// 使用方：
+//   publish-draft.js — 发布后把 trimmed-xxx.html 降级为 old-xxx.html
+//   move-page.js     — 移动页面时的级联下推与回滚
 
 import {
   getFileMeta, getFileRaw, putFile, deleteFile, safeUpdate
