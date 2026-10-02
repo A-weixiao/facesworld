@@ -976,9 +976,23 @@
       }
 
       window.addEventListener('hashchange', function() {
-        const hash = location.hash || '';
-        const mPath = hash.match(/^#path=(.+)$/);
-        const mReport = hash.match(/^#report=(.+)$/);
+        const params = new URLSearchParams(location.search);
+        const qPath = params.get('path');
+        const qReport = params.get('report');
+
+        let mPath = null;
+        let mReport = null;
+
+        if (qPath) {
+          mPath = [null, qPath];
+        } else if (qReport) {
+          mReport = [null, qReport];
+        } else {
+          // 向后兼容旧的 hash 格式
+          const hash = location.hash || '';
+          mPath = hash.match(/^#path=(.+)$/);
+          mReport = hash.match(/^#report=(.+)$/);
+        }
 
         targetPath = '';
         reportId = '';
