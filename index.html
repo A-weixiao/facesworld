@@ -87,6 +87,15 @@
     .notice-item:last-child { border-bottom:none; }
     .notice-item strong { color:var(--text-primary); }
 
+    .notice-box img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0 0 14px;
+      border-radius: 3px;
+    }
+    .notice-box img:last-child { margin-bottom: 0; }
+
     .full-width-card-list { display:flex; flex-direction:column; gap:8px; width:100%; }
     .card-item {
       display:block; width:100%; padding:14px 18px; background:var(--bg-card);
@@ -141,6 +150,15 @@
         </div>
 
         <div class="home-section">
+          <div class="section-head">公告</div>
+          <div class="notice-box">
+            <ul class="notice-list">
+              <li class="notice-item">本站正式成立！！！ — <strong>A_weixiao</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="home-section">
           <div class="section-head">新增</div>
           <div class="sub-grid">
             <div class="sub-category"><div class="sub-title">区域</div><ul id="new-region-list"></ul></div>
@@ -158,11 +176,6 @@
             <div class="sub-category"><div class="sub-title">生物</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
             <div class="sub-category"><div class="sub-title">故事</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
           </div>
-        </div>
-
-        <div class="home-section">
-          <div class="section-head">公告</div>
-          <div class="notice-box"><ul class="notice-list"><li class="notice-item">本站正式成立！！！ — <strong>A_weixiao</strong></li></ul></div>
         </div>
       </div>
 
