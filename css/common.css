@@ -12,6 +12,7 @@
 
 html {
   font-size: 125%;
+  scrollbar-gutter: stable;
 }
 
 /* 手机上回到标准基数，正文约 15px */
@@ -247,14 +248,6 @@ body {
               border-color 0.3s ease,
               background 0.3s;
 }
-
-.left-sidebar::-webkit-scrollbar { width: 5px; }
-.left-sidebar::-webkit-scrollbar-track { background: transparent; }
-.left-sidebar::-webkit-scrollbar-thumb {
-  background: var(--border-light);
-  border-radius: 3px;
-}
-.left-sidebar::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
 
 html.sidebar-collapsed .left-sidebar {
   transform: translateX(-100%);
