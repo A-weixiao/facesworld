@@ -2514,6 +2514,8 @@ img.user-avatar-big {
   font-size: 0.95rem;
   background: var(--bg-card);
   color: var(--text-link);
+  min-width: 150px;
+  justify-content: space-between;
 }
 
 /* 悬浮时颜色向按钮靠拢 */
@@ -2554,8 +2556,8 @@ img.user-avatar-big {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  width: max-content;
-  min-width: 120px;
+  width: 100%;
+  min-width: 100%;
   max-width: 320px;
   max-height: 320px;
   overflow-y: auto;
