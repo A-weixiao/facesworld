@@ -143,14 +143,29 @@
         }
 
         const groups = {};
-        const order = [];
         themes.forEach(function(t) {
           const cat = t.category || '未分类';
-          if (!groups[cat]) {
-            groups[cat] = [];
-            order.push(cat);
-          }
+          if (!groups[cat]) groups[cat] = [];
           groups[cat].push(t);
+        });
+
+        // 分类固定顺序：默认板式在最前，未分类永远垫底，其余按名称排
+        const CATEGORY_ORDER = ['默认板式'];
+        const order = Object.keys(groups).sort(function(a, b) {
+          const ia = CATEGORY_ORDER.indexOf(a);
+          const ib = CATEGORY_ORDER.indexOf(b);
+
+          // "未分类"永远排最后
+          if (a === '未分类') return 1;
+          if (b === '未分类') return -1;
+
+          // 在 CATEGORY_ORDER 里定义的分类按定义顺序排最前
+          if (ia !== -1 && ib !== -1) return ia - ib;
+          if (ia !== -1) return -1;
+          if (ib !== -1) return 1;
+
+          // 其余按分类名排序
+          return a.localeCompare(b, 'zh-CN');
         });
 
         let html = '';
