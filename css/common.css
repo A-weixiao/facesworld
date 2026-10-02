@@ -2502,7 +2502,7 @@ img.user-avatar-big {
   transition: border-color 0.15s, background 0.15s;
 }
 
-.fw-select-trigger:hover {
+.fw-select .fw-select-trigger:hover {
   border-color: var(--border-hover);
   background: var(--nav-hover-bg);
   color: var(--text-link-hover);
