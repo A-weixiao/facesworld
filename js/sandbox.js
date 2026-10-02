@@ -201,7 +201,7 @@
       return;
     }
     formEl.hidden = !formEl.hidden;
-    toggleBtn.textContent = formEl.hidden ? '+ 新建页面' : '收起';
+    toggleBtn.textContent = formEl.hidden ? '+ 新建页面' : '﹣ 收起';
     if (!formEl.hidden) fileNameInput.focus();
   });
 

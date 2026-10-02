@@ -2504,6 +2504,8 @@ img.user-avatar-big {
 
 .fw-select-trigger:hover {
   border-color: var(--border-hover);
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
 }
 
 /* 搜索页排序下拉：和同排的输入框、按钮完全一致 */
