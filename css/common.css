@@ -2597,6 +2597,9 @@ img.user-avatar-big {
   overflow: hidden;
   text-overflow: ellipsis;
   transition: background 0.1s, color 0.1s;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
 }
 
 .fw-select-option:hover,
