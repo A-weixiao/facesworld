@@ -142,3 +142,131 @@
       });
   };
 })();
+
+
+// 页面更新检测：轮询 /api/page-version，sha 变化时弹窗提示刷新
+(function M6_6_updateWatcher() {
+  'use strict';
+
+  let pagePath = location.pathname;
+  if (pagePath === '/' || pagePath === '') {
+    pagePath = '/index.html';
+  } else if (!/\.html?$/i.test(pagePath)) {
+    return;
+  }
+
+  // 这些页面几乎不变，或属于工具页，不轮询
+  const SKIP = {
+    '/sandbox.html': 1,
+    '/review.html': 1,
+    '/search.html': 1,
+    '/forum.html': 1,
+    '/users.html': 1,
+    '/themes.html': 1,
+    '/local--files.html': 1,
+    '/timeline.html': 1,
+    '/random-region.html': 1,
+    '/random-entity.html': 1,
+    '/random-object.html': 1,
+    '/random-event.html': 1,
+    '/terms.html': 1,
+    '/privacy.html': 1
+  };
+  if (SKIP[pagePath]) return;
+
+  const POLL_INTERVAL = 60 * 1000;
+  const MAX_POLLS = 120;
+
+  let initialSha = null;
+  let polling = false;
+  let polls = 0;
+  let timer = null;
+
+  function fetchVersion() {
+    return fetch('/api/page-version?path=' + encodeURIComponent(pagePath), {
+      credentials: 'same-origin'
+    })
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .catch(function() { return null; });
+  }
+
+  function stop() {
+    polling = false;
+    clearTimeout(timer);
+    timer = null;
+  }
+
+  function showDialog() {
+    stop();
+
+    const message = '这个页面刚刚更新了。\n\n刷新页面观看更新的内容。';
+
+    if (window.fw && window.fw.ui && window.fw.ui.confirm) {
+      window.fw.ui.confirm(message, {
+        title: '页面已更新',
+        type: 'info',
+        okLabel: '刷新',
+        cancelLabel: '取消'
+      }).then(function(ok) {
+        if (ok) {
+          location.reload();
+        } else if (polls < MAX_POLLS) {
+          // 用户选择取消 → 5 分钟后再检查
+          polling = true;
+          timer = setTimeout(tick, 5 * 60 * 1000);
+        }
+      });
+    } else {
+      if (window.confirm(message)) location.reload();
+    }
+  }
+
+  function checkOnce() {
+    return fetchVersion().then(function(data) {
+      if (!data || typeof data.sha !== 'string') return;
+      if (initialSha === null) {
+        initialSha = data.sha;
+        return;
+      }
+      if (data.sha !== initialSha) {
+        showDialog();
+      }
+    });
+  }
+
+  function tick() {
+    if (!polling) return;
+    polls++;
+    if (polls > MAX_POLLS) { stop(); return; }
+    if (document.hidden) {
+      timer = setTimeout(tick, POLL_INTERVAL);
+      return;
+    }
+    checkOnce().then(function() {
+      if (polling) timer = setTimeout(tick, POLL_INTERVAL);
+    });
+  }
+
+  function start() {
+    if (polling) return;
+    polling = true;
+    checkOnce().then(function() {
+      if (polling) timer = setTimeout(tick, POLL_INTERVAL);
+    });
+  }
+
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden && polling && initialSha !== null) {
+      clearTimeout(timer);
+      checkOnce().then(function() {
+        if (polling) timer = setTimeout(tick, POLL_INTERVAL);
+      });
+    }
+  });
+
+  if (window.fw && window.fw.rolesReady) {
+    window.fw.rolesReady.then(start).catch(start);
+  } else {
+    start();
+  }
+})();
