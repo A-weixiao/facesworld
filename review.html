@@ -988,7 +988,6 @@
         } else if (qReport) {
           mReport = [null, qReport];
         } else {
-          // 向后兼容旧的 hash 格式
           const hash = location.hash || '';
           mPath = hash.match(/^#path=(.+)$/);
           mReport = hash.match(/^#report=(.+)$/);
