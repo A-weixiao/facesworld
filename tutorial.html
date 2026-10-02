@@ -1636,6 +1636,16 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
   <script src="/js/page-actions.js"></script>
   <script src="/js/rating-card.js"></script>
 
+  <div class="auth-modal" id="demo-custom-modal" hidden>
+    <div class="auth-box">
+      <h3>自定义弹窗</h3>
+      <p>这是自定义弹窗的演示。可以放任意内容——表格、图片、多个按钮。</p>
+      <div class="auth-actions">
+        <button type="button" class="acc-btn primary demo-custom-close">关闭</button>
+      </div>
+    </div>
+  </div>
+
   <script>
   (function () {
     if (!window.fw || !window.fw.ui) return;
@@ -1688,16 +1698,6 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
     }
   })();
   </script>
-
-  <div class="auth-modal" id="demo-custom-modal" hidden>
-    <div class="auth-box">
-      <h3>自定义弹窗</h3>
-      <p>这是自定义弹窗的演示。可以放任意内容——表格、图片、多个按钮。</p>
-      <div class="auth-actions">
-        <button type="button" class="acc-btn primary demo-custom-close">关闭</button>
-      </div>
-    </div>
-  </div>
 
 </body>
 </html>
