@@ -28,7 +28,7 @@ const BUILTIN_THEMES = {
     image: "Face's World板式.jpg",
     subtitle: '与脸共度余生'
   },
-  'otstmib': {
+  'moonlight': {
     displayTitle: '海上生明月',
     category: '月之明系列板式',
     desc: '月色真美',
