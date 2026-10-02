@@ -28,8 +28,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
   if (!record) {
     // 可能上次已发布完成（D1 记录已删）；检查目标文件是否存在
     const rawName = draftPath.replace(/^drafts\//, '');
-    // 兼容旧数据（纯数字时间戳）和新数据（hex 随机 ID）
-    const editMatch = rawName.match(/^(.+)-edit-[a-z0-9]+\.html?$/i);
+    const editMatch = rawName.match(/^(.+)-edit-\d+\.html?$/i);
     const checkName = editMatch ? editMatch[1] + '.html' : rawName;
     const targetMetaCheck = await getFileMeta(token, checkName);
     if (targetMetaCheck) {
@@ -42,6 +41,14 @@ export async function publishDraft(env, token, draftPath, user, context) {
           overwrite: !!editMatch
         };
       }
+      // 目标文件存在但 pages 表无记录 —— 罕见的部分成功状态。
+      // 草稿记录已不存在，无法自动恢复元数据（title/tags/author）。
+      // 给审核员一个明确的处理方向，而不是只说"找不到草稿"。
+      throw new Error(
+        '目标文件 ' + checkName + ' 已存在，但 pages 表缺少记录。' +
+        '上次发布可能只完成了一半。请人工处理：' +
+        '删除 ' + checkName + ' 后重新提交草稿，或在 GitHub 上检查该文件。'
+      );
     }
     throw new Error('找不到该草稿');
   }
@@ -158,8 +165,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
     });
   }
 
-  await deleteDraft(env, draftPath);
-
   // 归档降级（仅普通草稿）
   // 编辑副本不触发 —— 原页面本来就存在，降级逻辑会和它的归档冲突
   if (!isEditCopy) {
@@ -186,6 +191,11 @@ export async function publishDraft(env, token, draftPath, user, context) {
   } catch (e) {
     console.warn('[publish-draft] 删草稿文件失败:', e.message);
   }
+
+  // 删草稿记录 —— 放在所有 GitHub 操作之后。
+  // 前面任何一步失败，草稿记录仍然存在，重试时能重新走完整流程；
+  // 若把这一步放到最前，会丢失"要发布什么"的源数据。
+  await deleteDraft(env, draftPath);
 
   // 异步：镜像 + 反链
   if (context) {
