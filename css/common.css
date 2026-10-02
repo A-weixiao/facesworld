@@ -2506,16 +2506,25 @@ img.user-avatar-big {
   border-color: var(--border-hover);
 }
 
-/* 搜索页排序下拉：和 .input-wrapper-keyword input 高度、字号一致 */
+/* 搜索页排序下拉：和同排的输入框、按钮完全一致 */
 .sort-select-wrapper .fw-select-trigger {
   padding: 10px 14px;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  background: var(--bg-card);
+  color: var(--text-link);
 }
 
-/* 沙盒站新建页面：和 .sb-input-wrap input 高度、字号一致 */
+/* 悬浮时颜色向按钮靠拢 */
+.sort-select-wrapper .fw-select-trigger:hover {
+  color: var(--text-link-hover);
+}
+
+/* 沙盒站新建页面：和 .sb-input-wrap input 高度、字号、背景一致 */
 .sb-input-wrap .fw-select-trigger {
   padding: 7px 12px;
   font-size: 0.92rem;
+  background: var(--bg-content);
+  color: var(--text-secondary);
 }
 
 .fw-select-label {
