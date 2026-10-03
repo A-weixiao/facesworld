@@ -2482,7 +2482,7 @@ img.user-avatar-big {
   vertical-align: middle;
 }
 
-.fw-select-trigger {
+.fw-select .fw-select-trigger {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2508,30 +2508,7 @@ img.user-avatar-big {
   color: var(--text-link-hover);
 }
 
-/* 搜索页排序下拉：和同排的输入框、按钮完全一致 */
-.sort-select-wrapper .fw-select-trigger {
-  padding: 10px 14px;
-  font-size: 0.95rem;
-  background: var(--bg-card);
-  color: var(--text-link);
-  min-width: 150px;
-  justify-content: space-between;
-}
-
-/* 悬浮时颜色向按钮靠拢 */
-.sort-select-wrapper .fw-select-trigger:hover {
-  color: var(--text-link-hover);
-}
-
-/* 沙盒站新建页面：和 .sb-input-wrap input 高度、字号、背景一致 */
-.sb-input-wrap .fw-select-trigger {
-  padding: 7px 12px;
-  font-size: 0.92rem;
-  background: var(--bg-content);
-  color: var(--text-secondary);
-}
-
-.fw-select-label {
+.fw-select .fw-select-label {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -2539,7 +2516,7 @@ img.user-avatar-big {
   white-space: nowrap;
 }
 
-.fw-select-arrow {
+.fw-select .fw-select-arrow {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2552,7 +2529,7 @@ img.user-avatar-big {
   transform: rotate(180deg);
 }
 
-.fw-select-menu {
+.fw-select .fw-select-menu {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
@@ -2566,8 +2543,8 @@ img.user-avatar-big {
   border-radius: 4px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   padding: 0;
-  list-style: none;
   margin: 0;
+  list-style: none;
   z-index: 200;
 
   opacity: 0;
@@ -2583,40 +2560,62 @@ img.user-avatar-big {
   pointer-events: auto;
 }
 
-.fw-select-option {
+.fw-select .fw-select-option {
   display: block;
   width: 100%;
   padding: 8px 14px;
+  box-sizing: border-box;
   font-size: 0.85rem;
   letter-spacing: 1px;
+  line-height: 1.4;
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: background 0.1s, color 0.1s;
-  box-sizing: border-box;
   text-align: left;
+  transition: background 0.1s, color 0.1s;
 }
 
-.fw-select-option:hover,
-.fw-select-option:focus {
+.fw-select .fw-select-option:hover,
+.fw-select .fw-select-option:focus {
   background: var(--nav-hover-bg);
   color: var(--text-primary);
   outline: none;
 }
 
-.fw-select-option.is-selected {
+.fw-select .fw-select-option.is-selected {
   background: var(--nav-active-bg);
   color: var(--text-primary);
   font-weight: bold;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fw-select-arrow,
-  .fw-select-menu {
+  .fw-select .fw-select-arrow,
+  .fw-select .fw-select-menu {
     transition: none;
   }
+}
+
+/* 搜索页排序下拉：和同排的输入框、按钮完全一致 */
+.sort-select-wrapper .fw-select-trigger {
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  background: var(--bg-card);
+  color: var(--text-link);
+  min-width: 150px;
+}
+
+.sort-select-wrapper .fw-select-trigger:hover {
+  color: var(--text-link-hover);
+}
+
+/* 沙盒站新建页面：和 .sb-input-wrap input 高度、字号、背景一致 */
+.sb-input-wrap .fw-select-trigger {
+  padding: 7px 12px;
+  font-size: 0.92rem;
+  background: var(--bg-content);
+  color: var(--text-secondary);
 }
 
 /* 兼容：旧的 .settings-select 被隐藏后，保留占位以防布局塌陷 */
