@@ -28,137 +28,404 @@
         <div class="h3-title">隐私政策</div>
 
         <p>
-          <strong>版本日期：</strong>2026 年 9 月 25 日<br>
-          <strong>生效日期：</strong>2026 年 9 月 25 日
+          <strong>版本日期：</strong>2026 年 10 月 3 日<br>
+          <strong>生效日期：</strong>2026 年 10 月 3 日<br>
+          <strong>适用版本：</strong>自生效日起所有新注册用户；老用户自生效日起继续使用即视为接受
         </p>
+
+        <div class="sub-head">一、总则</div>
 
         <p>
-          本隐私政策适用于 Face's World 维基（以下简称"本站"或"我们"）。本政策说明我们如何收集、使用、存储、共享和保护您的个人信息，以及您对自己的个人信息享有的权利。
+          1.1 本隐私政策（以下简称"本政策"）适用于 Face's World 维基（域名为 facesworld.pages.dev，以下简称"本站"或"我们"）。本政策说明我们如何收集、使用、存储、共享、保护您的个人信息，以及您对自己的个人信息享有的权利。
+        </p>
+        <p>
+          1.2 本政策是《用户服务协议》不可分割的组成部分。您注册、登录或使用本站服务，即表示您已阅读、理解并同意本政策全部内容。
+        </p>
+        <p>
+          1.3 我们遵循合法、正当、必要、诚信的原则处理您的个人信息，并采取对您权益影响最小的方式，仅处理为实现服务功能所必需的个人信息。
         </p>
 
-        <div class="sub-head">一、我们收集的信息</div>
+        <div class="sub-head">二、我们收集的信息</div>
 
-        <p><strong>1.1 您主动提供的信息</strong></p>
+        <p><strong>2.1 您主动提供的信息</strong></p>
+
         <table class="wiki-content-table">
-          <tr><th>场景</th><th>收集的信息</th></tr>
-          <tr><td>注册账号</td><td>用户名、密码（使用 PBKDF2 加盐哈希后存储，我们无法看到明文）</td></tr>
-          <tr><td>编辑个人简介</td><td>您填写的简介内容、自定义 CSS</td></tr>
-          <tr><td>上传头像</td><td>您选择的图片文件（裁剪为 256×256）</td></tr>
-          <tr><td>发布评论</td><td>评论文字内容</td></tr>
-          <tr><td>上传图片</td><td>图片文件及其 URL</td></tr>
-          <tr><td>评分页面</td><td>您对某个页面的评分（+1 / -1）</td></tr>
-          <tr><td>点赞评论</td><td>点赞记录</td></tr>
-          <tr><td>使用管理功能</td><td>操作记录（如投票、移动页面、禁言、封禁等）</td></tr>
+          <tr>
+            <th>场景</th>
+            <th>收集的信息</th>
+            <th>是否必需</th>
+          </tr>
+          <tr>
+            <td>注册账号</td>
+            <td>用户名、密码</td>
+            <td>必需</td>
+          </tr>
+          <tr>
+            <td>编辑个人简介</td>
+            <td>简介文本、自定义 CSS</td>
+            <td>可选</td>
+          </tr>
+          <tr>
+            <td>上传头像</td>
+            <td>图片文件（系统会居中裁剪为 256×256 的 PNG）</td>
+            <td>可选</td>
+          </tr>
+          <tr>
+            <td>发表评论</td>
+            <td>评论文字内容、回复关系、@提及的对象</td>
+            <td>必需（仅评论功能）</td>
+          </tr>
+          <tr>
+            <td>上传图片</td>
+            <td>图片文件及其 URL、文件大小</td>
+            <td>可选</td>
+          </tr>
+          <tr>
+            <td>评分页面</td>
+            <td>您的评分（+1 / -1）及时间</td>
+            <td>可选</td>
+          </tr>
+          <tr>
+            <td>点赞评论</td>
+            <td>点赞记录及时间</td>
+            <td>可选</td>
+          </tr>
+          <tr>
+            <td>举报评论</td>
+            <td>举报原因、补充说明、被举报评论 ID</td>
+            <td>可选</td>
+          </tr>
+          <tr>
+            <td>页面创作</td>
+            <td>草稿路径、标题、标签、正文内容、板式选择</td>
+            <td>可选</td>
+          </tr>
+          <tr>
+            <td>共同创作者署名</td>
+            <td>对方用户名或 ID、自定义标签</td>
+            <td>可选</td>
+          </tr>
+          <tr>
+            <td>创建板式</td>
+            <td>板式文件名、展示图片、分类、描述、主副标题、CSS 源码</td>
+            <td>可选</td>
+          </tr>
         </table>
 
-        <p><strong>1.2 您使用服务时自动收集的信息</strong></p>
-        <ul>
-          <li><strong>会话信息</strong>：登录状态通过 Cookie（<code>sid</code>）维持。该 Cookie 为 HTTP Only、Secure、SameSite=Lax，有效期为 30 天。</li>
-          <li><strong>IP 地址</strong>：在您访问本站时，我们的托管服务商 Cloudflare 可能记录您的 IP 地址，用于安全防护、速率限制和流量分析。</li>
-          <li><strong>设备信息</strong>：浏览器类型、操作系统版本等，由 Cloudflare 的基础分析功能自动采集。</li>
-          <li><strong>速率限制记录</strong>：为防止滥用，我们会记录您对登录、注册、评论、上传等操作的频率。这些记录包含操作时间、计数，以及用于区分来源的 IP 地址或用户标识，但不记录您提交的具体内容。</li>
-        </ul>
-        <p>我们<strong>不使用</strong>任何第三方广告 SDK、用户行为追踪脚本或数据分析平台。</p>
+        <p><strong>2.2 您使用服务时自动收集的信息</strong></p>
 
-        <p><strong>1.3 我们如何收集信息</strong></p>
         <ul>
-          <li>您注册、登录或使用功能时直接提供；</li>
-          <li>您使用评论、上传、评分等功能时自动产生；</li>
-          <li>Cookie 用于维持登录状态；localStorage / sessionStorage 用于主题偏好、侧栏状态和页面列表缓存，不含身份信息。</li>
+          <li>
+            <strong>会话信息</strong>：登录状态通过 Cookie（名称为 <code>sid</code>）维持。该 Cookie 为 HTTP Only、Secure、SameSite=Lax，有效期为 <strong>30 天</strong>。会话令牌使用加密随机数生成，存储于 Cloudflare D1 数据库。
+          </li>
+          <li>
+            <strong>IP 地址</strong>：在您访问本站时，我们的托管服务商 Cloudflare 可能记录您的 IP 地址，用于安全防护、速率限制和流量分析。本站不主动存储 IP 地址，仅在以下场景中临时使用：
+            <ul>
+              <li>登录、注册、评论、上传等操作的速率限制，记录操作时间与计数，用于区分来源；</li>
+              <li>人机验证（Cloudflare Turnstile）过程中，作为验证参数发送给 Cloudflare。</li>
+            </ul>
+          </li>
+          <li>
+            <strong>设备信息</strong>：浏览器类型、操作系统版本、屏幕尺寸等基础信息由 Cloudflare 的匿名分析功能自动采集，用于评估服务可用性与优化用户体验。
+          </li>
+          <li>
+            <strong>操作日志</strong>：
+            <ul>
+              <li>最后活跃时间（最后访问本站在线服务的时间，每次最多每 30 分钟更新一次）；</li>
+              <li>评论删除日志（用于限速，不记录被删内容）；</li>
+              <li>上传日志（记录上传的图片路径与时间，用于清理孤儿图片）。</li>
+            </ul>
+          </li>
+          <li>
+            <strong>错误诊断信息</strong>：在服务端异常时，可能记录错误堆栈与请求上下文（不包含您的密码、会话令牌等敏感信息）。
+          </li>
         </ul>
 
-        <div class="sub-head">二、我们如何使用您的信息</div>
+        <p><strong>2.3 我们如何使用 Cookie 与本地存储</strong></p>
+
+        <table class="wiki-content-table">
+          <tr><th>名称</th><th>类型</th><th>用途</th><th>有效期</th></tr>
+          <tr><td><code>sid</code></td><td>Cookie</td><td>维持登录状态</td><td>30 天</td></tr>
+          <tr><td><code>theme</code></td><td>localStorage</td><td>记录主题偏好（深色 / 浅色）</td><td>永久</td></tr>
+          <tr><td><code>sidebarCollapsed</code></td><td>localStorage</td><td>记录侧栏折叠状态</td><td>永久</td></tr>
+          <tr><td><code>fw:pages:search:cache</code></td><td>sessionStorage</td><td>页面搜索结果缓存（60 秒）</td><td>关闭标签页即失效</td></tr>
+          <tr><td><code>fw:pages:random:cache</code></td><td>sessionStorage</td><td>随机跳转候选列表缓存（60 秒）</td><td>关闭标签页即失效</td></tr>
+        </table>
+
+        <p>
+          <strong>我们使用的 localStorage / sessionStorage 不含任何身份信息</strong>，仅记录您的界面偏好与临时缓存。
+        </p>
+
+        <p><strong>2.4 我们不收集的信息</strong></p>
+        <ul>
+          <li>我们<strong>不收集</strong>您的真实姓名、身份证号、手机号、邮箱地址等实名信息；</li>
+          <li>我们<strong>不要求</strong>您提供地理位置权限、摄像头权限、麦克风权限；</li>
+          <li>我们<strong>不使用</strong>任何第三方广告 SDK、用户行为追踪脚本或数据分析平台；</li>
+          <li>我们<strong>不追踪</strong>您在本站以外的网络行为；</li>
+          <li>我们<strong>不建立</strong>用户画像用于广告推送。</li>
+        </ul>
+
+        <div class="sub-head">三、我们如何使用您的信息</div>
+
         <p>我们收集的信息仅用于以下目的：</p>
+
         <table class="wiki-content-table">
-          <tr><th>用途</th><th>说明</th></tr>
-          <tr><td>提供基础服务</td><td>账号登录、发布评论、上传图片、页面浏览</td></tr>
-          <tr><td>身份识别</td><td>在评论、作者信息、评分记录中展示您的用户名和头像</td></tr>
-          <tr><td>保障安全</td><td>防止滥用（如登录爆破、评论刷屏、批量注册）、防范网络攻击</td></tr>
-          <tr><td>内容管理</td><td>根据法律法规要求审核和处置违法不良信息</td></tr>
-          <tr><td>服务改进</td><td>统计分析本站访问量，优化用户体验</td></tr>
+          <tr>
+            <th>用途</th>
+            <th>说明</th>
+          </tr>
+          <tr>
+            <td>提供基础服务</td>
+            <td>账号登录、发布评论、上传图片、编辑页面、评分、点赞</td>
+          </tr>
+          <tr>
+            <td>身份识别与展示</td>
+            <td>在评论、作者信息、评分记录、消息中展示您的用户名和头像</td>
+          </tr>
+          <tr>
+            <td>站内通知</td>
+            <td>向您推送点赞、回复、@提及、评分等操作的通知消息；您可分类关闭红点提示</td>
+          </tr>
+          <tr>
+            <td>保障安全</td>
+            <td>防止滥用（如登录爆破、评论刷屏、批量注册、刷评分）、防范网络攻击、CSRF 防护</td>
+          </tr>
+          <tr>
+            <td>内容管理</td>
+            <td>根据法律法规要求审核和处置违法不良信息、处理举报</td>
+          </tr>
+          <tr>
+            <td>服务改进</td>
+            <td>统计分析本站访问量、评估功能使用情况、优化用户体验</td>
+          </tr>
         </table>
-        <p>我们<strong>不会</strong>将您的个人信息用于：</p>
+
+        <p><strong>我们不会将您的个人信息用于：</strong></p>
         <ul>
           <li>个性化广告推送；</li>
           <li>出售、出租或交易给任何第三方；</li>
-          <li>与本站服务无关的其他用途。</li>
+          <li>与本站服务无关的其他用途；</li>
+          <li>自动化决策（如用户评分、信用评定）。</li>
         </ul>
 
-        <div class="sub-head">三、信息的存储</div>
+        <div class="sub-head">四、信息的存储</div>
 
-        <p><strong>3.1 存储位置</strong></p>
+        <p><strong>4.1 存储位置</strong></p>
+
         <ul>
-          <li><strong>账号信息</strong>（用户名、密码哈希、简介、头像 URL 等）：存储于 Cloudflare D1 数据库（分布在全球的边缘节点）。</li>
-          <li><strong>评论、点赞、评分、惩罚记录、会话、速率限制记录</strong>：同样存储于 Cloudflare D1 数据库。</li>
-          <li><strong>页面元数据</strong>（页面路径、标题、标签、作者等）：以结构化方式存储于 Cloudflare D1 数据库，并同时以 JSON 文件形式备份于本站的 GitHub 仓库（<code>pages.json</code>）。</li>
-          <li><strong>迁移前的历史评论备份</strong>：早期评论数据从 JSON 文件迁移到 D1 时，原始文件被保留为备份（<code>forums.migrated-*.json</code>），存储于 GitHub 仓库，仅用于数据核对。</li>
-          <li><strong>上传的图片、头像</strong>：存储于本站的 GitHub 仓库（<code>forum-images/</code>、<code>avatars/</code> 目录）。GitHub 服务器位于美国。</li>
+          <li>
+            <strong>账号与互动数据</strong>（用户名、密码哈希、简介、头像 URL、评论、评分、点赞、举报、消息、惩罚记录、会话、速率限制记录、上传日志）：存储于 <strong>Cloudflare D1 数据库</strong>（分布在全球边缘节点）。
+          </li>
+          <li>
+            <strong>页面元数据</strong>（页面路径、标题、标签、作者、日期、共同创作者、移动投票等）：以结构化方式存储于 Cloudflare D1 数据库，并同时以 JSON 文件形式备份于本站的 <strong>GitHub 仓库</strong>（<code>pages.json</code>）。
+          </li>
+          <li>
+            <strong>草稿元数据</strong>（草稿路径、标题、标签、板式选择等）：存储于 D1，并镜像至 GitHub（<code>drafts.json</code>）。
+          </li>
+          <li>
+            <strong>反向链接索引</strong>（页面之间的链接关系，仅包含路径、标题、作者 ID）：存储于 GitHub（<code>backlinks.json</code>）。
+          </li>
+          <li>
+            <strong>名称索引</strong>（区域 / 生物 / 物品 / 事件的自定义名称）：存储于 GitHub（<code>list-names.json</code>）。
+          </li>
+          <li>
+            <strong>上传的图片、头像、板式 CSS、页面 HTML 文件、草稿 HTML 文件</strong>：存储于本站的 <strong>GitHub 仓库</strong>。GitHub 服务器主要位于美国。
+          </li>
+          <li>
+            <strong>迁移前的历史评论备份</strong>（早期从 JSON 迁移到 D1 时的原始文件，已重命名为 <code>forums.migrated-*.json</code>）：存储于 GitHub 仓库，仅用于数据核对，不对外展示。
+          </li>
         </ul>
 
-        <p><strong>3.2 存储期限</strong></p>
+        <p><strong>4.2 存储期限</strong></p>
+
         <ul>
-          <li>账号信息：自您注册之日起至您注销账号之日止。</li>
-          <li>会话信息：自创建之日起 30 天，过期后自动清理。</li>
-          <li>评论、评分、点赞：自创建之日起长期保留（除非您主动删除或我们依规删除）。</li>
-          <li>惩罚记录（禁言、封禁）：惩罚生效期间保留。惩罚期满后，相关限制自动失效，记录不再具有效力，但历史记录不会主动删除。</li>
-          <li>速率限制记录：保留 24 小时后自动清理。</li>
-          <li>上传的图片：与关联评论的保留期限一致；未被引用的图片将在 24 小时后被自动清理。</li>
+          <li><strong>账号信息</strong>：自您注册之日起至您注销账号之日止。</li>
+          <li><strong>会话信息</strong>：自创建之日起 30 天，过期后自动清理（清理策略见第 4.3 节）。</li>
+          <li><strong>评论、评分、点赞、举报</strong>：自创建之日起长期保留，除非您主动删除或我们依规删除。</li>
+          <li><strong>站内消息</strong>：长期保留，除非您注销账号。</li>
+          <li><strong>惩罚记录</strong>（禁言、封禁、投票记录）：惩罚生效期间保留。惩罚期满后限制自动失效，但历史记录不主动删除。</li>
+          <li><strong>速率限制记录</strong>：保留 24 小时后自动清理。</li>
+          <li><strong>上传的图片</strong>：与关联评论的保留期限一致；<strong>未被任何评论引用的图片会在 24 小时后自动清理</strong>。</li>
+          <li><strong>评论删除日志</strong>：保留 7 天后自动清理。</li>
         </ul>
 
-        <p><strong>3.3 数据跨境传输</strong></p>
+        <p><strong>4.3 自动清理机制</strong></p>
         <p>
-          由于本站使用 Cloudflare 和 GitHub 的全球基础设施，您的个人信息可能被传输至中国大陆境外。我们选择这些服务商是因为其提供了可靠的技术保障。我们将尽合理努力确保数据在传输和存储过程中的安全性。
+          本站的过期数据清理采用<strong>惰性清理</strong>策略：在有用户访问时触发，且每小时至多执行一次。清理范围包括：过期的会话、超过 7 天的删除日志、超过 24 小时的速率限制记录。若站点长期无访问，清理任务会暂停，但不影响您的正常使用。
         </p>
 
-        <div class="sub-head">四、信息的共享</div>
-        <p>我们<strong>不会</strong>将您的个人信息出售、出租或分享给任何第三方，但以下情形除外：</p>
-        <p>4.1 <strong>您的主动发布</strong>：您在评论、个人简介、页面内容中主动公开的信息，其他用户可见。</p>
-        <p>4.2 <strong>法律法规要求</strong>：根据法律法规、司法或行政机关的合法要求，我们可能需要提供相关信息。</p>
-        <p>4.3 <strong>服务提供商</strong>：本站依赖以下服务商：</p>
+        <p><strong>4.4 数据跨境传输</strong></p>
+        <p>
+          由于本站使用 Cloudflare 和 GitHub 的全球基础设施，您的个人信息可能被传输至中国大陆境外。我们选择这些服务商是因为其提供了可靠的技术保障和合规承诺。我们将尽合理努力，通过合同约定、安全审计等方式，确保数据在传输和存储过程中的安全性。
+        </p>
+        <p>
+          若您位于中华人民共和国境内，使用本站即视为您<strong>明确同意</strong>您的个人信息可能被传输至境外，如第 4.1 节所述的存储位置。
+        </p>
+
+        <div class="sub-head">五、信息的共享</div>
+
+        <p>
+          我们<strong>不会</strong>将您的个人信息出售、出租或分享给任何第三方，但以下情形除外：
+        </p>
+
+        <p>
+          <strong>5.1 您的主动发布</strong>：您在评论、个人简介、页面内容、头像、共同创作者署名中主动公开的信息，其他用户可见。
+        </p>
+
+        <p>
+          <strong>5.2 法律法规要求</strong>：根据法律法规、司法或行政机关的合法要求，我们可能需要提供相关信息。在符合法律要求的前提下，我们会尽量通知您。
+        </p>
+
+        <p>
+          <strong>5.3 服务提供商</strong>：本站依赖以下服务商：
+        </p>
         <ul>
-          <li><strong>Cloudflare</strong>：托管、CDN、D1 数据库、Turnstile 人机验证；</li>
-          <li><strong>GitHub</strong>：代码与内容存储。</li>
+          <li>
+            <strong>Cloudflare</strong>：提供托管、CDN、D1 数据库、Turnstile 人机验证、速率限制等服务。
+            <br><span style="color:var(--text-muted);font-size:0.85rem;">收集范围：IP 地址、请求元数据、D1 中的业务数据。</span>
+          </li>
+          <li>
+            <strong>GitHub</strong>：提供代码与内容存储、文件镜像服务。
+            <br><span style="color:var(--text-muted);font-size:0.85rem;">收集范围：上传的图片、头像、页面 HTML、JSON 元数据。</span>
+          </li>
         </ul>
-        <p>这些服务商可能接触到您的部分数据，但仅限于提供基础设施服务之目的。</p>
-        <p>4.4 <strong>安全保护</strong>：为保护本站、用户或公众的权利、财产或安全，在必要范围内共享信息。</p>
+        <p>这些服务商可能接触到您的部分数据，但仅限于提供基础设施服务之目的。我们会评估其安全能力并尽量选择信誉良好的服务商。</p>
 
-        <div class="sub-head">五、信息安全</div>
-        <p>5.1 我们采取以下技术措施保护您的信息安全：</p>
+        <p>
+          <strong>5.4 安全保护</strong>：为保护本站、用户或公众的权利、财产或安全，在必要且合理的范围内共享信息。
+        </p>
+
+        <p>
+          <strong>5.5 业务转移</strong>：若本站发生合并、收购或资产转让，您的个人信息可能作为资产被转移。我们将在此情形下提前通过站内公告通知，并确保接收方继续受本政策约束。
+        </p>
+
+        <div class="sub-head">六、信息安全</div>
+
+        <p>6.1 我们采取以下技术措施保护您的信息安全：</p>
         <ul>
-          <li>密码使用 PBKDF2 算法加盐哈希后存储，我们无法还原您的明文密码；</li>
-          <li>会话令牌使用加密随机数生成，通过 HTTP Only + Secure + SameSite Cookie 传输；</li>
-          <li>用户输入的内容在输出时进行转义处理，防止 XSS 攻击；</li>
-          <li>用户自定义 HTML 和 CSS 经过白名单过滤；</li>
-          <li>头像和图片上传有文件类型和大小限制；</li>
-          <li>登录、注册、评论、上传等接口设有速率限制；</li>
-          <li>注册环节使用 Turnstile 人机验证。</li>
+          <li>
+            <strong>密码保护</strong>：密码使用 PBKDF2 算法加盐哈希后存储（迭代 10 万次、SHA-256、32 字节随机盐），我们<strong>无法</strong>还原您的明文密码。
+          </li>
+          <li>
+            <strong>会话安全</strong>：会话令牌使用加密随机数生成（256 位熵），通过 HTTP Only + Secure + SameSite=Lax Cookie 传输。
+          </li>
+          <li>
+            <strong>传输加密</strong>：全站强制 HTTPS，启用 HSTS（Strict-Transport-Security）。
+          </li>
+          <li>
+            <strong>XSS 防护</strong>：用户输入的内容在输出时进行 HTML 转义；评论区的 Markdown 渲染经过 DOMPurify 清洗。
+          </li>
+          <li>
+            <strong>白名单过滤</strong>：用户自定义 HTML 和 CSS 经过白名单过滤，仅允许安全标签与属性。
+          </li>
+          <li>
+            <strong>CSRF 防护</strong>：所有写操作校验 Origin 头与 SameSite Cookie。
+          </li>
+          <li>
+            <strong>文件上传限制</strong>：头像（200KB）、评论图片（2MB）、站内图片（5MB）均有限制，并校验 MIME 类型。
+          </li>
+          <li>
+            <strong>速率限制</strong>：登录、注册、评论、上传、评分、删除等接口均设有速率限制。
+          </li>
+          <li>
+            <strong>人机验证</strong>：注册环节使用 Cloudflare Turnstile。
+          </li>
+          <li>
+            <strong>安全响应头</strong>：X-Content-Type-Options、X-Frame-Options、Referrer-Policy、CSP 等。
+          </li>
         </ul>
-        <p>5.2 但请注意，没有任何互联网传输或存储方式是绝对安全的。我们无法保证信息的绝对安全，但会持续采取合理措施加以保护。</p>
 
-        <div class="sub-head">六、您的权利</div>
-        <p>根据《个人信息保护法》，您对自己的个人信息享有以下权利：</p>
-        <p>6.1 <strong>查询与访问</strong>：您可在个人页面查看您的用户名、简介、头像等信息，以及您发布的页面、草稿、评论。</p>
-        <p>6.2 <strong>更正与补充</strong>：您可通过"设置"功能修改用户名、密码、头像、个人简介。</p>
-        <p>6.3 <strong>删除</strong>：您可删除自己发布的评论。如需删除账号及相关数据，请使用"注销账号"功能。</p>
-        <p>6.4 <strong>注销账号</strong>：您可在个人页面的"设置"中注销账号。注销后，您的账号信息将从数据库中删除，但您此前发布的评论将保留（以"de-registered"状态展示），以维护讨论的完整性。现任站长无法直接注销账号。</p>
-        <p>6.5 <strong>撤回同意</strong>：您可随时停止使用本站服务。</p>
-        <p>6.6 <strong>投诉与举报</strong>：如您认为您的个人信息权益受到侵害，可通过本政策第八条的联系方式向我们提出。</p>
+        <p>6.2 但请注意，<strong>没有任何互联网传输或存储方式是绝对安全的</strong>。我们无法保证信息的绝对安全，但会持续采取合理措施加以保护，并在发生安全事件时及时处置并通知受影响的用户。</p>
 
-        <div class="sub-head">七、未成年人信息保护</div>
-        <p>7.1 本站欢迎各年龄段用户。若您是未满 14 周岁的未成年人，请在监护人的陪同下阅读本政策，并在监护人同意后使用本站服务。</p>
-        <p>7.2 若您是未成年人，请在监护人指导下使用本站，并确保监护人已阅读本隐私政策。</p>
-        <p>7.3 我们不会主动收集未成年人的个人信息。若我们发现无意中收集了未成年人的个人信息，将及时删除。</p>
-
-        <div class="sub-head">八、联系我们</div>
-        <p>如您对本隐私政策有任何疑问、意见或投诉，或需要行使上述权利，请通过以下方式联系我们：</p>
+        <p>6.3 若发生个人信息泄露、毁损、丢失等安全事件，我们将：</p>
         <ul>
-          <li>电子邮箱：<mark>tysg3782@outlook.com</mark></li>
+          <li>立即启动应急预案，采取措施控制事态；</li>
+          <li>评估事件影响，判断是否涉及您的敏感个人信息；</li>
+          <li>通过站内公告或消息通知受影响的用户；</li>
+          <li>按要求向监管部门报告。</li>
         </ul>
-        <p>我们将在收到您的请求后 15 个工作日内予以回复。</p>
+
+        <div class="sub-head">七、您的权利</div>
+
+        <p>根据《中华人民共和国个人信息保护法》，您对自己的个人信息享有以下权利：</p>
+
+        <p>
+          <strong>7.1 查询与访问</strong>：您可在个人页面查看您的用户名、简介、头像、ID、注册时间等信息，以及您发布的页面、草稿、评论、消息。
+        </p>
+
+        <p>
+          <strong>7.2 更正与补充</strong>：您可通过"设置"功能修改用户名、密码、头像、个人简介、编辑器缩进、消息通知偏好。
+        </p>
+
+        <p>
+          <strong>7.3 删除</strong>：您可删除自己发布的评论。删除父评论会连带删除其下所有层级的回复。如需删除页面或草稿，请在页面底部点击"编辑"按钮使用相应功能。
+        </p>
+
+        <p>
+          <strong>7.4 注销账号</strong>：您可在个人页面的"设置"中注销账号。注销后：
+        </p>
+        <ul>
+          <li>您的账号信息（用户名、密码哈希、简介、头像等）将从数据库中永久删除；</li>
+          <li>您上传的头像文件会从 GitHub 上删除；</li>
+          <li>您此前发布的评论、评分、点赞将保留，作者身份以"de-registered"展示；</li>
+          <li>用户名将被释放，可被新用户重新注册。</li>
+        </ul>
+        <p>
+          <strong>现任站长</strong>不能直接注销账号，需先通过站内功能转交站长身份。<strong>封禁期间</strong>（ban_until 未过期）暂时无法注销，请等待封禁解除后操作。
+        </p>
+
+        <p>
+          <strong>7.5 撤回同意</strong>：您可随时停止使用本站服务，或通过关闭消息通知偏好撤回部分同意。
+        </p>
+
+        <p>
+          <strong>7.6 数据可携带</strong>：您可通过"展示源代码"功能复制页面内容，或通过"复制 Markdown"功能导出图片路径。如需要其他格式的数据导出，可通过第八条的联系方式联系我们。
+        </p>
+
+        <p>
+          <strong>7.7 投诉与举报</strong>：如您认为您的个人信息权益受到侵害，可通过本政策第八条的联系方式向我们提出。我们将在 15 个工作日内回复。若您对回复不满意，可向监管部门投诉或依法提起诉讼。
+        </p>
+
+        <div class="sub-head">八、未成年人信息保护</div>
+
+        <p>
+          8.1 本站欢迎各年龄段用户。若您是未满 14 周岁的未成年人，请在监护人的陪同下阅读本政策，并在监护人同意后使用本站服务。
+        </p>
+
+        <p>
+          8.2 我们不会主动收集未成年人的个人信息。对于未满 14 周岁用户，其个人信息的处理将依据《个人信息保护法》第三十一条及《儿童个人信息网络保护规定》执行。
+        </p>
+
+        <p>
+          8.3 若您是监护人，希望了解、更正或删除未成年被监护人的个人信息，请通过第八条的联系方式联系我们，我们将在核实后配合处理。
+        </p>
+
+        <p>
+          8.4 若我们发现无意中收集了未成年人的个人信息，将及时删除。
+        </p>
 
         <div class="sub-head">九、政策的更新</div>
-        <p>9.1 我们可能适时修订本隐私政策。修订后的政策将在本站公布，并标注新的版本日期。</p>
-        <p>9.2 若修订涉及您个人信息处理方式的重大变更，我们将以显著方式通知您，并在必要时重新征得您的同意。</p>
+
+        <p>
+          9.1 我们可能适时修订本政策。修订后的政策将在本站公布，并标注新的版本日期。修订版本自公布之日起生效。
+        </p>
+
+        <p>
+          9.2 若修订涉及您个人信息处理方式的重大变更（如新增收集类型、扩大使用范围、延长存储期限、变更共享对象等），我们将以显著方式（如弹窗提示）通知您，并在必要时重新征得您的同意。
+        </p>
+
+        <p>
+          9.3 若您不同意修订后的政策，请停止使用本站服务并可申请注销账号。
+        </p>
+
+        <div class="sub-head">十、联系方式</div>
+
+        <p>如您对本隐私政策有任何疑问、意见或投诉，或需要行使上述权利，请通过以下方式联系我们：</p>
+        <ul>
+          <li><strong>电子邮箱：</strong><mark>tysg3782@outlook.com</mark></li>
+          <li><strong>站内消息：</strong>向站长 <a href="/users/A_weixiao">A_weixiao</a> 发送消息</li>
+        </ul>
+        <p>我们将在收到您的请求后 15 个工作日内予以回复。</p>
 
         <hr class="hr-divider">
         <p style="text-align:center;color:var(--text-muted);font-size:0.85rem;">
@@ -177,6 +444,5 @@
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
   <script src="/js/rating-card.js"></script>
-  <script src="/js/fw-select.js"></script>
 </body>
 </html>
