@@ -694,6 +694,10 @@
 
         try {
           await opts.onSubmit(values, { submitBtn, close, errEl });
+        } catch (e) {
+          // 防御性兜底：调用方 onSubmit 内部若忘了 try/catch，
+          // 错误会在这里显示，不会静默丢失。
+          if (errEl) errEl.textContent = '出错了：' + (e && e.message || e);
         } finally {
           submitBtn.disabled = false;
           submitBtn.textContent = oldText;
