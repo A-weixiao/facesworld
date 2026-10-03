@@ -913,14 +913,12 @@
 
     function alignReplyBorders() {
       listEl.querySelectorAll('.forum-replies').forEach(function(repliesEl) {
-        const directItems = repliesEl.querySelectorAll(':scope > .forum-item');
-        if (!directItems.length) return;
+        const lastItem = repliesEl.querySelector(':scope > .forum-item:last-child');
+        if (!lastItem) return;
 
-        const lastItem = directItems[directItems.length - 1];
-        const repliesRect = repliesEl.getBoundingClientRect();
-        const lastRect = lastItem.getBoundingClientRect();
-        const trim = Math.max(0, repliesRect.bottom - lastRect.bottom);
-        repliesEl.style.setProperty('--trim-bottom', trim + 'px');
+        const overhang = lastItem.getBoundingClientRect().bottom -
+                         repliesEl.getBoundingClientRect().bottom;
+        repliesEl.style.setProperty('--trim-bottom', (-overhang) + 'px');
       });
     }
 
