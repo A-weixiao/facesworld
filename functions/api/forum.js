@@ -24,12 +24,20 @@ function isValidPath(p) {
 }
 
 // 从评论内容提取 @提及（最多 5 个，去重）
+// 排除围栏代码块（```...```）与行内代码（`...`），
+// 避免用户在教程里写 `@someone` 作为示例时被真的通知。
 function extractMentions(text) {
+  const src = String(text || '');
+  // 先把代码段替换成等长空白，保留 @ 提取时的偏移
+  const stripped = src
+    .replace(/```[\s\S]*?```/g, function(m) { return ' '.repeat(m.length); })
+    .replace(/`[^`\n]*`/g,       function(m) { return ' '.repeat(m.length); });
+
   const re = /@([a-zA-Z0-9_]{3,20})/g;
   const seen = {};
   const out = [];
   let m;
-  while ((m = re.exec(text)) !== null) {
+  while ((m = re.exec(stripped)) !== null) {
     const name = m[1];
     if (seen[name]) continue;
     seen[name] = 1;
@@ -334,12 +342,16 @@ export async function onRequestDelete(context) {
     const toDelete = (descRes.results || []).map(function(r) { return r.id; });
 
     const placeholders = toDelete.map(function() { return '?'; }).join(',');
-    await env.DB.prepare(
-      'DELETE FROM forum_likes WHERE comment_id IN (' + placeholders + ')'
-    ).bind(...toDelete).run();
-    await env.DB.prepare(
-      'DELETE FROM forum_comments WHERE id IN (' + placeholders + ')'
-    ).bind(...toDelete).run();
+    // 用 batch 保证原子性 —— 两条独立 .run() 时第二条失败会在
+    // forum_likes 里留下指向已删评论的孤儿记录。
+    await env.DB.batch([
+      env.DB.prepare(
+        'DELETE FROM forum_likes WHERE comment_id IN (' + placeholders + ')'
+      ).bind(...toDelete),
+      env.DB.prepare(
+        'DELETE FROM forum_comments WHERE id IN (' + placeholders + ')'
+      ).bind(...toDelete)
+    ]);
 
     // 删除日志：1 次删除操作记 1 条（不按子评论数量放大）
     try {

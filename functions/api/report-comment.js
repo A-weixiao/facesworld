@@ -72,7 +72,7 @@ export async function onRequestPost(context) {
     try {
       const adminRows = await env.DB.prepare(
         'SELECT id FROM users ' +
-        'WHERE is_admin = 1 AND id != ? AND id != ? ' +
+        'WHERE (is_admin = 1 OR is_owner = 1) AND id != ? AND id != ? ' +
         'ORDER BY last_active_at DESC LIMIT 2'
       ).bind(user.id, comment.author_id).all();
       reviewerIds = (adminRows.results || []).map(function(r) { return r.id; });

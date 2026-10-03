@@ -766,7 +766,7 @@
         validate: function(v) {
           if (!v.cpOld) return '请输入当前密码';
           if (!v.cpNew) return '请输入新密码';
-          if (v.cpNew.length < 6) return '密码至少需要 6 位';
+          if (v.cpNew.length < 8) return '密码至少需要 8 位';
           if (v.cpNew !== v.cpConfirm) return '两次输入的新密码不一致';
           if (v.cpNew === v.cpOld) return '新密码不能和旧密码相同';
           return null;

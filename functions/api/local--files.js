@@ -15,8 +15,11 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const IMG_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i;
 
 function pickReviewers(env, userId) {
+  // 站长（is_owner=1）也应当作为审核员候选。
+  // transfer-owner.js 会把站长设为 is_admin=0，所以只查 is_admin 会漏掉站长，
+  // 在"只有站长没有管理员"的站点上会导致上传/提交提示"暂无可用审核员"。
   return env.DB.prepare(
-    'SELECT id, username FROM users WHERE is_admin = 1 AND id != ? ' +
+    'SELECT id, username FROM users WHERE (is_admin = 1 OR is_owner = 1) AND id != ? ' +
     'ORDER BY last_active_at DESC LIMIT 2'
   ).bind(userId).all();
 }

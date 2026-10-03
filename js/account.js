@@ -261,7 +261,7 @@
     if (!u || u.length < 3 || u.length > 20) { authError.textContent = '用户名需 3-20 个字符'; return; }
     if (!/^[a-zA-Z0-9_]+$/.test(u)) { authError.textContent = '用户名只能包含字母、数字、下划线'; return; }
     if (/^\d+$/.test(u)) { authError.textContent = '用户名不能全是数字'; return; }
-    if (!p || p.length < 6) { authError.textContent = '密码至少 6 位'; return; }
+    if (!p || p.length < 8) { authError.textContent = '密码至少 8 位'; return; }
     if (!document.getElementById('authAgreeCheck').checked) { authError.textContent = '请先同意用户协议和隐私政策'; return; }
     if (!window._turnstileToken) { authError.textContent = '请完成人机验证'; return; }
     if (Date.now() - (window._authOpenedAt || 0) < 1500) { authError.textContent = '操作过快，请稍后再试'; return; }

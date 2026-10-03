@@ -75,7 +75,13 @@ export async function onRequestPost(context) {
     ).bind(username, hash, salt, now).run();
     userId = result.meta.last_row_id;
   } catch (e) {
-    return json({ error: '注册失败：' + e.message }, 500);
+    // 并发注册同名用户会命中 UNIQUE 约束 —— 前面 SELECT 已做检查，
+    // 但两次请求之间有时间差（TOCTOU）。识别 UNIQUE 冲突返回 409。
+    const msg = String(e && e.message || e);
+    if (/UNIQUE constraint failed/i.test(msg)) {
+      return json({ error: '用户名已被占用' }, 409);
+    }
+    return json({ error: '注册失败：' + msg }, 500);
   }
 
   const sessionToken = await createSession(env, userId);

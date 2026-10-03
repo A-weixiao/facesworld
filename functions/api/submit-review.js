@@ -62,10 +62,10 @@ export async function onRequestPost(context) {
     // 普通用户 / 管理员：走审核
     const now = Date.now();
 
-    // 只找最近活跃的管理员（最多 2 个），排除作者自己
+    // 只找最近活跃的管理员/站长（最多 2 个），排除作者自己
     const adminRows = await env.DB.prepare(
       'SELECT id, username FROM users ' +
-      'WHERE is_admin = 1 AND id != ? ' +
+      'WHERE (is_admin = 1 OR is_owner = 1) AND id != ? ' +
       'ORDER BY last_active_at DESC LIMIT 2'
     ).bind(user.id).all();
 
