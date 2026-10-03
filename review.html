@@ -399,6 +399,7 @@
 
       let targetPath = '';
       let reportId = '';
+      let isImage = false;
       const hash = location.hash || '';
       const mPath = hash.match(/^#path=(.+)$/);
       const mReport = hash.match(/^#report=(.+)$/);
@@ -920,8 +921,17 @@
           loadReport();
           return;
         }
-        const isDraft = targetPath ? /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(targetPath) : false;
-        const isImage = targetPath ? /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath) : false;
+
+        // 无路径 → 显示列表。
+        // 少了这段，/review（不带 hash）会去请求 path= 的空参数，
+        // 后端返回"路径不合法"。
+        if (!targetPath) {
+          showList();
+          return;
+        }
+
+        const isDraft = /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(targetPath);
+        isImage = /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath);
 
         const infoUrl = '/api/review-info?type=' + (isDraft ? 'draft' : 'file') +
                         '&path=' + encodeURIComponent(targetPath);
