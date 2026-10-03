@@ -102,15 +102,12 @@
   const footerEl = document.querySelector('.site-footer');
   if (footerEl && !footerEl.innerHTML.trim()) {
     footerEl.innerHTML = `
-      <div class="footer-notice">
-        <p>未经著作权人书面许可，任何单位或个人不得以任何方式使用本作品。</p>
-      </div>
       <div class="footer-links">
         <a href="/terms">用户服务协议</a>
         <span class="footer-sep">·</span>
         <a href="/privacy">隐私政策</a>
       </div>
-      <div>© Face's World维基</div>
+      <div>© Face's World维基 · 未经许可，禁止转载或商用</div>
     `;
   }
 })();
