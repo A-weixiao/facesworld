@@ -2565,7 +2565,7 @@ img.user-avatar-big {
   border: 1px solid var(--border-light);
   border-radius: 4px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-  padding: 6px;
+  padding: 0;
   list-style: none;
   margin: 0;
   z-index: 200;
@@ -2585,11 +2585,11 @@ img.user-avatar-big {
 
 .fw-select-option {
   display: block;
-  padding: 7px 12px;
+  width: 100%;
+  padding: 8px 14px;
   font-size: 0.85rem;
   letter-spacing: 1px;
   color: var(--text-secondary);
-  border-radius: 3px;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -2597,10 +2597,6 @@ img.user-avatar-big {
   transition: background 0.1s, color 0.1s;
   box-sizing: border-box;
   text-align: left;
-}
-
-.fw-select-option + .fw-select-option {
-  margin-top: 2px;
 }
 
 .fw-select-option:hover,
