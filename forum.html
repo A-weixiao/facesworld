@@ -242,7 +242,7 @@
       position: absolute;
       left: 0;
       top: calc(-1 * var(--align-top, 0px));
-      bottom: 0;
+      bottom: calc(-1 * var(--align-bottom, 0px));
       width: 1px;
       background: var(--border-dotted);
     }
@@ -914,12 +914,18 @@
     function alignReplyBorders() {
       const tops = listEl.querySelectorAll(':scope > .forum-item');
       tops.forEach(function(topItem) {
+        const rootReplies = topItem.querySelector(':scope > .forum-body > .forum-replies');
+        if (!rootReplies) return;
+
+        const rootRect = rootReplies.getBoundingClientRect();
         const repliesList = topItem.querySelectorAll('.forum-replies');
-        if (!repliesList.length) return;
-        const baseTop = repliesList[0].getBoundingClientRect().top;
+
         repliesList.forEach(function(r) {
-          const gap = Math.max(0, r.getBoundingClientRect().top - baseTop);
-          r.style.setProperty('--align-top', gap + 'px');
+          const rRect = r.getBoundingClientRect();
+          const alignTop = Math.max(0, rRect.top - rootRect.top);
+          const alignBottom = Math.max(0, rootRect.bottom - rRect.bottom);
+          r.style.setProperty('--align-top', alignTop + 'px');
+          r.style.setProperty('--align-bottom', alignBottom + 'px');
         });
       });
     }
