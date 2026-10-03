@@ -760,7 +760,7 @@
         submittingLabel: '更改中…',
         fields: [
           { id: 'cpOld', type: 'password', placeholder: '当前密码', autocomplete: 'current-password' },
-          { id: 'cpNew', type: 'password', placeholder: '新密码（至少 6 位）', autocomplete: 'new-password' },
+          { id: 'cpNew', type: 'password', placeholder: '新密码（至少 8 位）', autocomplete: 'new-password' },
           { id: 'cpConfirm', type: 'password', placeholder: '再次输入新密码', autocomplete: 'new-password' }
         ],
         validate: function(v) {

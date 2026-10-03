@@ -67,7 +67,7 @@ export async function onRequestPost(context) {
       'pending', now
     ).run();
 
-    // 通知最近活跃的 2 个管理员（不含站长、不含举报人自己、不含被举报者）
+    // 通知最近活跃的 2 个审核者（管理员或站长，不含举报人自己、不含被举报者）
     let reviewerIds = [];
     try {
       const adminRows = await env.DB.prepare(

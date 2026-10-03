@@ -28,10 +28,41 @@ function isValidPath(p) {
 // 避免用户在教程里写 `@someone` 作为示例时被真的通知。
 function extractMentions(text) {
   const src = String(text || '');
-  // 先把代码段替换成等长空白，保留 @ 提取时的偏移
-  const stripped = src
-    .replace(/```[\s\S]*?```/g, function(m) { return ' '.repeat(m.length); })
-    .replace(/`[^`\n]*`/g,       function(m) { return ' '.repeat(m.length); });
+
+  // 先剥离围栏代码块（``` 或 ~~~）—— 逐行状态机，正确覆盖两种围栏，
+  // 且不依赖配对（未闭合的围栏也会被吞掉剩余内容）。
+  // 剥离后的内容用等长空白替换，@ 提取时的偏移不变。
+  const lines = src.split('\n');
+  const outLines = [];
+  let fence = null;   // null / '`' / '~'
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.replace(/^[ \t]+/, '');
+
+    if (!fence) {
+      if (/^```/.test(trimmed))      fence = '`';
+      else if (/^~~~/.test(trimmed)) fence = '~';
+
+      if (fence) {
+        outLines.push(' '.repeat(line.length));
+        continue;
+      }
+      outLines.push(line);
+      continue;
+    }
+
+    // 已在围栏中 → 检查闭合
+    const closeRe = fence === '`' ? /^```/ : /^~~~/;
+    if (closeRe.test(trimmed)) {
+      fence = null;
+    }
+    outLines.push(' '.repeat(line.length));
+  }
+
+  // 剥离行内代码（仅反引号；~~~ 不用于行内）
+  const stripped = outLines.join('\n').replace(/`[^`\n]*`/g, function(m) {
+    return ' '.repeat(m.length);
+  });
 
   const re = /@([a-zA-Z0-9_]{3,20})/g;
   const seen = {};
