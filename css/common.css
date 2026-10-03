@@ -1194,7 +1194,7 @@ img.acc-avatar {
   padding-bottom: 14px;
 }
 .auth-box .auth-row { margin-bottom: 12px; }
-.auth-box input {
+.auth-box input:not([type="checkbox"]):not([type="radio"]) {
   width: 100%;
   padding: 9px 12px;
   background: var(--bg-content);
@@ -1205,7 +1205,7 @@ img.acc-avatar {
   border-radius: 4px;
   outline: none;
 }
-.auth-box input:focus { border-color: var(--border-hover); }
+.auth-box input:not([type="checkbox"]):not([type="radio"]):focus { border-color: var(--border-hover); }
 
 .auth-field-hint {
   font-size: 0.75rem;
