@@ -241,8 +241,8 @@
       content: '';
       position: absolute;
       left: 0;
-      top: calc(-1 * var(--align-top, 0px));
-      bottom: calc(-1 * var(--align-bottom, 0px));
+      top: 0;
+      bottom: var(--trim-bottom, 0px);
       width: 1px;
       background: var(--border-dotted);
     }
@@ -912,21 +912,17 @@
     }
 
     function alignReplyBorders() {
-      const tops = listEl.querySelectorAll(':scope > .forum-item');
-      tops.forEach(function(topItem) {
-        const rootReplies = topItem.querySelector(':scope > .forum-body > .forum-replies');
-        if (!rootReplies) return;
+      const allReplies = listEl.querySelectorAll('.forum-replies');
+      allReplies.forEach(function(repliesEl) {
+        const directItems = repliesEl.querySelectorAll(':scope > .forum-item');
+        if (!directItems.length) return;
 
-        const rootRect = rootReplies.getBoundingClientRect();
-        const repliesList = topItem.querySelectorAll('.forum-replies');
+        const lastItem = directItems[directItems.length - 1];
+        const repliesRect = repliesEl.getBoundingClientRect();
+        const lastRect = lastItem.getBoundingClientRect();
 
-        repliesList.forEach(function(r) {
-          const rRect = r.getBoundingClientRect();
-          const alignTop = Math.max(0, rRect.top - rootRect.top);
-          const alignBottom = Math.max(0, rootRect.bottom - rRect.bottom);
-          r.style.setProperty('--align-top', alignTop + 'px');
-          r.style.setProperty('--align-bottom', alignBottom + 'px');
-        });
+        const trim = Math.max(0, repliesRect.bottom - lastRect.bottom);
+        repliesEl.style.setProperty('--trim-bottom', trim + 'px');
       });
     }
 
