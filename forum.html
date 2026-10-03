@@ -232,9 +232,19 @@
     }
 
     .forum-replies {
-      padding-top: 10px;
+      margin-top: 10px;
       padding-left: 15px;
-      border-left: 1px solid var(--border-dotted);
+      position: relative;
+    }
+
+    .forum-replies::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: calc(-1 * var(--align-top, 0px));
+      bottom: 0;
+      width: 1px;
+      background: var(--border-dotted);
     }
 
     .forum-replies .forum-replies .forum-replies .forum-replies .forum-replies::before {
@@ -897,6 +907,21 @@
       listEl.innerHTML = tops.map(function(c) {
         return renderItem(c, childMap, 0);
       }).join('');
+
+      alignReplyBorders();
+    }
+
+    function alignReplyBorders() {
+      const tops = listEl.querySelectorAll(':scope > .forum-item');
+      tops.forEach(function(topItem) {
+        const repliesList = topItem.querySelectorAll('.forum-replies');
+        if (!repliesList.length) return;
+        const baseTop = repliesList[0].getBoundingClientRect().top;
+        repliesList.forEach(function(r) {
+          const gap = Math.max(0, r.getBoundingClientRect().top - baseTop);
+          r.style.setProperty('--align-top', gap + 'px');
+        });
+      });
     }
 
     function loadComments() {
@@ -1413,6 +1438,21 @@
     loadComments();
     scrollToHashComment();
 
+    let __alignTimer = null;
+    window.addEventListener('resize', function() {
+      clearTimeout(__alignTimer);
+      __alignTimer = setTimeout(alignReplyBorders, 150);
+    });
+
+    listEl.addEventListener('load', function(e) {
+      if (e.target && e.target.tagName === 'IMG') {
+        alignReplyBorders();
+      }
+    }, true);
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(alignReplyBorders);
+    }
   })();
   </script>
 </body>
