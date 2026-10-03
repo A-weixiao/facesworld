@@ -911,26 +911,15 @@
       alignReplyBorders();
     }
 
-    function getMainChainBottom(startItem) {
-      let cur = startItem;
-      while (true) {
-        const innerReplies = cur.querySelector(':scope > .forum-body > .forum-replies');
-        if (!innerReplies) break;
-        const firstChild = innerReplies.querySelector(':scope > .forum-item');
-        if (!firstChild) break;
-        cur = firstChild;
-      }
-      return cur.getBoundingClientRect().bottom;
-    }
-
     function alignReplyBorders() {
       listEl.querySelectorAll('.forum-replies').forEach(function(repliesEl) {
-        const firstItem = repliesEl.querySelector(':scope > .forum-item');
-        if (!firstItem) return;
+        const directItems = repliesEl.querySelectorAll(':scope > .forum-item');
+        if (!directItems.length) return;
 
+        const lastItem = directItems[directItems.length - 1];
         const repliesRect = repliesEl.getBoundingClientRect();
-        const mainBottom = getMainChainBottom(firstItem);
-        const trim = Math.max(0, repliesRect.bottom - mainBottom);
+        const lastRect = lastItem.getBoundingClientRect();
+        const trim = Math.max(0, repliesRect.bottom - lastRect.bottom);
         repliesEl.style.setProperty('--trim-bottom', trim + 'px');
       });
     }
