@@ -96,7 +96,7 @@
       flex-direction: column;
       gap: 4px;
     }
-    .sb-input-wrap input,
+    .sb-input-wrap input:not([type="radio"]):not([type="checkbox"]),
     .sb-input-wrap select {
       width: 100%;
       padding: 7px 12px;
@@ -108,7 +108,7 @@
       border-radius: 4px;
       outline: none;
     }
-    .sb-input-wrap input:focus,
+    .sb-input-wrap input:not([type="radio"]):not([type="checkbox"]):focus,
     .sb-input-wrap select:focus { border-color: var(--border-hover); }
     .sb-input-wrap input.error {
       border-color: #e05050;
