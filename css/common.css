@@ -1257,6 +1257,13 @@ img.acc-avatar {
   cursor: pointer;
   user-select: none;
 }
+
+/* label 里的 span 必须能正常换行 —— 
+   Turnstile iframe 宽度固定 300px，会挤压同级 flex 子元素。 */
+.auth-agree-label > span {
+  flex: 1;
+  min-width: 0;
+}
 .auth-agree-label input[type="checkbox"] {
   margin-top: 2px;
 }
@@ -1286,12 +1293,27 @@ img.acc-avatar {
   font-weight: bold;
 }
 
+/* Turnstile 容器 */
 #authTurnstileRow {
   display: flex;
   justify-content: center;
   margin: 8px 0;
+  max-width: 100%;
+  overflow-x: auto;
 }
 #authTurnstileRow[hidden] { display: none; }
+
+/* Turnstile 的 iframe 在窄屏下缩放，避免撑破弹窗 */
+#authTurnstileRow .cf-turnstile {
+  max-width: 100%;
+  transform-origin: center top;
+}
+
+@media (max-width: 360px) {
+  #authTurnstileRow .cf-turnstile {
+    transform: scale(0.92);
+  }
+}
 
 /* ================================================================
    7. 通用弹窗
