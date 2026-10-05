@@ -5,7 +5,7 @@ import { makeScheduler } from './mirror.js';
 import { getFileMeta, putFile } from './github.js';
 import { formatJsonArray, safeJsonParse } from './util.js';
 
-const PAGES_FILE = 'pages.json';
+const PAGES_FILE = 'json/pages.json';
 
 export function rowToPage(row) {
   if (!row) return null;

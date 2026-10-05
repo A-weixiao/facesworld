@@ -12,7 +12,7 @@ import {
 import { getPage, deletePage, scheduleMirror } from '../_lib/pages.js';
 import { getDraft, deleteDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
 
-const NAMES_FILE = 'list-names.json';
+const NAMES_FILE = 'json/list-names.json';
 
 export async function onRequestPost(context) {
   const { request, env } = context;

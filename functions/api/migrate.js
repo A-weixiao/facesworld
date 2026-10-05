@@ -12,9 +12,9 @@ import {
 import { upsertPage, clearAllPages, listPages } from '../_lib/pages.js';
 import { upsertDraft, clearAllDrafts, listDrafts } from '../_lib/drafts.js';
 
-const PAGES_FILE = 'pages.json';
-const DRAFTS_FILE = 'drafts.json';
-const FORUM_FILE = 'forums.json';
+const PAGES_FILE = 'json/pages.json';
+const DRAFTS_FILE = 'json/drafts.json';
+const FORUM_FILE = 'json/forums.json';
 
 export async function onRequestPost(context) {
   const { request, env } = context;

@@ -3,7 +3,7 @@
 import { getFileRaw, safeUpdate } from './github.js';
 import { listPages } from './pages.js';
 
-const BACKLINKS_FILE = 'backlinks.json';
+const BACKLINKS_FILE = 'json/backlinks.json';
 
 // Contents API 建议并发 ≤10，太高压会触发 secondary rate limit
 const CONCURRENCY = 3;

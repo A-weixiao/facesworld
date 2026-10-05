@@ -8,7 +8,7 @@ import {
 } from './github.js';
 import { formatJsonArray } from './auth.js';
 
-const LIST_NAMES_FILE = 'list-names.json';
+const LIST_NAMES_FILE = 'json/list-names.json';
 const MAX_CASCADE = 20;
 
 // 下推规则：

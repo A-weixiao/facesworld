@@ -382,7 +382,7 @@ async function performMove(token, env, context, pagePath, target, user) {
   try {
     await safeUpdate(
       token,
-      'list-names.json',
+      'json/list-names.json',
       function(arr) {
         if (!Array.isArray(arr)) return arr;
         const oldKey = '/' + pagePath;

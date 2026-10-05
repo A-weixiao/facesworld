@@ -7,7 +7,7 @@ import {
 } from '../_lib/github.js';
 import { getPage } from '../_lib/pages.js';
 
-const NAMES_FILE = 'list-names.json';
+const NAMES_FILE = 'json/list-names.json';
 
 // 允许的总览列表白名单。以后加生物、事件等，在这里加一行即可
 const ALLOWED_LISTS = {

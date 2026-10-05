@@ -4,7 +4,7 @@ import { makeScheduler } from './mirror.js';
 import { getFileMeta, putFile } from './github.js';
 import { formatJsonArray, safeJsonParse } from './util.js';
 
-const DRAFTS_FILE = 'drafts.json';
+const DRAFTS_FILE = 'json/drafts.json';
 
 export function rowToDraft(row) {
   if (!row) return null;
