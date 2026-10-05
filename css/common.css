@@ -17,7 +17,7 @@ html {
 
 /* 手机上回到标准基数，正文约 15px */
 @media (max-width: 768px) {
-  html { font-size: 100%; }
+  html { font-size: 90%; }
 }
 
 :root {
