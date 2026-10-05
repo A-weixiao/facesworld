@@ -35,8 +35,7 @@ function buildThemeCss(themeId, meta) {
     '',
     '[data-theme="' + themeId + '"] {',
     '  /* 请输入文本 */',
-    '}',
-    ''
+    '}'
   ].join('\n');
 }
 
@@ -237,7 +236,6 @@ function buildThemeShowcaseHtml(themeId, meta) {
     '  ' + S + ' src="/js/account.js">' + E,
     '</body>',
     '</html>',
-    ''
   ].join('\n');
 }
 
