@@ -34,3 +34,37 @@ export function safeJsonParse(s, fallback) {
     return fallback;
   }
 }
+
+// ============================================================
+// 北京时间格式化
+// Workers 运行在 UTC，getHours() 返回 UTC 小时 → 用固定 +8 偏移
+// 中国自 1991 起无夏令时，UTC+8 固定
+// ============================================================
+
+const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+export function formatBeijingDate(input) {
+  const date = input == null
+    ? new Date()
+    : (input instanceof Date ? input : new Date(input));
+  const shifted = new Date(date.getTime() + BEIJING_OFFSET_MS);
+  return shifted.getUTCFullYear() +
+    '-' + pad2(shifted.getUTCMonth() + 1) +
+    '-' + pad2(shifted.getUTCDate()) +
+    ' ' + pad2(shifted.getUTCHours()) +
+    ':' + pad2(shifted.getUTCMinutes());
+}
+
+export function formatBeijingDay(input) {
+  const date = input == null
+    ? new Date()
+    : (input instanceof Date ? input : new Date(input));
+  const shifted = new Date(date.getTime() + BEIJING_OFFSET_MS);
+  return shifted.getUTCFullYear() +
+    '-' + pad2(shifted.getUTCMonth() + 1) +
+    '-' + pad2(shifted.getUTCDate());
+}

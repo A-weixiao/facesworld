@@ -4,7 +4,7 @@
 
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
-import { formatBeijingDate } from '../_lib/datetime.js';
+import { formatBeijingDate } from '../_lib/util.js';
 import { getPage } from '../_lib/pages.js';
 
 const MAX_LENGTH = 2000;

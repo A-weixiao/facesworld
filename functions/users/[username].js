@@ -3,11 +3,9 @@
 // 站长看别人页面时多一个"管理"栏
 
 import { getUserFromRequest } from '../_lib/auth.js';
-import { getInstallationToken } from '../_lib/github.js';
 import { listDraftsByAuthor } from '../_lib/drafts.js';
 import { listPagesByAuthor } from '../_lib/pages.js';
-import { esc, stripHtml } from '../_lib/util.js';
-import { formatBeijingDay } from '../_lib/datetime.js';
+import { esc, stripHtml, formatBeijingDay } from '../_lib/util.js';
 
 function avatarColor(username) {
   let hue = 0;
@@ -313,8 +311,6 @@ ${user.is_owner ? `        <div class="settings-section">
   <script src="/js/content.js"></script>
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
-  <script src="/js/rating-card.js"></script>
-  <script src="/js/fw-select.js"></script>
   <script>window.fw = window.fw || {}; window.fw.userPageData = ${JSON.stringify({
     username: user.username,
     userId: user.id,
@@ -363,8 +359,6 @@ function renderNotFound(username) {
   <script src="/js/page-actions/author.js"></script>
   <script src="/js/page-actions/source.js"></script>
   <script src="/js/page-actions/rating.js"></script>
-  <script src="/js/rating-card.js"></script>
-  <script src="/js/fw-select.js"></script>
 </body>
 </html>`;
 }

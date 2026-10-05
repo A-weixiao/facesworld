@@ -3,7 +3,7 @@
 
 import { json, requireModerator, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
-import { formatBeijingDate } from '../_lib/datetime.js';
+import { formatBeijingDate } from '../_lib/util.js';
 
 const MIN_DURATION_MS = 60 * 60 * 1000;           // 1 小时
 const MAX_DURATION_MS = 7 * 24 * 60 * 60 * 1000;  // 7 天

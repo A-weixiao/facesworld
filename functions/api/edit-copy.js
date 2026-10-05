@@ -6,7 +6,7 @@ import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { getInstallationToken, getFileRaw, putFile } from '../_lib/github.js';
 import { getPage } from '../_lib/pages.js';
 import { upsertDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
-import { formatBeijingDate } from '../_lib/datetime.js';
+import { formatBeijingDate } from '../_lib/util.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;

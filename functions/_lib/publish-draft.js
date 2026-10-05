@@ -7,7 +7,7 @@ import {
 } from './github.js';
 import { getPage, upsertPage, scheduleMirror } from './pages.js';
 import { getDraft, deleteDraft, scheduleDraftsMirror } from './drafts.js';
-import { formatBeijingDate } from './datetime.js';
+import { formatBeijingDate } from './util.js';
 import {
   cascadePushDown, renameSinglePage
 } from './page-rename.js';
