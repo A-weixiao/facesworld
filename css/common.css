@@ -3815,7 +3815,7 @@ html.theme-transitioning *::after {
 
   /* 8.x 底部卡片 */
   .page-action-cards {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(8, 1fr);
     margin-top: 28px;
     padding-top: 18px;
   }
@@ -3924,7 +3924,7 @@ html.theme-transitioning *::after {
 
 /* 平板：底部卡片 3 列 */
 @media (max-width: 900px) {
-  .page-action-cards { grid-template-columns: repeat(8, 1fr); }
+  .page-action-cards { grid-template-columns: repeat(4, 1fr); }
 }
 
 /* 窄手机：弹窗按钮纵向堆叠 */
