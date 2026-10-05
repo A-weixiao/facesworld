@@ -10,7 +10,16 @@ import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
 import { getInstallationToken } from '../_lib/github.js';
 import { sendMessage } from '../_lib/messages.js';
 
-const RESERVED_TAGS = ['保留页', '旧页面'];
+// 标签里包含"旧"或"保留"即视为保留标签 —— 防止"旧页面A"、"保留页2"
+// 之类的相似标签绕过限制。
+const RESERVED_KEYWORDS = ['旧', '保留'];
+
+function isReservedTag(tag) {
+  for (let i = 0; i < RESERVED_KEYWORDS.length; i++) {
+    if (tag.indexOf(RESERVED_KEYWORDS[i]) !== -1) return true;
+  }
+  return false;
+}
 const MAX_TAGS = 20;
 const MAX_TAG_LENGTH = 30;
 
@@ -50,8 +59,8 @@ export async function onRequestPost(context) {
     if (t.length > MAX_TAG_LENGTH) {
       return json({ error: '标签「' + t + '」超过 ' + MAX_TAG_LENGTH + ' 个字' }, 400);
     }
-    if (RESERVED_TAGS.indexOf(t) !== -1) {
-      return json({ error: '不能添加「' + t + '」标签' }, 400);
+    if (isReservedTag(t)) {
+      return json({ error: '标签「' + t + '」包含保留字样，不能添加' }, 400);
     }
   }
 

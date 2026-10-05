@@ -40,6 +40,8 @@
         <div class="page-action-cards${isDraft ? ' draft-mode' : ''}">
           ${isDraft ? '' : '<button type="button" class="page-action-card" id="paRate">评分</button>'}
           <button type="button" class="page-action-card" id="paEdit"${draftHide}>编辑</button>
+          <button type="button" class="page-action-card" id="paTags"${draftHide}>标签</button>
+          <button type="button" class="page-action-card" id="paRename"${draftHide}>重命名</button>
           <button type="button" class="page-action-card" id="paAuthor">作者</button>
           <a href="${esc(forumUrl)}" class="page-action-card"${draftHide}>讨论</a>
           <button type="button" class="page-action-card" id="paBacklinks"${draftHide}>反向链接</button>
@@ -70,6 +72,8 @@
           <button type="button" class="page-admin-action" id="paAllowMove">允许移动</button>
           <button type="button" class="page-admin-action danger" id="paDeleteForever">删除页面</button>
         </div>
+        <div class="page-tags-panel" id="paTagsPanel" hidden></div>
+        <div class="page-rename-panel" id="paRenamePanel" hidden></div>
         <div class="page-author-block" id="paAuthorBlock" hidden></div>
         <div class="page-source-block" id="paSourceBlock" hidden>
           <div class="page-source-header">
@@ -123,7 +127,7 @@
 
       function closeAllBlocks(exceptId) {
         ['paEditPanel', 'paAdminPanel', 'paAuthorBlock', 'paSourceBlock',
-         'paRatePanel', 'paBacklinksPanel'].forEach(function(id) {
+         'paRatePanel', 'paBacklinksPanel', 'paTagsPanel', 'paRenamePanel'].forEach(function(id) {
           if (id === exceptId) return;
           const el = document.getElementById(id);
           if (el) el.hidden = true;
@@ -143,6 +147,8 @@
         if (window.fw.pageActions.author) window.fw.pageActions.author.register(ctx);
         if (window.fw.pageActions.source) window.fw.pageActions.source.register(ctx);
         if (window.fw.pageActions.rating) window.fw.pageActions.rating.register(ctx);
+        if (window.fw.pageActions.tags) window.fw.pageActions.tags.register(ctx);
+        if (window.fw.pageActions.rename) window.fw.pageActions.rename.register(ctx);
       }
 
       // 编辑按钮
@@ -1497,4 +1503,352 @@
   }
 
   window.fw.pageActions.rating = { register: register };
+})();
+
+// ============================================================
+// 子模块：标签管理
+// ============================================================
+
+(function() {
+  'use strict';
+  window.fw = window.fw || {};
+  window.fw.pageActions = window.fw.pageActions || {};
+
+  function register(ctx) {
+    const fw = window.fw;
+    const record = ctx.record;
+    const pagePath = ctx.pagePath;
+    const esc = ctx.esc;
+    const closeAllBlocks = ctx.closeAllBlocks;
+
+    const tagsBtn = document.getElementById('paTags');
+    const tagsPanel = document.getElementById('paTagsPanel');
+    if (!tagsBtn || !tagsPanel) return;
+
+    let localTags = Array.isArray(record.tags) ? record.tags.slice() : [];
+
+    function currentUser() {
+      return fw.getCurrentUser && fw.getCurrentUser();
+    }
+
+    function canManage() {
+      const cu = currentUser();
+      if (!cu) return false;
+      const isAuthor = record.authorId != null && record.authorId === cu.id;
+      const isOwner = cu.is_owner === true;
+      return isAuthor || isOwner;
+    }
+
+    function render() {
+      const manageable = canManage();
+      const tags = localTags;
+
+      let html = '<div class="page-tags-header"><span>本页标签</span>';
+      if (manageable) {
+        html += '<button type="button" class="page-tags-add" id="paTagsAdd" title="添加标签">+</button>';
+      }
+      html += '</div>';
+
+      if (!tags.length) {
+        html += '<div class="page-tags-empty">暂无标签</div>';
+      } else {
+        html += '<div class="page-tags-list">';
+        tags.forEach(function (t) {
+          const href = '/search?tag=' + encodeURIComponent(t);
+          html += '<span class="page-tag">' +
+            '<a href="' + esc(href) + '" class="page-tag-link">' + esc(t) + '</a>';
+          if (manageable) {
+            html += '<button type="button" class="page-tag-remove" data-tag="' + esc(t) + '" title="移除">−</button>';
+          }
+          html += '</span>';
+        });
+        html += '</div>';
+      }
+
+      if (manageable) {
+        html += '<div class="page-tags-add-row" id="paTagsAddRow" hidden>' +
+          '<input type="text" id="paTagsInput" placeholder="输入标签，回车添加" autocomplete="off">' +
+          '<button type="button" class="acc-btn primary" id="paTagsSubmit">添加</button>' +
+          '<button type="button" class="acc-btn" id="paTagsCancel">取消</button>' +
+          '<div class="auth-error" id="paTagsError"></div>' +
+        '</div>';
+      }
+
+      tagsPanel.innerHTML = html;
+
+      // 绑定事件
+      const addBtn = document.getElementById('paTagsAdd');
+      const addRow = document.getElementById('paTagsAddRow');
+      const input = document.getElementById('paTagsInput');
+      const submit = document.getElementById('paTagsSubmit');
+      const cancel = document.getElementById('paTagsCancel');
+      const errEl = document.getElementById('paTagsError');
+
+      if (addBtn && addRow) {
+        addBtn.addEventListener('click', function () {
+          const willOpen = addRow.hidden;
+          addRow.hidden = !willOpen;
+          if (willOpen) input.focus();
+        });
+      }
+
+      if (cancel && addRow) {
+        cancel.addEventListener('click', function () {
+          addRow.hidden = true;
+          input.value = '';
+          errEl.textContent = '';
+        });
+      }
+
+      if (input) {
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            submit.click();
+          }
+        });
+        input.addEventListener('input', function () {
+          errEl.textContent = '';
+        });
+      }
+
+      if (submit) {
+        submit.addEventListener('click', function () {
+          const t = input.value.trim();
+          if (!t) { errEl.textContent = '请输入标签'; return; }
+          if (t.length > 30) { errEl.textContent = '标签不能超过 30 个字'; return; }
+          if (/[旧保留]/.test(t)) { errEl.textContent = '标签不能包含"旧"或"保留"'; return; }
+          if (localTags.indexOf(t) !== -1) { errEl.textContent = '该标签已存在'; return; }
+          if (localTags.length >= 20) { errEl.textContent = '标签数量已达上限'; return; }
+
+          submit.disabled = true;
+          submit.textContent = '提交中…';
+          errEl.textContent = '';
+
+          fetch('/api/set-tags', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath, addTags: [t] })
+          })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (res.ok && res.data.success) {
+              localTags = res.data.tags || localTags;
+              input.value = '';
+              const pending = res.data.pending || [];
+              if (pending.length) {
+                fw.ui.alert('标签「' + pending[0] + '」是新标签，已提交审核。\n\n管理员通过后生效。', { type: 'info' });
+              }
+              render();
+              document.getElementById('paTagsAddRow').hidden = true;
+            } else {
+              errEl.textContent = (res.data && res.data.error) || '提交失败';
+            }
+          })
+          .catch(function (e) { errEl.textContent = '网络错误：' + e.message; })
+          .finally(function () {
+            submit.disabled = false;
+            submit.textContent = '添加';
+          });
+        });
+      }
+
+      const removeBtns = tagsPanel.querySelectorAll('.page-tag-remove');
+      for (let i = 0; i < removeBtns.length; i++) {
+        removeBtns[i].addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const t = this.getAttribute('data-tag');
+          if (!t) return;
+          this.disabled = true;
+
+          fetch('/api/set-tags', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pagePath, removeTags: [t] })
+          })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (res.ok && res.data.success) {
+              localTags = res.data.tags || [];
+              render();
+            } else {
+              fw.ui.alert('移除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+              this.disabled = false;
+            }
+          })
+          .catch(function (e) {
+            fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          });
+        });
+      }
+    }
+
+    tagsBtn.addEventListener('click', function () {
+      const willOpen = tagsPanel.hidden;
+      closeAllBlocks('paTagsPanel');
+      if (!willOpen) { tagsPanel.hidden = true; return; }
+      tagsPanel.hidden = false;
+      render();
+    });
+  }
+
+  window.fw.pageActions.tags = { register: register };
+})();
+
+
+// ============================================================
+// 子模块：重命名（标题 + 文件名）
+// ============================================================
+
+(function() {
+  'use strict';
+  window.fw = window.fw || {};
+  window.fw.pageActions = window.fw.pageActions || {};
+
+  function register(ctx) {
+    const fw = window.fw;
+    const record = ctx.record;
+    const pagePath = ctx.pagePath;
+    const esc = ctx.esc;
+    const closeAllBlocks = ctx.closeAllBlocks;
+
+    const renameBtn = document.getElementById('paRename');
+    const renamePanel = document.getElementById('paRenamePanel');
+    if (!renameBtn || !renamePanel) return;
+
+    const oldPathOnly = pagePath.replace(/^\//, '');
+    const oldPathNoExt = oldPathOnly.replace(/\.html?$/i, '');
+
+    function canManage() {
+      const cu = fw.getCurrentUser && fw.getCurrentUser();
+      if (!cu) return false;
+      const isAuthor = record.authorId != null && record.authorId === cu.id;
+      const isOwner = cu.is_owner === true;
+      return isAuthor || isOwner;
+    }
+
+    function render() {
+      const manageable = canManage();
+
+      if (!manageable) {
+        renamePanel.innerHTML =
+          '<div class="page-rename-header"><span>重命名</span></div>' +
+          '<div class="page-rename-empty">只有原作者或站长可以重命名此页面</div>';
+        return;
+      }
+
+      renamePanel.innerHTML =
+        '<div class="page-rename-header"><span>重命名</span></div>' +
+        '<div class="page-rename-row">' +
+          '<label class="page-rename-label">标题</label>' +
+          '<input type="text" id="paRenameTitle" value="' + esc(record.title || '') + '" autocomplete="off">' +
+        '</div>' +
+        '<div class="page-rename-row">' +
+          '<label class="page-rename-label">文件名</label>' +
+          '<input type="text" id="paRenamePath" value="' + esc(oldPathNoExt) + '" autocomplete="off">' +
+          '<span class="page-rename-suffix">.html</span>' +
+        '</div>' +
+        '<div class="page-rename-hint">只能包含小写字母、数字、连字符、点；不能以 trimmed- 或 old- 开头</div>' +
+        '<div class="auth-error" id="paRenameError"></div>' +
+        '<div class="page-rename-actions">' +
+          '<button type="button" class="acc-btn primary" id="paRenameSubmit">保存</button>' +
+        '</div>';
+
+      const titleInput = document.getElementById('paRenameTitle');
+      const pathInput = document.getElementById('paRenamePath');
+      const errEl = document.getElementById('paRenameError');
+      const submitBtn = document.getElementById('paRenameSubmit');
+
+      titleInput.addEventListener('input', function () { errEl.textContent = ''; });
+      pathInput.addEventListener('input', function () { errEl.textContent = ''; });
+
+      submitBtn.addEventListener('click', async function () {
+        const newTitle = titleInput.value.trim();
+        const newPathNoExt = pathInput.value.trim().replace(/\.html?$/i, '');
+
+        if (!newTitle) { errEl.textContent = '标题不能为空'; return; }
+        if (!newPathNoExt) { errEl.textContent = '文件名不能为空'; return; }
+
+        if (!/^[a-zA-Z0-9_\-\.]+$/.test(newPathNoExt)) {
+          errEl.textContent = '文件名只能包含字母、数字、下划线、连字符和点';
+          return;
+        }
+        if (/^(trimmed-|old-)/i.test(newPathNoExt)) {
+          errEl.textContent = '文件名称不能以 trimmed- 或 old- 开头';
+          return;
+        }
+
+        const newPath = newPathNoExt + '.html';
+        const pathChanged = newPath !== oldPathOnly;
+        const titleChanged = newTitle !== record.title;
+
+        if (!pathChanged && !titleChanged) {
+          errEl.textContent = '没有变化';
+          return;
+        }
+
+        if (pathChanged) {
+          const ok = await fw.ui.confirm(
+            '文件名将从：\n  ' + oldPathOnly + '\n改为：\n  ' + newPathNoExt +
+            '\n\n页面 URL 会改变。旧链接将失效。确定继续？',
+            { title: '重命名', type: 'warn' }
+          );
+          if (!ok) return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = '保存中…';
+        errEl.textContent = '';
+
+        try {
+          const payload = { path: pagePath };
+          if (titleChanged) payload.newTitle = newTitle;
+          if (pathChanged) payload.newPath = newPath;
+
+          const r = await fetch('/api/rename-page', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await r.json();
+
+          if (r.ok && data.success) {
+            if (pathChanged) {
+              await fw.ui.alert(
+                '重命名成功。\n\n页面已移至：/' + data.to + '\n\n即将跳转到新地址。',
+                { type: 'success' }
+              );
+              location.href = '/' + data.to;
+              return;
+            }
+            await fw.ui.alert('已保存。', { type: 'success' });
+            record.title = newTitle;
+            render();
+          } else {
+            errEl.textContent = (data && data.error) || '保存失败';
+            submitBtn.disabled = false;
+            submitBtn.textContent = '保存';
+          }
+        } catch (e) {
+          errEl.textContent = '网络错误：' + e.message;
+          submitBtn.disabled = false;
+          submitBtn.textContent = '保存';
+        }
+      });
+    }
+
+    renameBtn.addEventListener('click', function () {
+      const willOpen = renamePanel.hidden;
+      closeAllBlocks('paRenamePanel');
+      if (!willOpen) { renamePanel.hidden = true; return; }
+      renamePanel.hidden = false;
+      render();
+    });
+  }
+
+  window.fw.pageActions.rename = { register: register };
 })();

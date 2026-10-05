@@ -396,10 +396,13 @@
 
       let targetPath = '';
       let reportId = '';
+      let tagReviewId = '';
       let isImage = false;
       const hash = location.hash || '';
       const mPath = hash.match(/^#path=(.+)$/);
       const mReport = hash.match(/^#report=(.+)$/);
+
+      const mTag = hash.match(/^#tag=(.+)$/);
 
       if (mPath) {
         try { targetPath = decodeURIComponent(mPath[1]); }
@@ -407,9 +410,13 @@
       } else if (mReport) {
         try { reportId = decodeURIComponent(mReport[1]); }
         catch (e) { reportId = mReport[1]; }
+      } else if (mTag) {
+        try { tagReviewId = decodeURIComponent(mTag[1]); }
+        catch (e) { tagReviewId = mTag[1]; }
       }
       targetPath = targetPath.trim().replace(/^\//, '');
       reportId = reportId.trim();
+      tagReviewId = tagReviewId.trim();
 
       const STATUS_LABEL = {
         pending: '待审核',
@@ -510,6 +517,124 @@
         if (banBtn) banBtn.addEventListener('click', function() {
           openBanModal(comment.authorId, comment.author);
         });
+      }
+
+      function loadTagReview() {
+        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
+        fetch('/api/tag-review-info?id=' + encodeURIComponent(tagReviewId), {
+          credentials: 'same-origin'
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              contentEl.innerHTML = '<div class="rv-error">' +
+                esc((res.data && res.data.error) || '加载失败') + '</div>';
+              return;
+            }
+            if (res.data.forbidden) {
+              contentEl.innerHTML =
+                '<div class="rv-notice">' +
+                  '<div class="rv-notice-title">无权限</div>' +
+                  '你没有权限查看此标签审核。' +
+                '</div>';
+              return;
+            }
+            renderTagReview(res.data);
+          })
+          .catch(function (e) {
+            contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
+          });
+      }
+
+      function renderTagReview(info) {
+        const statusMap = {
+          pending: '待审核',
+          approved: '已通过',
+          rejected: '已拒绝'
+        };
+
+        let actionsHtml = '';
+        if (info.canDecide) {
+          actionsHtml =
+            '<div class="rv-actions">' +
+              '<button type="button" class="rv-btn approve" id="trApprove">通过</button>' +
+              '<button type="button" class="rv-btn reject" id="trReject">拒绝</button>' +
+            '</div>';
+        } else if (info.status === 'approved') {
+          actionsHtml = '<div class="rv-error">已通过。</div>';
+        } else if (info.status === 'rejected') {
+          actionsHtml = '<div class="rv-error">已被拒绝。' +
+            (info.rejectReason ? '<br>原因：' + esc(info.rejectReason) : '') +
+          '</div>';
+        } else {
+          actionsHtml = '<div class="rv-error">你没有权限审核。</div>';
+        }
+
+        contentEl.innerHTML =
+          '<a class="rv-back-link" href="#">← 返回列表</a>' +
+          '<div class="rv-header">' +
+            '<div class="rv-title">标签审核 · ' + esc(info.tag) + '</div>' +
+            '<div class="rv-status ' + esc(info.status || '') + '">' +
+              esc(statusMap[info.status] || info.status) +
+            '</div>' +
+          '</div>' +
+          '<div class="report-meta">' +
+            '页面：<strong>' + esc(info.pagePath) + '</strong><br>' +
+            '申请者：<strong>' + esc(info.author || '未知') + '</strong>' +
+          '</div>' +
+          actionsHtml;
+
+        const approveBtn = document.getElementById('trApprove');
+        const rejectBtn = document.getElementById('trReject');
+        if (approveBtn) {
+          approveBtn.addEventListener('click', function () { tagDecide('approve'); });
+        }
+        if (rejectBtn) {
+          rejectBtn.addEventListener('click', function () { tagDecide('reject'); });
+        }
+      }
+
+      async function tagDecide(decision) {
+        let reason = '';
+        if (decision === 'reject') {
+          const ok = await window.fw.ui.confirm('确定拒绝？', { type: 'warn' });
+          if (!ok) return;
+          const r = await window.fw.ui.prompt('拒绝原因（可选）', {
+            placeholder: '例如：不符合标签规范',
+            defaultValue: ''
+          });
+          if (r === null) return;
+          reason = r;
+        } else {
+          const ok = await window.fw.ui.confirm('确定通过？标签将添加到该页面。', { type: 'warn' });
+          if (!ok) return;
+        }
+
+        const allBtns = contentEl.querySelectorAll('.rv-btn');
+        for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = true;
+
+        try {
+          const r = await fetch('/api/tag-review-decision', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: tagReviewId, decision: decision, reason: reason })
+          });
+          const data = await r.json();
+          if (r.ok && data.success) {
+            await window.fw.ui.alert(
+              decision === 'approve' ? '已通过。' : '已拒绝。',
+              { type: 'success' }
+            );
+            loadTagReview();
+          } else {
+            await window.fw.ui.alert('操作失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+            for (let j = 0; j < allBtns.length; j++) allBtns[j].disabled = false;
+          }
+        } catch (e) {
+          await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          for (let k = 0; k < allBtns.length; k++) allBtns[k].disabled = false;
+        }
       }
 
       async function reportDecide(decision) {
@@ -689,8 +814,9 @@
             const drafts = res.data.drafts || [];
             const images = res.data.images || [];
             const reports = res.data.reports || [];
+            const tags = res.data.tags || [];
 
-            if (!drafts.length && !images.length && !reports.length) {
+            if (!drafts.length && !images.length && !reports.length && !tags.length) {
               contentEl.innerHTML = '<div class="rv-list-empty">暂无待审核项</div>';
               return;
             }
@@ -738,6 +864,26 @@
                       '<span class="rv-list-meta">' +
                         (authorHtml ? authorHtml + '<br>' : '') +
                         esc(fw.util.formatTime(d.createdAt)) +
+                      '</span>' +
+                    '</a>';
+                  }).join('') +
+                '</div>' +
+              '</div>';
+            }
+
+            if (tags.length) {
+              html += '<div class="rv-list-section">' +
+                '<div class="rv-list-section-title">标签（' + tags.length + '）</div>' +
+                '<div class="rv-list">' +
+                  tags.map(function (t) {
+                    return '<a class="rv-list-item" href="#tag=' +
+                      encodeURIComponent(t.id) + '">' +
+                      '<span class="rv-list-type draft">标签</span>' +
+                      '<span class="rv-list-title">' + esc(t.tag) + ' · ' +
+                        esc(t.page_path) + '</span>' +
+                      '<span class="rv-list-meta">' +
+                        'by ' + esc(t.author_name || '未知') + '<br>' +
+                        esc(fw.util.formatTime(t.created_at)) +
                       '</span>' +
                     '</a>';
                   }).join('') +
@@ -918,10 +1064,11 @@
           loadReport();
           return;
         }
+        if (tagReviewId) {
+          loadTagReview();
+          return;
+        }
 
-        // 无路径 → 显示列表。
-        // 少了这段，/review（不带 hash）会去请求 path= 的空参数，
-        // 后端返回"路径不合法"。
         if (!targetPath) {
           showList();
           return;
@@ -966,13 +1113,15 @@
           });
       }
 
-      window.addEventListener('hashchange', function() {
+      window.addEventListener('hashchange', function () {
         const hash = location.hash || '';
         const mPath = hash.match(/^#path=(.+)$/);
         const mReport = hash.match(/^#report=(.+)$/);
+        const mTag = hash.match(/^#tag=(.+)$/);
 
         targetPath = '';
         reportId = '';
+        tagReviewId = '';
 
         if (mPath) {
           try { targetPath = decodeURIComponent(mPath[1]).trim().replace(/^\//, ''); }
@@ -980,6 +1129,9 @@
         } else if (mReport) {
           try { reportId = decodeURIComponent(mReport[1]).trim(); }
           catch (e) { reportId = mReport[1].trim(); }
+        } else if (mTag) {
+          try { tagReviewId = decodeURIComponent(mTag[1]).trim(); }
+          catch (e) { tagReviewId = mTag[1].trim(); }
         }
         loadInfo();
       });
