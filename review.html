@@ -353,6 +353,83 @@
       gap: 8px;
       justify-content: flex-end;
     }
+
+    .rv-stats-link-wrap {
+      margin-bottom: 16px;
+      text-align: right;
+    }
+    .rv-stats-link {
+      display: inline-block;
+      padding: 6px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-link);
+      text-decoration: none;
+      font-size: 0.82rem;
+      letter-spacing: 1px;
+      border-radius: 3px;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .rv-stats-link:hover {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+      border-color: var(--border-hover);
+    }
+    .rv-stats-hint {
+      padding: 10px 14px;
+      background: var(--bg-card);
+      border-left: 3px solid var(--border-hover);
+      border-radius: 0 4px 4px 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+      margin-bottom: 16px;
+    }
+    .rv-stats-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rv-stat-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      flex-wrap: wrap;
+    }
+    .rv-stat-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .rv-stat-name {
+      font-size: 1rem;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+    .rv-stat-name-link {
+      color: inherit;
+      text-decoration: none;
+    }
+    .rv-stat-name-link:hover { color: var(--text-link-hover); }
+    .rv-stat-meta {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+    .rv-stat-actions {
+      flex-shrink: 0;
+    }
+    .rv-stat-ban {
+      padding: 6px 16px;
+      font-size: 0.82rem;
+      min-width: auto;
+      flex: 0 0 auto;
+    }
   </style>
 </head>
 <body>
@@ -397,6 +474,7 @@
       let targetPath = '';
       let reportId = '';
       let tagReviewId = '';
+      let statsMode = false;
       let isImage = false;
       const hash = location.hash || '';
       const mPath = hash.match(/^#path=(.+)$/);
@@ -404,7 +482,9 @@
 
       const mTag = hash.match(/^#tag=(.+)$/);
 
-      if (mPath) {
+      if (hash === '#stats') {
+        statsMode = true;
+      } else if (mPath) {
         try { targetPath = decodeURIComponent(mPath[1]); }
         catch (e) { targetPath = mPath[1]; }
       } else if (mReport) {
@@ -592,6 +672,91 @@
         if (rejectBtn) {
           rejectBtn.addEventListener('click', function () { tagDecide('reject'); });
         }
+      }
+
+      function loadStats() {
+        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
+        fetch('/api/report-stats', { credentials: 'same-origin' })
+          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+          .then(function(res) {
+            if (!res.ok) {
+              contentEl.innerHTML = '<div class="rv-notice">' +
+                '<div class="rv-notice-title">加载失败</div>' +
+                esc((res.data && res.data.error) || '未知错误') +
+              '</div>';
+              return;
+            }
+            renderStats(res.data.stats || []);
+          })
+          .catch(function(e) {
+            contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
+          });
+      }
+
+      function renderStats(stats) {
+        const head =
+          '<a class="rv-back-link" href="#">← 返回列表</a>' +
+          '<div class="rv-header">' +
+            '<div class="rv-title">举报统计</div>' +
+            '<div class="rv-status">按被举报次数排序</div>' +
+          '</div>' +
+          '<div class="rv-stats-hint">' +
+            '用于识别反复违规的用户。被举报次数多但都"已忽略"，可能只是争议内容；' +
+            '被举报次数多且"已删除"占比高，是升级处置的主要依据。' +
+          '</div>';
+
+        if (!stats.length) {
+          contentEl.innerHTML = head + '<div class="rv-list-empty">暂无举报记录</div>';
+          return;
+        }
+
+        const rowsHtml = stats.map(function (s) {
+          const nameHtml = s.deleted
+            ? '<span class="deleted-user">' + esc(s.usernameSnapshot || 'de-registered') + '</span>'
+            : (function () {
+                let h = esc(s.username);
+                if (s.isOwner) h += '<span class="role-tag owner">站长</span>';
+                else if (s.isAdmin) h += '<span class="role-tag admin">管理员</span>';
+                return h;
+              })();
+
+          const timeRange = (s.firstAt && s.lastAt && s.firstAt !== s.lastAt)
+            ? fw.util.formatTime(s.firstAt) + ' ~ ' + fw.util.formatTime(s.lastAt)
+            : fw.util.formatTime(s.lastAt || s.firstAt || 0);
+
+          const nameLink = s.deleted
+            ? nameHtml
+            : '<a href="/users/' + encodeURIComponent(s.username) + '" target="_blank" rel="noopener" class="rv-stat-name-link">' + nameHtml + '</a>';
+
+          const banBtn = (!s.deleted && !s.isOwner)
+            ? '<button type="button" class="rv-btn ban rv-stat-ban" data-id="' + s.authorId + '" data-name="' + escapeAttr(s.username || '') + '">封禁</button>'
+            : '';
+
+          return '<div class="rv-stat-item">' +
+            '<div class="rv-stat-main">' +
+              '<div class="rv-stat-name">' + nameLink + '</div>' +
+              '<div class="rv-stat-meta">' +
+                '共 <strong>' + s.total + '</strong> 次举报 · ' +
+                '待处理 ' + s.pending + ' · ' +
+                '已删除 ' + s.deletedCount + ' · ' +
+                '已忽略 ' + s.ignored +
+                '<br><span style="color:var(--text-muted);font-size:0.72rem;">' + esc(timeRange) + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="rv-stat-actions">' + banBtn + '</div>' +
+          '</div>';
+        }).join('');
+
+        contentEl.innerHTML = head + '<div class="rv-stats-list">' + rowsHtml + '</div>';
+
+        contentEl.querySelectorAll('.rv-stat-ban').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const id = Number(this.getAttribute('data-id'));
+            const name = this.getAttribute('data-name');
+            if (!id) return;
+            openBanModal(id, name);
+          });
+        });
       }
 
       async function tagDecide(decision) {
@@ -816,12 +981,16 @@
             const reports = res.data.reports || [];
             const tags = res.data.tags || [];
 
+            const statsLink = '<div class="rv-stats-link-wrap">' +
+              '<a class="rv-stats-link" href="#stats">举报统计 →</a>' +
+            '</div>';
+
             if (!drafts.length && !images.length && !reports.length && !tags.length) {
-              contentEl.innerHTML = '<div class="rv-list-empty">暂无待审核项</div>';
+              contentEl.innerHTML = statsLink + '<div class="rv-list-empty">暂无待审核项</div>';
               return;
             }
 
-            let html = '';
+            let html = statsLink;
 
             if (drafts.length) {
               html += '<div class="rv-list-section">' +
@@ -1060,6 +1229,10 @@
       }
 
       function loadInfo() {
+        if (statsMode) {
+          loadStats();
+          return;
+        }
         if (reportId) {
           loadReport();
           return;
@@ -1122,8 +1295,11 @@
         targetPath = '';
         reportId = '';
         tagReviewId = '';
+        statsMode = false;
 
-        if (mPath) {
+        if (hash === '#stats') {
+          statsMode = true;
+        } else if (mPath) {
           try { targetPath = decodeURIComponent(mPath[1]).trim().replace(/^\//, ''); }
           catch (e) { targetPath = mPath[1].trim().replace(/^\//, ''); }
         } else if (mReport) {
