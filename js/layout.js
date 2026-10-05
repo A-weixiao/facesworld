@@ -62,14 +62,6 @@
       </ul>
     </div>
     <div class="sidebar-section">
-      <div class="section-title">创作资源</div>
-      <ul>
-        <li><a href="/local--files">站内图片</a></li>
-        <li><a href="/themes">原创板式</a></li>
-        <li><a href="/tutorial">创作者教程</a></li>
-      </ul>
-    </div>
-    <div class="sidebar-section">
       <div class="section-title">页面</div>
       <ul>
         <li><a href="/regions">区域</a></li>
@@ -82,6 +74,14 @@
         <li><a href="/random-event">随机事件</a></li>
         <li><a href="/old-hub">旧页面</a></li>
         <li><a href="/trimmed-hub">保留页</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="section-title">创作资源</div>
+      <ul>
+        <li><a href="/local--files">站内图片</a></li>
+        <li><a href="/themes">原创板式</a></li>
+        <li><a href="/tutorial">创作者教程</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
