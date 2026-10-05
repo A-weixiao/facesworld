@@ -58,13 +58,15 @@ export async function onRequestPost(context) {
 
     await env.DB.prepare(
       'INSERT INTO comment_reports ' +
-      '(id, comment_id, comment_path, reporter_id, reporter_name, reason, note, status, created_at) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      '(id, comment_id, comment_path, reporter_id, reporter_name, reason, note, status, created_at, comment_author_id, comment_author_name) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ).bind(
       reportId, commentId, fullPath,
       user.id, user.username,
       reason, note || null,
-      'pending', now
+      'pending', now,
+      comment.author_id != null ? comment.author_id : null,
+      comment.author || null
     ).run();
 
     // 通知最近活跃的 2 个审核者（管理员或站长，不含举报人自己、不含被举报者）
