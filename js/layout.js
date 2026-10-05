@@ -62,6 +62,14 @@
       </ul>
     </div>
     <div class="sidebar-section">
+      <div class="section-title">创作资源</div>
+      <ul>
+        <li><a href="/local--files">站内图片</a></li>
+        <li><a href="/themes">原创板式</a></li>
+        <li><a href="/tutorial">创作者教程</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
       <div class="section-title">页面</div>
       <ul>
         <li><a href="/regions">区域</a></li>
@@ -77,18 +85,10 @@
       </ul>
     </div>
     <div class="sidebar-section">
-      <div class="section-title">创作者工具</div>
-      <ul>
-        <li><a href="/local--files">站内图片</a></li>
-        <li><a href="/tutorial">创作者教程</a></li>
-      </ul>
-    </div>
-    <div class="sidebar-section">
       <div class="section-title">功能与管理</div>
       <ul>
         <li><a href="/search">页面搜索</a></li>
         <li><a href="/users">用户搜索</a></li>
-        <li><a href="/themes">原创板式</a></li>
         <li><a href="/review">审核页</a></li>
       </ul>
     </div>
@@ -106,6 +106,8 @@
         <a href="/terms">用户服务协议</a>
         <span class="footer-sep">·</span>
         <a href="/privacy">隐私政策</a>
+        <span class="footer-sep">·</span>
+        <a href="/privacy#版权投诉">版权投诉</a>
       </div>
       <div>© Face's World维基 · 未经许可，禁止转载或商用</div>
     `;
