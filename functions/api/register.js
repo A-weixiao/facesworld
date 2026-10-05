@@ -7,6 +7,7 @@ import {
   createSession, SESSION_DAYS
 } from '../_lib/auth.js';
 import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
+import { sendMessage } from '../_lib/messages.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -89,6 +90,29 @@ export async function onRequestPost(context) {
   const full = await env.DB.prepare(
     'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size FROM users WHERE id = ?'
   ).bind(userId).first();
+
+  // 发送欢迎消息 —— 顺带告诉新人个人主页的存在
+  // 失败不影响注册
+  try {
+    const welcome =
+      '# Face\'s World 维基欢迎你，' + full.username + '=）\n\n' +
+      '别误会啊，这可不是我特意来欢迎你的，只是欢迎的模板而已，不要想多了！'
+      '就在你登进来的这一刻，已经有 ' + (pagesRow?.c || '不少') + ' 篇条目待在这里了。 乱七八糟什么题材都有。\n' +
+      '才、才不是给你看的呢！\n' +
+      '随便逛随便逛，爱看哪篇是你的自由，不过…我、我才不想让你看我的网站呢！\n\n' +
+      '要是脑子一热，打算写点东西留在这里，[沙盒站](/sandbox)倒是还有空位。\n' +
+      '…… 才不是专门留给你的！只是刚好空着而已！\n\n' +
+      '先看完[创作者教程](/tutorial)再动笔。 要是乱写一通踩满坑，之后跑来哭唧唧找我诉苦，我才不会搭理你呢！\n' +
+      '---\n\n' +
+      '你的个人主页： /users/' + full.username + '\n' +
+      '点右上角你自己的用户名也能进去，这点都要我特意说，真是麻烦!\n' +
+      '碰到搞不定、想不通的事，你可以给站长发站内消息。 但是不许催回复！我才不想看你的消息！\n' +
+      '—— Face\'s World';
+
+    await sendMessage(env, userId, welcome, null);
+  } catch (e) {
+    console.warn('[register] 欢迎消息发送失败:', e.message);
+  }
 
   return json(
     {

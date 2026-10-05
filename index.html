@@ -81,6 +81,25 @@
       margin: 0 auto 6px;
     }
 
+    .home-stats {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-dotted);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+    }
+    .home-stats span {
+      display: inline-block;
+      margin: 0 10px;
+    }
+    .home-stats strong {
+      color: var(--text-secondary);
+      font-weight: bold;
+      margin-right: 4px;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
     .home-section {
       margin-bottom: 28px;
       padding-bottom: 20px;
@@ -321,6 +340,7 @@
           <h2>欢迎来到 Face's World</h2>
           <p>你好，我们非常欢迎你的到来，快来和我们玩吧！！！=）</p>
           <p>虽然再也回不去了……</p>
+          <div class="home-stats" id="homeStats" hidden></div>
         </div>
 
         <div class="home-section">

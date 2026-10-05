@@ -117,6 +117,26 @@
     });
   }
 
+  // 站点统计
+  (function loadStats() {
+    const el = document.getElementById('homeStats');
+    if (!el) return;
+
+    fetch('/api/site-stats')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (s) {
+        if (!s) return;
+        const parts = [];
+        parts.push('<span><strong>' + s.pages + '</strong>个页面</span>');
+        parts.push('<span><strong>' + s.users + '</strong>位用户</span>');
+        parts.push('<span><strong>' + s.comments + '</strong>条评论</span>');
+        parts.push('<span><strong>' + s.themes + '</strong>个板式</span>');
+        el.innerHTML = parts.join('<span>·</span>');
+        el.hidden = false;
+      })
+      .catch(function () {});
+  })();
+
   // 加载"新增"列表
   function loadNew() {
     fetch('/api/pages')

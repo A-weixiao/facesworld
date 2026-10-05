@@ -144,8 +144,8 @@
 
       item.classList.add('msg-expanded');
       detailEl.hidden = false;
-      detailEl.innerHTML = (typeof window.fw.renderUserContent === 'function')
-        ? window.fw.renderUserContent(m.content)
+      detailEl.innerHTML = (typeof window.fw.renderMarkdown === 'function')
+        ? window.fw.renderMarkdown(m.content)
         : esc(m.content).replace(/\n/g, '<br>');
 
       if (!m.read_at) {
