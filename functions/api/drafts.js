@@ -319,8 +319,7 @@ ${themeLink}  <!-- STYLE_START -->
   ${S} src="/js/account.js">${E}
   ${S} src="/js/page-actions.js">${E}
 </body>
-</html>
-`;
+</html>`;
 }
 
 function formatDate(d) {
