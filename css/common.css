@@ -2975,7 +2975,8 @@ select.settings-select[hidden],
 }
 
 .forum-content code,
-.msg-detail code {
+.msg-detail code,
+.region-content code {
   padding: 1px 6px;
   background: var(--bg-sidebar);
   border: 1px solid var(--border-light);
@@ -2983,6 +2984,10 @@ select.settings-select[hidden],
   font-family: 'Courier New', Courier, monospace;
   font-size: 0.88em;
   color: var(--text-primary);
+  /* 长代码串（如 document.addEventListener(...)）无空格时
+     允许在任意字符处断行，避免撑破容器 */
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .mention {
