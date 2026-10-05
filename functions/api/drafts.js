@@ -235,7 +235,7 @@ function buildThemeShowcaseHtml(themeId, meta) {
     '  ' + S + ' src="/js/content.js">' + E,
     '  ' + S + ' src="/js/account.js">' + E,
     '</body>',
-    '</html>',
+    '</html>'
   ].join('\n');
 }
 
