@@ -62,6 +62,12 @@
       </ul>
     </div>
     <div class="sidebar-section">
+      <div class="section-title">社区</div>
+      <ul>
+        <li><a href="/rules">站规</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
       <div class="section-title">页面</div>
       <ul>
         <li><a href="/regions">区域</a></li>

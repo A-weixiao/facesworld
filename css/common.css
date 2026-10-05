@@ -392,28 +392,28 @@ html.sidebar-collapsed .left-sidebar {
   border-bottom-color: var(--border-hover);
 }
 
-/* 第二组（页面导航）：双列网格布局 */
-.left-sidebar .sidebar-section:nth-child(2) ul {
+/* 第三组（页面导航）：双列网格布局 */
+.left-sidebar .sidebar-section:nth-child(3) ul {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0;
 }
-.left-sidebar .sidebar-section:nth-child(2) ul li {
+.left-sidebar .sidebar-section:nth-child(3) ul li {
   margin-bottom: 0;
   border-bottom: none;
 }
-.left-sidebar .sidebar-section:nth-child(2) ul li a {
+.left-sidebar .sidebar-section:nth-child(3) ul li a {
   font-size: 0.95rem;
   padding: 4px 6px;
   border-bottom: 1px dotted var(--border-dotted);
   text-align: left;
 }
-.left-sidebar .sidebar-section:nth-child(2) ul li a:hover {
+.left-sidebar .sidebar-section:nth-child(3) ul li a:hover {
   background: var(--nav-hover-bg);
 }
 
-.left-sidebar .sidebar-section:not(:nth-child(2)) ul { display: block; }
-.left-sidebar .sidebar-section:not(:nth-child(2)) ul li a {
+.left-sidebar .sidebar-section:not(:nth-child(3)) ul { display: block; }
+.left-sidebar .sidebar-section:not(:nth-child(3)) ul li a {
   font-size: 0.95rem;
   padding: 3px 0;
   text-align: left;
@@ -638,6 +638,67 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
 /* ================================================================
    4. 通用排版
    ================================================================ */
+
+/* --- 通用目录（创作者教程 / 站规共用） --- */
+
+.wiki-toc {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px 24px;
+  margin: 16px 0 28px;
+  padding: 18px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+}
+
+.wiki-toc-title {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border-dotted);
+}
+
+.wiki-toc ul {
+  list-style: none;
+  padding: 0 !important;
+  margin: 0;
+}
+.wiki-toc li {
+  padding: 3px 0;
+  font-size: 0.88rem;
+  border: none;
+}
+.wiki-toc li.wiki-toc-sub {
+  padding-left: 16px;
+  font-size: 0.82rem;
+}
+.wiki-toc a {
+  color: var(--text-link);
+  text-decoration: none;
+}
+.wiki-toc a:hover { color: var(--text-link-hover); }
+
+/* 占满整行的块（放在双列网格下方） */
+.wiki-toc-full {
+  grid-column: 1 / -1;
+  border-top: 1px dashed var(--border-dotted);
+  padding-top: 14px;
+  margin-top: 4px;
+}
+.wiki-toc-full ul {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 20px;
+}
+
+@media (max-width: 768px) {
+  .wiki-toc { grid-template-columns: 1fr; }
+  .wiki-toc-full ul { grid-template-columns: 1fr; }
+}
 
 .placeholder-content {
   padding: 40px 20px;

@@ -8,41 +8,6 @@
   <script src="/js/theme-init.js"></script>
   <link rel="stylesheet" href="/css/common.css">
   <style>
-    .tut-toc {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 14px 24px;
-      margin: 16px 0 28px;
-      padding: 18px 20px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-radius: 4px;
-    }
-    .tut-toc-title {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      padding-bottom: 6px;
-      margin-bottom: 8px;
-      border-bottom: 1px solid var(--border-dotted);
-    }
-    .tut-toc ul {
-      list-style: none;
-      padding: 0 !important;
-      margin: 0;
-    }
-    .tut-toc li {
-      padding: 3px 0;
-      font-size: 0.88rem;
-      border: none;
-    }
-    .tut-toc a {
-      color: var(--text-link);
-      text-decoration: none;
-    }
-    .tut-toc a:hover { color: var(--text-link-hover); }
-
     .region-content code {
       padding: 1px 6px;
       background: var(--bg-sidebar);
@@ -207,7 +172,6 @@
     }
 
     @media (max-width: 768px) {
-      .tut-toc { grid-template-columns: 1fr; }
       .tut-code { font-size: 0.76rem; padding: 10px 12px; }
       .var-table { font-size: 0.78rem; }
       .var-table th, .var-table td { padding: 5px 7px; }
@@ -236,9 +200,9 @@
           本教程面向所有想要为 Face's World 维基写页面的创作者。
         </p>
 
-        <div class="tut-toc">
+        <div class="wiki-toc">
           <div>
-            <div class="tut-toc-title">一、基础</div>
+            <div class="wiki-toc-title">一、基础</div>
             <ul>
               <li><a href="#sec-create">1. 创建你的第一个页面</a></li>
               <li><a href="#sec-text">2. 文本格式</a></li>
@@ -249,7 +213,7 @@
             </ul>
           </div>
           <div>
-            <div class="tut-toc-title">二、写作组件</div>
+            <div class="wiki-toc-title">二、写作组件</div>
             <ul>
               <li><a href="#sec-link">7. 链接</a></li>
               <li><a href="#sec-image">8. 图片块</a></li>
@@ -261,7 +225,7 @@
             </ul>
           </div>
           <div>
-            <div class="tut-toc-title">三、进阶</div>
+            <div class="wiki-toc-title">三、进阶</div>
             <ul>
               <li><a href="#sec-modal">14. 弹窗</a></li>
               <li><a href="#sec-draft">15. 草稿与审核流程</a></li>
@@ -271,7 +235,7 @@
             </ul>
           </div>
           <div>
-            <div class="tut-toc-title">四、高级</div>
+            <div class="wiki-toc-title">四、高级</div>
             <ul>
               <li><a href="#sec-css-basic">19. 在页面内写 CSS</a></li>
               <li><a href="#sec-css-vars">20. 常用 CSS 变量</a></li>
@@ -280,7 +244,7 @@
             </ul>
           </div>
           <div>
-            <div class="tut-toc-title">五、自定义板式</div>
+            <div class="wiki-toc-title">五、自定义板式</div>
             <ul>
               <li><a href="#sec-theme">23. 板式基础</a></li>
               <li><a href="#sec-theme-required">24. 必选变量清单</a></li>
