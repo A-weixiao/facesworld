@@ -48,7 +48,7 @@
 
   function renderEditor(initialContent) {
     contentEl.innerHTML = `
-      <div class="h3-title">编辑板式 · ${fw.esc(themeId)}.css</div>
+      <div class="page-title">编辑板式 · ${fw.esc(themeId)}.css</div>
       <div class="theme-editor">
         <div class="theme-editor-header">
           <span class="theme-editor-status" id="teStatus">已加载</span>

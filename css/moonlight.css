@@ -245,8 +245,11 @@
   opacity: 1;
 }
 
-[data-theme="moonlight"] :is(.h3-title, .sub-head, h1, h2, h3) {
+[data-theme="moonlight"] :is(.page-title, .h3-title, .sub-head, h1, h2, h3) {
   color: var(--text-primary);
+}
+[data-theme="moonlight"] .page-title {
+  border-bottom-color: rgba(74, 138, 189, 0.55);
 }
 [data-theme="moonlight"] .h3-title {
   border-bottom-color: rgba(74, 138, 189, 0.55);

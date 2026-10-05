@@ -727,6 +727,30 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   opacity: 0.5;
 }
 
+/* 页面标题 —— 每页顶部的主标题，比章节标题稍大 */
+.page-title {
+  font-size: clamp(1.55rem, 1.2vw + 1rem, 1.8rem);
+  font-weight: bold;
+  color: var(--text-primary);
+  letter-spacing: 3px;
+  margin: 0 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--border-main);
+}
+
+/* 章节标题 —— 页面内部的章节头 */
+.h3-title {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: var(--text-primary);
+  letter-spacing: 2px;
+  margin-top: 28px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-dashed);
+  padding-bottom: 6px;
+}
+.h3-title:first-of-type { margin-top: 0; }
+
 .h3-title {
   font-size: 1.5rem;
   font-weight: bold;

@@ -11,8 +11,6 @@
   <link rel="stylesheet" href="/css/common.css">
 
   <style>
-    .search-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--border-dashed); padding-bottom:12px; }
-    .search-header h2 { font-size:1.6rem; font-weight:normal; letter-spacing:4px; color:var(--text-primary); }
     .search-boxes { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
     .search-row { display:flex; gap:10px; align-items:center; flex-wrap:nowrap; width:100%; }
     .search-row .label { color:var(--text-muted); font-size:0.85rem; letter-spacing:1px; text-transform:uppercase; min-width:60px; flex-shrink:0; }
@@ -112,7 +110,6 @@
     .no-result { color:var(--text-muted); text-align:center; padding:30px 0; font-style:italic; }
 
     @media (max-width:768px) {
-      .search-header h2 { font-size:1.3rem; }
       .search-row { flex-wrap:wrap; }
       .search-row .label { min-width:50px; font-size:0.75rem; }
       .input-wrapper-keyword { flex:1 1 100%; order:1; }
@@ -135,7 +132,7 @@
     <header class="site-header"></header>
 
     <div class="page-container">
-      <div class="search-header"><h2>🔍 页面搜索</h2></div>
+      <div class="page-title">🔍 页面搜索</div>
       <div class="search-boxes">
         <div class="search-row">
           <span class="label">关键词</span>

@@ -346,7 +346,7 @@ function renderNotFound(username) {
   <div class="wiki-wrapper">
     <header class="site-header"></header>
     <div class="page-container"><div class="region-content">
-      <div class="h3-title">用户不存在</div>
+      <div class="page-title">用户不存在</div>
       <p>未找到用户 <strong>${esc(username)}</strong>。</p>
     </div></div>
     <footer class="site-footer"></footer>

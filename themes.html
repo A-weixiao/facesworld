@@ -9,8 +9,6 @@
   <link rel="stylesheet" href="/css/common.css">
 
   <style>
-    .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--border-dashed); padding-bottom:12px; }
-    .page-header h2 { font-size:1.6rem; font-weight:normal; letter-spacing:4px; color:var(--text-primary); }
     .category-section { margin-bottom:28px; }
     .category-section:last-of-type { margin-bottom:0; }
     .category-title { font-size:1.4rem; font-weight:normal; letter-spacing:3px; text-transform:uppercase; color:var(--text-muted); border-bottom:1px solid var(--border-dashed); padding-bottom:6px; margin-bottom:14px; }
@@ -91,7 +89,6 @@
     .themes-error { color: #e05050; font-style: normal; }
 
     @media (max-width:768px) {
-      .page-header h2 { font-size:1.3rem; }
       .theme-grid { grid-template-columns:1fr; }
       .category-title { font-size:1.2rem; }
     }
@@ -113,7 +110,7 @@
     <header class="site-header"></header>
 
     <div class="page-container">
-      <div class="page-header"><h2>板式总览</h2></div>
+      <div class="page-title">板式总览</div>
       <div id="themesContent">
         <div class="themes-loading">正在加载…</div>
       </div>

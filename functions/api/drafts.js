@@ -72,7 +72,7 @@ function buildThemePreviewHtml(themeId, meta) {
     '    <header class="site-header"></header>',
     '    <div class="page-container">',
     '      <div class="region-content" id="themeContent">',
-    '        <div class="h3-title">' + titleEsc + '</div>',
+    '        <div class="page-title">' + titleEsc + '</div>',
     '        <p>正在加载…</p>',
     '      </div>',
     '    </div>',
@@ -240,7 +240,7 @@ function buildThemeShowcaseHtml(themeId, meta) {
 }
 
 // 把标题里的 =) =( =| =∫ 转成脸图案的 HTML
-// 只在 <h3-title> 里用 —— <title> 标签里不能放 HTML
+// 只在 <page-title> 里用 —— <title> 标签里不能放 HTML
 function renderFaceInTitle(escapedTitle) {
   return escapedTitle.replace(/=(\)|\(|\||∫)/g, function(m, sym) {
     if (sym === ')') {
@@ -304,7 +304,7 @@ ${themeLink}  <!-- STYLE_START -->
 
     <div class="page-container">
       <div class="region-content">
-        <div class="h3-title">${renderFaceInTitle(titleEsc)}</div>
+        <div class="page-title">${renderFaceInTitle(titleEsc)}</div>
         <!-- EDIT_START -->
         <!-- EDIT_END -->
       </div>
