@@ -9,7 +9,6 @@ import {
   getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile, safeUpdate
 } from '../_lib/github.js';
 import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
-import { formatBeijingDate } from '../_lib/datetime.js';
 
 const LIST_NAMES_FILE = 'list-names.json';
 
