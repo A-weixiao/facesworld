@@ -2827,6 +2827,7 @@ select.settings-select[hidden],
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 .user-messages-loading,
 .user-messages-empty {
@@ -2849,6 +2850,9 @@ select.settings-select[hidden],
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
   overflow: hidden;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 .msg-item:hover {
   background: var(--nav-hover-bg);
@@ -3562,6 +3566,23 @@ html.theme-transitioning *::after {
   .user-header-block { padding: 16px; gap: 14px; }
   .user-avatar-big { width: 60px; height: 60px; font-size: 1.6rem; }
   .user-header-name { font-size: 1.25rem; }
+
+  /* 页面列表：窄屏下改为纵向排列，避免标题被徽章/日期挤成竖排 */
+  :is(.region-content, .showcase-content) .user-page-list > .user-page-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px 14px;
+  }
+  .user-page-item a {
+    width: 100%;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .user-page-meta {
+    align-self: flex-start;
+    flex-wrap: wrap;
+  }
 
   .settings-row { padding: 8px 0; }
   .settings-select { min-width: 72px; }

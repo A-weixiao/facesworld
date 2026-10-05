@@ -16,12 +16,15 @@ const MAX_DELETE_PER_RUN = 200;   // 单次上限，防超时
 const DELETE_CONCURRENCY = 8;
 
 function extractForumImageUrls(text) {
-  // 只匹配站内引用：前面是引号或空白，且不是某个域名的后缀
-  const re = /(?<=["'\s])\/forum-images\/[a-zA-Z0-9_\-\.]+\.(?:png|jpe?g|gif|webp)(?=["'\s]|$)/gi;
+  // 匹配站内图片引用。前导限定为"字符串开头或非字母数字字符"：
+  //   - 允许中文/标点/括号/空白紧邻（原实现用 lookbehind 要求引号或空白，会漏中文）
+  //   - 排除域名后缀（如 https://x.com/forum-images/... 中的路径）
+  // 误匹配只会让更多路径被标记为"已引用"——保守方向的错误，不会误删有效图片。
+  const re = /(?:^|[^a-zA-Z0-9])(\/forum-images\/[a-zA-Z0-9_\-\.]+\.(?:png|jpe?g|gif|webp))/gi;
   const seen = {};
   let m;
   while ((m = re.exec(text)) !== null) {
-    seen[m[0].replace(/^\//, '')] = 1;
+    seen[m[1].replace(/^\//, '')] = 1;
   }
   return Object.keys(seen);
 }
@@ -82,6 +85,7 @@ export async function onRequestPost(context) {
     const toDelete = [];
     let deleted = 0;
     let draftsDeleted = 0;
+    let avatarsDeleted = 0;
     const failed = [];
 
     for (let i = 0; i < rows.length; i++) {
@@ -140,6 +144,53 @@ export async function onRequestPost(context) {
       }
     }
 
+    // 3.6 清理孤儿头像（avatars/user-{id}.{ext}）
+    // 场景：用户替换头像时扩展名变化（png → jpg）→ 旧文件变孤儿；
+    //      上传新头像成功但删旧文件失败 → 旧文件残留。
+    const orphanAvatars = [];
+    try {
+      const avatarFiles = await listDir(token, 'avatars');
+      if (Array.isArray(avatarFiles)) {
+        // 拿所有用户仍在使用中的头像路径
+        const avatarRows = await env.DB.prepare(
+          'SELECT avatar_url FROM users WHERE avatar_url IS NOT NULL'
+        ).all();
+        const inUse = {};
+        (avatarRows.results || []).forEach(function (r) {
+          if (!r.avatar_url) return;
+          const clean = String(r.avatar_url).replace(/^\//, '').split('?')[0];
+          if (/^avatars\/user-\d+\.(png|jpe?g|gif|webp)$/i.test(clean)) {
+            inUse[clean] = 1;
+          }
+        });
+
+        for (let ai = 0; ai < avatarFiles.length; ai++) {
+          const f = avatarFiles[ai];
+          if (!f || f.type !== 'file') continue;
+          if (!/^user-\d+\.(png|jpe?g|gif|webp)$/i.test(f.name)) continue;
+          const rel = 'avatars/' + f.name;
+          if (inUse[rel]) continue;
+          orphanAvatars.push({ path: rel, sha: f.sha });
+        }
+      }
+    } catch (e) {
+      console.warn('[cleanup] 扫描孤儿头像失败:', e.message);
+    }
+
+    for (let ai = 0; ai < orphanAvatars.length; ai++) {
+      try {
+        await deleteFile(
+          token,
+          orphanAvatars[ai].path,
+          'Cleanup orphan avatar: ' + orphanAvatars[ai].path,
+          orphanAvatars[ai].sha
+        );
+        avatarsDeleted++;
+      } catch (e) {
+        failed.push({ path: orphanAvatars[ai].path, error: e.message });
+      }
+    }
+
     // 4. 执行删除
     const slice = toDelete.slice(0, MAX_DELETE_PER_RUN);
 
@@ -171,7 +222,8 @@ export async function onRequestPost(context) {
       deletedThisRun: deleted,
       remaining: Math.max(0, toDelete.length - deleted),
       failed: failed,
-      draftsDeleted: draftsDeleted
+      draftsDeleted: draftsDeleted,
+      avatarsDeleted: avatarsDeleted
     });
 
   } catch (e) {
