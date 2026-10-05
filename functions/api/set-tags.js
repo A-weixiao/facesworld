@@ -1,0 +1,169 @@
+// POST /api/set-tags  { path, addTags: [...], removeTags: [...] }
+// 页面作者本人或站长可操作。
+// - 移除：直接生效
+// - 添加：已被其他页面用过的标签 → 直接生效
+//         新标签 → 写入 tag_reviews 表，等管理员审核
+// - 禁止添加 "保留页" / "旧页面"
+
+import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
+import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
+import { getInstallationToken } from '../_lib/github.js';
+import { sendMessage } from '../_lib/messages.js';
+
+const RESERVED_TAGS = ['保留页', '旧页面'];
+const MAX_TAGS = 20;
+const MAX_TAG_LENGTH = 30;
+
+function genId() {
+  return 'tr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+}
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
+
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
+
+  const pagePath = String(body.path || '').trim().replace(/^\//, '');
+  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
+    return json({ error: '路径不合法' }, 400);
+  }
+
+  const addTags = Array.isArray(body.addTags)
+    ? body.addTags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+    : [];
+  const removeTags = Array.isArray(body.removeTags)
+    ? body.removeTags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+    : [];
+
+  if (!addTags.length && !removeTags.length) {
+    return json({ error: '没有要修改的标签' }, 400);
+  }
+
+  for (let i = 0; i < addTags.length; i++) {
+    const t = addTags[i];
+    if (t.length > MAX_TAG_LENGTH) {
+      return json({ error: '标签「' + t + '」超过 ' + MAX_TAG_LENGTH + ' 个字' }, 400);
+    }
+    if (RESERVED_TAGS.indexOf(t) !== -1) {
+      return json({ error: '不能添加「' + t + '」标签' }, 400);
+    }
+  }
+
+  try {
+    const page = await getPage(env, pagePath);
+    if (!page) return json({ error: '找不到该页面' }, 404);
+
+    if (page.authorId == null) {
+      return json({ error: '此页面缺少 authorId' }, 400);
+    }
+    const isAuthor = page.authorId === user.id;
+    const isOwner = user.is_owner === true;
+    if (!isAuthor && !isOwner) {
+      return json({ error: '只有原作者或站长可以修改标签' }, 403);
+    }
+
+    const currentTags = Array.isArray(page.tags) ? page.tags.slice() : [];
+    const currentSet = {};
+    currentTags.forEach(function (t) { currentSet[t] = 1; });
+
+    // 1) 移除标签 —— 直接生效
+    const removed = [];
+    removeTags.forEach(function (t) {
+      if (currentSet[t]) {
+        removed.push(t);
+        delete currentSet[t];
+      }
+    });
+
+    // 2) 添加标签 —— 区分"已有"和"新标签"
+    const appliedAdds = [];
+    const pendingAdds = [];
+
+    for (let i = 0; i < addTags.length; i++) {
+      const t = addTags[i];
+      if (currentSet[t]) continue; // 已存在，跳过
+
+      // 查这个标签是否被任何页面使用过
+      const exist = await env.DB.prepare(
+        "SELECT 1 FROM pages WHERE tags LIKE ? LIMIT 1"
+      ).bind('%"' + t + '"%').first();
+
+      if (exist) {
+        appliedAdds.push(t);
+        currentSet[t] = 1;
+      } else {
+        // 检查是否已有同页同标签的待审记录
+        const dup = await env.DB.prepare(
+          "SELECT id FROM tag_reviews WHERE page_path = ? AND tag = ? AND status = 'pending'"
+        ).bind('/' + pagePath, t).first();
+        if (dup) continue;
+
+        pendingAdds.push(t);
+      }
+    }
+
+    // 3) 应用直接生效的部分
+    const newTags = Object.keys(currentSet);
+    if (newTags.length > MAX_TAGS) {
+      return json({ error: '标签总数不能超过 ' + MAX_TAGS + ' 个' }, 400);
+    }
+
+    if (removed.length || appliedAdds.length) {
+      page.tags = newTags;
+      await upsertPage(env, page);
+
+      const token = await getInstallationToken(env);
+      scheduleMirror(token, env, context);
+    }
+
+    // 4) 写入待审记录 + 通知审核员
+    for (let i = 0; i < pendingAdds.length; i++) {
+      const t = pendingAdds[i];
+      const id = genId();
+      await env.DB.prepare(
+        "INSERT INTO tag_reviews (id, page_path, tag, author_id, author_name, status, created_at) " +
+        "VALUES (?, ?, ?, ?, ?, 'pending', ?)"
+      ).bind(id, '/' + pagePath, t, user.id, user.username, Date.now()).run();
+    }
+
+    if (pendingAdds.length) {
+      try {
+        const reviewers = await env.DB.prepare(
+          "SELECT id FROM users WHERE (is_admin = 1 OR is_owner = 1) AND id != ? " +
+          "ORDER BY last_active_at DESC LIMIT 2"
+        ).bind(user.id).all();
+
+        const origin = new URL(request.url).origin;
+        const reviewUrl = origin + '/review';
+        const msg = '有新的标签待审核：\n\n' +
+          '页面：' + pagePath + '\n' +
+          '标签：' + pendingAdds.join('、') + '\n' +
+          '申请者：' + user.username + '\n' +
+          '审核链接：' + reviewUrl;
+
+        for (let i = 0; i < (reviewers.results || []).length; i++) {
+          await sendMessage(env, reviewers.results[i].id, msg, null);
+        }
+      } catch (e) {
+        console.warn('[set-tags] 通知失败:', e.message);
+      }
+    }
+
+    return json({
+      success: true,
+      tags: newTags,
+      applied: appliedAdds,
+      pending: pendingAdds,
+      removed: removed
+    });
+
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
+  }
+}
