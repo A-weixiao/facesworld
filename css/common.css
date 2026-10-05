@@ -726,6 +726,18 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   color: var(--text-secondary);
 }
 
+/* 表格横向滚动包裹层 —— 由 content.js 自动注入。
+   手机上表格内容过宽时，表格本身可左右滑动，不撑破页面。 */
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  margin: 12px 0;
+}
+.table-wrap > table {
+  margin: 0;
+}
+
 /* 内容表格 */
 .wiki-content-table {
   width: 100%;

@@ -144,6 +144,51 @@
 })();
 
 
+
+// 表格自动包裹：给正文/评论区的 <table> 套一层 .table-wrap，
+// 让内容过宽的表格可以横向滚动，不撑破页面。
+(function M6_7_tableWrap() {
+  'use strict';
+
+  function wrapAll(root) {
+    const scope = root || document;
+    const tables = scope.querySelectorAll('table');
+    for (let i = 0; i < tables.length; i++) {
+      const t = tables[i];
+      // 只处理正文区和评论区里的表格
+      if (!t.closest('.region-content') && !t.closest('.forum-content')) continue;
+      // 已经包裹过的跳过
+      if (t.parentNode && t.parentNode.classList &&
+          t.parentNode.classList.contains('table-wrap')) continue;
+      const w = document.createElement('div');
+      w.className = 'table-wrap';
+      t.parentNode.insertBefore(w, t);
+      w.appendChild(t);
+    }
+  }
+
+  function start() {
+    wrapAll();
+
+    // 监听动态添加的表格（评论渲染、Markdown 生成等）
+    const root = document.querySelector('.region-content');
+    if (!root || !window.MutationObserver) return;
+
+    const mo = new MutationObserver(function(muts) {
+      for (let i = 0; i < muts.length; i++) {
+        if (muts[i].addedNodes.length) { wrapAll(root); return; }
+      }
+    });
+    mo.observe(root, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+
 // 页面更新检测：轮询 /api/page-version，sha 变化时弹窗提示刷新
 (function M6_6_updateWatcher() {
   'use strict';
