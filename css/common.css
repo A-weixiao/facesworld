@@ -2900,11 +2900,17 @@ select.settings-select[hidden],
   flex-shrink: 0;
 }
 
-.msg-item.msg-expanded { display: block; padding: 12px 16px; }
+.msg-item.msg-expanded {
+  display: block;
+  padding: 12px 16px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
 .msg-item.msg-expanded .msg-sender {
   display: inline;
   max-width: none;
   margin-right: 8px;
+  overflow-wrap: anywhere;
 }
 .msg-item.msg-expanded .msg-preview { display: none; }
 .msg-item.msg-expanded .msg-time {
@@ -2921,6 +2927,9 @@ select.settings-select[hidden],
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  box-sizing: border-box;
   cursor: text;
 }
 .msg-detail[hidden] { display: none; }
@@ -2937,10 +2946,12 @@ select.settings-select[hidden],
 .msg-detail img {
   display: block;
   max-width: 100%;
+  height: auto;
   max-height: 300px;
   margin: 6px 0;
   border: 1px solid var(--border-light);
   border-radius: 4px;
+  box-sizing: border-box;
 }
 
 /* --- 9.8 通用：代码块、提及、已注销用户 --- */
