@@ -34,8 +34,11 @@ export async function onRequestPost(context) {
     return json({ error: '新用户名和当前用户名相同' }, 400);
   }
 
-  const pErr = validatePassword(password, user.username);
-  if (pErr) return json({ error: pErr }, 400);
+  // 校验新用户名格式（长度 3-20、只含字母/数字/下划线、非纯数字）
+  // 旧密码只做哈希比对，不走 validatePassword（用户已有的旧密码
+  // 不需要满足新密码规则；否则规则变更后老用户会永远改不了名）
+  const uErr = validateUsername(newUsername);
+  if (uErr) return json({ error: uErr }, 400);
 
   try {
     const row = await env.DB.prepare(
