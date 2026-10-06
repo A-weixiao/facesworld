@@ -3941,3 +3941,90 @@ html.theme-transitioning *::after {
   .ui-modal-actions { flex-direction: column-reverse; }
   .ui-modal-btn { width: 100%; }
 }
+
+/* ============================================================
+   素材授权声明折叠块（页面底部）
+   —— 触发按钮无框无背景，仅显示 "‡ 授权"
+   —— 展开内容为素材卡片列表，每张卡片带边框
+   用法见下方 HTML 模板；JS 逻辑复用 .collapsible-block
+   ============================================================ */
+
+.license-block {
+  margin: 24px 0 8px;
+}
+
+/* 干掉通用折叠块可能残留的 +/- 伪元素和边框 */
+.license-block .collapsible-block-link::before,
+.license-block .collapsible-block-link::after {
+  display: none;
+  content: none;
+}
+
+/* 触发按钮：无框、无背景、灰字 */
+.license-block .collapsible-block-link {
+  display: inline-block;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.license-block .collapsible-block-link:hover {
+  color: var(--text-link-hover);
+}
+
+/* 折叠块容器本身也去掉可能的边框 */
+.license-block .collapsible-block,
+.license-block .collapsible-block-folded,
+.license-block .collapsible-block-unfolded {
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+/* 展开后的内容区 */
+.license-block .collapsible-block-content {
+  margin-top: 10px;
+}
+
+/* 单个素材卡片 */
+.license-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  line-height: 1.75;
+  color: var(--text-secondary);
+}
+.license-item:last-child {
+  margin-bottom: 0;
+}
+
+.license-item .license-row {
+  display: flex;
+  gap: 6px;
+}
+.license-item .license-label {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  min-width: 5em;
+}
+.license-item .license-value {
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+.license-item .license-link {
+  color: var(--text-link);
+  text-decoration: none;
+  word-break: break-all;
+}
+.license-item .license-link:hover {
+  color: var(--text-link-hover);
+  text-decoration: underline;
+}

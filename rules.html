@@ -39,6 +39,21 @@
       padding: 2px 0;
     }
     .rules-quote strong { color: var(--text-primary); }
+
+    .rules-code {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      padding: 12px 16px;
+      overflow-x: auto;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      white-space: pre;
+      margin: 10px 0 16px;
+      tab-size: 2;
+    }
   </style>
 </head>
 <body>
@@ -108,9 +123,10 @@
               <li><a href="#sec-review">五、审核与发布</a></li>
               <li><a href="#sec-punish">六、处分规则</a></li>
               <li class="wiki-toc-sub"><a href="#sec-remind">1. 提醒</a></li>
-              <li class="wiki-toc-sub"><a href="#sec-mute">2. 禁言</a></li>
-              <li class="wiki-toc-sub"><a href="#sec-ban">3. 封禁</a></li>
-              <li class="wiki-toc-sub"><a href="#sec-permanent">4. 永久封禁</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-warn">2. 警告</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-mute">3. 禁言</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-ban">4. 封禁</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-aggravate">5. 加重处分</a></li>
             </ul>
           </div>
           <div>
@@ -118,7 +134,10 @@
             <ul>
               <li><a href="#sec-staff">七、管理员与站长</a></li>
               <li><a href="#sec-faq">八、常见问题</a></li>
-              <li><a href="#sec-update">九、站规的修改</a></li>
+              <li><a href="#sec-content-rating">九、内容分级与警告</a></li>
+              <li><a href="#sec-license">十、授权与素材使用</a></li>
+              <li><a href="#sec-tech">十一、技术与数值规则</a></li>
+              <li><a href="#sec-update">十二、站规的修改</a></li>
             </ul>
           </div>
         </div>
@@ -152,7 +171,7 @@
           本站用户在其他维基、论坛、社交平台的行为，<strong>不代表本站立场</strong>。但有一条例外：
         </p>
         <p>
-          <strong>不要打着 Face's World 维基的旗号去攻击其他社群。</strong>无论你自称"代表本站"还是"只是本站用户"，只要对方能识别出你来自这里，本站在必要时会介入处理——最轻提醒，最重永久封禁。
+          <strong>不要打着 Face's World 维基的旗号去攻击其他社群。</strong>无论你自称"代表本站"还是"只是本站用户"，只要对方能识别出你来自这里，本站在必要时会介入处理——最轻提醒，最重封禁。
         </p>
         <p>
           我们不想因为个别用户的行为，让整个站被其他社区拉黑。
@@ -217,6 +236,9 @@
         </ul>
         <p>
           <strong>谎报版权信息</strong>（比如把网上下载的图说成自己画的）一经发现，从警告起步处理。
+        </p>
+        <p>
+          详细的素材可用清单和上传义务，参见<strong>第十节「授权与素材使用」</strong>。
         </p>
 
         <div class="sub-head" id="sec-forbidden">5. 禁止内容</div>
@@ -342,7 +364,8 @@
           <li><strong>草稿</strong>：内容质量、世界观一致性、格式规范；</li>
           <li><strong>图片</strong>：来源合法、内容适当、与条目相关；</li>
           <li><strong>新标签</strong>：尚未被任何页面使用过的标签；</li>
-          <li><strong>板式</strong>：CSS 是否合规、元数据是否完整。</li>
+          <li><strong>板式</strong>：CSS 是否合规、元数据是否完整；</li>
+          <li><strong>素材授权声明</strong>：用了非原创素材的页面，底部必须有完整的「‡ 授权」折叠块。没写或写不完整，可以直接拒绝。</li>
         </ul>
         <p>
           被拒了？看管理员给的原因，改完再交。<strong>别在短时间内反复提交同一份草稿</strong>——那是骚扰。
@@ -354,76 +377,147 @@
         <div class="h3-title" id="sec-punish">六、处分规则</div>
 
         <p>
-          违规会按严重程度处理。所有处分都记录在案，<strong>多次违规会升级</strong>。
+          本节采用<strong>计数制</strong>：每一次处分都会记录在你的账号档案里，累积到一定数量会自动升级。所以"侥幸一次"和"再犯一次"的后果差别很大。
+        </p>
+        <p>
+          处分分五档，<strong>每一档单独计数</strong>，不同档之间按比例换算：
+        </p>
+
+        <table class="wiki-content-table">
+          <tr>
+            <th style="width:22%;">档次</th>
+            <th style="width:18%;">计数</th>
+            <th style="width:60%;">换算与效果</th>
+          </tr>
+          <tr>
+            <td><strong>提醒</strong></td>
+            <td>不计分</td>
+            <td>累积 3 次提醒 = 1 次警告</td>
+          </tr>
+          <tr>
+            <td><strong>警告</strong></td>
+            <td>+1</td>
+            <td>累积 3 分 → 触发首次禁言（1 天）</td>
+          </tr>
+          <tr>
+            <td><strong>严重警告</strong></td>
+            <td>+2</td>
+            <td>累积 5 分 → 触发首次封禁（3 天）</td>
+          </tr>
+          <tr>
+            <td><strong>禁言</strong></td>
+            <td>直接执行</td>
+            <td>1 小时 – 7 天；只限制写操作（评论 / 上传 / 评分 / 编辑）</td>
+          </tr>
+          <tr>
+            <td><strong>封禁</strong></td>
+            <td>直接执行</td>
+            <td>1 小时 – 7 天；限制所有写操作，仍可浏览</td>
+          </tr>
+        </table>
+
+        <p>
+          <strong>本站不设永久封禁。</strong>所有处分都有明确期限。但如果累计封禁次数达到 3 次以上，站长有权在<strong>下次违规时</strong>直接执行 7 天封禁，不需再走升级流程。
+        </p>
+        <p>
+          <strong>所有处分都会通过站内消息通知你</strong>，包含处分类型、原因、解除时间。你可以在个人主页的"消息"里随时回看。处分记录本身不对全站公开，但你可以向站长发消息查询自己的记录。
         </p>
 
         <div class="sub-head" id="sec-remind">1. 提醒</div>
         <p>
-          不算处分，只是提醒你改。
+          不是处分，只是提示。收到提醒<strong>不会影响你的账号状态</strong>，但会累计；3 次提醒会自动升级为 1 次警告。
         </p>
         <div class="rules-quote">
           <ul>
-            <li>格式不规范（比如标题层级混乱）；</li>
-            <li>措辞不够友善，但没到攻击的程度；</li>
-            <li>误用标签（加了不该加的标签）；</li>
-            <li>第一次轻微违规。</li>
+            <li><strong>格式不规范</strong>：标题层级混乱、段落挤成一坨、标签选错。</li>
+            <li><strong>措辞不够友善</strong>：没到攻击程度，但让人不舒服的表述。</li>
+            <li><strong>在代码块里 @ 人名</strong>：本来想说教程里的示例，结果触发了通知。轻轻提醒，别当违规。</li>
+            <li><strong>首次轻微违规</strong>：比如第一次在评论区水了一条无关内容。</li>
           </ul>
         </div>
-        <p>
-          <strong>累计 3 次提醒 = 1 次警告。</strong>
-        </p>
 
-        <div class="sub-head" id="sec-mute">2. 禁言</div>
+        <div class="sub-head" id="sec-warn">2. 警告</div>
         <p>
-          短期禁止写操作（评论、上传、评分、编辑）。<strong>最长 7 天。</strong>
+          最常用的处分。触发警告的<strong>警告计数 +1</strong>；达到 3 分即触发首次自动禁言。
         </p>
         <div class="rules-quote">
+          <p><strong>不当言论</strong>：</p>
           <ul>
-            <li>刷赞、刷分、刷评论；</li>
-            <li>发无关评论、水帖、挖坟；</li>
-            <li>轻度人身攻击、阴阳怪气；</li>
-            <li>恶意举报但未造成严重后果；</li>
-            <li>绕过限流（比如短时间内连发多条）；</li>
-            <li>被提醒后不改，继续犯同样的错。</li>
+            <li><strong>挖坟</strong>：回复超过 30 天无人回应的旧评论。挖坟会让已完结的讨论重新浮起来，误导其他读者。</li>
+            <li><strong>阴阳怪气</strong>：不直接骂人，用讽刺、暗喻、反问让对方不舒服。规则不看你"有没有脏字"，看你<strong>是不是在攻击</strong>。</li>
+            <li><strong>水帖 / 刷屏</strong>：短时间内连发多条无意义评论；或在同一页面刷相同的表情 / 字符。</li>
+            <li><strong>就简体 / 繁体问题攻击他人</strong>：用什么字体是个人自由。</li>
+            <li><strong>无差别 @ 轰炸</strong>：一条评论 @ 一大串人，或在短时间内连续 @ 同一个人。</li>
           </ul>
         </div>
-        <p>
-          被禁言的用户仍可浏览、修改个人信息、接收消息。只是不能发言、上传、编辑、评分。
-        </p>
+        <div class="rules-quote">
+          <p><strong>不当编辑</strong>：</p>
+          <ul>
+            <li><strong>修改他人页面的正文</strong>：哪怕只改一个字。正确做法是创建"编辑副本"或通过讨论区提醒原作者。</li>
+            <li><strong>擅自改他人页面的标签</strong>：包括加标签、删标签。标签是页面作者的权限（新标签需审核）。</li>
+            <li><strong>添加 / 删除共同创作者</strong>：只有原作者能操作。</li>
+            <li><strong>发布空白或半成品页面</strong>：不是"内容少"，是"明显没写完"——比如只有骨架没有任何正文。</li>
+          </ul>
+        </div>
+        <div class="rules-quote">
+          <p><strong>其他警告级</strong>：</p>
+          <ul>
+            <li><strong>谎报版权</strong>：把网上下载的图说成自己画的。</li>
+            <li><strong>滥用举报</strong>：举报明显合规的内容；用举报代替讨论。</li>
+            <li><strong>审核被拒后立刻重提</strong>：不给理由，把同一份草稿原样再交。这是骚扰审核员。</li>
+          </ul>
+        </div>
 
-        <div class="sub-head" id="sec-ban">3. 封禁</div>
+        <div class="sub-head" id="sec-mute">3. 禁言</div>
         <p>
-          禁止所有写操作。<strong>最长 7 天。</strong>比禁言更严重的处分。
+          <strong>临时封锁所有写操作</strong>——不能评论、上传、评分、编辑。仍可浏览、修改个人信息、接收消息。时长 1 小时 – 7 天。
         </p>
+        <p>触发条件：</p>
+        <ul>
+          <li>警告累积到 3 分（自动触发，时长 1 天）</li>
+          <li>站长或 2 位管理员判定情节需要（时长按情节定）</li>
+        </ul>
         <div class="rules-quote">
+          <p><strong>直接禁言的常见情形</strong>（不需要等到 3 分警告）：</p>
           <ul>
-            <li>多次禁言后仍不收敛；</li>
-            <li>持续骚扰他人；</li>
-            <li>故意破坏页面（比如清空内容、恶意改标题）；</li>
-            <li>谎报年龄 / 身份；</li>
-            <li>拿小号绕封禁。</li>
+            <li><strong>刷赞 / 刷分</strong>：短时间内给同一用户的多个页面连续评分或点赞。</li>
+            <li><strong>恶意差评</strong>：因个人恩怨而非内容质量给 -1。管理员会要求你撤回，不改则禁言。</li>
+            <li><strong>在评论区反复挑衅</strong>：被提醒后仍继续同样的行为。</li>
+            <li><strong>重复发布同一内容</strong>：一份被拒的草稿短时间反复提交。</li>
+            <li><strong>拉票</strong>：任何形式引导他人评分（无论正负）。</li>
           </ul>
         </div>
-        <p>
-          封禁由管理员发起，<strong>需要 2 位管理员同意</strong>。站长可直接执行。
-        </p>
 
-        <div class="sub-head" id="sec-permanent">4. 永久封禁</div>
+        <div class="sub-head" id="sec-ban">4. 封禁</div>
         <p>
-          账号被永久关闭。<strong>只有极其严重的情况才会用到。</strong>
+          <strong>封锁所有写操作</strong>（和禁言一样），但仍可浏览。时长 1 小时 – 7 天。
         </p>
+        <p>触发条件：</p>
+        <ul>
+          <li>警告累积到 5 分（自动触发，时长 3 天）</li>
+          <li>站长直接执行，或 2 位管理员联名执行</li>
+        </ul>
         <div class="rules-quote">
+          <p><strong>直接封禁的情形</strong>：</p>
           <ul>
-            <li>违法内容、诈骗；</li>
-            <li>人肉搜索 / 开盒；</li>
-            <li>冒充他人；</li>
-            <li>攻击站点（DDoS、批量爬取、注入攻击）；</li>
-            <li>反复侵权（被多次投诉，仍继续上传侵权内容）；</li>
-            <li>极端骚扰（对多人长期骚扰、造成严重后果）。</li>
+            <li><strong>持续骚扰他人</strong>：多次被举报并被确认。</li>
+            <li><strong>恶意破坏页面</strong>：清空内容、乱改标题、删除他人的编辑副本。</li>
+            <li><strong>上传禁止内容</strong>：参照第二节第 5 条。</li>
+            <li><strong>在站外以本站名义攻击其他社群</strong>：见第一节第 2 条。</li>
+            <li><strong>利用技术手段绕限流</strong>：脚本、批量请求、伪造 UA 等。</li>
           </ul>
         </div>
+
+        <div class="sub-head" id="sec-aggravate">5. 加重处分的情形</div>
+        <p>以下情形会让处分<strong>直接跳档</strong>或<strong>按上限执行</strong>：</p>
+        <ul>
+          <li><strong>屡教不改</strong>：被提醒后短时间内再犯同一错误。</li>
+          <li><strong>态度恶劣</strong>：在申诉或沟通中辱骂管理人员。</li>
+          <li><strong>蓄意伪装</strong>：用小号绕封禁。开小号本身会被另案处理（封禁 7 天），且小号一并封禁。</li>
+          <li><strong>造成实际影响</strong>：如诱导他人跟风、造成多人困扰。</li>
+        </ul>
         <p>
-          永久封禁由站长执行。
+          <strong>注意：</strong>封禁期内<strong>不能注销账号</strong>（系统会拒绝）。这不是针对你，是为了防止"被封就注销跑路"，让处分形同虚设。
         </p>
 
         <div class="h3-title" id="sec-staff">七、管理员与站长</div>
@@ -473,11 +567,6 @@
           <strong>不能。</strong>开小号绕封禁 = 加重封禁。无论什么理由。
         </p>
 
-        <p><strong>永久封禁之后还有机会吗？</strong></p>
-        <p>
-          有。你可以通过邮件 <mark>tysg3782@outlook.com</mark> 向运营者申诉。若申诉通过，封禁可能缩短或解除。<strong>但开小号是绝对禁止的。</strong>
-        </p>
-
         <p><strong>我讨厌一个人，但他没违反站规，我能做什么？</strong></p>
         <p>
           什么都不做。站规不是用来处理"我看不惯他"的。<strong>不喜欢就别看，别招惹。</strong>
@@ -488,12 +577,486 @@
           管理员会在合理时间内处理。若长时间未处理（比如超过 7 天），可以私信站长提醒。
         </p>
 
+        <p><strong>我发评论时被系统拦了，说"发言过快"？</strong></p>
+        <p>
+          这是限流，不是处分。<strong>30 秒内全站最多 5 条、单页最多 3 条</strong>。等一会儿再发就行，不用申诉。详见第十一节。
+        </p>
+
+        <p><strong>我想把名字改成 2 个字，为什么不行？</strong></p>
+        <p>
+          用户名长度限制是 <strong>3–20 字符</strong>，2 个字会被拒。详见第十一节。
+        </p>
+
+        <p><strong>我被警告了，但我认为不合理，怎么办？</strong></p>
+        <p>
+          给站长发站内消息，说明：哪一条处分、你认为哪里不合理、有什么证据。站长会在合理时间内回复。<strong>不要反复申诉同一件事</strong>——那是骚扰，会加重处分。
+        </p>
+
+        <p><strong>我怎么知道自己被记了几次警告？</strong></p>
+        <p>
+          处分不公开显示，但你可以随时给站长发消息查询自己的记录。每次被处分时，你也会收到站内消息通知，包含类型、原因、时间。
+        </p>
+
+        <p><strong>被禁言 / 封禁了还能看页面吗？</strong></p>
+        <p>
+          能。禁言和封禁只限制<strong>写操作</strong>（评论、上传、评分、编辑、提交草稿），浏览和收消息完全不受影响。禁言期间还可以修改个人信息。
+        </p>
+
+        <p><strong>封禁期内我能注销账号吗？</strong></p>
+        <p>
+          不能，系统会拒绝。这是为了防止"被封就注销跑路"。解封后再注销。
+        </p>
+
+        <p><strong>AI 生成的图片能用吗？</strong></p>
+        <p>
+          可以，前提是：① 你用的 AI 工具明确声明"生成内容版权归使用者"；② 在页面里注明"AI 生成"。如果工具没明确说版权归属，就不要用。详见第十节。
+        </p>
+
+        <p><strong>我用了一张网上找到的图，被举报侵权了怎么办？</strong></p>
+        <p>
+          提供图片来源和授权证据。如果有合法授权，图片保留；如果没有，图片会被撤下，你收到一次警告。详见第十节第 4 条。
+        </p>
+
+        <p><strong>我忘了写「‡ 授权」声明，会怎样？</strong></p>
+        <p>
+          分两种情况：
+        </p>
+        <ul>
+          <li><strong>还在草稿阶段</strong>：审核员会拒绝，你补上再交就行。</li>
+          <li><strong>已经上线</strong>：管理员会提醒你补。如果被第三方投诉且你确实用了别人的素材却没声明，按"谎报版权"从警告起步处理。</li>
+        </ul>
+        <p>
+          建议养习惯：<strong>上传任何非原创素材时，顺手就写声明</strong>。别等到审核被拒才想起来。
+        </p>
+
         <p><strong>我发现了站规没提到的问题，怎么反映？</strong></p>
         <p>
           去讨论区，或者直接给站长发消息。站规会随站点发展调整。
         </p>
 
-        <div class="h3-title" id="sec-update">九、站规的修改</div>
+        <div class="h3-title" id="sec-content-rating">九、内容分级与警告</div>
+
+        <p>
+          本站不是所有内容都"无差别展示"。有些内容虽然<strong>允许存在</strong>，但可能让读者不适。这一节说明：哪些内容需要在页面显著位置加警告、警告块怎么写。
+        </p>
+
+        <div class="sub-head">1. 需要警告的三类内容</div>
+
+        <table class="wiki-content-table">
+          <tr>
+            <th style="width:20%;">类型</th>
+            <th style="width:45%;">判定标准</th>
+            <th style="width:35%;">处理方式</th>
+          </tr>
+          <tr>
+            <td><strong>恐怖 / 惊悚</strong></td>
+            <td>文字或图片会造成明显的恐惧、焦虑反应。包括：恐怖描写、诡异生物、精神污染性质的文本、突然出现的骇人图像</td>
+            <td>页面开头加警告块</td>
+          </tr>
+          <tr>
+            <td><strong>闪烁 / 视觉刺激</strong></td>
+            <td>CSS 或 GIF 包含快速闪烁、高频跳变、高对比度交替（有诱发光敏性癫痫的风险）</td>
+            <td>页面开头加警告块；<strong>不得使用全屏高频闪烁</strong>（不管有没有警告）</td>
+          </tr>
+          <tr>
+            <td><strong>生理不适</strong></td>
+            <td>血腥、伤口、寄生虫、密集图案等</td>
+            <td>页面开头加警告块；不得过度详细描写</td>
+          </tr>
+        </table>
+
+        <div class="sub-head">2. 警告块的标准写法</div>
+
+        <p>在页面<strong>正文最开头</strong>加上这段 HTML（复制改文字即可）：</p>
+
+        <div class="rules-code">&lt;div class="tut-warn"&gt;
+  &lt;strong&gt;⚠️ 内容警告&lt;/strong&gt;&lt;br&gt;
+  本页包含【恐怖描写 / 闪烁画面 / 血腥描写】，可能引起不适。请谨慎阅读。
+&lt;/div&gt;</div>
+
+        <p>也可以用更醒目的样式：</p>
+
+        <div class="rules-code">&lt;div class="darkblock" style="border-left: 4px solid #d99a44;"&gt;
+  &lt;p&gt;&lt;strong&gt;⚠️ 内容警告&lt;/strong&gt;&lt;/p&gt;
+  &lt;p&gt;本页包含【具体内容】，可能引起不适。如果你对这类内容敏感，请关闭本页。&lt;/p&gt;
+&lt;/div&gt;</div>
+
+        <div class="sub-head">3. 关于闪烁 CSS 的硬性规则</div>
+        <p>
+          <strong>以下做法一律禁止，不管有没有警告块：</strong>
+        </p>
+        <ul>
+          <li>全屏或大面积的 <code>1Hz</code> 以上高频闪烁</li>
+          <li>高饱和度的红 / 蓝 / 绿交替闪烁</li>
+          <li>自动播放的声音（避免用户被突发声音吓到，也避免公共场合尴尬）</li>
+        </ul>
+        <p>
+          触发的页面会被删除，作者受到警告。<strong>这是为光敏性癫痫患者考虑，不是审美问题。</strong>
+        </p>
+
+        <div class="sub-head">4. 本站不开放的内容</div>
+        <p>
+          <strong>不同于某些维基，本站不开放成人内容。</strong>色情、性暗示、露骨暴力、血腥特写一律禁止。这条没有"标注后即可"的例外。
+        </p>
+
+        <div class="sub-head">5. AI 生成内容</div>
+        <p>
+          AI 是创作辅助工具，可以用，但有三条底线：
+        </p>
+        <ul>
+          <li><strong>不能当作原创提交</strong>：大段 AI 生成的文本、直接把 AI 图当"自己的作品"，按抄袭处理。</li>
+          <li><strong>可以用来做辅助</strong>：AI 生成的配图可以用于页面（前提是其授权允许），但需在页面注明。</li>
+          <li><strong>不能用于刷量</strong>：批量用 AI 生成页面凑数，按"恶意灌水"处理。</li>
+        </ul>
+        <p>
+          简单判断：<strong>你的核心创作部分（文字、板式、构图）应该是你自己做的。</strong>AI 用来"润色一段"或"生成一张配图"没问题；AI 用来"生成整篇"不行。
+        </p>
+
+        <div class="h3-title" id="sec-license">十、授权与素材使用</div>
+
+        <p>
+          本站要求<strong>所有你上传的素材（图片、文字、CSS）都必须是你有权使用的</strong>。"有权使用"包括下面几种情况之一。
+        </p>
+
+        <div class="sub-head">1. 可以使用的素材</div>
+
+        <table class="wiki-content-table">
+          <tr>
+            <th style="width:35%;">来源</th>
+            <th>说明</th>
+          </tr>
+          <tr>
+            <td><strong>你自己创作</strong></td>
+            <td>自己画的、自己拍的、自己写的、自己做的 CSS</td>
+          </tr>
+          <tr>
+            <td><strong>明确授权</strong></td>
+            <td>原作者以书面形式（聊天记录、邮件、公开声明）授权你使用</td>
+          </tr>
+          <tr>
+            <td><strong>公有领域</strong></td>
+            <td>版权已过期（如作者去世超过 50 年）的作品</td>
+          </tr>
+          <tr>
+            <td><strong>CC0 / 公有领域贡献</strong></td>
+            <td>明确声明"放弃所有权利"的作品（如 Pixabay 部分内容、Unsplash）</td>
+          </tr>
+          <tr>
+            <td><strong>AI 生成且工具方声明</strong></td>
+            <td>AI 工具条款明确说明"生成内容版权归使用者所有"的（如部分商业 AI 服务）</td>
+          </tr>
+        </table>
+
+        <div class="sub-head">2. 不得使用的素材</div>
+
+        <table class="wiki-content-table">
+          <tr>
+            <th style="width:35%;">来源</th>
+            <th>为什么不能用</th>
+          </tr>
+          <tr>
+            <td><strong>搜索引擎搜到的图</strong></td>
+            <td>百度、必应、谷歌的搜索结果图片，默认都有版权。搜得到不代表能用。</td>
+          </tr>
+          <tr>
+            <td><strong>动漫 / 电影 / 游戏截图</strong></td>
+            <td>版权归制作方，未经授权不得使用。</td>
+          </tr>
+          <tr>
+            <td><strong>他人摄影作品</strong></td>
+            <td>哪怕是"网上到处都是"的风景照，也受版权保护。</td>
+          </tr>
+          <tr>
+            <td><strong>商业字体</strong></td>
+            <td>如需要授权才能商用的字体。板式 CSS 里嵌字体时特别注意。</td>
+          </tr>
+          <tr>
+            <td><strong>未声明授权的 AI 生成图</strong></td>
+            <td>AI 工具条款未明确版权归属的，视为"权利不明"，不能用。</td>
+          </tr>
+          <tr>
+            <td><strong>Pexels / Pixabay 里含可辨识人像的图</strong></td>
+            <td>这两个平台有"人像与私产发布"条款，含人像的图不得使用（除非被编辑到不可辨识）。</td>
+          </tr>
+        </table>
+
+        <div class="sub-head">3. 图片下载站的注意事项</div>
+
+        <table class="wiki-content-table">
+          <tr>
+            <th>网站</th>
+            <th>能否使用</th>
+          </tr>
+          <tr><td>Unsplash</td><td>✅ 可用，但需留意个别图片的额外限制</td></tr>
+          <tr><td>Pixabay</td><td>⚠️ 可用，但<strong>不要</strong>使用含可辨识人像、私产、品牌 logo 的图</td></tr>
+          <tr><td>Pexels</td><td>⚠️ 同 Pixabay 限制</td></tr>
+          <tr><td>Google Fonts</td><td>✅ 全部 SIL OFL 协议，可自由嵌入 CSS</td></tr>
+          <tr><td>网易云 / QQ音乐 / 酷狗</td><td>❌ 不可下载音乐，即使是 VIP 用户</td></tr>
+          <tr><td>百度 / 必应 / 搜狗搜索</td><td>❌ 搜索结果默认有版权</td></tr>
+        </table>
+
+        <div class="sub-head">4. 上传的图片被举报侵权怎么办</div>
+        <p>
+          如果有第三方投诉你的图片侵权，我们会：
+        </p>
+        <ol>
+          <li>先与你确认图片的来源和授权情况</li>
+          <li>如果能提供授权证据 → 保留图片，通知投诉方</li>
+          <li>如果不能提供 → 撤下图片，你收到一次警告</li>
+          <li>反复因侵权被举报（3 次以上）→ 升级为禁言或封禁</li>
+        </ol>
+        <p>
+          <strong>我们不纵容"先上传、被投诉再删"的行为。</strong>上传前想清楚，比事后解释划算得多。
+        </p>
+
+        <div class="sub-head">5. 关于本站的内容协议</div>
+        <p>
+          本站的内容协议是<strong>"未经许可，禁止转载或商用"</strong>。具体来说：
+        </p>
+        <ul>
+          <li>你发表在本站的作品，<strong>版权归你所有</strong>；</li>
+          <li>未经你明确允许，其他用户不得将你的作品复制、转载、改编到本站之外的地方，也不得用于任何商业目的；</li>
+          <li>站内引用（比如把某段话写进评论区讨论）是允许的，但需要标明出处；</li>
+          <li>如果你想把自己的某篇作品开放给他人使用，可以在页面里单独声明一个许可协议（如 CC BY-SA）。<strong>站级默认协议不会覆盖你的个人声明</strong>。</li>
+        </ul>
+        <p>
+          需要强调的是：<strong>本站的内容协议与你的上传义务是两回事。</strong>本站声明"未经许可禁止转载"是关于你作品被别人使用时的规则；而你上传别人素材时的义务，来自该素材本身的协议（如 CC BY-SA 或"保留所有权利"），不是本站的协议。
+        </p>
+        <div class="sub-head">6. 素材授权声明怎么写</div>
+
+        <p>
+          如果你的页面里用了<strong>非本人原创的素材</strong>（图片、音频、字体、他人授权的文字段落等），你必须在<strong>页面底部</strong>加一个<strong>「‡ 授权」折叠块</strong>，声明每个素材的来源和授权。
+        </p>
+        <p>
+          这不是可选项。<strong>没有授权声明的页面，管理员审核时可以直接拒绝</strong>；上线后被查到，按"谎报版权"从警告起步处理。
+        </p>
+
+        <p><strong>1. 折叠块的触发按钮</strong></p>
+        <p>
+          按钮文字固定为 <code>‡ 授权</code>（不是 <code>+</code>、不是 <code>点击展开</code>），字体灰色、无边框。这是站内统一格式，别改样式。
+        </p>
+
+        <p><strong>2. 折叠内容的结构</strong></p>
+        <p>
+          展开后是<strong>素材卡片列表</strong>，每个素材一张卡片。卡片字段顺序固定：
+        </p>
+
+        <table class="wiki-content-table">
+          <tr>
+            <th style="width:20%;">字段</th>
+            <th style="width:12%;">必填</th>
+            <th>说明</th>
+          </tr>
+          <tr>
+            <td><strong>文件名</strong></td>
+            <td>✅</td>
+            <td>你上传到站内时用的文件名（含扩展名）</td>
+          </tr>
+          <tr>
+            <td><strong>图像作者</strong></td>
+            <td>✅</td>
+            <td>原作者署名。确实找不到作者就写"未知"</td>
+          </tr>
+          <tr>
+            <td><strong>授权协议</strong></td>
+            <td>✅</td>
+            <td><code>CC BY-SA 4.0</code> / <code>CC BY 2.0</code> / <code>CC0</code> / <code>公有领域</code> / <code>明确授权</code> 等</td>
+          </tr>
+          <tr>
+            <td><strong>来源链接</strong></td>
+            <td>✅</td>
+            <td>图片<strong>原始页面</strong>的 URL（不是图片直链）。找不到页面就写能找到的最上游地址</td>
+          </tr>
+          <tr>
+            <td><strong>备注</strong></td>
+            <td>❌</td>
+            <td>可选。比如"感谢发布这张 CC 图片"、授权截图说明等</td>
+          </tr>
+        </table>
+
+        <p><strong>3. 一个页面多个素材</strong></p>
+        <p>
+          把 <code>&lt;div class="license-item"&gt;...&lt;/div&gt;</code> 这一整块重复写多次即可。每块之间不用空行，CSS 会自动加间距。
+        </p>
+
+        <p><strong>4. 自己原创的素材不需要声明</strong></p>
+        <p>
+          如果页面里所有图片都是你自己画的、自己拍的，不需要加这个折叠块。声明块只用于<strong>非本人原创</strong>的素材。
+        </p>
+
+        <p><strong>5. 声明的实质意义</strong></p>
+        <p>
+          这个折叠块不是"摆设"——它<strong>是你上传素材的义务的公开声明</strong>。一旦有第三方投诉你侵权，管理员第一个看的就是这个声明：写清楚了且属实 → 保护你；没写或写错了 → 按你的责任处理。
+        </p>
+        <p>
+          <strong>写清楚，是对别人的尊重，也是对自己的保护。</strong>
+        </p>
+        <p>
+          通俗地说：<strong>你可以保护自己的作品，同时必须尊重别人的作品。</strong>
+        </p>
+
+        <div class="h3-title" id="sec-tech">十一、技术与数值规则</div>
+
+        <p>
+          这一节列出系统的<strong>硬性限制</strong>——它们是代码层面的强制约束，不是你"尽量别超过"的建议。触发了会直接被拒，改完才能操作。
+        </p>
+        <p>
+          之所以单独列出来，是因为很多时候不是你违规，只是<strong>没意识到有这么个上限</strong>。看一遍心里有数。
+        </p>
+
+        <div class="sub-head">1. 账号</div>
+
+        <table class="wiki-content-table">
+          <tr>
+            <th style="width:38%;">项目</th>
+            <th>限制</th>
+          </tr>
+          <tr>
+            <td>用户名长度</td>
+            <td>3–20 个字符；只能含字母、数字、下划线；<strong>不能是纯数字</strong></td>
+          </tr>
+          <tr>
+            <td>密码长度</td>
+            <td>至少 8 位，最多 100 位；不能和用户名相同（不区分大小写）</td>
+          </tr>
+          <tr>
+            <td>修改用户名频率</td>
+            <td><strong>24 小时内最多 2 次</strong></td>
+          </tr>
+          <tr>
+            <td>修改密码频率</td>
+            <td><strong>1 小时内最多 5 次</strong></td>
+          </tr>
+          <tr>
+            <td>头像</td>
+            <td>不超过 <strong>200KB</strong>；系统会居中裁剪为 256×256 的 PNG</td>
+          </tr>
+          <tr>
+            <td>个人简介</td>
+            <td>正文不超过 <strong>20000 字符</strong>；CSS 不超过 <strong>20000 字符</strong></td>
+          </tr>
+        </table>
+
+        <div class="sub-head">2. 内容与互动</div>
+
+        <table class="wiki-content-table">
+          <tr>
+            <th style="width:38%;">项目</th>
+            <th>限制</th>
+          </tr>
+          <tr>
+            <td>评论长度</td>
+            <td>单条不超过 <strong>2000 字符</strong></td>
+          </tr>
+          <tr>
+            <td>评论嵌套层数</td>
+            <td>最多 <strong>4 层</strong>（顶层算第 0 层）</td>
+          </tr>
+          <tr>
+            <td>评论频率（全站）</td>
+            <td><strong>30 秒内最多 5 条</strong></td>
+          </tr>
+          <tr>
+            <td>评论频率（单页）</td>
+            <td><strong>同一页面 30 秒内最多 3 条</strong></td>
+          </tr>
+          <tr>
+            <td>删除评论频率</td>
+            <td>普通用户 <strong>1 分钟最多 5 次</strong>；管理员 30 次</td>
+          </tr>
+          <tr>
+            <td>一条评论中 @ 提及</td>
+            <td>最多 <strong>5 个</strong>（多余的不会发通知）</td>
+          </tr>
+          <tr>
+            <td>评分</td>
+            <td>只能投 +1 或 -1，可随时取消（改为 0）</td>
+          </tr>
+          <tr>
+            <td>页面评分通知</td>
+            <td>只在<strong>首次</strong>评分时通知作者，改分不重复打扰</td>
+          </tr>
+        </table>
+
+        <div class="sub-head">3. 文件上传</div>
+
+        <table class="wiki-content-table">
+          <tr>
+            <th style="width:38%;">项目</th>
+            <th>限制</th>
+          </tr>
+          <tr>
+            <td>头像</td>
+            <td>不超过 <strong>200KB</strong></td>
+          </tr>
+          <tr>
+            <td>评论图片</td>
+            <td>不超过 <strong>2MB</strong>；频率：<strong>10 分钟 10 张、24 小时 100 张</strong></td>
+          </tr>
+          <tr>
+            <td>站内图片（待审核队列）</td>
+            <td>不超过 <strong>5MB</strong>；频率：<strong>24 小时 20 张</strong></td>
+          </tr>
+          <tr>
+            <td>支持格式</td>
+            <td>评论图片：png / jpg / gif / webp<br>站内图片：png / jpg / gif / webp / svg</td>
+          </tr>
+          <tr>
+            <td>孤儿图片清理</td>
+            <td>上传后 <strong>24 小时</strong>未被任何评论引用，自动删除</td>
+          </tr>
+        </table>
+
+        <div class="sub-head">4. 管理与协作</div>
+
+        <table class="wiki-content-table">
+          <tr>
+            <th style="width:38%;">项目</th>
+            <th>限制</th>
+          </tr>
+          <tr>
+            <td>页面标题长度</td>
+            <td>不超过 <strong>200 字符</strong></td>
+          </tr>
+          <tr>
+            <td>标签数量</td>
+            <td>单个页面最多 <strong>20 个标签</strong></td>
+          </tr>
+          <tr>
+            <td>单个标签长度</td>
+            <td>不超过 <strong>30 字符</strong></td>
+          </tr>
+          <tr>
+            <td>共同创作者标签</td>
+            <td><strong>2–5 个字</strong>（按码点计，emoji 算 1 个字）</td>
+          </tr>
+          <tr>
+            <td>页面移动冷却</td>
+            <td>非站长操作时，同一页面 <strong>24 小时</strong>内只能移动一次</td>
+          </tr>
+          <tr>
+            <td>移动 / 封禁投票</td>
+            <td>管理员操作需 <strong>2 位管理员同意</strong>；站长直接执行</td>
+          </tr>
+          <tr>
+            <td>惩罚时长</td>
+            <td>禁言 / 封禁最短 <strong>1 小时</strong>，最长 <strong>7 天</strong></td>
+          </tr>
+          <tr>
+            <td>审核方式</td>
+            <td>草稿 / 图片 / 标签：单个审核员即可决定；站长不受"不能审自己的"限制</td>
+          </tr>
+          <tr>
+            <td>板式展示页</td>
+            <td>由系统生成，<strong>任何人不可编辑</strong>（包括作者本人和站长）</td>
+          </tr>
+        </table>
+
+        <div class="rules-quote">
+          这些数值会随站点发展调整。<strong>以实际触发时的提示为准</strong>——本节是对照代码的说明，不构成对未来的承诺。
+        </div>
+
+        <div class="h3-title" id="sec-update">十二、站规的修改</div>
 
         <p>
           站规会随站点发展适时修订。修改会在站内公告，并标注新的版本日期。
