@@ -91,12 +91,22 @@ export async function onRequestPost(context) {
     'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size FROM users WHERE id = ?'
   ).bind(userId).first();
 
-  // 发送欢迎消息 —— 顺带告诉新人个人主页的存在
+// 发送欢迎消息 —— 顺带告诉新人个人主页的存在
   // 失败不影响注册
   try {
+    // 查站点当前页面数（失败时降级为"不少"，不影响欢迎消息发送）
+    let pagesRow = null;
+    try {
+      pagesRow = await env.DB.prepare(
+        'SELECT COUNT(*) AS c FROM pages'
+      ).first();
+    } catch (e) {
+      // 忽略：COUNT 失败不应该阻断注册流程
+    }
+
     const welcome =
       '# Face\'s World 维基欢迎你，' + full.username + '=）\n\n' +
-      '别误会啊，这可不是我特意来欢迎你的，只是欢迎的模板而已，不要想多了！'
+      '别误会啊，这可不是我特意来欢迎你的，只是欢迎的模板而已，不要想多了！\n'
       '就在你登进来的这一刻，已经有 ' + (pagesRow?.c || '不少') + ' 篇条目待在这里了。 乱七八糟什么题材都有。\n' +
       '才、才不是给你看的呢！\n' +
       '随便逛随便逛，爱看哪篇是你的自由，不过…我、我才不想让你看我的网站呢！\n\n' +
