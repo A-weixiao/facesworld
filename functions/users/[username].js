@@ -438,7 +438,7 @@ export async function onRequestGet(context) {
 
   } catch (e) {
     return new Response(
-      '<pre>Error: ' + esc(e.message || String(err)) + '</pre>',
+      '<pre>Error: ' + esc(e.message || String(e)) + '</pre>',
       { status: 500, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
     );
   }
