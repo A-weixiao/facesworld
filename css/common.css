@@ -639,6 +639,16 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
    4. 通用排版
    ================================================================ */
 
+/* 消息里的"声明性小字" —— 如"由豆包ai生成"
+   仅白名单类名，对应 js/core.js 的 MD_ALLOWED_CLASSES */
+.md-note {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
 /* --- 通用目录（创作者教程 / 站规共用） --- */
 
 .wiki-toc {

@@ -83,8 +83,11 @@
           senderName = '<span class="msg-sender-system">系统</span>';
         }
 
-        // 预览：折叠所有空白 + 截断
-        const flat = String(m.content || '').replace(/\s+/g, ' ').trim();
+        // 预览：先剥掉 HTML 标签（如 md-note 的 span），再折叠空白 + 截断
+        const flat = String(m.content || '')
+          .replace(/<[^>]*>/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
         const preview = flat.length > 60 ? flat.slice(0, 60) + '…' : flat;
 
         return '<div class="msg-item' + (isUnread ? ' msg-unread' : '') + '" ' +

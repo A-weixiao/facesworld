@@ -224,6 +224,19 @@
             node.setAttribute('rel', 'noopener noreferrer');
           }
         }
+        // class 白名单过滤：只保留 MD_ALLOWED_CLASSES 里出现的类名
+        // 逻辑：拆空格 → 逐项查表 → 拼回；一个都不合法就整个删掉
+        if (node.nodeType === 1 && node.hasAttribute && node.hasAttribute('class')) {
+          const cls = (node.getAttribute('class') || '').trim();
+          const keep = cls.split(/\s+/).filter(function(c) {
+            return c && MD_ALLOWED_CLASSES[c];
+          });
+          if (keep.length) {
+            node.setAttribute('class', keep.join(' '));
+          } else {
+            node.removeAttribute('class');
+          }
+        }
       });
     } catch (e) {}
 
@@ -248,8 +261,16 @@
 
   const MD_ALLOWED_ATTR = [
     'href', 'src', 'alt', 'title',
-    'type', 'checked', 'disabled'
+    'type', 'checked', 'disabled',
+    'class'
   ];
+
+  // class 属性白名单：只保留这些类名，其余全部剥掉
+  // 目前只有一个用途：消息里的"声明性小字"（如"由豆包ai生成"）
+  // 新增类名前先想清楚会不会被冒充成 UI（如 role-tag / acc-btn 之类）
+  const MD_ALLOWED_CLASSES = {
+    'md-note': 1
+  };
 
   // 只拦真正的危险协议（javascript: / data: / vbscript: 等）
   // 站内路径 / 相对路径 / 锚点 / mailto / tel 全部放行

@@ -118,7 +118,7 @@ export async function onRequestPost(context) {
       '点右上角你自己的用户名也能进去，这点都要我特意说，真是麻烦!\n' +
       '碰到搞不定、想不通的事，你可以给站长发站内消息。 但是不许催回复！我才不想看你的消息！\n' +
       '—— Face\'s World\n' +
-      '*内容由[豆包ai](https://www.doubao.com)生成*';
+      '<span class="md-note">内容由<a href="https://www.doubao.com">豆包ai</a>生成</span>';
 
     await sendMessage(env, userId, welcome, null);
   } catch (e) {
