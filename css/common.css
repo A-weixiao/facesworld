@@ -3784,9 +3784,8 @@ html.theme-transitioning *::after {
   .left-sidebar { padding: 20px 12px; }
   .left-sidebar .section-title { font-size: 1rem; }
   :root { --sidebar-width: 220px; }
-  .left-sidebar .sidebar-section:nth-child(2) ul { grid-template-columns: 1fr 1fr; }
-  .left-sidebar .sidebar-section:nth-child(2) ul li a {
-    font-size: 0.78rem;
+  .left-sidebar .sidebar-section:nth-child(3) ul { grid-template-columns: 1fr 1fr; }
+  .left-sidebar .sidebar-section:nth-child(3) ul li a {
     padding: 3px 4px;
     text-align: left;
     overflow: hidden;
