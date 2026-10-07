@@ -1,0 +1,51 @@
+name: Backup D1
+
+on:
+  schedule:
+    # 每天 UTC 04:00（北京时间 12:00）
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 安装 wrangler
+        run: npm i -g wrangler@3
+
+      - name: 导出 D1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          mkdir -p backups
+          TODAY=$(date -u +%Y-%m-%d)
+          wrangler d1 export facesworld-sandbox-db --remote --output="backups/d1-${TODAY}.sql"
+
+      - name: 压缩
+        run: |
+          cd backups
+          gzip -9 d1-*.sql || true
+
+      - name: 清理 30 天前的备份
+        run: |
+          cd backups
+          find . -name "d1-*.sql.gz" -mtime +30 -delete
+
+      - name: 提交
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backups/
+          git diff --staged --quiet || git commit -m "Backup D1 ($(date -u +%Y-%m-%d))"
+          git push
