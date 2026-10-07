@@ -1,0 +1,108 @@
+// GET  /api/follow?targetId=123
+//   返回 { isFollowing, followerCount, followingCount }
+//   targetId 是"被查看的用户"
+//   isFollowing 指"我是否关注了 ta"
+//
+// POST /api/follow  { targetId, action: 'follow' | 'unfollow' }
+//   关注 / 取关
+
+import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
+
+export async function onRequestGet(context) {
+  const { request, env } = context;
+
+  const url = new URL(request.url);
+  const targetId = Number(url.searchParams.get('targetId'));
+  if (!Number.isFinite(targetId) || targetId <= 0) {
+    return json({ error: '用户 ID 不正确' }, 400);
+  }
+
+  const user = await getUserFromRequest(request, env);
+
+  try {
+    const target = await env.DB.prepare(
+      'SELECT id FROM users WHERE id = ?'
+    ).bind(targetId).first();
+    if (!target) return json({ error: '用户不存在' }, 404);
+
+    const followerCount = await env.DB.prepare(
+      'SELECT COUNT(*) AS c FROM user_follows WHERE followee_id = ?'
+    ).bind(targetId).first();
+
+    const followingCount = await env.DB.prepare(
+      'SELECT COUNT(*) AS c FROM user_follows WHERE follower_id = ?'
+    ).bind(targetId).first();
+
+    let isFollowing = false;
+    if (user) {
+      const row = await env.DB.prepare(
+        'SELECT 1 FROM user_follows WHERE follower_id = ? AND followee_id = ?'
+      ).bind(user.id, targetId).first();
+      isFollowing = !!row;
+    }
+
+    return json({
+      isFollowing: isFollowing,
+      followerCount: (followerCount && followerCount.c) || 0,
+      followingCount: (followingCount && followingCount.c) || 0
+    });
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
+  }
+}
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
+
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
+
+  const targetId = Number(body.targetId);
+  const action = String(body.action || '').trim();
+
+  if (!Number.isFinite(targetId) || targetId <= 0) {
+    return json({ error: '用户 ID 不正确' }, 400);
+  }
+  if (action !== 'follow' && action !== 'unfollow') {
+    return json({ error: 'action 必须是 follow 或 unfollow' }, 400);
+  }
+  if (targetId === user.id) {
+    return json({ error: '不能关注自己' }, 400);
+  }
+
+  try {
+    const target = await env.DB.prepare(
+      'SELECT id FROM users WHERE id = ?'
+    ).bind(targetId).first();
+    if (!target) return json({ error: '用户不存在' }, 404);
+
+    if (action === 'follow') {
+      await env.DB.prepare(
+        'INSERT OR IGNORE INTO user_follows (follower_id, followee_id, created_at) ' +
+        'VALUES (?, ?, ?)'
+      ).bind(user.id, targetId, Date.now()).run();
+    } else {
+      await env.DB.prepare(
+        'DELETE FROM user_follows WHERE follower_id = ? AND followee_id = ?'
+      ).bind(user.id, targetId).run();
+    }
+
+    // 返回最新计数
+    const followerCount = await env.DB.prepare(
+      'SELECT COUNT(*) AS c FROM user_follows WHERE followee_id = ?'
+    ).bind(targetId).first();
+
+    return json({
+      success: true,
+      isFollowing: action === 'follow',
+      followerCount: (followerCount && followerCount.c) || 0
+    });
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
+  }
+}

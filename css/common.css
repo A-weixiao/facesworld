@@ -4288,3 +4288,54 @@ html.theme-transitioning *::after {
   line-height: 1.5;
   word-break: break-word;
 }
+
+/* ============================================================
+   关注按钮（用户页头部）
+   ============================================================ */
+
+.user-follow-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-link);
+  font-family: inherit;
+  font-size: 0.92rem;
+  letter-spacing: 1px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.user-follow-btn:hover:not(:disabled) {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+}
+.user-follow-btn.is-following {
+  color: var(--text-muted);
+  border-color: var(--border-dashed);
+  background: transparent;
+}
+.user-follow-btn.is-following:hover:not(:disabled) {
+  color: #e05050;
+  border-color: rgba(224, 80, 80, 0.5);
+}
+.user-follow-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.user-follow-btn .follow-count {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+  .user-follow-btn {
+    padding: 6px 14px;
+    font-size: 0.85rem;
+  }
+}

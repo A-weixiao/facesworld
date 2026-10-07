@@ -40,7 +40,7 @@ function renderBio(bio) {
     // 服务端正则已拦住带属性标签，这里再做一次防未来正则被改弱
     return b.replace(
       /<(\/?)(p|br|b|i|u|s|strong|em)\b[^>]*>/gi,
-      function (m, slash, name) {
+      function (_match, slash, name) {
         const lower = name.toLowerCase();
         return lower === 'br' ? '<br />' : '<' + slash + lower + '>';
       }
@@ -69,6 +69,14 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
   } else {
     avatarHtml = `<div class="user-avatar-big" style="background:${color}">${esc(initial)}</div>`;
   }
+
+  // 关注按钮：自己看不到
+  const followBtnHtml = isSelf ? '' : `
+    <button type="button" class="user-follow-btn" id="uaFollowBtn"
+            data-target-id="${user.id}">
+      <span class="follow-label">关注</span>
+      <span class="follow-count" id="uaFollowCount"></span>
+    </button>`;
 
   const publishedItems = published.map(function(p) {
     const path = String(p.path || '').replace(/^\//, '').replace(/\.html?$/i, '');
@@ -283,9 +291,10 @@ ${user.is_owner ? `        <div class="settings-section">
           ${avatarHtml}
           <div class="user-header-info">
             <div class="user-header-name">${esc(user.username)}${roleTag(user)}</div>
-            <div class="user-header-id">ID: ${user.id}</div>
+            <div class="user-header-id">UID: ${user.id}</div>
             <div class="user-header-meta">${created ? '加入于 ' + esc(created) + ' · ' : ''}共创建 ${totalCount} 个页面</div>
           </div>
+          ${followBtnHtml}
         </div>
         <div class="user-layout">
           <aside class="user-nav">

@@ -14,6 +14,71 @@
 
   function el(id) { return document.getElementById(id); }
 
+  // --- 关注按钮 ---
+  (function bindFollow() {
+    const btn = el('uaFollowBtn');
+    if (!btn) return;
+
+    const labelEl = btn.querySelector('.follow-label');
+    const countEl = btn.querySelector('.follow-count');
+    let isFollowing = false;
+
+    function render(followerCount) {
+      btn.classList.toggle('is-following', isFollowing);
+      labelEl.textContent = isFollowing ? '已关注' : '关注';
+      countEl.textContent = followerCount > 0 ? ' · ' + followerCount : '';
+    }
+
+    // 初始状态
+    (async function init() {
+      try {
+        const r = await fetch('/api/follow?targetId=' + targetUserId, {
+          credentials: 'same-origin'
+        });
+        const d = await r.json();
+        if (!r.ok || !d) return;
+        isFollowing = !!d.isFollowing;
+        render(d.followerCount || 0);
+      } catch (e) { /* 静默 */ }
+    })();
+
+    // 点击切换
+    btn.addEventListener('click', async function () {
+      const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+      if (!cu) {
+        if (window.fw.openAuth) window.fw.openAuth('login');
+        return;
+      }
+      if (btn.disabled) return;
+
+      btn.disabled = true;
+      const next = !isFollowing;
+
+      try {
+        const r = await fetch('/api/follow', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            targetId: targetUserId,
+            action: next ? 'follow' : 'unfollow'
+          })
+        });
+        const d = await r.json();
+        if (r.ok && d.success) {
+          isFollowing = next;
+          render(d.followerCount || 0);
+        } else {
+          fw.ui.alert('操作失败：' + ((d && d.error) || '未知错误'), { type: 'error' });
+        }
+      } catch (e) {
+        fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  })();
+
   // Tab 切换（所有人都能切）
   const tabs = document.querySelectorAll('.user-tab');
   const panes = document.querySelectorAll('.user-pane');

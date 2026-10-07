@@ -214,6 +214,39 @@ export async function publishDraft(env, token, draftPath, user, context) {
     );
   }
 
+  // 通知关注者（仅新页面，编辑副本不通知）
+  if (!isEditCopy && context && typeof context.waitUntil === 'function') {
+    context.waitUntil((async function () {
+      try {
+        const followers = await env.DB.prepare(
+          'SELECT follower_id FROM user_follows WHERE followee_id = ?'
+        ).bind(record.authorId).all();
+
+        const ids = (followers.results || []).map(function (r) { return r.follower_id; });
+        if (!ids.length) return;
+
+        // 避免给自己发通知
+        const recipients = ids.filter(function (id) { return id !== user.id; });
+        if (!recipients.length) return;
+
+        const { sendMessage } = await import('./messages.js');
+
+        const title = record.title || targetPath;
+        const url = '/' + targetPath;
+        const msg =
+          '你关注的 ' + user.username + ' 发布了新页面：\n\n' +
+          '《' + title + '》\n\n' +
+          '查看：' + url;
+
+        for (let i = 0; i < recipients.length; i++) {
+          await sendMessage(env, recipients[i], msg, null);
+        }
+      } catch (e) {
+        console.warn('[publish-draft] 通知关注者失败:', e.message);
+      }
+    })());
+  }
+
   return {
     success: true,
     path: targetFullPath,
