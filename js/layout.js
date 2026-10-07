@@ -68,9 +68,9 @@
         <li><a href="/admin-guide">管理员守则</a></li>
       </ul>
     </div>
-    <div class="sidebar-section sidebar-section--pages">
+    <div class="sidebar-section">
       <div class="section-title">页面</div>
-      <ul>
+      <ul data-grid="2">
         <li><a href="/regions">区域</a></li>
         <li><a href="/random-region">随机区域</a></li>
         <li><a href="/entities">生物</a></li>
