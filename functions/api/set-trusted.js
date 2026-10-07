@@ -2,6 +2,7 @@
 // 仅站长可调用
 
 import { json, requireOwner, readJsonBody } from '../_lib/auth.js';
+import { logAction } from '../_lib/admin-log.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -34,6 +35,14 @@ export async function onRequestPost(context) {
     await env.DB.prepare(
       'UPDATE users SET trusted = ? WHERE id = ?'
     ).bind(trusted ? 1 : 0, targetId).run();
+
+    await logAction(env, user, {
+      action: 'set_trusted',
+      targetType: 'user',
+      targetId: String(targetId),
+      targetName: target.username,
+      details: { trusted: trusted }
+    });
 
     return json({ success: true, trusted: trusted });
   } catch (e) {

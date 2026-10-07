@@ -4,6 +4,7 @@
 
 import { json, requireLogin, readJsonBody, hashPassword } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
+import { logAction } from '../_lib/admin-log.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -58,6 +59,14 @@ export async function onRequestPost(context) {
         'UPDATE users SET is_owner = 0, former_owner = 1, is_admin = 1 WHERE id = ?'
       ).bind(user.id)
     ]);
+
+    await logAction(env, user, {
+      action: 'owner_transfer',
+      targetType: 'user',
+      targetId: String(target.id),
+      targetName: targetUsername,
+      details: { formerOwner: user.username }
+    });
   } catch (e) {
     return json({ error: '接替失败：' + e.message }, 500);
   }

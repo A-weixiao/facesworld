@@ -6,6 +6,7 @@
 // 草稿：drafts/ HTML 文件 + drafts 表 + 镜像
 
 import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
+import { logAction } from '../_lib/admin-log.js';
 import {
   getInstallationToken, getFileMeta, deleteFile, safeUpdate
 } from '../_lib/github.js';
@@ -71,6 +72,13 @@ export async function onRequestPost(context) {
       }
 
       scheduleDraftsMirror(token, env, context);
+
+      await logAction(env, user, {
+        action: 'draft_delete',
+        targetType: 'draft',
+        targetId: rawPath,
+        targetName: record.title || rawPath
+      });
 
       return json({ success: true, deleted: rawPath, type: 'draft' });
     }
@@ -154,6 +162,13 @@ export async function onRequestPost(context) {
         }
       })()
     );
+
+    await logAction(env, user, {
+      action: 'page_delete',
+      targetType: 'page',
+      targetId: pagePath,
+      targetName: record.title || pagePath
+    });
 
     return json({ success: true, deleted: pagePath, type: 'page' });
   } catch (e) {

@@ -6,10 +6,11 @@
 //   forums：INSERT OR IGNORE 逐条导入，成功后把 forums.json 改名备份
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
+import { logAction } from '../_lib/admin-log.js';
 import {
   getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile
 } from '../_lib/github.js';
-import { upsertPage, clearAllPages, listPages } from '../_lib/pages.js';
+import { listPages } from '../_lib/pages.js';
 import { upsertDraft, clearAllDrafts, listDrafts } from '../_lib/drafts.js';
 
 const PAGES_FILE = 'json/pages.json';
@@ -28,10 +29,20 @@ export async function onRequestPost(context) {
   catch (e) { return json({ error: '请求格式错误' }, 400); }
 
   const type = String(body.type || '').trim();
+  if (type !== 'drafts' && type !== 'pages' && type !== 'forums') {
+    return json({ error: 'type 必须是 drafts / pages / forums' }, 400);
+  }
+
+  await logAction(env, user, {
+    action: 'migrate',
+    targetType: 'system',
+    targetId: type,
+    details: { type: type }
+  });
+
   if (type === 'drafts') return migrateDrafts(context);
   if (type === 'pages')  return migratePages(context);
-  if (type === 'forums') return migrateForums(context);
-  return json({ error: 'type 必须是 drafts / pages / forums' }, 400);
+  return migrateForums(context);
 }
 
 async function migrateDrafts(context) {

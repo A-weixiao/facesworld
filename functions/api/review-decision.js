@@ -190,6 +190,14 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
         'UPDATE file_reviews SET status = ?, decided_by = ?, decided_at = ?, reject_reason = ? WHERE pending_path = ?'
       ).bind('rejected', user.id, now, reason || null, pendingPath).run();
 
+      await logAction(env, user, {
+        action: 'review_reject',
+        targetType: 'file',
+        targetId: pendingPath,
+        targetName: review.final_name,
+        details: { reason: reason || '' }
+      });
+
       let msg = '您上传的图片「' + review.final_name + '」未通过审核。';
       if (reason) msg += '\n\n原因：' + reason;
       await sendMessage(env, review.uploader_id, msg, null);
@@ -228,6 +236,13 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
     await env.DB.prepare(
       'UPDATE file_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE pending_path = ?'
     ).bind('approved', user.id, now, pendingPath).run();
+
+    await logAction(env, user, {
+      action: 'review_approve',
+      targetType: 'file',
+      targetId: pendingPath,
+      targetName: review.final_name
+    });
 
     await sendMessage(env, review.uploader_id,
       '您上传的图片「' + review.final_name + '」已通过审核。',

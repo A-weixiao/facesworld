@@ -3,6 +3,7 @@
 // 站长的页面需 allowMoveByAdmin = true 才允许管理员操作
 
 import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
+import { logAction } from '../_lib/admin-log.js';
 import {
   getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile, safeUpdate
 } from '../_lib/github.js';
@@ -176,6 +177,14 @@ export async function onRequestPost(context) {
     record.moveVoteTarget = target;
 
     await upsertPage(env, record);
+
+    await logAction(env, user, {
+      action: 'page_move_vote',
+      targetType: 'page',
+      targetId: pagePath,
+      targetName: record.title || pagePath,
+      details: { target: target, voteCount: record.moveVotes.length }
+    });
 
     if (record.moveVotes.length >= REQUIRED_VOTES) {
       scheduleMirror(token, env, context);
@@ -420,6 +429,14 @@ async function performMove(token, env, context, pagePath, target, user) {
       })()
     );
   }
+
+  await logAction(env, user, {
+    action: 'page_move_execute',
+    targetType: 'page',
+    targetId: pagePath,
+    targetName: newPath,
+    details: { from: pagePath, to: newPath, target: target }
+  });
 
   return json({
     success: true,
