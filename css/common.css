@@ -1578,7 +1578,7 @@ img.acc-avatar {
 
 .page-action-cards {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(9, 1fr);
   gap: 8px;
   margin-top: 40px;
   padding-top: 24px;
@@ -3912,7 +3912,7 @@ html.theme-transitioning *::after {
 
 /* 平板：底部卡片 3 列 */
 @media (max-width: 900px) {
-  .page-action-cards { grid-template-columns: repeat(4, 1fr); }
+  .page-action-cards { grid-template-columns: repeat(3, 1fr); }
 }
 
 /* 窄手机：弹窗按钮纵向堆叠 */
