@@ -2,6 +2,7 @@
 // 仅站长可调用
 
 import { json, requireOwner, readJsonBody } from '../_lib/auth.js';
+import { logAction } from '../_lib/admin-log.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -31,6 +32,14 @@ export async function onRequestPost(context) {
     await env.DB.prepare(
       'UPDATE users SET is_admin = ? WHERE id = ?'
     ).bind(admin ? 1 : 0, target.id).run();
+
+    await logAction(env, user, {
+      action: 'set_admin',
+      targetType: 'user',
+      targetId: String(target.id),
+      targetName: targetUsername,
+      details: { admin: admin }
+    });
   } catch (e) {
     return json({ error: '更新失败：' + e.message }, 500);
   }

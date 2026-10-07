@@ -3,6 +3,7 @@
 
 import { json, requireModerator, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
+import { logAction } from '../_lib/admin-log.js';
 import {
   formatBeijingDate, PERMANENT_BAN_UNTIL, isPermanentBan
 } from '../_lib/util.js';
@@ -75,6 +76,15 @@ export async function onRequestPost(context) {
   // 站长直接执行
   if (user.is_owner) {
     const result = await applyPunishment(env, targetId, action, durationMs, permanent);
+
+    await logAction(env, user, {
+      action: logActionForPunish(action, permanent),
+      targetType: 'user',
+      targetId: String(targetId),
+      targetName: target.username,
+      details: { durationMs: permanent ? null : durationMs, permanent: permanent }
+    });
+
     return json({
       success: true, applied: true, action: action,
       muteUntil: result.muteUntil, banUntil: result.banUntil,
@@ -107,8 +117,20 @@ export async function onRequestPost(context) {
   const voteCount = cntRow ? cntRow.c : 0;
 
   if (voteCount >= REQUIRED_VOTES) {
-    // 管理员投票通过的处分一律非永久（permanent 已在上面被站长专属检查拦下）
     const result = await applyPunishment(env, targetId, action, durationMs, false);
+
+    await logAction(env, user, {
+      action: logActionForPunish(action, false),
+      targetType: 'user',
+      targetId: String(targetId),
+      targetName: target.username,
+      details: {
+        durationMs: durationMs,
+        permanent: false,
+        voteCount: voteCount
+      }
+    });
+
     return json({
       success: true, applied: true, action: action,
       muteUntil: result.muteUntil, banUntil: result.banUntil,
@@ -186,9 +208,32 @@ async function applyPunishment(env, targetId, action, durationMs, permanent) {
     console.warn('[punish-user] 发送通知失败:', e.message);
   }
 
+  // 记日志（不区分是谁触发的；调用方自己已经判断过权限）
+  const actionMap = {
+    mute:   'mute',
+    ban:    permanent ? 'ban_permanent' : 'ban',
+    unmute: 'unmute',
+    unban:  'unban'
+  };
+  await logAction(env, { id: 0, username: '(system)' }, {
+    // actor 由调用方传入更合适，这里先用占位
+    action: actionMap[action] || action,
+    targetType: 'user',
+    targetId: String(targetId),
+    details: { durationMs: permanent ? null : durationMs, permanent: isPerm }
+  });
+
   return {
     muteUntil: (row && row.mute_until) || 0,
     banUntil:  (row && row.ban_until)  || 0,
     permanent: isPerm
   };
+}
+
+function logActionForPunish(action, permanent) {
+  if (action === 'mute') return 'mute';
+  if (action === 'unmute') return 'unmute';
+  if (action === 'unban') return 'unban';
+  if (action === 'ban') return permanent ? 'ban_permanent' : 'ban';
+  return action;
 }

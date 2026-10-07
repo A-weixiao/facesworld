@@ -5,6 +5,7 @@ import {
   json, requireLogin, readJsonBody
 } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
+import { logAction } from '../_lib/admin-log.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -81,10 +82,24 @@ export async function onRequestPost(context) {
       );
 
       await env.DB.batch(statements);
+
+      await logAction(env, user, {
+        action: 'report_delete',
+        targetType: 'comment',
+        targetId: commentId,
+        details: { reportId: id, deletedCount: toDelete.length }
+      });
     } else {
       await env.DB.prepare(
         'UPDATE comment_reports SET status = ?, handled_by = ?, handled_at = ? WHERE id = ?'
       ).bind('ignored', user.id, now, id).run();
+
+      await logAction(env, user, {
+        action: 'report_ignore',
+        targetType: 'comment',
+        targetId: report.comment_id,
+        details: { reportId: id }
+      });
     }
 
     const resultMsg = decision === 'delete'

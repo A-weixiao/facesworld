@@ -10,6 +10,7 @@
 
 import { json, requireModerator, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
+import { logAction } from '../_lib/admin-log.js';
 
 const VALID_LEVELS = ['remind', 'warn', 'severe_warn'];
 const LEVEL_LABEL = {
@@ -69,6 +70,14 @@ export async function onRequestPost(context) {
 
     const warnId = result.meta && result.meta.last_row_id;
 
+    await logAction(env, user, {
+      action: 'warn_' + level,
+      targetType: 'user',
+      targetId: String(targetId),
+      targetName: target.username,
+      details: { reason: reason || '', warnId: warnId }
+    });
+
     // 站内消息通知
     const label = LEVEL_LABEL[level];
     let msg = '你收到一条' + label + '。\n\n';
@@ -108,6 +117,13 @@ async function handleRevoke(env, user, body) {
   await env.DB.prepare(
     'UPDATE user_warnings SET revoked_at = ?, revoked_by = ? WHERE id = ?'
   ).bind(now, user.id, id).run();
+
+  await logAction(env, user, {
+    action: 'warn_revoke',
+    targetType: 'user',
+    targetId: String(row.user_id),
+    details: { warnId: id }
+  });
 
   // 通知被警告用户
   try {

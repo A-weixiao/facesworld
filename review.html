@@ -434,6 +434,13 @@
       min-width: auto;
       flex: 0 0 auto;
     }
+
+    .log-detail {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
@@ -479,6 +486,7 @@
       let reportId = '';
       let tagReviewId = '';
       let statsMode = false;
+      let logsMode = false;
       let isImage = false;
       const hash = location.hash || '';
       const mPath = hash.match(/^#path=(.+)$/);
@@ -488,6 +496,8 @@
 
       if (hash === '#stats') {
         statsMode = true;
+      } else if (hash === '#logs') {
+        logsMode = true;
       } else if (mPath) {
         try { targetPath = decodeURIComponent(mPath[1]); }
         catch (e) { targetPath = mPath[1]; }
@@ -676,6 +686,77 @@
         if (rejectBtn) {
           rejectBtn.addEventListener('click', function () { tagDecide('reject'); });
         }
+      }
+
+      function loadLogs() {
+        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
+        fetch('/api/admin-logs?limit=200', { credentials: 'same-origin' })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              contentEl.innerHTML = '<div class="rv-notice">' +
+                '<div class="rv-notice-title">加载失败</div>' +
+                esc((res.data && res.data.error) || '未知错误') +
+              '</div>';
+              return;
+            }
+            renderLogs(res.data.logs || []);
+          })
+          .catch(function (e) {
+            contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
+          });
+      }
+
+      function renderLogs(logs) {
+        const head =
+          '<a class="rv-back-link" href="#">← 返回列表</a>' +
+          '<div class="rv-header">' +
+            '<div class="rv-title">操作日志</div>' +
+            '<div class="rv-status">最近 ' + logs.length + ' 条</div>' +
+          '</div>';
+
+        if (!logs.length) {
+          contentEl.innerHTML = head + '<div class="rv-list-empty">暂无记录</div>';
+          return;
+        }
+
+        const rowsHtml = logs.map(function (log) {
+          const dt = fw.util.formatTime(log.createdAt);
+          const targetHtml = log.targetName
+            ? ' → ' + esc(log.targetName)
+            : (log.targetId ? ' → ' + esc(log.targetId) : '');
+
+          let detailHtml = '';
+          if (log.details) {
+            const parts = [];
+            if (log.details.reason) parts.push('原因：' + log.details.reason);
+            if (log.details.durationMs != null) {
+              const ms = log.details.durationMs;
+              const h = Math.round(ms / 3600000);
+              parts.push('时长：' + (h >= 24 ? Math.round(h / 24) + ' 天' : h + ' 小时'));
+            }
+            if (log.details.permanent) parts.push('（永久）');
+            if (parts.length) {
+              detailHtml = '<div class="log-detail">' + esc(parts.join(' · ')) + '</div>';
+            }
+          }
+
+          return '<div class="rv-stat-item">' +
+            '<div class="rv-stat-main">' +
+              '<div class="rv-stat-name">' +
+                '<strong>' + esc(log.actorName) + '</strong>' +
+                ' · ' + esc(log.actionLabel) +
+                targetHtml +
+              '</div>' +
+              '<div class="rv-stat-meta">' +
+                '<span style="color:var(--text-muted);font-size:0.72rem;">' + esc(dt) + '</span>' +
+              '</div>' +
+              detailHtml +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        contentEl.innerHTML = head + '<div class="rv-stats-list">' + rowsHtml + '</div>';
       }
 
       function loadStats() {
@@ -1019,7 +1100,8 @@
             const tags = res.data.tags || [];
 
             const statsLink = '<div class="rv-stats-link-wrap">' +
-              '<a class="rv-stats-link" href="#stats">举报统计 →</a>' +
+              '<a class="rv-stats-link" href="#stats">举报统计</a> ' +
+              '<a class="rv-stats-link" href="#logs">操作日志</a>' +
             '</div>';
 
             if (!drafts.length && !images.length && !reports.length && !tags.length) {
@@ -1270,6 +1352,10 @@
           loadStats();
           return;
         }
+        if (logsMode) {
+          loadLogs();
+          return;
+        }
         if (reportId) {
           loadReport();
           return;
@@ -1333,9 +1419,12 @@
         reportId = '';
         tagReviewId = '';
         statsMode = false;
+        logsMode = false;
 
         if (hash === '#stats') {
           statsMode = true;
+        } else if (hash === '#logs') {
+          logsMode = true;
         } else if (mPath) {
           try { targetPath = decodeURIComponent(mPath[1]).trim().replace(/^\//, ''); }
           catch (e) { targetPath = mPath[1].trim().replace(/^\//, ''); }

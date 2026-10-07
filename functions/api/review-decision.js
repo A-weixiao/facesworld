@@ -10,6 +10,7 @@ import {
 import { getDraft } from '../_lib/drafts.js';
 import { publishDraft } from '../_lib/publish-draft.js';
 import { sendMessage } from '../_lib/messages.js';
+import { logAction } from '../_lib/admin-log.js';
 
 const MAX_REASON = 500;
 
@@ -91,6 +92,14 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
         'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ?, reject_reason = ? WHERE draft_path = ?'
       ).bind('rejected', user.id, now, reason || null, draftPath).run();
 
+      await logAction(env, user, {
+        action: 'review_reject',
+        targetType: 'draft',
+        targetId: draftPath,
+        targetName: draftTitle,
+        details: { reason: reason || '' }
+      });
+
       let msg = '您的作品《' + draftTitle + '》未通过审核。';
       if (reason) msg += '\n\n原因：' + reason;
       await sendMessage(env, review.author_id, msg, null);
@@ -114,6 +123,14 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
       await env.DB.prepare(
         'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE draft_path = ?'
       ).bind('approved', user.id, now, draftPath).run();
+
+      await logAction(env, user, {
+        action: 'review_approve',
+        targetType: 'draft',
+        targetId: draftPath,
+        targetName: draftTitle,
+        details: { path: result.path || '' }
+      });
 
       const approvedMsg = result.overwrite
         ? '您的作品《' + draftTitle + '》已更新。'
