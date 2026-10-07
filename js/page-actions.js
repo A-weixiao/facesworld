@@ -55,7 +55,7 @@
             <div class="rate-score" id="paRateScore">…</div>
             <button type="button" class="rate-btn" id="paRateUp" title="+1">+</button>
             <button type="button" class="rate-btn" id="paRateDown" title="-1">−</button>
-            <button type="button" class="rate-btn" id="paRateNone" title="取消评分">✕</button>
+            <button type="button" class="rate-btn" id="paRateNone" title="0">✕</button>
           </div>
           <div class="rate-raters-toggle" id="paRateRatersToggle">+ 为此页评分的人（0）</div>
           <div class="rate-raters" id="paRateRaters" hidden></div>
@@ -1324,13 +1324,22 @@
       if (!rateData) { rateScoreEl.textContent = '…'; return; }
 
       const s = Number(rateData.score) || 0;
-      rateScoreEl.textContent = s > 0 ? '+' + s : String(s);
+      const count = Number(rateData.count) || 0;
 
-      const my = rateData.myRating || 0;
+      // 分数：无人评分 → "无"；否则显示带符号的总分
+      if (count === 0) {
+        rateScoreEl.textContent = '无';
+      } else {
+        rateScoreEl.textContent = s > 0 ? '+' + s : String(s);
+      }
+
+      // 我的评分状态：null 未评 / 1 / 0 / -1
+      const my = rateData.myRating;
       rateUpBtn.classList.toggle('active', my === 1);
       rateUpBtn.classList.toggle('up', my === 1);
       rateDownBtn.classList.toggle('active', my === -1);
       rateDownBtn.classList.toggle('down', my === -1);
+      rateNoneBtn.classList.toggle('active', my === 0);
 
       const raters = Array.isArray(rateData.raters) ? rateData.raters : [];
       const label = ' 为此页评分的人（' + raters.length + '）';
@@ -1344,8 +1353,11 @@
       }
 
       rateRatersBox.innerHTML = raters.map(function(r) {
-        const cls = r.rating > 0 ? 'up' : 'down';
-        const sign = r.rating > 0 ? '+' : '';
+        let cls, display;
+        if (r.rating === 1)       { cls = 'up';      display = '+1'; }
+        else if (r.rating === -1) { cls = 'down';    display = '-1'; }
+        else                      { cls = 'neutral'; display = '✕';  }
+
         let nameHtml;
         if (r.username && typeof window.fw.displayName === 'function') {
           nameHtml = window.fw.displayName(r.username, r.userId);
@@ -1354,7 +1366,7 @@
         } else {
           nameHtml = '<span class="deleted-user">de-registered</span>';
         }
-        return `<div class="rate-rater"><span class="rate-rater-name">${nameHtml}</span><span class="rate-rater-score ${cls}">${sign}${r.rating}</span></div>`;
+        return `<div class="rate-rater"><span class="rate-rater-name">${nameHtml}</span><span class="rate-rater-score ${cls}">${display}</span></div>`;
       }).join('');
     }
 
@@ -1390,8 +1402,9 @@
       const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
       if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
 
-      let send = rating;
-      if (rateData && rateData.myRating === rating) send = 0;
+      // 点已选中的评分 → 取消（发 null）
+      // 点未选中的 → 设置该评分（+1 / 0 / -1 都是有效评分）
+      const send = (rateData && rateData.myRating === rating) ? null : rating;
 
       (async function() {
         try {

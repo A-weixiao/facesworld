@@ -55,13 +55,18 @@ export async function onRequestGet(context) {
   try {
     const data = await loadRatings(env, fullPath);
 
-  let myRating = 0;
+  // myRating 的语义：
+  //   null → 从未评分
+  //   1    → 评了 +1
+  //   0    → 评了 0（✕）
+  //  -1    → 评了 -1
+  let myRating = null;
     const user = await getUserFromRequest(request, env);
     if (user) {
       const mine = await env.DB.prepare(
         'SELECT rating FROM page_ratings WHERE path = ? AND user_id = ?'
       ).bind(fullPath, user.id).first();
-      myRating = mine ? mine.rating : 0;
+      myRating = mine ? mine.rating : null;
     }
 
     return json({
@@ -89,13 +94,23 @@ export async function onRequestPost(context) {
   if (!isValidPath(path)) return json({ error: '路径不合法' }, 400);
   const fullPath = '/' + path;
 
-  const rating = Number(body.rating);
-  if (rating !== 1 && rating !== -1 && rating !== 0) {
-    return json({ error: '评分只能是 +1、-1 或取消' }, 400);
+  // body.rating 的取值：
+  //   null / undefined → 取消评分（删除记录）
+  //   1 / 0 / -1       → 设置评分（0 是有效评分，不是取消）
+  const ratingRaw = body.rating;
+  let rating;
+  if (ratingRaw === null || ratingRaw === undefined) {
+    rating = null;
+  } else {
+    rating = Number(ratingRaw);
+    if (rating !== 1 && rating !== -1 && rating !== 0) {
+      return json({ error: '评分只能是 +1、0、-1，或不传（取消）' }, 400);
+    }
   }
 
   try {
-    if (rating === 0) {
+    if (rating === null) {
+      // 取消评分
       await env.DB.prepare(
         'DELETE FROM page_ratings WHERE path = ? AND user_id = ?'
       ).bind(fullPath, user.id).run();
@@ -113,8 +128,9 @@ export async function onRequestPost(context) {
         'ON CONFLICT(path, user_id) DO UPDATE SET rating = excluded.rating, updated_at = excluded.updated_at'
       ).bind(fullPath, user.id, rating, now, now).run();
 
-      // 通知：只在首次评分时发（改分 / 改 -1 不重复骚扰作者）
-      if (!existing) {
+      // 通知：只在首次评分、且评分非中性（0）时发
+      // 评 0 是"表态但无倾向"，不该惊动作者
+      if (!existing && (rating === 1 || rating === -1)) {
         try {
           const page = await getPage(env, path);
           if (page && page.authorId != null && page.authorId !== user.id) {
@@ -144,7 +160,7 @@ export async function onRequestPost(context) {
       success: true,
       score: data.score,
       count: data.count,
-      myRating: rating,
+      myRating: rating,   // null | 1 | 0 | -1
       raters: data.raters
     });
   } catch (e) {
