@@ -3,7 +3,9 @@
 
 import { json, requireModerator, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
-import { formatBeijingDate } from '../_lib/util.js';
+import {
+  formatBeijingDate, PERMANENT_BAN_UNTIL, isPermanentBan
+} from '../_lib/util.js';
 
 const MIN_DURATION_MS = 60 * 60 * 1000;           // 1 小时
 const MAX_DURATION_MS = 7 * 24 * 60 * 60 * 1000;  // 7 天
@@ -23,6 +25,7 @@ export async function onRequestPost(context) {
   const targetId   = Number(body.targetId);
   const action     = String(body.action || '').trim();
   const durationMs = Number(body.durationMs) || 0;
+  const permanent  = body.permanent === true;
 
   if (!Number.isFinite(targetId) || targetId <= 0 || targetId !== Math.floor(targetId)) {
     return json({ error: '目标用户 ID 不正确' }, 400);
@@ -30,7 +33,24 @@ export async function onRequestPost(context) {
   if (['mute', 'ban', 'unmute', 'unban'].indexOf(action) === -1) {
     return json({ error: '不支持的操作' }, 400);
   }
-  if (action === 'mute' || action === 'ban') {
+
+  // 永久封禁只允许站长发起，且只对 "ban" 动作有效
+  if (permanent) {
+    if (!user.is_owner) {
+      return json({ error: '只有站长可以执行永久封禁' }, 403);
+    }
+    if (action !== 'ban') {
+      return json({ error: '只有封禁操作可以设为永久' }, 400);
+    }
+  }
+
+  if (action === 'mute') {
+    // 禁言不设永久
+    if (durationMs < MIN_DURATION_MS || durationMs > MAX_DURATION_MS) {
+      return json({ error: '时长需在 1 小时到 7 天之间' }, 400);
+    }
+  }
+  if (action === 'ban' && !permanent) {
     if (durationMs < MIN_DURATION_MS || durationMs > MAX_DURATION_MS) {
       return json({ error: '时长需在 1 小时到 7 天之间' }, 400);
     }
@@ -54,10 +74,11 @@ export async function onRequestPost(context) {
 
   // 站长直接执行
   if (user.is_owner) {
-    const result = await applyPunishment(env, targetId, action, durationMs);
+    const result = await applyPunishment(env, targetId, action, durationMs, permanent);
     return json({
       success: true, applied: true, action: action,
-      muteUntil: result.muteUntil, banUntil: result.banUntil
+      muteUntil: result.muteUntil, banUntil: result.banUntil,
+      permanent: isPermanentBan(result.banUntil)
     });
   }
 
@@ -86,10 +107,12 @@ export async function onRequestPost(context) {
   const voteCount = cntRow ? cntRow.c : 0;
 
   if (voteCount >= REQUIRED_VOTES) {
-    const result = await applyPunishment(env, targetId, action, durationMs);
+    // 管理员投票通过的处分一律非永久（permanent 已在上面被站长专属检查拦下）
+    const result = await applyPunishment(env, targetId, action, durationMs, false);
     return json({
       success: true, applied: true, action: action,
-      muteUntil: result.muteUntil, banUntil: result.banUntil
+      muteUntil: result.muteUntil, banUntil: result.banUntil,
+      permanent: false
     });
   }
 
@@ -100,16 +123,22 @@ export async function onRequestPost(context) {
   });
 }
 
-async function applyPunishment(env, targetId, action, durationMs) {
+async function applyPunishment(env, targetId, action, durationMs, permanent) {
   const now = Date.now();
   let until = 0;
+  let isPerm = false;
 
   if (action === 'mute') {
     until = now + durationMs;
     await env.DB.prepare('UPDATE users SET mute_until = ? WHERE id = ?')
       .bind(until, targetId).run();
   } else if (action === 'ban') {
-    until = now + durationMs;
+    if (permanent) {
+      until = PERMANENT_BAN_UNTIL;
+      isPerm = true;
+    } else {
+      until = now + durationMs;
+    }
     await env.DB.prepare('UPDATE users SET ban_until = ? WHERE id = ?')
       .bind(until, targetId).run();
   } else if (action === 'unmute') {
@@ -135,6 +164,11 @@ async function applyPunishment(env, targetId, action, durationMs) {
       msg = '你已被禁言。\n\n' +
             '解除时间：' + formatBeijingDate(until) + '\n\n' +
             '禁言期间你无法发表评论、上传图片、评分或编辑页面，但仍可浏览站点和修改个人设置。';
+    } else if (action === 'ban' && isPerm) {
+      msg = '你的账号已被永久封禁。\n\n' +
+            '这意味着你的写操作权限已被无限期关闭，且不会自动解除。\n\n' +
+            '如果你认为这是一次误判，可以通过邮箱 tysg3782@outlook.com 向站长申诉。' +
+            '在申诉得到回复之前，请不要尝试注册新账号——那会导致申诉被直接驳回。';
     } else if (action === 'ban') {
       msg = '你的账号已被封禁。\n\n' +
             '解除时间：' + formatBeijingDate(until) + '\n\n' +
@@ -154,6 +188,7 @@ async function applyPunishment(env, targetId, action, durationMs) {
 
   return {
     muteUntil: (row && row.mute_until) || 0,
-    banUntil:  (row && row.ban_until)  || 0
+    banUntil:  (row && row.ban_until)  || 0,
+    permanent: isPerm
   };
 }

@@ -1,5 +1,23 @@
 // 服务端公共工具
 
+// ============================================================
+// 永久封禁哨兵值
+//   ban_until 存 8e15（约公元 251322 年）表示永久封禁
+//   所有现有的 "ban_until > now" 判定天然兼容，不需要额外检查
+//   不要用 Number.MAX_SAFE_INTEGER —— 超出 Date 有效范围（8.64e15）
+// ============================================================
+export const PERMANENT_BAN_UNTIL = 8000000000000000;
+
+export function isPermanentBan(banUntil) {
+  return Number(banUntil) >= PERMANENT_BAN_UNTIL;
+}
+
+// 格式化封禁结束时间：永久封禁返回"永久"，否则返回北京时间
+export function formatBanUntil(banUntil) {
+  if (isPermanentBan(banUntil)) return '永久';
+  return formatBeijingDate(Number(banUntil));
+}
+
 export function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];

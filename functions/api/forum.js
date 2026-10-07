@@ -64,6 +64,12 @@ function extractMentions(text) {
     return ' '.repeat(m.length);
   });
 
+  // 通知上限：一条评论里 @ 的人数没有内容上限，
+  // 但最多给前 N 个 @ 发通知（防止一条评论刷 100 个人）。
+  // 20 是性能边界 —— 20 次 DB 查 + 20 次 sendMessage 是可接受的量级，
+  // 再高会拖慢发评论的响应。正常协作场景很少超过这个数。
+  const MAX_MENTION_NOTIFY = 20;
+
   const re = /@([a-zA-Z0-9_]{3,20})/g;
   const seen = {};
   const out = [];
@@ -73,7 +79,7 @@ function extractMentions(text) {
     if (seen[name]) continue;
     seen[name] = 1;
     out.push(name);
-    if (out.length >= 5) break;
+    if (out.length >= MAX_MENTION_NOTIFY) break;
   }
   return out;
 }

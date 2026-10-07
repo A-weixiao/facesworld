@@ -815,6 +815,7 @@
               <button type="button" class="acc-btn" data-ms="86400000">1 天</button>
               <button type="button" class="acc-btn" data-ms="259200000">3 天</button>
               <button type="button" class="acc-btn" data-ms="604800000">7 天</button>
+              <button type="button" class="acc-btn danger" data-ms="permanent" id="punishPermanent" hidden>永久封禁</button>
             </div>
             <div class="auth-actions">
               <button type="button" class="acc-btn" id="punishCancel">取消</button>
@@ -832,6 +833,15 @@
     function openPunishModal(btn, action) {
       pendingPunish = { btn: btn, action: action };
       punishTitle.textContent = action === 'mute' ? '禁言' : '封禁';
+
+      // "永久封禁"按钮：只有站长 + 只对封禁动作显示
+      const permBtn = document.getElementById('punishPermanent');
+      if (permBtn) {
+        const cu = fw.getCurrentUser && fw.getCurrentUser();
+        const isOwner = !!(cu && cu.is_owner === true);
+        permBtn.hidden = !(isOwner && action === 'ban');
+      }
+
       punishModal.hidden = false;
     }
     function closePunishModal() {
@@ -846,14 +856,21 @@
     punishModal.querySelectorAll('.punish-durations button').forEach(function(b) {
       b.addEventListener('click', function() {
         if (!pendingPunish) return;
-        const ms = Number(b.getAttribute('data-ms'));
+        const raw = b.getAttribute('data-ms');
         const p = pendingPunish;
         closePunishModal();
-        submitPunishment(p.btn, p.action, ms);
+
+        if (raw === 'permanent') {
+          if (!confirm('永久封禁将无限期关闭该用户的所有写操作。\n\n只能通过站内申诉或邮件联系站长解除。\n\n确定继续？')) return;
+          if (!confirm('最后确认：真的要对这个用户执行永久封禁吗？')) return;
+          submitPunishment(p.btn, p.action, 0, true);
+        } else {
+          submitPunishment(p.btn, p.action, Number(raw), false);
+        }
       });
     });
 
-    async function submitPunishment(btn, action, durationMs) {
+    async function submitPunishment(btn, action, durationMs, permanent) {
       btn.disabled = true;
       const oldText = btn.textContent;
       btn.textContent = '处理中…';
@@ -866,17 +883,18 @@
           body: JSON.stringify({
             targetId: targetUserId,
             action: action,
-            durationMs: durationMs || 0
+            durationMs: durationMs || 0,
+            permanent: permanent === true
           })
         });
         const res = await r.json();
 
         if (r.ok && res.success) {
           if (res.applied) {
-            const label = {
+            const label = res.permanent ? '永久封禁' : ({
               mute: '禁言', ban: '封禁',
               unmute: '解除禁言', unban: '解除封禁'
-            }[action] || action;
+            }[action] || action);
             await fw.ui.alert('已执行：' + label + '\n\n页面将刷新。', { type: 'success' });
             location.reload();
             return;

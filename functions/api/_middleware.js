@@ -2,22 +2,43 @@
 
 import { json, getUserFromRequest } from '../_lib/auth.js';
 
-// 这些路径即使被禁言/封禁也放行：
-//   login / register / logout — 登录状态本身要能操作
-//   bootstrap                 — 被禁言后仍要能知道"我是谁"
-//   delete-account            — 禁言/封禁不等于剥夺一切权利，用户仍能注销
+// ============================================================
+// 禁言 / 封禁期间的路径白名单，分两组：
+//
+//   ACCOUNT_PATHS    —— 禁言和封禁都放行
+//                       原则：不改动公开内容，只是账号管理
+//                       例如：改密码、改偏好、标记消息已读、注销
+//
+//   MUTE_ONLY_PATHS  —— 仅禁言期间放行，封禁期间不放行
+//                       原则：属于"表态"而不属于"说话"
+//                       例如：评分、点赞、举报
+//                       封禁比禁言更严，连表态也不允许
+//
+// 禁言的定义是"禁止发表 / 修改内容"，不是"冻结账号"。
+// 用户被禁言时，仍然要能保护自己的账号（改密码）、处理自己的消息、
+// 表达轻量态度（评分点赞）。否则"禁言 7 天"就变成了"账号被锁 7 天"。
 //
 // 关于"封禁用户也能注销"的取舍：
 //   风险：封禁期间注销，账号数据立即清除，惩罚随之作废。
 //   权衡：封禁本来就有时间上限（最长 7 天），而"被惩罚就不能离开"
 //        对用户不公平，也容易被滥用为"扣账号"。
 //        若未来需要更严，可在 delete-account 里检查 ban_until > now 时拒绝。
-const ALLOWED_PATHS = {
+// ============================================================
+const ACCOUNT_PATHS = {
   '/api/login': 1,
   '/api/register': 1,
   '/api/logout': 1,
   '/api/bootstrap': 1,
-  '/api/delete-account': 1
+  '/api/delete-account': 1,
+  '/api/change-password': 1,
+  '/api/update-preferences': 1,
+  '/api/messages': 1
+};
+
+const MUTE_ONLY_PATHS = {
+  '/api/page-ratings': 1,
+  '/api/forum-like': 1,
+  '/api/report-comment': 1
 };
 
 // 同源校验（仅对写操作生效）
@@ -66,7 +87,9 @@ export async function onRequest(context) {
   }
 
   const url = new URL(request.url);
-  if (ALLOWED_PATHS[url.pathname]) {
+
+  // 账号管理类路径：禁言和封禁都放行
+  if (ACCOUNT_PATHS[url.pathname]) {
     return next();
   }
 
@@ -76,7 +99,9 @@ export async function onRequest(context) {
     if (user.banned) {
       return json({ error: '你的账号已被封禁，暂时无法执行此操作' }, 403);
     }
-    if (user.muted) {
+    // 禁言：只拦"发表 / 修改内容"的路径
+    // "表态"类路径（评分、点赞、举报）走 MUTE_ONLY_PATHS 放行
+    if (user.muted && !MUTE_ONLY_PATHS[url.pathname]) {
       return json({ error: '你已被禁言，暂时无法执行此操作' }, 403);
     }
   }

@@ -860,6 +860,7 @@
               <label class="ban-option"><input type="radio" name="banDuration" value="86400000"> 1 天</label>
               <label class="ban-option"><input type="radio" name="banDuration" value="259200000"> 3 天</label>
               <label class="ban-option"><input type="radio" name="banDuration" value="604800000"> 7 天</label>
+              <label class="ban-option" id="banPermOption" style="display:none;"><input type="radio" name="banDuration" value="permanent"> 永久封禁</label>
             </div>
             <div class="ban-error" id="banError"></div>
             <div class="ban-actions">
@@ -902,6 +903,14 @@
         document.getElementById('banSubmit').disabled = false;
         document.getElementById('banSubmit').textContent = '提交';
 
+        // "永久封禁"选项：仅站长可见
+        const permOpt = document.getElementById('banPermOption');
+        if (permOpt) {
+          const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+          const isOwner = !!(cu && cu.is_owner === true);
+          permOpt.style.display = isOwner ? '' : 'none';
+        }
+
         banModalEl.classList.add('open');
       }
 
@@ -920,21 +929,43 @@
         if (!typeEl) { errEl.textContent = '请选择类型'; return; }
         if (!durEl) { errEl.textContent = '请选择时长'; return; }
 
+        const isPerm = durEl.value === 'permanent';
+        if (isPerm) {
+          if (typeEl.value !== 'ban') {
+            errEl.textContent = '永久封禁只能用于"封禁"，不能用于"禁言"';
+            return;
+          }
+          const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+          if (!cu || !cu.is_owner) {
+            errEl.textContent = '只有站长可以执行永久封禁';
+            return;
+          }
+          if (!confirm('永久封禁将无限期关闭该用户的所有写操作。\n\n确定继续？')) return;
+          if (!confirm('最后确认：真的要执行永久封禁吗？')) return;
+        }
+
         const submitBtn = document.getElementById('banSubmit');
         submitBtn.disabled = true;
         submitBtn.textContent = '提交中…';
         errEl.textContent = '';
 
         try {
+          const payload = {
+            targetId: banTargetId,
+            action: typeEl.value
+          };
+          if (isPerm) {
+            payload.permanent = true;
+            payload.durationMs = 0;
+          } else {
+            payload.durationMs = Number(durEl.value);
+          }
+
           const r = await fetch('/api/punish-user', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              targetId: banTargetId,
-              action: typeEl.value,
-              durationMs: Number(durEl.value)
-            })
+            body: JSON.stringify(payload)
           });
           const data = await r.json();
 
@@ -942,7 +973,9 @@
             closeBanModal();
 
             if (data.applied) {
-              const label = typeEl.value === 'mute' ? '禁言' : '封禁';
+              const label = data.permanent
+                ? '永久封禁'
+                : (typeEl.value === 'mute' ? '禁言' : '封禁');
               await window.fw.ui.alert('已执行：' + label + '。', { type: 'success' });
               loadReport();
             } else {
