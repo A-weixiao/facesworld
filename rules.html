@@ -323,8 +323,13 @@
           <li>找人互刷点赞。</li>
         </ul>
         <p>
-          如果发现以上行为，将会受到<strong>提醒 ~ 严重警告</strong>
+          如果发现以上行为，将按情节处理：
         </p>
+        <ul>
+          <li><strong>首次、少量、撤回及时</strong> → 提醒（不计分）</li>
+          <li><strong>首次但情节明确</strong>，或提醒后不改 → 警告（1 次）</li>
+          <li><strong>反复刷、批量刷、用小号刷</strong> → 禁言 1 – 3 天</li>
+        </ul>
 
         <div class="sub-head" id="sec-mention">3. @提及</div>
         <p>
@@ -343,8 +348,13 @@
           <strong>恶意举报、报复性举报、批量举报合法内容是违规行为</strong>。
         </p>
         <p>
-          收到恶意举报的管理员会记录你的 ID。反复恶意举报将会受到<strong>严重警告 ~ 永久封禁</strong>。
+          收到恶意举报的管理员会记录你的 ID。处理档位：
         </p>
+        <ul>
+          <li><strong>首次</strong> → 警告（1 次）。多数情况是"觉得不合适就点了"，给一次改正机会</li>
+          <li><strong>反复</strong> → 严重警告（2 次）。明确知道规则还继续</li>
+          <li><strong>批量、有组织、造成具体伤害</strong> → 禁言 3 – 7 天，极端情形站长可考虑永久封禁</li>
+        </ul>
 
         <div class="h3-title" id="sec-review">五、审核与发布</div>
 
@@ -374,46 +384,53 @@
           本节采用<strong>计数制</strong>：每一次处分都会记录在你的账号档案里，累积到一定数量会自动升级。所以"侥幸一次"和"再犯一次"的后果差别很大。
         </p>
         <p>
-          处分分五档，<strong>每一档单独计数</strong>，不同档之间按比例换算：
+          处分分<strong>六档</strong>。前两档会记录并累计，达到阈值后自动升级；后四档按情节直接执行，不参与累计。
         </p>
 
         <table class="wiki-content-table">
           <tr>
-            <th style="width:22%;">档次</th>
-            <th style="width:18%;">计数</th>
-            <th style="width:60%;">换算与效果</th>
+            <th style="width:20%;">档次</th>
+            <th style="width:20%;">是否累计</th>
+            <th style="width:60%;">说明</th>
           </tr>
           <tr>
             <td><strong>提醒</strong></td>
-            <td>不计分</td>
+            <td>不累计</td>
             <td>不记录、不影响账号。是否升级为警告由管理员按情形判断</td>
           </tr>
           <tr>
             <td><strong>警告</strong></td>
-            <td>+1</td>
-            <td>累积 3 分 → 一次严重警告/禁言/封禁（≤2天）</td>
+            <td>计 1 次</td>
+            <td>普通违规。多数情形首次给这一档</td>
           </tr>
           <tr>
             <td><strong>严重警告</strong></td>
-            <td>+2</td>
-            <td>累积 5 分 → 封禁（3 ~ 7天）</td>
+            <td>计 2 次</td>
+            <td>情节较重，或屡教不改。1 次严重警告 = 2 次警告</td>
           </tr>
           <tr>
             <td><strong>禁言</strong></td>
-            <td>直接执行</td>
-            <td>1 小时 – 7 天；限制部分操作（评论、上传、编辑页面、提交审核、修改简介头像用户名）</td>
+            <td>不累计</td>
+            <td>直接执行。1 小时 – 7 天；限制部分操作（评论 / 上传 / 编辑）</td>
           </tr>
           <tr>
             <td><strong>封禁</strong></td>
-            <td>直接执行</td>
-            <td>1 小时 – 7 天；限制所有需登录操作</td>
+            <td>不累计</td>
+            <td>直接执行。1 小时 – 7 天；限制所有需登录操作</td>
           </tr>
           <tr>
             <td><strong>永久封禁</strong></td>
-            <td>直接执行</td>
-            <td>永久；限制所有需登录操作</td>
+            <td>不累计</td>
+            <td>直接执行。只有站长能执行——管理员即使 2 票通过也做不到</td>
           </tr>
         </table>
+
+        <p><strong>累计阈值（只看警告 + 严重警告）：</strong></p>
+        <ul>
+          <li>累计 <strong>3 次</strong>（例如 3 次警告，或 1 次警告 + 1 次严重警告）→ 触发<strong>首次禁言（1 天）</strong></li>
+          <li>累计 <strong>5 次</strong>（例如 5 次警告，或 2 次警告 + 2 次严重警告）→ 触发<strong>首次封禁（3 天）</strong></li>
+          <li>触发处分后<strong>累计清零</strong>，从下一次违规重新计</li>
+        </ul>
 
         <p>
           <strong>所有处分都会通过站内消息通知你</strong>，包含处分类型、原因、解除时间。你可以在个人主页的"消息"里随时回看。处分记录本身不对全站公开，但你可以向站长发消息查询自己的记录。
@@ -474,8 +491,8 @@
         <div class="rules-quote">
           <p><strong>直接禁言的常见情形</strong>：</p>
           <ul>
-            <li><strong>刷赞 / 刷分</strong>：短时间内给同一用户的多个页面连续评分或点赞。</li>
-            <li><strong>恶意dv</strong>：因个人恩怨而非内容质量给dv。管理员会要求你撤回，不改则禁言。</li>
+            <li><strong>反复刷赞 / 刷分</strong>：被警告后仍继续，或批量刷（多个页面、多个账号）。<strong>首次少量刷不在此列</strong>，按第四节 2 条处理。</li>
+            <li><strong>恶意 dv</strong>：因个人恩怨而非内容质量给 dv。管理员会要求你撤回，不改则禁言。</li>
             <li><strong>在评论区反复挑衅</strong>：被提醒后仍继续同样的行为。</li>
             <li><strong>重复发布同一内容</strong>：一份被拒的草稿短时间反复提交。</li>
             <li><strong>拉票</strong>：任何形式引导他人评分（无论正负）。</li>
@@ -508,9 +525,6 @@
           <li><strong>蓄意伪装</strong>：用小号绕封禁。开小号本身会被另案处理，且小号一并封禁。</li>
           <li><strong>造成实际影响</strong>：如诱导他人跟风、造成多人困扰。</li>
         </ul>
-        <p>
-          <strong>注意：</strong>封禁期内不能注销账号。
-        </p>
 
         <div class="h3-title" id="sec-staff">七、管理员与站长</div>
 
@@ -672,9 +686,12 @@
           <strong>以下做法一律禁止，不管有没有警告块：</strong>
         </p>
         <ul>
-          <li>全屏或大面积的 <code>1Hz</code> 以上高频闪烁</li>
+          <li>全屏或大面积的高频闪烁（<strong>每秒 3 次以上</strong>）</li>
           <li>高饱和度的红 / 蓝 / 绿交替闪烁</li>
         </ul>
+        <p>
+          参考线：医学上，每秒 3 – 30 次的闪烁最容易诱发光敏性癫痫。所以我们<strong>保守地把 3Hz 作为上限</strong>——1Hz 虽然通常安全，但叠加高对比度配色时仍有风险，这类内容需在警告块里说明。
+        </p>
         <p>
           触发的页面会被删除，作者受到警告，严重直接封禁。
         </p>
