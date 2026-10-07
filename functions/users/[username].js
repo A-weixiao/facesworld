@@ -111,6 +111,8 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
 
     let btns = '';
 
+    btns += `<button type="button" class="user-admin-btn" id="uaWarn">警告</button>`;
+
     btns += `<button type="button" class="user-admin-btn" id="uaToggleMute" data-mode="${targetMuted ? 'unmute' : 'mute'}">${targetMuted ? '解除禁言' : '禁言'}</button>`;
 
     btns += `<button type="button" class="user-admin-btn" id="uaToggleBan" data-mode="${targetBanned ? 'unban' : 'ban'}">${targetBanned ? '解除封禁' : '封禁'}</button>`;
@@ -131,6 +133,10 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
     adminPaneHtml = `<div class="user-pane" data-pane="admin" hidden>
         <div class="user-pane-title">管理</div>
         <div class="user-admin-actions">${btns}</div>
+        <div class="user-warn-history" id="uaWarnHistory" hidden>
+          <div class="user-warn-history-title">警告记录</div>
+          <div class="user-warn-history-list" id="uaWarnHistoryList">正在加载…</div>
+        </div>
       </div>`;
   }
 

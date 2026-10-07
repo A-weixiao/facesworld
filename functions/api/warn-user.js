@@ -1,0 +1,123 @@
+// POST /api/warn-user  { targetId, level, reason? }
+//
+// 给用户发警告。level 三选一：
+//   'remind'      提醒（不记录影响账号状态，但写库供管理员查证）
+//   'warn'        警告
+//   'severe_warn' 严重警告
+//
+// 权限：管理员 / 站长。不需要投票——警告不是"限制"。
+// 只有站长能撤销警告（对应 POST action: 'revoke'）。
+
+import { json, requireModerator, readJsonBody } from '../_lib/auth.js';
+import { sendMessage } from '../_lib/messages.js';
+
+const VALID_LEVELS = ['remind', 'warn', 'severe_warn'];
+const LEVEL_LABEL = {
+  remind: '提醒',
+  warn: '警告',
+  severe_warn: '严重警告'
+};
+const MAX_REASON = 500;
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+
+  const r = await requireModerator(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
+
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
+
+  // 撤销模式：只站长可用
+  if (body.action === 'revoke') {
+    if (!user.is_owner) {
+      return json({ error: '只有站长可以撤销警告' }, 403);
+    }
+    return await handleRevoke(env, user, body);
+  }
+
+  const targetId = Number(body.targetId);
+  const level = String(body.level || '').trim();
+  const reason = String(body.reason || '').trim().slice(0, MAX_REASON);
+
+  if (!Number.isFinite(targetId) || targetId <= 0 || targetId !== Math.floor(targetId)) {
+    return json({ error: '目标用户 ID 不正确' }, 400);
+  }
+  if (VALID_LEVELS.indexOf(level) === -1) {
+    return json({ error: '警告类型不合法' }, 400);
+  }
+
+  const target = await env.DB.prepare(
+    'SELECT id, username, is_owner FROM users WHERE id = ?'
+  ).bind(targetId).first();
+  if (!target) return json({ error: '用户不存在' }, 404);
+  if (target.is_owner) return json({ error: '不能对站长使用此功能' }, 403);
+  if (target.id === user.id) return json({ error: '不能对自己使用此功能' }, 400);
+
+  try {
+    const now = Date.now();
+    const result = await env.DB.prepare(
+      'INSERT INTO user_warnings ' +
+      '(user_id, level, reason, issued_by, issued_by_name, issued_at) ' +
+      'VALUES (?, ?, ?, ?, ?, ?)'
+    ).bind(
+      targetId, level, reason || null,
+      user.id, user.username, now
+    ).run();
+
+    const warnId = result.meta && result.meta.last_row_id;
+
+    // 站内消息通知
+    const label = LEVEL_LABEL[level];
+    let msg = '你收到一条' + label + '。\n\n';
+    if (reason) msg += '原因：' + reason + '\n\n';
+    msg += '—— ' + user.username;
+
+    try {
+      await sendMessage(env, targetId, msg, null);
+    } catch (e) {
+      console.warn('[warn-user] 发送通知失败:', e.message);
+    }
+
+    return json({
+      success: true,
+      id: warnId,
+      level: level,
+      levelLabel: label
+    });
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
+  }
+}
+
+async function handleRevoke(env, user, body) {
+  const id = Number(body.id);
+  if (!Number.isFinite(id) || id <= 0 || id !== Math.floor(id)) {
+    return json({ error: 'ID 不正确' }, 400);
+  }
+
+  const row = await env.DB.prepare(
+    'SELECT id, user_id, revoked_at FROM user_warnings WHERE id = ?'
+  ).bind(id).first();
+  if (!row) return json({ error: '警告记录不存在' }, 404);
+  if (row.revoked_at) return json({ error: '该警告已被撤销' }, 409);
+
+  const now = Date.now();
+  await env.DB.prepare(
+    'UPDATE user_warnings SET revoked_at = ?, revoked_by = ? WHERE id = ?'
+  ).bind(now, user.id, id).run();
+
+  // 通知被警告用户
+  try {
+    await sendMessage(env, row.user_id,
+      '你之前收到的一条警告已被站长撤销。\n\n—— ' + user.username,
+      null
+    );
+  } catch (e) {
+    console.warn('[warn-user] 撤销通知失败:', e.message);
+  }
+
+  return json({ success: true, revoked: id });
+}
