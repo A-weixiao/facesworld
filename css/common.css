@@ -379,28 +379,29 @@ html.sidebar-collapsed .left-sidebar {
   border-bottom-color: var(--border-hover);
 }
 
-/* 第三组（页面导航）：双列网格布局 */
-.left-sidebar .sidebar-section:nth-child(3) ul {
+/* 页面导航组：双列网格布局（用类名匹配，不依赖 DOM 位置） */
+.left-sidebar .sidebar-section--pages ul {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0;
 }
-.left-sidebar .sidebar-section:nth-child(3) ul li {
+.left-sidebar .sidebar-section--pages ul li {
   margin-bottom: 0;
   border-bottom: none;
 }
-.left-sidebar .sidebar-section:nth-child(3) ul li a {
+.left-sidebar .sidebar-section--pages ul li a {
   font-size: 0.95rem;
   padding: 4px 6px;
   border-bottom: 1px dotted var(--border-dotted);
   text-align: left;
 }
-.left-sidebar .sidebar-section:nth-child(3) ul li a:hover {
+.left-sidebar .sidebar-section--pages ul li a:hover {
   background: var(--nav-hover-bg);
 }
 
-.left-sidebar .sidebar-section:not(:nth-child(3)) ul { display: block; }
-.left-sidebar .sidebar-section:not(:nth-child(3)) ul li a {
+/* 其他分组：单列 */
+.left-sidebar .sidebar-section:not(.sidebar-section--pages) ul { display: block; }
+.left-sidebar .sidebar-section:not(.sidebar-section--pages) ul li a {
   font-size: 0.95rem;
   padding: 3px 0;
   text-align: left;
@@ -3742,8 +3743,8 @@ html.theme-transitioning *::after {
   .left-sidebar { padding: 20px 12px; }
   .left-sidebar .section-title { font-size: 1rem; }
   :root { --sidebar-width: 220px; }
-  .left-sidebar .sidebar-section:nth-child(3) ul { grid-template-columns: 1fr 1fr; }
-  .left-sidebar .sidebar-section:nth-child(3) ul li a {
+  .left-sidebar .sidebar-section--pages ul { grid-template-columns: 1fr 1fr; }
+  .left-sidebar .sidebar-section--pages ul li a {
     padding: 3px 4px;
     text-align: left;
     overflow: hidden;

@@ -68,7 +68,7 @@
         <li><a href="/admin-guide">管理员守则<a></li>
       </ul>
     </div>
-    <div class="sidebar-section">
+    <div class="sidebar-section sidebar-section--pages">
       <div class="section-title">页面</div>
       <ul>
         <li><a href="/regions">区域</a></li>
