@@ -57,7 +57,11 @@ function buildThemePreviewHtml(themeId, meta) {
     '  <title>' + titleEsc + ' · Face\'s World维基</title>',
     '  ' + S + ' src="/js/theme-init.js">' + E,
     '  <link rel="stylesheet" href="/css/common.css">',
-    '  <link rel="stylesheet" href="/css/' + themeId + '.css">',
+    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
+    '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">',
+    '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">',
+    '<link rel="manifest" href="/site.webmanifest">',
+    '<link rel="stylesheet" href="/css/' + themeId + '.css">',
     '</head>',
     '<body>',
     '  <aside class="left-sidebar" id="leftSidebar"></aside>',
@@ -210,6 +214,10 @@ function buildThemeShowcaseHtml(themeId, meta) {
     '  <title>' + titleEsc + '板式 · Face\'s World维基</title>',
     '  ' + S + ' src="/js/theme-init.js">' + E,
     '  <link rel="stylesheet" href="/css/common.css">',
+    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
+    '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">',
+    '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">',
+    '<link rel="manifest" href="/site.webmanifest">',
     '  <link rel="stylesheet" href="/css/' + themeId + '.css">',
     '</head>',
     '<body>',
@@ -284,6 +292,10 @@ function buildDraftHtml(title, theme) {
   <meta name="description" content="Face's World维基 - ${titleEsc}">
   ${S} src="/js/theme-init.js">${E}
   <link rel="stylesheet" href="/css/common.css">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="manifest" href="/site.webmanifest">
 ${themeLink}  <!-- STYLE_START -->
   <!-- STYLE_END -->
 </head>
