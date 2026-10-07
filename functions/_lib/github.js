@@ -357,6 +357,64 @@ export async function getFileBinary(token, path) {
   return b64EncodeBytes(new Uint8Array(buf));
 }
 
+// ============================================================
+// 修订历史相关（用于 /api/page-history 和 /api/page-revert）
+// ============================================================
+
+// 列出某个文件的 commit 历史
+// 返回 [{ sha, message, authorName, committedAt, authorLogin }, ...]
+export async function listCommits(token, path, limit) {
+  const n = Math.min(Math.max(limit || 30, 1), 100);
+  const url = 'https://api.github.com/repos/' + OWNER + '/' + REPO +
+    '/commits?path=' + encodeURIComponent(path) +
+    '&sha=' + BRANCH + '&per_page=' + n;
+
+  const res = await fetch(url, {
+    headers: {
+      'Authorization': 'token ' + token,
+      'Accept': 'application/vnd.github.v3+json',
+      'User-Agent': 'facesworld-site'
+    }
+  });
+
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('列出 ' + path + ' 的历史失败：' + res.status);
+
+  const data = await res.json();
+  if (!Array.isArray(data)) return null;
+
+  return data.map(function (c) {
+    return {
+      sha: c.sha,
+      message: c.commit && c.commit.message || '',
+      authorName: c.commit && c.commit.author && c.commit.author.name || '',
+      committedAt: c.commit && c.commit.author && c.commit.author.date || '',
+      authorLogin: c.author && c.author.login || null
+    };
+  });
+}
+
+// 读取指定 commit（或 branch / tag）下的文件内容
+export async function getFileAtRef(token, path, ref) {
+  if (!/^[a-f0-9]{7,40}$/i.test(ref) && ref !== BRANCH) {
+    throw new Error('无效的 ref：' + ref);
+  }
+  const res = await fetch(
+    'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path +
+    '?ref=' + ref,
+    {
+      headers: {
+        'Authorization': 'token ' + token,
+        'Accept': 'application/vnd.github.v3.raw',
+        'User-Agent': 'facesworld-site'
+      }
+    }
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('读取 ' + path + '@' + ref + ' 失败：' + res.status);
+  return res.text();
+}
+
 function b64EncodeBytes(bytes) {
   let s = '';
   for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);

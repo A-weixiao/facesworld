@@ -45,6 +45,7 @@
           <button type="button" class="page-action-card" id="paAuthor">作者</button>
           <a href="${esc(forumUrl)}" class="page-action-card"${draftHide}>讨论</a>
           <button type="button" class="page-action-card" id="paBacklinks"${draftHide}>反向链接</button>
+          <button type="button" class="page-action-card" id="paHistory"${draftHide}>历史版本</button>
           <button type="button" class="page-action-card" id="paSource"${draftHide}>展示源代码</button>
           ${isDraft ? '<button type="button" class="page-action-card" id="paSourceEdit">编辑源代码</button>' : ''}
         </div>`;
@@ -61,6 +62,7 @@
           <div class="rate-raters" id="paRateRaters" hidden></div>
         </div>
         <div class="page-backlinks-panel" id="paBacklinksPanel" hidden></div>
+        <div class="page-history-panel" id="paHistoryPanel" hidden></div>
         <div class="page-edit-panel" id="paEditPanel" hidden>
           <button type="button" class="page-edit-action" id="paEditInSandbox">在沙盒站内编辑</button>
           <button type="button" class="page-edit-action" id="paAdminOptions">管理员选项</button>
@@ -127,7 +129,8 @@
 
       function closeAllBlocks(exceptId) {
         ['paEditPanel', 'paAdminPanel', 'paAuthorBlock', 'paSourceBlock',
-         'paRatePanel', 'paBacklinksPanel', 'paTagsPanel', 'paRenamePanel'].forEach(function(id) {
+         'paRatePanel', 'paBacklinksPanel', 'paHistoryPanel',
+         'paTagsPanel', 'paRenamePanel'].forEach(function(id) {
           if (id === exceptId) return;
           const el = document.getElementById(id);
           if (el) el.hidden = true;
@@ -149,6 +152,7 @@
         if (window.fw.pageActions.rating) window.fw.pageActions.rating.register(ctx);
         if (window.fw.pageActions.tags) window.fw.pageActions.tags.register(ctx);
         if (window.fw.pageActions.rename) window.fw.pageActions.rename.register(ctx);
+        if (window.fw.pageActions.history) window.fw.pageActions.history.register(ctx);
       }
 
       // 编辑按钮
@@ -438,6 +442,220 @@
     });
 })();
 
+// ============================================================
+// 子模块：修订历史
+// ============================================================
+
+(function() {
+  'use strict';
+  window.fw = window.fw || {};
+  window.fw.pageActions = window.fw.pageActions || {};
+
+  function register(ctx) {
+    const fw = window.fw;
+    const record = ctx.record;
+    const pagePath = ctx.pagePath;
+    const esc = ctx.esc;
+    const closeAllBlocks = ctx.closeAllBlocks;
+
+    const btn = document.getElementById('paHistory');
+    const panel = document.getElementById('paHistoryPanel');
+    if (!btn || !panel) return;
+
+    let loaded = false;
+
+    function formatTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      const pad = function(n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+             ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function renderList(revisions) {
+      if (!revisions.length) {
+        panel.innerHTML =
+          '<div class="backlinks-title">修订历史</div>' +
+          '<div class="backlinks-empty">还没有历史记录</div>';
+        return;
+      }
+
+      // 权限判断：只有作者和站长能回滚
+      const cu = fw.getCurrentUser && fw.getCurrentUser();
+      const isAuthor = cu && record.authorId != null && record.authorId === cu.id;
+      const isOwner = cu && cu.is_owner === true;
+      const canRevert = isAuthor || isOwner;
+
+      // 当前版本 = 第一条（最新的）
+      const currentSha = revisions[0].sha;
+
+      panel.innerHTML =
+        '<div class="backlinks-title">修订历史（' + revisions.length + '）</div>' +
+        '<ul class="history-list">' +
+          revisions.map(function(r, i) {
+            const isCurrent = r.sha === currentSha;
+            const authorHtml = r.user ? esc(r.user) : '<span class="deleted-user">系统</span>';
+            return '<li class="history-item' + (isCurrent ? ' is-current' : '') + '">' +
+              '<div class="history-head">' +
+                '<span class="history-time">' + esc(formatTime(r.committedAt)) + '</span>' +
+                '<span class="history-user">' + authorHtml + '</span>' +
+                (isCurrent ? '<span class="history-badge">当前版本</span>' : '') +
+              '</div>' +
+              '<div class="history-action">' + esc(r.action || '') + '</div>' +
+              '<div class="history-ops">' +
+                '<button type="button" class="history-view-btn" data-sha="' + esc(r.sha) + '">查看</button>' +
+                (canRevert && !isCurrent
+                  ? '<button type="button" class="history-revert-btn" data-sha="' + esc(r.sha) + '" data-index="' + i + '">回滚到此版本</button>'
+                  : '') +
+              '</div>' +
+            '</li>';
+          }).join('') +
+        '</ul>';
+
+      // 查看版本内容
+      panel.querySelectorAll('.history-view-btn').forEach(function(b) {
+        b.addEventListener('click', function() {
+          openViewModal(b.getAttribute('data-sha'), revisions);
+        });
+      });
+
+      // 回滚
+      panel.querySelectorAll('.history-revert-btn').forEach(function(b) {
+        b.addEventListener('click', async function() {
+          const sha = b.getAttribute('data-sha');
+          const idx = Number(b.getAttribute('data-index'));
+          const rev = revisions[idx] || {};
+          const ok = await fw.ui.confirm(
+            '将页面回滚到 ' + formatTime(rev.committedAt) + ' 的版本？\n\n' +
+            '这会创建一个新的"回滚"提交，当前版本不会丢失。',
+            { title: '回滚', type: 'warn' }
+          );
+          if (!ok) return;
+
+          b.disabled = true;
+          b.textContent = '回滚中…';
+
+          try {
+            const resp = await fetch('/api/page-revert', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: pagePath, sha: sha })
+            });
+            const data = await resp.json();
+            if (resp.ok && data.success) {
+              await fw.ui.alert(
+                '已回滚到 ' + data.revertedTo + '。\n\n页面将刷新。',
+                { type: 'success' }
+              );
+              location.reload();
+              return;
+            }
+            await fw.ui.alert('回滚失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+            b.disabled = false;
+            b.textContent = '回滚到此版本';
+          } catch (e) {
+            await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+            b.disabled = false;
+            b.textContent = '回滚到此版本';
+          }
+        });
+      });
+    }
+
+    function openViewModal(sha, revisions) {
+      const old = document.getElementById('paHistoryViewModal');
+      if (old) old.parentNode.removeChild(old);
+
+      const overlay = document.createElement('div');
+      overlay.className = 'ui-modal';
+      overlay.id = 'paHistoryViewModal';
+      overlay.innerHTML =
+        '<div class="ui-modal-box" style="max-width:900px;">' +
+          '<div class="ui-modal-title">版本 ' + esc(sha.slice(0, 7)) + '</div>' +
+          '<div class="history-view-content" id="paHistoryViewContent">正在加载…</div>' +
+          '<div class="ui-modal-actions">' +
+            '<button type="button" class="ui-modal-btn" id="paHistoryViewClose">关闭</button>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(overlay);
+      requestAnimationFrame(function() { overlay.classList.add('show'); });
+
+      function close() {
+        overlay.classList.remove('show');
+        setTimeout(function() {
+          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        }, 200);
+      }
+
+      document.getElementById('paHistoryViewClose').addEventListener('click', close);
+      overlay.addEventListener('click', function(e) {
+        if (e.target === overlay) close();
+      });
+
+      // 拉内容
+      (async function() {
+        const box = document.getElementById('paHistoryViewContent');
+        try {
+          const resp = await fetch(
+            '/api/page-revision-content?path=' +
+            encodeURIComponent(pagePath) + '&sha=' + encodeURIComponent(sha),
+            { credentials: 'same-origin' }
+          );
+          const data = await resp.json();
+          if (resp.ok && typeof data.content === 'string') {
+            const pre = document.createElement('pre');
+            pre.className = 'history-view-pre';
+            pre.textContent = data.content;
+            box.innerHTML = '';
+            box.appendChild(pre);
+          } else {
+            box.textContent = '加载失败：' + ((data && data.error) || '未知错误');
+          }
+        } catch (e) {
+          box.textContent = '网络错误：' + e.message;
+        }
+      })();
+    }
+
+    btn.addEventListener('click', function() {
+      const willOpen = panel.hidden;
+      closeAllBlocks('paHistoryPanel');
+      if (!willOpen) { panel.hidden = true; return; }
+      panel.hidden = false;
+      if (loaded) return;
+
+      panel.innerHTML =
+        '<div class="backlinks-title">修订历史</div>' +
+        '<div class="backlinks-loading">正在加载…</div>';
+
+      (async function() {
+        try {
+          const resp = await fetch(
+            '/api/page-history?path=' + encodeURIComponent(pagePath),
+            { credentials: 'same-origin' }
+          );
+          const data = await resp.json();
+          if (!resp.ok) {
+            panel.innerHTML =
+              '<div class="backlinks-title">修订历史</div>' +
+              '<div class="backlinks-error">加载失败：' + esc((data && data.error) || '未知错误') + '</div>';
+            return;
+          }
+          renderList(data.revisions || []);
+          loaded = true;
+        } catch (e) {
+          panel.innerHTML =
+            '<div class="backlinks-title">修订历史</div>' +
+            '<div class="backlinks-error">网络错误：' + esc(e.message) + '</div>';
+        }
+      })();
+    });
+  }
+
+  window.fw.pageActions.history = { register: register };
+})();
 
 // ============================================================
 // 子模块：作者块 + 共同创作者
@@ -973,6 +1191,10 @@
             <button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>
             <button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>
           </div>
+        </div>
+        <div class="page-source-edit-summary-row">
+          <input type="text" class="page-source-edit-summary" id="paSourceEditSummary"
+                 placeholder="编辑摘要（可选，会显示在历史记录里）" maxlength="80" autocomplete="off">
         </div>
         <textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>`;
 
@@ -1817,7 +2039,11 @@
         errEl.textContent = '';
 
         try {
+          const summaryEl = document.getElementById('paSourceEditSummary');
+          const editSummary = summaryEl ? summaryEl.value.trim() : '';
+
           const payload = { path: pagePath };
+          if (editSummary) payload.editSummary = editSummary;
           if (titleChanged) payload.newTitle = newTitle;
           if (pathChanged) payload.newPath = newPath;
 

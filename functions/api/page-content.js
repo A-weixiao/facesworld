@@ -115,6 +115,12 @@ export async function onRequestPost(context) {
   const pagePath = String(body.path || '').trim().replace(/^\//, '');
   if (!isValidPath(pagePath)) return json({ error: '路径不合法' }, 400);
 
+  // 编辑摘要（可选）：会拼进 GitHub commit message
+  // 用于历史面板显示"这次改了什么"
+  const editSummary = typeof body.editSummary === 'string'
+    ? body.editSummary.trim().slice(0, 80)
+    : '';
+
   const hasStyle = typeof body.style === 'string';
   const hasEditable = typeof body.editable === 'string';
   const hasContent = typeof body.content === 'string';
@@ -167,11 +173,15 @@ export async function onRequestPost(context) {
       finalContent = merged;
     }
 
+    const commitMessage = editSummary
+      ? 'Edit ' + pagePath + ': ' + editSummary + ' (by ' + user.username + ')'
+      : 'Edit ' + pagePath + ' (by ' + user.username + ')';
+
     await putFile(
       token,
       pagePath,
       finalContent,
-      'Edit ' + pagePath + ' (by ' + user.username + ')',
+      commitMessage,
       meta.sha
     );
 
