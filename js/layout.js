@@ -65,7 +65,7 @@
       <div class="section-title">社区</div>
       <ul>
         <li><a href="/rules">站规</a></li>
-        <li><a href="/admin-guide">管理员守则<a></li>
+        <li><a href="/admin-guide">管理员守则</a></li>
       </ul>
     </div>
     <div class="sidebar-section sidebar-section--pages">
