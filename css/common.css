@@ -403,38 +403,39 @@ html.sidebar-collapsed .left-sidebar {
      </ul>
    ============================================================ */
 
-.left-sidebar ul[data-grid] {
+/* 提高特异性到 0,2,2 —— 压过主题 CSS 里的 .left-sidebar ul { display: block } */
+.left-sidebar .sidebar-section > ul[data-grid] {
   display: grid;
   gap: 0;
 }
-.left-sidebar ul[data-grid="2"] { grid-template-columns: repeat(2, 1fr); }
-.left-sidebar ul[data-grid="3"] { grid-template-columns: repeat(3, 1fr); }
-.left-sidebar ul[data-grid="4"] { grid-template-columns: repeat(4, 1fr); }
-.left-sidebar ul[data-grid="6"] { grid-template-columns: repeat(6, 1fr); }
+.left-sidebar .sidebar-section > ul[data-grid="2"] { grid-template-columns: repeat(2, 1fr); }
+.left-sidebar .sidebar-section > ul[data-grid="3"] { grid-template-columns: repeat(3, 1fr); }
+.left-sidebar .sidebar-section > ul[data-grid="4"] { grid-template-columns: repeat(4, 1fr); }
+.left-sidebar .sidebar-section > ul[data-grid="6"] { grid-template-columns: repeat(6, 1fr); }
 
-.left-sidebar ul[data-grid] li {
+.left-sidebar .sidebar-section > ul[data-grid] > li {
   margin-bottom: 0;
   border-bottom: none;
 }
-.left-sidebar ul[data-grid] li[data-span="2"] { grid-column: span 2; }
-.left-sidebar ul[data-grid] li[data-span="3"] { grid-column: span 3; }
-.left-sidebar ul[data-grid] li[data-span="4"] { grid-column: span 4; }
-.left-sidebar ul[data-grid] li[data-span="5"] { grid-column: span 5; }
-.left-sidebar ul[data-grid] li[data-span="6"] { grid-column: span 6; }
+.left-sidebar .sidebar-section > ul[data-grid] > li[data-span="2"] { grid-column: span 2; }
+.left-sidebar .sidebar-section > ul[data-grid] > li[data-span="3"] { grid-column: span 3; }
+.left-sidebar .sidebar-section > ul[data-grid] > li[data-span="4"] { grid-column: span 4; }
+.left-sidebar .sidebar-section > ul[data-grid] > li[data-span="5"] { grid-column: span 5; }
+.left-sidebar .sidebar-section > ul[data-grid] > li[data-span="6"] { grid-column: span 6; }
 
-.left-sidebar ul[data-grid] li a {
+.left-sidebar .sidebar-section > ul[data-grid] > li > a {
   font-size: 0.95rem;
   padding: 4px 6px;
   border-bottom: 1px dotted var(--border-dotted);
   text-align: left;
 }
-.left-sidebar ul[data-grid] li a:hover {
+.left-sidebar .sidebar-section > ul[data-grid] > li > a:hover {
   background: var(--nav-hover-bg);
 }
 
 /* 普通分组：单列 */
-.left-sidebar .sidebar-section:not(:has(ul[data-grid])) ul { display: block; }
-.left-sidebar .sidebar-section:not(:has(ul[data-grid])) ul li a {
+.left-sidebar .sidebar-section:not(:has(> ul[data-grid])) > ul { display: block; }
+.left-sidebar .sidebar-section:not(:has(> ul[data-grid])) > ul > li > a {
   font-size: 0.95rem;
   padding: 3px 0;
   text-align: left;
@@ -3776,7 +3777,7 @@ html.theme-transitioning *::after {
   .left-sidebar { padding: 20px 12px; }
   .left-sidebar .section-title { font-size: 1rem; }
   :root { --sidebar-width: 220px; }
-  .left-sidebar ul[data-grid] li a {
+  .left-sidebar .sidebar-section > ul[data-grid] > li > a {
     padding: 3px 4px;
     text-align: left;
     overflow: hidden;
