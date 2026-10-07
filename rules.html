@@ -122,9 +122,9 @@
               <li><a href="#sec-review">五、审核与发布</a></li>
               <li><a href="#sec-punish">六、处分规则</a></li>
               <li class="wiki-toc-sub"><a href="#sec-remind">1. 提醒</a></li>
-              <li class="wiki-toc-sub"><a href="#sec-warn">2. 警告</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-warn">2. 警告 / 严重警告</a></li>
               <li class="wiki-toc-sub"><a href="#sec-mute">3. 禁言</a></li>
-              <li class="wiki-toc-sub"><a href="#sec-ban">4. 封禁</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-ban">4. 封禁 / 永久封禁</a></li>
               <li class="wiki-toc-sub"><a href="#sec-aggravate">5. 加重处分</a></li>
             </ul>
           </div>
@@ -134,8 +134,22 @@
               <li><a href="#sec-staff">七、管理员与站长</a></li>
               <li><a href="#sec-faq">八、常见问题</a></li>
               <li><a href="#sec-content-rating">九、内容分级与警告</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-cr-need">1. 需要警告的内容</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-cr-block">2. 警告块写法</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-cr-flash">3. 闪烁 CSS 规则</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-cr-ai">4. AI 生成内容</a></li>
               <li><a href="#sec-license">十、授权与素材使用</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-license-usable">1. 可以使用的素材</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-license-banned">2. 不得使用的素材</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-license-sites">3. 图片下载站</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-license-dispute">4. 被举报侵权怎么办</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-license-protocol">5. 本站内容协议</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-license-declare">6. 素材授权声明</a></li>
               <li><a href="#sec-tech">十一、技术与数值规则</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-tech-account">1. 账号</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-tech-content">2. 内容与互动</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-tech-file">3. 文件上传</a></li>
+              <li class="wiki-toc-sub"><a href="#sec-tech-admin">4. 管理与协作</a></li>
               <li><a href="#sec-update">十二、站规的修改</a></li>
             </ul>
           </div>
@@ -437,7 +451,7 @@
           </ul>
         </div>
         <div class="rules-quote">
-          <p><strong>严重警告</strong>：</p>
+          <p><strong>以下行为视情节给警告或严重警告</strong>：</p>
           <ul>
             <li><strong>谎报版权</strong>：把网上下载的图说成自己画的。</li>
             <li><strong>滥用举报</strong>：举报明显合规的内容；用举报代替讨论。</li>
@@ -447,7 +461,7 @@
 
         <div class="sub-head" id="sec-mute">3. 禁言</div>
         <p>
-          <strong>封锁所有写操作</strong>，不能评论、上传、编辑。时长 1 小时 – 7 天。
+          禁止发表 / 修改内容，不能评论、上传、编辑。时长 1 小时 – 7 天。
         </p>
         <p>触发条件：</p>
         <ul>
@@ -575,7 +589,7 @@
 
         <p><strong>封禁期内我能注销账号吗？</strong></p>
         <p>
-          不能，系统会拒绝。解封后再注销。
+          可以。封禁不剥夺你离开的权利——你仍然可以注销自己的账号。
         </p>
 
         <p><strong>AI 生成的图片能用吗？</strong></p>
@@ -608,7 +622,7 @@
           本站不是所有内容都"无差别展示"。有些内容虽然<strong>允许存在</strong>，但可能让读者不适。这一节说明：哪些内容需要在页面显著位置加警告、警告块怎么写。
         </p>
 
-        <div class="sub-head">1. 需要警告的三类内容</div>
+        <div class="sub-head" id="sec-cr-need">1. 需要警告的三类内容</div>
 
         <table class="wiki-content-table">
           <tr>
@@ -633,7 +647,7 @@
           </tr>
         </table>
 
-        <div class="sub-head">2. 警告块的标准写法</div>
+        <div class="sub-head" id="sec-cr-block">2. 警告块的标准写法</div>
 
         <p>在页面<strong>正文最开头</strong>加上这段 HTML（复制改文字即可）：</p>
 
@@ -649,7 +663,7 @@
   &lt;p&gt;本页包含【具体内容】，可能引起不适。如果你对这类内容敏感，请关闭本页。&lt;/p&gt;
 &lt;/div&gt;</div>
 
-        <div class="sub-head">3. 关于闪烁 CSS 的硬性规则</div>
+        <div class="sub-head" id="sec-cr-flash">3. 关于闪烁 CSS 的硬性规则</div>
         <p>
           <strong>以下做法一律禁止，不管有没有警告块：</strong>
         </p>
@@ -661,7 +675,7 @@
           触发的页面会被删除，作者受到警告，严重直接封禁。
         </p>
 
-        <div class="sub-head">4. AI 生成内容</div>
+        <div class="sub-head" id="sec-cr-ai">4. AI 生成内容</div>
         <p>
           AI 是创作辅助工具，可以用，但有三条底线：
         </p>
@@ -680,7 +694,7 @@
           本站要求<strong>所有你上传的素材（图片、文字、CSS）都必须是你有权使用的</strong>。"有权使用"包括下面几种情况之一。
         </p>
 
-        <div class="sub-head">1. 可以使用的素材</div>
+        <div class="sub-head" id="sec-license-usable">1. 可以使用的素材</div>
 
         <table class="wiki-content-table">
           <tr>
@@ -709,7 +723,7 @@
           </tr>
         </table>
 
-        <div class="sub-head">2. 不得使用的素材</div>
+        <div class="sub-head" id="sec-license-banned">2. 不得使用的素材</div>
 
         <table class="wiki-content-table">
           <tr>
@@ -742,7 +756,7 @@
           </tr>
         </table>
 
-        <div class="sub-head">3. 图片下载站的注意事项</div>
+        <div class="sub-head" id="sec-license-sites">3. 图片下载站的注意事项</div>
 
         <table class="wiki-content-table">
           <tr>
@@ -757,7 +771,7 @@
           <tr><td>百度 / 必应 / 搜狗搜索</td><td>❌ 搜索结果默认有版权</td></tr>
         </table>
 
-        <div class="sub-head">4. 上传的图片被举报侵权怎么办</div>
+        <div class="sub-head" id="sec-license-dispute">4. 上传的图片被举报侵权怎么办</div>
         <p>
           如果有第三方投诉你的图片侵权，我们会：
         </p>
@@ -771,7 +785,7 @@
           <strong>我们不纵容"先上传、被投诉再删"的行为。</strong>上传前想清楚，比事后解释划算得多。
         </p>
 
-        <div class="sub-head">5. 关于本站的内容协议</div>
+        <div class="sub-head" id="sec-license-protocol">5. 关于本站的内容协议</div>
         <p>
           本站的内容协议是<strong>"未经许可，禁止转载或商用"</strong>。具体来说：
         </p>
@@ -784,7 +798,7 @@
         <p>
           需要强调的是：<strong>本站的内容协议与你的上传义务是两回事。</strong>本站声明"未经许可禁止转载"是关于你作品被别人使用时的规则；而你上传别人素材时的义务，来自该素材本身的协议（如 CC BY-SA 或"保留所有权利"），不是本站的协议。
         </p>
-        <div class="sub-head">6. 素材授权声明怎么写</div>
+        <div class="sub-head" id="sec-license-declare">6. 素材授权声明怎么写</div>
 
         <p>
           如果你的页面里用了<strong>非本人原创的素材</strong>（图片、音频、字体、他人授权的文字段落等），你必须在<strong>页面底部</strong>加一个<strong>「‡ 授权」折叠块</strong>，声明每个素材的来源和授权。
@@ -860,7 +874,7 @@
           这一节列出系统的<strong>硬性限制</strong>——它们是代码层面的强制约束，不是你"尽量别超过"的建议。触发了会直接被拒，改完才能操作。
         </p>
 
-        <div class="sub-head">1. 账号</div>
+        <div class="sub-head" id="sec-tech-account">1. 账号</div>
 
         <table class="wiki-content-table">
           <tr>
@@ -893,7 +907,7 @@
           </tr>
         </table>
 
-        <div class="sub-head">2. 内容与互动</div>
+        <div class="sub-head" id="sec-tech-content">2. 内容与互动</div>
 
         <table class="wiki-content-table">
           <tr>
@@ -926,7 +940,7 @@
           </tr>
           <tr>
             <td>评分</td>
-            <td>只能投 +1 或 -1，可随时取消</td>
+            <td>只能投 uv或 dv，可随时取消</td>
           </tr>
           <tr>
             <td>页面评分通知</td>
@@ -934,7 +948,7 @@
           </tr>
         </table>
 
-        <div class="sub-head">3. 文件上传</div>
+        <div class="sub-head" id="sec-tech-file">3. 文件上传</div>
 
         <table class="wiki-content-table">
           <tr>
@@ -963,7 +977,7 @@
           </tr>
         </table>
 
-        <div class="sub-head">4. 管理与协作</div>
+        <div class="sub-head" id="sec-tech-admin">4. 管理与协作</div>
 
         <table class="wiki-content-table">
           <tr>
@@ -996,7 +1010,7 @@
           </tr>
           <tr>
             <td>惩罚时长</td>
-            <td>禁言 / 封禁最短 <strong>1 小时</strong>，最长 <strong>7 天</strong></td>
+            <td>禁言：<strong>1 小时 – 7 天</strong><br>封禁：<strong>1 小时 – 7 天</strong>，情节严重时站长可执行<strong>永久封禁</strong></td>
           </tr>
           <tr>
             <td>审核方式</td>
