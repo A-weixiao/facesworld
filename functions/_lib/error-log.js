@@ -1,59 +1,52 @@
-// GET /api/error-logs?source=xxx&limit=100
-// 权限：仅站长
+// 错误日志工具
+//
+// 用法：
+//   try {
+//     await doSomething();
+//   } catch (e) {
+//     await logError(env, 'putFile', e, { path: 'xxx.html' });
+//     throw e;
+//   }
+//
+// 设计：
+//   · 失败不抛异常 —— 日志写不进去不应该影响主流程
+//   · 只保留最近 7 天 —— 由 bootstrap 的惰性清理负责
+//   · 静默去重 —— 5 分钟内同一个 source+message 只记一次
 
-import { json, requireOwner } from '../_lib/auth.js';
+export async function logError(env, source, error, context) {
+  if (!env || !env.DB) return;
 
-export async function onRequestGet(context) {
-  const { request, env } = context;
+  const message = error && error.message
+    ? String(error.message).slice(0, 500)
+    : String(error || '').slice(0, 500);
+  const stack = error && error.stack
+    ? String(error.stack).slice(0, 2000)
+    : null;
 
-  const r = await requireOwner(request, env);
-  if (r.error) return r.error;
-
-  const url = new URL(request.url);
-  const sourceFilter = (url.searchParams.get('source') || '').trim();
-  const limit = Math.min(Number(url.searchParams.get('limit')) || 100, 500);
+  let ctxStr = null;
+  if (context != null) {
+    try {
+      ctxStr = typeof context === 'string'
+        ? context.slice(0, 1000)
+        : JSON.stringify(context).slice(0, 1000);
+    } catch (e) {
+      ctxStr = null;
+    }
+  }
 
   try {
-    let sql = 'SELECT * FROM error_logs WHERE 1 = 1';
-    const bind = [];
-    if (sourceFilter) {
-      sql += ' AND source = ?';
-      bind.push(sourceFilter);
-    }
-    sql += ' ORDER BY created_at DESC LIMIT ?';
-    bind.push(limit);
+    // 简单去重：5 分钟内相同的 source + message 不重复写
+    const recent = await env.DB.prepare(
+      'SELECT id FROM error_logs WHERE source = ? AND message = ? AND created_at > ? LIMIT 1'
+    ).bind(source, message, Date.now() - 5 * 60 * 1000).first();
 
-    const rows = await env.DB.prepare(sql).bind(...bind).all();
+    if (recent) return;
 
-    const logs = (rows.results || []).map(function (row) {
-      let context = null;
-      if (row.context) {
-        try { context = JSON.parse(row.context); }
-        catch (e) { context = { _text: row.context }; }
-      }
-      return {
-        id: row.id,
-        source: row.source,
-        message: row.message,
-        stack: row.stack,
-        context: context,
-        createdAt: row.created_at
-      };
-    });
-
-    // 顺便统计每个 source 最近 24 小时的条数
-    const stats = await env.DB.prepare(
-      'SELECT source, COUNT(*) AS c FROM error_logs ' +
-      'WHERE created_at > ? GROUP BY source ORDER BY c DESC LIMIT 20'
-    ).bind(Date.now() - 24 * 60 * 60 * 1000).all();
-
-    return json({
-      logs: logs,
-      stats: (stats.results || []).map(function (r) {
-        return { source: r.source, count: r.c };
-      })
-    });
+    await env.DB.prepare(
+      'INSERT INTO error_logs (source, message, stack, context, created_at) ' +
+      'VALUES (?, ?, ?, ?, ?)'
+    ).bind(source, message, stack, ctxStr, Date.now()).run();
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    // 静默失败
   }
 }
