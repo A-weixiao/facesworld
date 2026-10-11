@@ -1,17 +1,40 @@
 /* ================================================================
    Face's World 维基公共样式
    ----------------------------------------------------------------
-   1. 主题变量     2. 全局重置    3. 布局骨架     4. 通用排版
-   5. 内容组件     6. 账号认证    7. 通用弹窗     8. 页面工具卡片
-   9. 用户页面    10. 评级卡     11. 板式编辑器  12. 主题过渡
+   0. 自托管字体   1. 主题变量     2. 全局重置    3. 布局骨架
+   4. 通用排版     5. 内容组件     6. 账号认证    7. 通用弹窗
+   8. 页面工具卡片  9. 用户页面    10. 评级卡     11. 板式编辑器
+   12. 主题过渡
    ================================================================ */
+
+/* ================================================================
+   0. 自托管字体
+   ================================================================ */
+
+/* Inter 变量字体 —— 一个文件覆盖 100–900 全部字重
+   来源：https://github.com/rsms/inter  协议：SIL OFL 1.1 */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/InterVariable.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/InterVariable-Italic.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
 
 /* ================================================================
    1. 主题变量
    ================================================================ */
 
 html {
-  font-size: 125%;
+  font-size: 130%;
   scrollbar-gutter: stable;
 }
 
@@ -21,6 +44,11 @@ html {
 }
 
 :root {
+  --font-sans: 'Inter', 'SimSun', 'Songti SC', 'NSimSun',
+               -apple-system, BlinkMacSystemFont,
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'Courier New', Courier, monospace;
+
   --tab-active-bg: #232323;
   --sidebar-width: 280px;
 
@@ -262,7 +290,8 @@ textarea,
 body {
   background: var(--bg-body);
   color: var(--text-secondary);
-  font-family: 'Courier New', Courier, 'Lucida Sans Typewriter', monospace;
+  font-family: var(--font-sans);
+  font-weight: 300;
   line-height: 1.6;
   min-height: 100vh;
   transition: background-color 0.3s, color 0.3s;
@@ -1298,7 +1327,6 @@ img.acc-avatar {
   padding: 24px 28px;
   width: 90%;
   max-width: 380px;
-  font-family: 'Courier New', Courier, monospace;
 }
 .auth-box h3 {
   font-size: 1.2rem;
@@ -1461,7 +1489,6 @@ img.acc-avatar {
   max-width: 440px;
   max-height: 90vh;
   overflow-y: auto;
-  font-family: 'Courier New', Courier, monospace;
   transform: scale(0.94) translateY(-6px);
   transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -1677,7 +1704,6 @@ img.acc-avatar {
   padding: 14px 16px;
   max-height: 500px;
   overflow: auto;
-  font-family: 'Courier New', Courier, monospace;
   font-size: 0.78rem;
   line-height: 1.6;
   color: var(--text-secondary);
@@ -1753,7 +1779,6 @@ img.acc-avatar {
   flex-wrap: wrap;
 }
 .page-source-edit-title {
-  font-family: 'Courier New', Courier, monospace;
   letter-spacing: 1px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1797,7 +1822,6 @@ img.acc-avatar {
   background: var(--bg-body);
   border: none;
   color: var(--text-secondary);
-  font-family: 'Courier New', Courier, monospace;
   font-size: 0.82rem;
   line-height: 1.6;
   resize: none;
@@ -1974,7 +1998,6 @@ img.acc-avatar {
 }
 .page-rename-row input:focus { border-color: var(--border-hover); }
 .page-rename-suffix {
-  font-family: 'Courier New', Courier, monospace;
   font-size: 0.85rem;
   color: var(--text-muted);
 }
@@ -2383,7 +2406,6 @@ img.page-author-avatar {
 .rate-rater-score {
   font-weight: bold;
   flex-shrink: 0;
-  font-family: 'Courier New', Courier, monospace;
 }
 .rate-rater-score.up { color: #50c878; }
 .rate-rater-score.down { color: #e05050; }
@@ -2551,7 +2573,6 @@ img.user-avatar-big {
   display: inline-block;
   font-size: 0.72rem;
   color: var(--text-muted);
-  font-family: 'Courier New', Courier, monospace;
   padding: 1px 8px;
   background: var(--bg-content);
   border: 1px solid var(--border-light);
@@ -3344,7 +3365,6 @@ select.settings-select[hidden],
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: 'Courier New', Courier, monospace;
   font-size: 0.58rem;
   font-weight: 700;
   letter-spacing: 0.26em;
@@ -3372,7 +3392,6 @@ select.settings-select[hidden],
 .rating-card .rating-class {
   position: relative;
   z-index: 1;
-  font-family: 'Courier New', Courier, monospace;
   font-size: 2.8rem;
   font-weight: 900;
   line-height: 0.9;
@@ -3386,7 +3405,6 @@ select.settings-select[hidden],
   padding: 3px 9px;
   border-radius: 2px;
   background: var(--accent-soft);
-  font-family: 'Courier New', Courier, monospace;
   font-size: 0.58rem;
   letter-spacing: 0.14em;
   line-height: 1.4;
@@ -3432,7 +3450,6 @@ select.settings-select[hidden],
 }
 .rating-card .rating-kind-label {
   flex-shrink: 0;
-  font-family: 'Courier New', Courier, monospace;
   font-size: 0.6rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -3456,7 +3473,6 @@ select.settings-select[hidden],
   border-top: 1px dashed var(--border-dotted);
 }
 .rating-card .r-label {
-  font-family: 'Courier New', Courier, monospace;
   font-size: 0.67rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -3481,7 +3497,6 @@ select.settings-select[hidden],
   transition: width .5s cubic-bezier(.4, 0, .2, 1);
 }
 .rating-card .r-value {
-  font-family: 'Courier New', Courier, monospace;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -3680,7 +3695,6 @@ rating-card:not(:defined) r-row { display: block; }
   background: var(--bg-body);
   border: none;
   color: var(--text-secondary);
-  font-family: 'Courier New', Courier, monospace;
   font-size: 0.84rem;
   line-height: 1.6;
   resize: none;
@@ -3700,7 +3714,6 @@ rating-card:not(:defined) r-row { display: block; }
   background: var(--bg-body);
   border: 1px solid var(--border-light);
   border-radius: 3px;
-  font-family: 'Courier New', Courier, monospace;
   font-size: 0.82rem;
   line-height: 1.6;
   color: var(--text-secondary);
@@ -4051,7 +4064,6 @@ html.theme-transitioning *::after {
   font-size: 0.85rem;
 }
 .history-time {
-  font-family: 'Courier New', Courier, monospace;
   color: var(--text-muted);
 }
 .history-user {
@@ -4123,7 +4135,6 @@ html.theme-transitioning *::after {
 .history-view-pre {
   margin: 0;
   padding: 12px 14px;
-  font-family: 'Courier New', Courier, monospace;
   font-size: 0.78rem;
   line-height: 1.6;
   color: var(--text-secondary);
@@ -4266,7 +4277,6 @@ html.theme-transitioning *::after {
 .user-warn-level.severe  { background: rgba(224, 80, 80, 0.15);   color: #e05050; }
 
 .user-warn-time {
-  font-family: 'Courier New', Courier, monospace;
   color: var(--text-muted);
   font-size: 0.75rem;
 }
@@ -4328,7 +4338,6 @@ html.theme-transitioning *::after {
   cursor: not-allowed;
 }
 .user-follow-btn .follow-count {
-  font-family: 'Courier New', Courier, monospace;
   font-size: 0.82rem;
   color: var(--text-muted);
 }
