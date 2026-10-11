@@ -27,12 +27,20 @@ jobs:
       - name: 安装 Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: 运行冒烟测试
+      - name: 运行只读测试
         env:
           BASE_URL: https://facesworld.pages.dev
           TEST_USERNAME: ${{ secrets.E2E_USERNAME }}
           TEST_PASSWORD: ${{ secrets.E2E_PASSWORD }}
-        run: npx playwright test
+        run: npx playwright test --grep-invert @write
+
+      - name: 运行写测试（仅手动触发）
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          BASE_URL: https://facesworld.pages.dev
+          TEST_USERNAME: ${{ secrets.E2E_USERNAME }}
+          TEST_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+        run: npx playwright test --grep @write
 
       - name: 上传失败报告
         if: failure()
