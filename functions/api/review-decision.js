@@ -11,6 +11,7 @@ import { getDraft } from '../_lib/drafts.js';
 import { publishDraft } from '../_lib/publish-draft.js';
 import { sendMessage } from '../_lib/messages.js';
 import { logAction } from '../_lib/admin-log.js';
+import { logError } from '../_lib/error-log.js';
 
 const MAX_REASON = 500;
 
@@ -148,6 +149,12 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
       await env.DB.prepare(
         'UPDATE draft_reviews SET status = ?, decided_by = NULL, decided_at = NULL WHERE draft_path = ?'
       ).bind('pending', draftPath).run();
+
+      await logError(env, err._source || 'review.publishDraft', err, {
+        draftPath: draftPath,
+        reviewerId: user.id
+      });
+
       return json({ error: '提交失败：' + err.message }, 500);
     }
   } catch (e) {

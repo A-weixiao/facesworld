@@ -486,6 +486,7 @@
       let tagReviewId = '';
       let statsMode = false;
       let logsMode = false;
+      let errorsMode = false;
       let isImage = false;
       const hash = location.hash || '';
       const mPath = hash.match(/^#path=(.+)$/);
@@ -497,6 +498,8 @@
         statsMode = true;
       } else if (hash === '#logs') {
         logsMode = true;
+      } else if (hash === '#errors') {
+        errorsMode = true;
       } else if (mPath) {
         try { targetPath = decodeURIComponent(mPath[1]); }
         catch (e) { targetPath = mPath[1]; }
@@ -685,6 +688,63 @@
         if (rejectBtn) {
           rejectBtn.addEventListener('click', function () { tagDecide('reject'); });
         }
+      }
+
+      function loadErrors() {
+        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
+        fetch('/api/error-logs?limit=100', { credentials: 'same-origin' })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              contentEl.innerHTML = '<div class="rv-notice">' +
+                '<div class="rv-notice-title">加载失败</div>' +
+                esc((res.data && res.data.error) || '未知错误') +
+              '</div>';
+              return;
+            }
+            renderErrors(res.data.logs || [], res.data.stats || []);
+          })
+          .catch(function (e) {
+            contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
+          });
+      }
+
+      function renderErrors(logs, stats) {
+        const head =
+          '<a class="rv-back-link" href="#">← 返回列表</a>' +
+          '<div class="rv-header">' +
+            '<div class="rv-title">错误日志</div>' +
+            '<div class="rv-status">最近 ' + logs.length + ' 条</div>' +
+          '</div>';
+
+        let statsHtml = '';
+        if (stats.length) {
+          statsHtml = '<div class="rv-stats-hint">最近 24 小时：' +
+            stats.map(function (s) { return esc(s.source) + ' × ' + s.count; }).join(' · ') +
+          '</div>';
+        }
+
+        if (!logs.length) {
+          contentEl.innerHTML = head + statsHtml + '<div class="rv-list-empty">暂无记录</div>';
+          return;
+        }
+
+        const rowsHtml = logs.map(function (log) {
+          const dt = fw.util.formatTime(log.createdAt);
+          const ctxText = log.context
+            ? (typeof log.context === 'string' ? log.context : JSON.stringify(log.context))
+            : '';
+          return '<div class="rv-stat-item">' +
+            '<div class="rv-stat-main">' +
+              '<div class="rv-stat-name">' + esc(log.source) + '</div>' +
+              '<div class="rv-stat-meta">' + esc(log.message) + '</div>' +
+              (ctxText ? '<div class="log-detail">' + esc(ctxText) + '</div>' : '') +
+              '<div class="rv-stat-meta" style="color:var(--text-muted);font-size:0.72rem;">' + esc(dt) + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        contentEl.innerHTML = head + statsHtml + '<div class="rv-stats-list">' + rowsHtml + '</div>';
       }
 
       function loadLogs() {
@@ -1100,7 +1160,8 @@
 
             const statsLink = '<div class="rv-stats-link-wrap">' +
               '<a class="rv-stats-link" href="#stats">举报统计</a> ' +
-              '<a class="rv-stats-link" href="#logs">操作日志</a>' +
+              '<a class="rv-stats-link" href="#logs">操作日志</a> ' +
+              '<a class="rv-stats-link" href="#errors">错误日志</a>' +
             '</div>';
 
             if (!drafts.length && !images.length && !reports.length && !tags.length) {
@@ -1353,6 +1414,10 @@
         }
         if (logsMode) {
           loadLogs();
+          return;
+        }
+        if (errorsMode) {
+          loadErrors();
           return;
         }
         if (reportId) {

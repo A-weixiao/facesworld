@@ -311,7 +311,11 @@ export async function getInstallationToken(env) {
       'User-Agent': 'facesworld-site'
     }
   });
-  if (!instRes.ok) throw new Error('获取 installations 失败：' + instRes.status);
+  if (!instRes.ok) {
+    const err = new Error('获取 installations 失败：' + instRes.status);
+    err._source = 'github.getInstallationToken.installations';
+    throw err;
+  }
   const installations = await instRes.json();
   if (!installations.length) throw new Error('GitHub App 未安装到任何仓库');
   const installationId = installations[0].id;
@@ -327,7 +331,11 @@ export async function getInstallationToken(env) {
       }
     }
   );
-  if (!tokenRes.ok) throw new Error('获取 access token 失败：' + tokenRes.status);
+  if (!tokenRes.ok) {
+    const err = new Error('获取 access token 失败：' + tokenRes.status);
+    err._source = 'github.getInstallationToken.access_token';
+    throw err;
+  }
 
   const tokenData = await tokenRes.json();
   if (!tokenData || !tokenData.token) {

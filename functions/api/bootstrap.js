@@ -50,6 +50,13 @@ export async function onRequestGet(context) {
             "  SELECT rowid FROM forum_delete_log WHERE deleted_at < ? LIMIT 1000" +
             ")"
           ).bind(now - 7 * 24 * 60 * 60 * 1000).run();
+
+          // 错误日志清理：保留最近 7 天
+          await env.DB.prepare(
+            "DELETE FROM error_logs WHERE rowid IN (" +
+            "  SELECT rowid FROM error_logs WHERE created_at < ? LIMIT 1000" +
+            ")"
+          ).bind(now - 7 * 24 * 60 * 60 * 1000).run();
         } catch (e) {
           console.error('[bootstrap] cleanup failed:', e.message);
         }
