@@ -99,6 +99,6 @@ export async function onRequestPost(context) {
   return json(
     { success: true },
     200,
-    { 'Set-Cookie': 'sid=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' }
+    { 'Set-Cookie': makeClearCookie('sid', env) }
   );
 }

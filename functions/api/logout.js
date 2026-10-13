@@ -9,6 +9,6 @@ export async function onRequestPost(context) {
   return json(
     { success: true },
     200,
-    { 'Set-Cookie': makeClearCookie('sid') }
+    { 'Set-Cookie': makeClearCookie('sid', env) }
   );
 }

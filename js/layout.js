@@ -53,12 +53,15 @@
   }
 
   // 侧栏
+  const MAIN_HOST = 'https://facesworld.gn0.cc';
+  const SANDBOX_HOST = 'https://sandbox.facesworld.gn0.cc';
+
   const sidebarHTML = `
     <div class="sidebar-section">
       <div class="section-title">站点导航</div>
       <ul>
-        <li><a href="/">主页</a></li>
-        <li><a href="/sandbox">沙盒站</a></li>
+        <li><a href="${MAIN_HOST}/">主页</a></li>
+        <li><a href="${SANDBOX_HOST}/">沙盒站</a></li>
       </ul>
     </div>
     <div class="sidebar-section">

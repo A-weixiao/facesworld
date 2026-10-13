@@ -19,19 +19,38 @@ export function getCookie(request, name) {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-export function makeSetCookie(name, value, maxAgeSec) {
-  return [
+// COOKIE_DOMAIN 从环境变量读，格式：.facesworld.gn0.cc
+// 不配的话退回 host-only cookie（本地开发 / Preview 部署友好）
+function getCookieDomain(env) {
+  return (env && env.COOKIE_DOMAIN) ? env.COOKIE_DOMAIN : '';
+}
+
+export function makeSetCookie(name, value, maxAgeSec, env) {
+  const parts = [
     name + '=' + encodeURIComponent(value),
     'Path=/',
     'HttpOnly',
     'Secure',
     'SameSite=Lax',
     'Max-Age=' + maxAgeSec
-  ].join('; ');
+  ];
+  const domain = getCookieDomain(env);
+  if (domain) parts.push('Domain=' + domain);
+  return parts.join('; ');
 }
 
-export function makeClearCookie(name) {
-  return name + '=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
+export function makeClearCookie(name, env) {
+  const parts = [
+    name + '=',
+    'Path=/',
+    'HttpOnly',
+    'Secure',
+    'SameSite=Lax',
+    'Max-Age=0'
+  ];
+  const domain = getCookieDomain(env);
+  if (domain) parts.push('Domain=' + domain);
+  return parts.join('; ');
 }
 
 function toHex(buffer) {

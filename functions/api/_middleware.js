@@ -44,7 +44,11 @@ const MUTE_ONLY_PATHS = {
 // 同源校验（仅对写操作生效）
 // 基础域名硬编码 production，自定义域名走 env.ALLOWED_ORIGINS 环境变量
 // 环境变量格式：逗号分隔的完整 origin，如 "https://a.com,https://b.com"
-const BASE_ORIGINS = ['https://facesworld.pages.dev'];
+const BASE_ORIGINS = [
+  'https://facesworld.pages.dev',
+  'https://facesworld.gn0.cc',
+  'https://sandbox.facesworld.gn0.cc'
+];
 
 function getAllowedOrigins(env) {
   const list = BASE_ORIGINS.slice();

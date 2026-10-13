@@ -82,6 +82,6 @@ export async function onRequestPost(context) {
       }
     },
     200,
-    { 'Set-Cookie': makeSetCookie('sid', token, SESSION_DAYS * 24 * 3600) }
+    { 'Set-Cookie': makeSetCookie('sid', token, SESSION_DAYS * 24 * 3600, env) }
   );
 }
