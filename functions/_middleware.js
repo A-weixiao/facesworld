@@ -18,20 +18,13 @@ const DEFAULT_MAIN_HOST    = 'facesworld.gn0.cc';
 const SANDBOX_ALLOW = /^\/(sandbox(\/|$)|drafts\/|forum(\.html)?$|local--files\/|api\/|js\/|css\/|fonts\/|favicon\.ico$|robots\.txt$|404\.html$)/;
 
 async function render404(context, request) {
-  try {
-    const url = new URL(request.url);
-    url.pathname = '/404.html';
-    const resp = await context.env.ASSETS.fetch(new Request(url.toString(), request));
-    return new Response(resp.body, {
-      status: 404,
-      headers: resp.headers
-    });
-  } catch (e) {
-    return new Response('404 Not Found', {
-      status: 404,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-    });
-  }
+  const url = new URL(request.url);
+  url.pathname = '/__never_exists__404__';
+  const resp = await context.next(new Request(url.toString(), request));
+  return new Response(resp.body, {
+    status: 404,
+    headers: resp.headers
+  });
 }
 
 export async function onRequest(context) {
