@@ -14,7 +14,8 @@ const DEFAULT_MAIN_HOST    = 'facesworld.gn0.cc';
 //   /forum           讨论区
 //   /local--files/   静态图片目录（在沙盒页面里也要能看图）
 //   /api/ /js/ /css/ /fonts/ /favicon.ico /robots.txt   通用资源
-const SANDBOX_ALLOW = /^\/(sandbox(\/|$)|drafts\/|forum(\.html)?$|local--files\/|api\/|js\/|css\/|fonts\/|favicon\.ico$|robots\.txt$)/;
+//   /404.html        404 页面
+const SANDBOX_ALLOW = /^\/(sandbox(\/|$)|drafts\/|forum(\.html)?$|local--files\/|api\/|js\/|css\/|fonts\/|favicon\.ico$|robots\.txt$|404\.html$)/;
 
 async function render404(context, request) {
   try {
