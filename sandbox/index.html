@@ -1,346 +1,161 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>沙盒站 · Face's World维基</title>
-  <meta name="description" content="Face's World维基 - 沙盒站（草稿协作区）">
-
+  <meta name="description" content="Face's World维基 - 沙盒站">
   <script src="/js/theme-init.js"></script>
   <link rel="stylesheet" href="/css/common.css">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-  <link rel="manifest" href="/site.webmanifest">
-
   <style>
-    .sb-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      font-size: 0.85rem;
+    .sb-home-hero {
+      margin: 12px 0 30px;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.8;
+    }
+
+    .sb-home-login-hint {
+      padding: 24px 20px;
+      text-align: center;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-hover);
+      border-radius: 4px;
       color: var(--text-muted);
-      margin-bottom: 16px;
-      padding-bottom: 12px;
+      font-size: 0.92rem;
+      margin-bottom: 24px;
+    }
+    .sb-home-login-hint button {
+      background: transparent;
+      border: none;
+      color: var(--text-link);
+      text-decoration: underline;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: inherit;
+      padding: 0;
+    }
+
+    .sb-home-section {
+      margin-bottom: 32px;
+    }
+    .sb-home-section-head {
+      font-size: 1.05rem;
+      color: var(--text-primary);
+      letter-spacing: 2px;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
       border-bottom: 1px solid var(--border-dashed);
     }
 
-    .sb-btn {
-      padding: 6px 16px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      color: var(--text-link);
-      font-family: inherit;
-      font-size: 0.85rem;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
-    }
-    .sb-btn:hover:not(:disabled) {
-      background: var(--nav-hover-bg);
-      color: var(--text-link-hover);
-      border-color: var(--border-hover);
-    }
-    .sb-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .sb-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
-
-    .sb-bar-right {
+    .sb-home-stats {
       display: flex;
-      align-items: center;
-      gap: 10px;
       flex-wrap: wrap;
-    }
-    .sb-search {
-      padding: 6px 12px;
-      background: var(--bg-content);
-      border: 1px solid var(--border-light);
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 0.85rem;
-      border-radius: 4px;
-      outline: none;
-      width: 260px;
-      max-width: 100%;
-      transition: border-color 0.2s;
-    }
-    .sb-search:focus { border-color: var(--border-hover); }
-    .sb-search::placeholder { color: var(--text-placeholder); }
-    @media (max-width: 768px) {
-      .sb-search { width: 100%; }
-    }
-
-    .sb-form {
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-radius: 4px;
-      padding: 16px 18px;
-      margin-bottom: 18px;
-    }
-    .sb-form[hidden] { display: none; }
-    .sb-form-row {
-      display: flex;
       gap: 12px;
-      align-items: flex-start;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
+      margin-bottom: 16px;
     }
-    .sb-form-row label {
-      flex: 0 0 70px;
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      letter-spacing: 1px;
-      padding-top: 8px;
-    }
-    .sb-input-wrap {
-      flex: 1;
-      min-width: 160px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .sb-input-wrap input:not([type="radio"]):not([type="checkbox"]),
-    .sb-input-wrap select {
-      width: 100%;
-      padding: 7px 12px;
-      background: var(--bg-content);
-      border: 1px solid var(--border-light);
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 0.92rem;
-      border-radius: 4px;
-      outline: none;
-    }
-    .sb-input-wrap input:not([type="radio"]):not([type="checkbox"]):focus,
-    .sb-input-wrap select:focus { border-color: var(--border-hover); }
-    .sb-input-wrap input.error {
-      border-color: #e05050;
-      box-shadow: 0 0 0 2px rgba(224, 80, 80, 0.15);
-    }
-    .sb-field-error {
-      font-size: 0.78rem;
-      color: #e05050;
-      line-height: 1.4;
-      padding-left: 2px;
-    }
-    .sb-field-error[hidden] { display: none; }
-
-    .sb-form-actions {
-      display: flex;
-      gap: 8px;
-      justify-content: flex-end;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border-light);
-    }
-
-    .sb-result {
-      margin-top: 12px;
-      padding: 10px 14px;
-      border-radius: 4px;
-      font-size: 0.85rem;
-      line-height: 1.6;
-      border: 1px solid var(--border-light);
-      background: var(--bg-content);
-    }
-    .sb-result[hidden] { display: none; }
-    .sb-result.ok {
-      color: #50c878;
-      border-color: rgba(80, 200, 120, 0.4);
-      background: rgba(80, 200, 120, 0.08);
-    }
-    .sb-result.e {
-      color: #e05050;
-      border-color: rgba(224, 80, 80, 0.4);
-      background: rgba(224, 80, 80, 0.08);
-    }
-
-    .sb-list { display: flex; flex-direction: column; gap: 10px; }
-    .sb-card {
+    .sb-home-stat {
+      flex: 1 1 130px;
       padding: 14px 18px;
       background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: 4px;
-      transition: border-color 0.2s, background 0.2s, transform 0.15s;
-      cursor: pointer;
     }
-    @media (hover: hover) and (pointer: fine) {
-      .sb-card:hover {
-        border-color: var(--border-hover);
-        background: var(--nav-hover-bg);
-        transform: translateX(3px);
-      }
-    }
-    .sb-card {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      grid-template-areas:
-        "title meta"
-        "tags actions";
-      gap: 12px 20px;
-      align-items: start;
-    }
-
-    .sb-title {
-      grid-area: title;
-      font-size: 1.05rem;
+    .sb-home-stat-num {
+      font-size: 1.8rem;
       font-weight: bold;
       color: var(--text-primary);
-      word-break: break-word;
-      min-width: 0;
+      font-family: 'Courier New', Courier, monospace;
+      line-height: 1;
+      margin-bottom: 6px;
     }
-
-    .sb-meta {
-      grid-area: meta;
+    .sb-home-stat-label {
       font-size: 0.78rem;
       color: var(--text-muted);
-      text-align: right;
+      letter-spacing: 1px;
+    }
+
+    .sb-home-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .sb-home-action {
+      padding: 10px 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-link);
+      text-decoration: none;
+      font-size: 0.92rem;
+      letter-spacing: 1px;
+      border-radius: 4px;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .sb-home-action:hover {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+      border-color: var(--border-hover);
+    }
+    .sb-home-action.primary {
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+    }
+
+    .sb-home-recent {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      align-items: flex-end;
-      flex-shrink: 0;
+      gap: 8px;
     }
+    .sb-home-recent-item {
+      padding: 10px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      transition: border-color 0.2s;
+    }
+    .sb-home-recent-item:hover { border-color: var(--border-hover); }
 
-    .sb-meta-line {
-      line-height: 1.5;
+    .sb-home-recent-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.92rem;
       word-break: break-word;
     }
-
-    .sb-tags-wrap {
-      grid-area: tags;
-      align-self: end;
+    .sb-home-recent-title a {
+      color: var(--text-link);
+      text-decoration: none;
+      font-weight: bold;
     }
+    .sb-home-recent-title a:hover { color: var(--text-link-hover); }
 
-    .sb-actions-wrap {
-      grid-area: actions;
-      align-self: end;
-      text-align: right;
-    }
-    .sb-card .sb-tags {
+    .sb-home-recent-meta {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
-    .sb-card .sb-tags span {
-      background: var(--bg-wrapper);
-      padding: 1px 10px;
-      border-radius: 2px;
-      border: 1px solid var(--border-dashed);
+      align-items: center;
+      gap: 10px;
       font-size: 0.75rem;
       color: var(--text-muted);
+      flex-shrink: 0;
+      flex-wrap: wrap;
     }
 
-    .sb-badge {
-      display: inline-block;
-      padding: 1px 10px;
-      border-radius: 2px;
-      font-size: 0.72rem;
-      letter-spacing: 1px;
-      white-space: nowrap;
-    }
-    .sb-badge.revision {
-      background: rgba(224, 80, 80, 0.15);
-      color: #e05050;
-      border: 1px solid rgba(224, 80, 80, 0.4);
-    }
-    .sb-badge.pending {
-      background: rgba(240, 160, 48, 0.15);
-      color: #f0a030;
-      border: 1px solid rgba(240, 160, 48, 0.4);
-    }
-    .sb-badge.ready {
-      background: rgba(80, 200, 120, 0.15);
-      color: #50c878;
-      border: 1px solid rgba(80, 200, 120, 0.4);
-    }
-
-    .sb-publish-btn {
-      display: inline-block;
-      padding: 2px 10px;
-      background: rgba(80, 200, 120, 0.12);
-      border: 1px solid rgba(80, 200, 120, 0.4);
-      color: #50c878;
-      font-family: inherit;
-      font-size: 0.75rem;
-      border-radius: 2px;
-      cursor: pointer;
-      margin-top: 4px;
-      transition: background 0.2s, border-color 0.2s;
-    }
-    .sb-publish-btn:hover:not(:disabled) {
-      background: rgba(80, 200, 120, 0.2);
-      border-color: rgba(80, 200, 120, 0.6);
-    }
-    .sb-publish-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .sb-published-tag {
-      display: inline-block;
-      padding: 2px 10px;
-      background: rgba(80, 200, 120, 0.08);
-      border: 1px solid rgba(80, 200, 120, 0.3);
-      color: #50c878;
-      font-size: 0.72rem;
-      border-radius: 2px;
-      margin-top: 4px;
-    }
-
-    .sb-empty {
+    .sb-home-empty {
+      padding: 28px 20px;
       text-align: center;
-      padding: 48px 20px;
       color: var(--text-muted);
       font-style: italic;
-    }
-
-    @media (max-width: 768px) {
-      .sb-form-row label { flex: 0 0 100%; padding-top: 0; }
-      .sb-card {
-        grid-template-columns: 1fr auto;
-        grid-template-areas:
-          "title title"
-          "meta meta"
-          "tags actions";
-        gap: 10px 12px;
-      }
-      .sb-meta {
-        align-items: flex-start;
-        text-align: left;
-      }
-      .sb-form-actions { flex-direction: column-reverse; }
-      .sb-form-actions .sb-btn { width: 100%; padding: 10px; }
-    }
-
-    .sb-type-toggle {
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 24px;
-      padding: 8px 0;
-    }
-    .sb-radio {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex: 0 0 auto;
       font-size: 0.88rem;
-      color: var(--text-secondary);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .sb-field-hint {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      line-height: 1.4;
-      padding-left: 2px;
     }
   </style>
 </head>
 <body>
 
   <aside class="left-sidebar" id="leftSidebar"></aside>
-
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
     <span class="hamburger-box">
       <span class="hamburger-line"></span>
@@ -355,97 +170,27 @@
     <div class="page-container">
       <div class="page-title">沙盒站</div>
 
-      <div class="sb-bar">
-        <span id="sbStats">正在加载…</span>
-        <div class="sb-bar-right">
-          <input type="text" id="sbSearch" class="sb-search" placeholder="搜索草稿" autocomplete="off">
-          <button id="sbToggleForm" class="sb-btn" type="button">+ 新建页面</button>
-        </div>
+      <p class="sb-home-hero">
+        这里是创作的地方。先看 <a href="/sandbox/tutorial">创作者教程</a>，再新建草稿。
+      </p>
+
+      <div class="sb-home-login-hint" id="sbHomeLoginHint" hidden>
+        请先<button type="button" id="sbHomeLoginBtn">登录</button>，才能查看你的草稿。
       </div>
 
-      <div id="sbForm" class="sb-form" hidden>
-        <div class="sb-form-row">
-          <label>类型</label>
-          <div class="sb-input-wrap sb-type-toggle">
-            <label class="sb-radio"><input type="radio" name="sbType" value="page" checked> 页面（.html）</label>
-            <label class="sb-radio"><input type="radio" name="sbType" value="theme"> 板式（.css）</label>
-          </div>
+      <section class="sb-home-section" id="sbHomeMine" hidden>
+        <div class="sb-home-section-head">我的</div>
+        <div class="sb-home-stats" id="sbHomeStats">正在加载…</div>
+        <div class="sb-home-actions">
+          <a href="/sandbox/search#new" class="sb-home-action primary">+ 新建页面</a>
+          <a href="/sandbox/search" class="sb-home-action">草稿列表</a>
         </div>
+      </section>
 
-        <div class="sb-form-row">
-          <label for="sbFileName">文件名</label>
-          <div class="sb-input-wrap">
-            <input type="text" id="sbFileName" autocomplete="off" spellcheck="false">
-            <div class="sb-field-error" id="sbFileNameError" hidden></div>
-          </div>
-        </div>
-
-        <div id="sbPageFields">
-          <div class="sb-form-row">
-            <label for="sbTitle">标题</label>
-            <div class="sb-input-wrap">
-              <input type="text" id="sbTitle" autocomplete="off">
-            </div>
-          </div>
-          <div class="sb-form-row">
-            <label for="sbTags">标签</label>
-            <div class="sb-input-wrap">
-              <input type="text" id="sbTags" autocomplete="off">
-            </div>
-          </div>
-          <div class="sb-form-row">
-            <label for="sbTheme">板式</label>
-            <div class="sb-input-wrap">
-              <select id="sbTheme" class="sb-select">
-                <option value="">默认板式</option>
-              </select>
-              <div class="sb-field-hint">选好之后无法从编辑器里修改，需谨慎选择。</div>
-            </div>
-          </div>
-        </div>
-
-        <div id="sbThemeFields" hidden>
-          <div class="sb-form-row">
-            <label for="sbThemeImage">展示图片</label>
-            <div class="sb-input-wrap">
-              <input type="text" id="sbThemeImage" autocomplete="off" spellcheck="false">
-              <div class="sb-field-hint">只填文件名，不用写 /local--files/</div>
-            </div>
-          </div>
-          <div class="sb-form-row">
-            <label for="sbThemeCategory">板式分类</label>
-            <div class="sb-input-wrap">
-              <input type="text" id="sbThemeCategory" autocomplete="off">
-            </div>
-          </div>
-          <div class="sb-form-row">
-            <label for="sbThemeDesc">板式描述</label>
-            <div class="sb-input-wrap">
-              <input type="text" id="sbThemeDesc" autocomplete="off">
-            </div>
-          </div>
-          <div class="sb-form-row">
-            <label for="sbThemeTitle">板式主标题</label>
-            <div class="sb-input-wrap">
-              <input type="text" id="sbThemeTitle" autocomplete="off">
-            </div>
-          </div>
-          <div class="sb-form-row">
-            <label for="sbThemeSubtitle">版式副标题</label>
-            <div class="sb-input-wrap">
-              <input type="text" id="sbThemeSubtitle" autocomplete="off">
-            </div>
-          </div>
-        </div>
-
-        <div class="sb-form-actions">
-          <button type="button" id="sbCancel" class="sb-btn">取消</button>
-          <button type="button" id="sbSubmit" class="sb-btn primary">创建</button>
-        </div>
-        <div id="sbResult" class="sb-result" hidden></div>
-      </div>
-
-      <div class="sb-list" id="sbList"></div>
+      <section class="sb-home-section" id="sbHomeRecentSection" hidden>
+        <div class="sb-home-section-head">最近更新</div>
+        <div class="sb-home-recent" id="sbHomeRecent">正在加载…</div>
+      </section>
     </div>
 
     <footer class="site-footer"></footer>
@@ -456,6 +201,112 @@
   <script src="/js/content.js"></script>
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
-  <script src="/js/sandbox.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const fw = window.fw;
+
+    // 登录按钮
+    document.addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'sbHomeLoginBtn') {
+        if (fw.openAuth) fw.openAuth('login');
+      }
+    });
+
+    function statusLabel(s) {
+      return { revision: '修改中', pending: '待审', ready: '可上线' }[s] || s;
+    }
+
+    function esc(s) { return fw.esc(s); }
+
+    function renderStats(my) {
+      const d = my.drafts || {};
+      const published = my.published || 0;
+
+      const statsHtml =
+        '<div class="sb-home-stat">' +
+          '<div class="sb-home-stat-num">' + (d.total || 0) + '</div>' +
+          '<div class="sb-home-stat-label">我的草稿</div>' +
+        '</div>' +
+        '<div class="sb-home-stat">' +
+          '<div class="sb-home-stat-num">' + (d.revision || 0) + '</div>' +
+          '<div class="sb-home-stat-label">修改中</div>' +
+        '</div>' +
+        '<div class="sb-home-stat">' +
+          '<div class="sb-home-stat-num">' + (d.pending || 0) + '</div>' +
+          '<div class="sb-home-stat-label">待审</div>' +
+        '</div>' +
+        '<div class="sb-home-stat">' +
+          '<div class="sb-home-stat-num">' + published + '</div>' +
+          '<div class="sb-home-stat-label">已发布</div>' +
+        '</div>';
+
+      document.getElementById('sbHomeStats').innerHTML = statsHtml;
+    }
+
+    function renderRecent(recent) {
+      const box = document.getElementById('sbHomeRecent');
+      if (!recent.length) {
+        box.innerHTML = '<div class="sb-home-empty">暂无草稿</div>';
+        return;
+      }
+
+      box.innerHTML = recent.map(function (r) {
+        const url = '/' + String(r.path).replace(/^\//, '').replace(/\.html?$/i, '');
+        const title = fw.util.stripHtmlStrict(r.title || r.path);
+        const authorHtml = (typeof fw.displayNameById === 'function')
+          ? fw.displayNameById(r.authorId, r.author)
+          : esc(r.author);
+        return '<div class="sb-home-recent-item">' +
+          '<div class="sb-home-recent-title">' +
+            '<a href="' + esc(url) + '">' + esc(title) + '</a>' +
+          '</div>' +
+          '<div class="sb-home-recent-meta">' +
+            '<span class="sb-badge ' + esc(r.status) + '">' + esc(statusLabel(r.status)) + '</span>' +
+            (r.author ? '<span>by ' + authorHtml + '</span>' : '') +
+            (r.date ? '<span>' + esc(r.date) + '</span>' : '') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function load() {
+      const hint = document.getElementById('sbHomeLoginHint');
+      const mine = document.getElementById('sbHomeMine');
+      const recentSection = document.getElementById('sbHomeRecentSection');
+
+      fetch('/api/sandbox-stats', { credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            // 静默：未登录或 API 失败时只显示登录提示
+            hint.hidden = false;
+            return;
+          }
+          const data = res.data || {};
+          const cu = fw.getCurrentUser && fw.getCurrentUser();
+
+          if (!cu || !data.my) {
+            hint.hidden = false;
+            return;
+          }
+
+          hint.hidden = true;
+          mine.hidden = false;
+          renderStats(data.my);
+
+          recentSection.hidden = false;
+          renderRecent(data.recent || []);
+        })
+        .catch(function () {
+          hint.hidden = false;
+        });
+    }
+
+    // 等 account.js 拿到 currentUser 之后再判断
+    const ready = fw.rolesReady || Promise.resolve();
+    ready.then(load).catch(load);
+  })();
+  </script>
 </body>
 </html>

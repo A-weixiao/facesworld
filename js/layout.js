@@ -121,16 +121,14 @@
     <div class="sidebar-section">
       <div class="section-title">创作资源</div>
       <ul>
-        <li><a href="/local--files">站内图片</a></li>
-        <li><a href="/tutorial">创作者教程</a></li>
+        <li><a href="/sandbox/local--files">站内图片</a></li>
+        <li><a href="/sandbox/tutorial">创作者教程</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
-      <div class="section-title">功能与管理</div>
+      <div class="section-title">功能</div>
       <ul>
-        <li><a href="${MAIN_HOST_SIDEBAR}/search">页面搜索</a></li>
-        <li><a href="${MAIN_HOST_SIDEBAR}/users">用户搜索</a></li>
-        <li><a href="${MAIN_HOST_SIDEBAR}/review">审核页</a></li>
+        <li><a href="/sandbox/search">草稿搜索</a></li>
       </ul>
     </div>
   `;
