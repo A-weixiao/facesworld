@@ -73,8 +73,14 @@
       } else {
         avatarHtml = window.fw.renderAvatar(currentUser.username, 'acc-avatar', false);
       }
+
+      // 沙盒域名下，用户主页在主站——用绝对地址
+      const isSandbox = location.hostname.indexOf('sandbox.') === 0;
+      const profileUrl = (isSandbox ? 'https://facesworld.gn0.cc' : '') +
+                         '/users/' + encodeURIComponent(currentUser.username);
+
       accountArea.innerHTML =
-        '<a href="/users/' + encodeURIComponent(currentUser.username) + '" ' +
+        '<a href="' + profileUrl + '" ' +
           'class="acc-user" style="text-decoration:none;color:inherit;">' +
           avatarHtml +
           '<span class="acc-name">' + esc(currentUser.username) + '</span>' +
