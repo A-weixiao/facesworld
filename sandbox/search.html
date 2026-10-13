@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>沙盒站 · Face's World维基</title>
-  <meta name="description" content="Face's World维基 - 沙盒站（草稿协作区）">
+  <title>草稿搜索 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - 草稿搜索">
 
   <script src="/js/theme-init.js"></script>
   <link rel="stylesheet" href="/css/common.css">
@@ -353,13 +353,12 @@
     <header class="site-header"></header>
 
     <div class="page-container">
-      <div class="page-title">沙盒站</div>
+      <div class="page-title">草稿搜索</div>
 
       <div class="sb-bar">
         <span id="sbStats">正在加载…</span>
         <div class="sb-bar-right">
           <input type="text" id="sbSearch" class="sb-search" placeholder="搜索草稿" autocomplete="off">
-          <button id="sbToggleForm" class="sb-btn" type="button">+ 新建页面</button>
         </div>
       </div>
 
@@ -457,19 +456,5 @@
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
   <script src="/js/sandbox.js"></script>
-  <script>
-    // URL 带 #new 时自动展开新建表单（从主页"新建页面"按钮跳过来时用）
-    (function () {
-      if (location.hash !== '#new') return;
-      var fw = window.fw;
-      if (!fw || !fw.rolesReady) return;
-      fw.rolesReady.then(function () {
-        var cu = fw.getCurrentUser && fw.getCurrentUser();
-        if (!cu) return;
-        var btn = document.getElementById('sbToggleForm');
-        if (btn) btn.click();
-      });
-    })();
-  </script>
 </body>
 </html>

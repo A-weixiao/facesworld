@@ -3,28 +3,17 @@
 
 (function() {
   'use strict';
+
+  // 这个文件只处理"草稿列表"页。主页（新建表单）用 sandbox-home.js。
+  // 如果当前页没有列表容器，直接跳过 —— 主页、其他页都不会受影响。
+  const listElCheck = document.getElementById('sbList');
+  if (!listElCheck) return;
+
   const fw = window.fw || {};
   const esc = fw.esc;
   const statsEl        = document.getElementById('sbStats');
-  const listEl         = document.getElementById('sbList');
-  const toggleBtn      = document.getElementById('sbToggleForm');
-  const formEl         = document.getElementById('sbForm');
-  const cancelBtn      = document.getElementById('sbCancel');
-  const submitBtn      = document.getElementById('sbSubmit');
-  const resultEl       = document.getElementById('sbResult');
-  const fileNameInput  = document.getElementById('sbFileName');
-  const fileNameErr    = document.getElementById('sbFileNameError');
-  const titleInput     = document.getElementById('sbTitle');
-  const tagsInput      = document.getElementById('sbTags');
+  const listEl         = listElCheck;
   const searchInput    = document.getElementById('sbSearch');
-  const sbTypeRadios    = document.querySelectorAll('input[name="sbType"]');
-  const sbPageFields    = document.getElementById('sbPageFields');
-  const sbThemeFields   = document.getElementById('sbThemeFields');
-  const themeImageInput = document.getElementById('sbThemeImage');
-  const themeCategoryInput = document.getElementById('sbThemeCategory');
-  const themeDescInput  = document.getElementById('sbThemeDesc');
-  const themeTitleInput = document.getElementById('sbThemeTitle');
-  const themeSubtitleInput = document.getElementById('sbThemeSubtitle');
 
   const STATUS_LABEL = {
     pending:  '待审',

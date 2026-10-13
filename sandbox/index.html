@@ -8,13 +8,13 @@
   <script src="/js/theme-init.js"></script>
   <link rel="stylesheet" href="/css/common.css">
   <style>
+    /* ===== 主页 ===== */
     .sb-home-hero {
       margin: 12px 0 30px;
       font-size: 0.95rem;
       color: var(--text-secondary);
       line-height: 1.8;
     }
-
     .sb-home-login-hint {
       padding: 24px 20px;
       text-align: center;
@@ -35,10 +35,7 @@
       font-size: inherit;
       padding: 0;
     }
-
-    .sb-home-section {
-      margin-bottom: 32px;
-    }
+    .sb-home-section { margin-bottom: 32px; }
     .sb-home-section-head {
       font-size: 1.05rem;
       color: var(--text-primary);
@@ -47,7 +44,6 @@
       margin-bottom: 14px;
       border-bottom: 1px solid var(--border-dashed);
     }
-
     .sb-home-stats {
       display: flex;
       flex-wrap: wrap;
@@ -65,7 +61,7 @@
       font-size: 1.8rem;
       font-weight: bold;
       color: var(--text-primary);
-      font-family: 'Courier New', Courier, monospace;
+      font-family: var(--font-mono);
       line-height: 1;
       margin-bottom: 6px;
     }
@@ -74,7 +70,6 @@
       color: var(--text-muted);
       letter-spacing: 1px;
     }
-
     .sb-home-actions {
       display: flex;
       gap: 10px;
@@ -97,11 +92,6 @@
       color: var(--text-link-hover);
       border-color: var(--border-hover);
     }
-    .sb-home-action.primary {
-      color: var(--text-primary);
-      border-color: var(--border-hover);
-    }
-
     .sb-home-recent {
       display: flex;
       flex-direction: column;
@@ -120,7 +110,6 @@
       transition: border-color 0.2s;
     }
     .sb-home-recent-item:hover { border-color: var(--border-hover); }
-
     .sb-home-recent-title {
       flex: 1;
       min-width: 0;
@@ -133,7 +122,6 @@
       font-weight: bold;
     }
     .sb-home-recent-title a:hover { color: var(--text-link-hover); }
-
     .sb-home-recent-meta {
       display: flex;
       align-items: center;
@@ -143,13 +131,142 @@
       flex-shrink: 0;
       flex-wrap: wrap;
     }
-
     .sb-home-empty {
       padding: 28px 20px;
       text-align: center;
       color: var(--text-muted);
       font-style: italic;
       font-size: 0.88rem;
+    }
+
+    /* ===== 新建表单（与 search.html 保持一致）===== */
+    .sb-form {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      padding: 16px 18px;
+    }
+    .sb-form-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .sb-form-row label {
+      flex: 0 0 70px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      padding-top: 8px;
+    }
+    .sb-input-wrap {
+      flex: 1;
+      min-width: 160px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sb-input-wrap input:not([type="radio"]):not([type="checkbox"]),
+    .sb-input-wrap select {
+      width: 100%;
+      padding: 7px 12px;
+      background: var(--bg-content);
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      border-radius: 4px;
+      outline: none;
+    }
+    .sb-input-wrap input:not([type="radio"]):not([type="checkbox"]):focus,
+    .sb-input-wrap select:focus { border-color: var(--border-hover); }
+    .sb-input-wrap input.error {
+      border-color: #e05050;
+      box-shadow: 0 0 0 2px rgba(224, 80, 80, 0.15);
+    }
+    .sb-field-error {
+      font-size: 0.78rem;
+      color: #e05050;
+      line-height: 1.4;
+      padding-left: 2px;
+    }
+    .sb-field-error[hidden] { display: none; }
+    .sb-field-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      padding-left: 2px;
+    }
+    .sb-form-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+    }
+    .sb-btn {
+      padding: 6px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-link);
+      font-family: inherit;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .sb-btn:hover:not(:disabled) {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+      border-color: var(--border-hover);
+    }
+    .sb-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .sb-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
+    .sb-result {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      border: 1px solid var(--border-light);
+      background: var(--bg-content);
+    }
+    .sb-result[hidden] { display: none; }
+    .sb-result.ok {
+      color: #50c878;
+      border-color: rgba(80, 200, 120, 0.4);
+      background: rgba(80, 200, 120, 0.08);
+    }
+    .sb-result.e {
+      color: #e05050;
+      border-color: rgba(224, 80, 80, 0.4);
+      background: rgba(224, 80, 80, 0.08);
+    }
+    .sb-type-toggle {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 24px;
+      padding: 8px 0;
+    }
+    .sb-radio {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 768px) {
+      .sb-form-row label { flex: 0 0 100%; padding-top: 0; }
+      .sb-form-actions { flex-direction: column-reverse; }
+      .sb-form-actions .sb-btn { width: 100%; padding: 10px; }
     }
   </style>
 </head>
@@ -175,18 +292,106 @@
       </p>
 
       <div class="sb-home-login-hint" id="sbHomeLoginHint" hidden>
-        请先<button type="button" id="sbHomeLoginBtn">登录</button>，才能查看你的草稿。
+        请先<button type="button" id="sbHomeLoginBtn">登录</button>，才能创建草稿。
       </div>
 
+      <!-- 新建页面 -->
+      <section class="sb-home-section" id="sbHomeNewSection" hidden>
+        <div class="sb-home-section-head">新建页面</div>
+        <div id="sbForm" class="sb-form">
+
+          <div class="sb-form-row">
+            <label>类型</label>
+            <div class="sb-input-wrap sb-type-toggle">
+              <label class="sb-radio"><input type="radio" name="sbType" value="page" checked> 页面（.html）</label>
+              <label class="sb-radio"><input type="radio" name="sbType" value="theme"> 板式（.css）</label>
+            </div>
+          </div>
+
+          <div class="sb-form-row">
+            <label for="sbFileName">文件名</label>
+            <div class="sb-input-wrap">
+              <input type="text" id="sbFileName" autocomplete="off" spellcheck="false">
+              <div class="sb-field-error" id="sbFileNameError" hidden></div>
+            </div>
+          </div>
+
+          <div id="sbPageFields">
+            <div class="sb-form-row">
+              <label for="sbTitle">标题</label>
+              <div class="sb-input-wrap">
+                <input type="text" id="sbTitle" autocomplete="off">
+              </div>
+            </div>
+            <div class="sb-form-row">
+              <label for="sbTags">标签</label>
+              <div class="sb-input-wrap">
+                <input type="text" id="sbTags" autocomplete="off">
+              </div>
+            </div>
+            <div class="sb-form-row">
+              <label for="sbTheme">板式</label>
+              <div class="sb-input-wrap">
+                <select id="sbTheme" class="sb-select">
+                  <option value="">默认板式</option>
+                </select>
+                <div class="sb-field-hint">选好之后无法从编辑器里修改，需谨慎选择。</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="sbThemeFields" hidden>
+            <div class="sb-form-row">
+              <label for="sbThemeImage">展示图片</label>
+              <div class="sb-input-wrap">
+                <input type="text" id="sbThemeImage" autocomplete="off" spellcheck="false">
+                <div class="sb-field-hint">只填文件名，不用写 /local--files/</div>
+              </div>
+            </div>
+            <div class="sb-form-row">
+              <label for="sbThemeCategory">板式分类</label>
+              <div class="sb-input-wrap">
+                <input type="text" id="sbThemeCategory" autocomplete="off">
+              </div>
+            </div>
+            <div class="sb-form-row">
+              <label for="sbThemeDesc">板式描述</label>
+              <div class="sb-input-wrap">
+                <input type="text" id="sbThemeDesc" autocomplete="off">
+              </div>
+            </div>
+            <div class="sb-form-row">
+              <label for="sbThemeTitle">板式主标题</label>
+              <div class="sb-input-wrap">
+                <input type="text" id="sbThemeTitle" autocomplete="off">
+              </div>
+            </div>
+            <div class="sb-form-row">
+              <label for="sbThemeSubtitle">版式副标题</label>
+              <div class="sb-input-wrap">
+                <input type="text" id="sbThemeSubtitle" autocomplete="off">
+              </div>
+            </div>
+          </div>
+
+          <div class="sb-form-actions">
+            <button type="button" id="sbCancel" class="sb-btn">清空</button>
+            <button type="button" id="sbSubmit" class="sb-btn primary">创建</button>
+          </div>
+          <div id="sbResult" class="sb-result" hidden></div>
+        </div>
+      </section>
+
+      <!-- 我的 -->
       <section class="sb-home-section" id="sbHomeMine" hidden>
         <div class="sb-home-section-head">我的</div>
         <div class="sb-home-stats" id="sbHomeStats">正在加载…</div>
         <div class="sb-home-actions">
-          <a href="/sandbox/search#new" class="sb-home-action primary">+ 新建页面</a>
           <a href="/sandbox/search" class="sb-home-action">草稿列表</a>
         </div>
       </section>
 
+      <!-- 最近更新 -->
       <section class="sb-home-section" id="sbHomeRecentSection" hidden>
         <div class="sb-home-section-head">最近更新</div>
         <div class="sb-home-recent" id="sbHomeRecent">正在加载…</div>
@@ -216,32 +421,16 @@
     function statusLabel(s) {
       return { revision: '修改中', pending: '待审', ready: '可上线' }[s] || s;
     }
-
     function esc(s) { return fw.esc(s); }
 
     function renderStats(my) {
       const d = my.drafts || {};
       const published = my.published || 0;
-
-      const statsHtml =
-        '<div class="sb-home-stat">' +
-          '<div class="sb-home-stat-num">' + (d.total || 0) + '</div>' +
-          '<div class="sb-home-stat-label">我的草稿</div>' +
-        '</div>' +
-        '<div class="sb-home-stat">' +
-          '<div class="sb-home-stat-num">' + (d.revision || 0) + '</div>' +
-          '<div class="sb-home-stat-label">修改中</div>' +
-        '</div>' +
-        '<div class="sb-home-stat">' +
-          '<div class="sb-home-stat-num">' + (d.pending || 0) + '</div>' +
-          '<div class="sb-home-stat-label">待审</div>' +
-        '</div>' +
-        '<div class="sb-home-stat">' +
-          '<div class="sb-home-stat-num">' + published + '</div>' +
-          '<div class="sb-home-stat-label">已发布</div>' +
-        '</div>';
-
-      document.getElementById('sbHomeStats').innerHTML = statsHtml;
+      document.getElementById('sbHomeStats').innerHTML =
+        '<div class="sb-home-stat"><div class="sb-home-stat-num">' + (d.total || 0) + '</div><div class="sb-home-stat-label">我的草稿</div></div>' +
+        '<div class="sb-home-stat"><div class="sb-home-stat-num">' + (d.revision || 0) + '</div><div class="sb-home-stat-label">修改中</div></div>' +
+        '<div class="sb-home-stat"><div class="sb-home-stat-num">' + (d.pending || 0) + '</div><div class="sb-home-stat-label">待审</div></div>' +
+        '<div class="sb-home-stat"><div class="sb-home-stat-num">' + published + '</div><div class="sb-home-stat-label">已发布</div></div>';
     }
 
     function renderRecent(recent) {
@@ -250,7 +439,6 @@
         box.innerHTML = '<div class="sb-home-empty">暂无草稿</div>';
         return;
       }
-
       box.innerHTML = recent.map(function (r) {
         const url = '/' + String(r.path).replace(/^\//, '').replace(/\.html?$/i, '');
         const title = fw.util.stripHtmlStrict(r.title || r.path);
@@ -258,9 +446,7 @@
           ? fw.displayNameById(r.authorId, r.author)
           : esc(r.author);
         return '<div class="sb-home-recent-item">' +
-          '<div class="sb-home-recent-title">' +
-            '<a href="' + esc(url) + '">' + esc(title) + '</a>' +
-          '</div>' +
+          '<div class="sb-home-recent-title"><a href="' + esc(url) + '">' + esc(title) + '</a></div>' +
           '<div class="sb-home-recent-meta">' +
             '<span class="sb-badge ' + esc(r.status) + '">' + esc(statusLabel(r.status)) + '</span>' +
             (r.author ? '<span>by ' + authorHtml + '</span>' : '') +
@@ -272,41 +458,44 @@
 
     function load() {
       const hint = document.getElementById('sbHomeLoginHint');
+      const newSection = document.getElementById('sbHomeNewSection');
       const mine = document.getElementById('sbHomeMine');
       const recentSection = document.getElementById('sbHomeRecentSection');
+      const cu = fw.getCurrentUser && fw.getCurrentUser();
+
+      if (!cu) {
+        hint.hidden = false;
+        newSection.hidden = true;
+        mine.hidden = true;
+        recentSection.hidden = true;
+        return;
+      }
+
+      hint.hidden = true;
+      newSection.hidden = false;
+      // 只显示统计，最近更新折叠——避免页面太长
+      mine.hidden = false;
 
       fetch('/api/sandbox-stats', { credentials: 'same-origin' })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
         .then(function (res) {
-          if (!res.ok) {
-            // 静默：未登录或 API 失败时只显示登录提示
-            hint.hidden = false;
-            return;
+          if (!res.ok || !res.data) return;
+          if (res.data.my) renderStats(res.data.my);
+          if (res.data.recent) {
+            recentSection.hidden = false;
+            renderRecent(res.data.recent);
           }
-          const data = res.data || {};
-          const cu = fw.getCurrentUser && fw.getCurrentUser();
-
-          if (!cu || !data.my) {
-            hint.hidden = false;
-            return;
-          }
-
-          hint.hidden = true;
-          mine.hidden = false;
-          renderStats(data.my);
-
-          recentSection.hidden = false;
-          renderRecent(data.recent || []);
         })
-        .catch(function () {
-          hint.hidden = false;
-        });
+        .catch(function () {});
     }
 
-    // 等 account.js 拿到 currentUser 之后再判断
     const ready = fw.rolesReady || Promise.resolve();
     ready.then(load).catch(load);
+
+    // 登录状态变化后重新加载
+    window.addEventListener('authchange', load);
   })();
   </script>
+  <script src="/js/sandbox-home.js"></script>
 </body>
 </html>
