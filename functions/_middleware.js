@@ -21,7 +21,8 @@ export async function onRequest(context) {
     }
 
     // 沙盒站白名单：只放行沙盒相关路径
-    const ALLOW = /^\/(sandbox\.html|drafts\/|api\/|js\/|css\/|fonts\/|local--files\/|favicon\.ico|robots\.txt)/;
+    // sandbox 和 sandbox.html 都要放行 —— CF Pages 会把 .html 301 成无后缀形式
+    const ALLOW = /^\/(sandbox(\.html)?$|sandbox(\.html)?\/|drafts\/|api\/|js\/|css\/|fonts\/|local--files\/|favicon\.ico|robots\.txt)/;
     if (!ALLOW.test(url.pathname)) {
       return Response.redirect('https://' + mainHost + url.pathname + url.search, 302);
     }
