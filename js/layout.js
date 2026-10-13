@@ -94,6 +94,7 @@
         <li><a href="/events">事件</a></li>
         <li><a href="/random-event">随机事件</a></li>
         <li><a href="/themes">原创板式</a></li>
+        <li><a href="/random-theme">随机原创板式</a></li>
         <li><a href="/old-hub">旧页面</a></li>
         <li><a href="/trimmed-hub">保留页</a></li>
       </ul>

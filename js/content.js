@@ -71,8 +71,11 @@
 (function M6_5_random() {
   'use strict';
 
-  window.fw.randomRedirect = function(requiredTag, statusEl) {
+  window.fw.randomRedirect = function(requiredTag, statusEl, options) {
     if (!requiredTag) return;
+    options = options || {};
+    const excludeTags = options.excludeTags || ['管理', '功能', '总览'];
+
     const el = (typeof statusEl === 'string')
       ? document.getElementById(statusEl)
       : statusEl;
@@ -83,11 +86,12 @@
 
     function pickAndRedirect(data) {
       const list = data.filter(function(p) {
-        return Array.isArray(p.tags)
-          && p.tags.indexOf(requiredTag) !== -1
-          && p.tags.indexOf('管理') === -1
-          && p.tags.indexOf('功能') === -1
-          && p.tags.indexOf('总览') === -1;
+        if (!Array.isArray(p.tags)) return false;
+        if (p.tags.indexOf(requiredTag) === -1) return false;
+        for (let i = 0; i < excludeTags.length; i++) {
+          if (p.tags.indexOf(excludeTags[i]) !== -1) return false;
+        }
+        return true;
       });
       if (!list.length) {
         setStatus('暂无可用' + requiredTag + '。');
