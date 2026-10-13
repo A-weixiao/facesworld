@@ -120,8 +120,8 @@
     <div class="sidebar-section">
       <div class="section-title">创作资源</div>
       <ul>
-        <li><a href="${MAIN_HOST_SIDEBAR}/local--files">站内图片</a></li>
-        <li><a href="${MAIN_HOST_SIDEBAR}/tutorial">创作者教程</a></li>
+        <li><a href="/local--files">站内图片</a></li>
+        <li><a href="/tutorial">创作者教程</a></li>
       </ul>
     </div>
     <div class="sidebar-section">

@@ -14,7 +14,7 @@ const DEFAULT_MAIN_HOST    = 'facesworld.gn0.cc';
 //   /forum           讨论区（主站和沙盒都要用）
 //   /api/ /js/ /css/ /fonts/ /local--files/  通用资源
 //   /favicon.ico /robots.txt
-const SANDBOX_ALLOW = /^\/(sandbox(\/|$)|drafts\/|forum(\.html)?$|api\/|js\/|css\/|fonts\/|local--files\/|favicon\.ico$|robots\.txt$)/;
+const SANDBOX_ALLOW = /^\/(sandbox(\/|$)|drafts\/|forum(\.html)?$|tutorial(\.html)?$|local--files(\.html)?(\/|$)|api\/|js\/|css\/|fonts\/|favicon\.ico$|robots\.txt$)/;
 
 async function render404(context, request) {
   try {
