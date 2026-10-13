@@ -52,57 +52,91 @@
     `;
   }
 
-  // 侧栏
-  const sidebarHTML = `
+  // ===== 侧栏 =====
+  // 两个域名各有独立侧栏：
+  //   主站   → 内容为主（社区、页面、功能管理）
+  //   沙盒站 → 创作为主（创作资源、功能管理）
+
+  const MAIN_HOST_SIDEBAR = 'https://facesworld.gn0.cc';
+  const SANDBOX_HOST_SIDEBAR = 'https://sandbox.facesworld.gn0.cc';
+  const isSandboxHost = location.hostname === 'sandbox.facesworld.gn0.cc';
+
+  // 沙盒站下，指向主站的链接要用绝对地址
+  const m = isSandboxHost ? MAIN_HOST_SIDEBAR : '';
+  const s = isSandboxHost ? '' : SANDBOX_HOST_SIDEBAR;   // "沙盒站"链接
+  const h = isSandboxHost ? MAIN_HOST_SIDEBAR : '';      // "主页"链接
+
+  // ---- 主站侧栏 ----
+  const mainSidebarHTML = `
     <div class="sidebar-section">
       <div class="section-title">站点导航</div>
       <ul>
-        <li><a href="https://facesworld.gn0.cc/">主页</a></li>
-        <li><a href="https://sandbox.facesworld.gn0.cc/">沙盒站</a></li>
+        <li><a href="${h || '/'}">主页</a></li>
+        <li><a href="${SANDBOX_HOST_SIDEBAR}/">沙盒站</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
       <div class="section-title">社区</div>
       <ul>
-        <li><a href="https://facesworld.gn0.cc/rules">站规</a></li>
-        <li><a href="https://facesworld.gn0.cc/admin-guide">管理员守则</a></li>
+        <li><a href="/rules">站规</a></li>
+        <li><a href="/admin-guide">管理员守则</a></li>
       </ul>
     </div>
-    <div class="sidebar-section">
+    <div class="sidebar-section" data-cols="2">
       <div class="section-title">页面</div>
       <ul data-grid="2">
-        <li><a href="https://facesworld.gn0.cc/regions">区域</a></li>
-        <li><a href="https://facesworld.gn0.cc/random-region">随机区域</a></li>
-        <li><a href="https://facesworld.gn0.cc/entities">生物</a></li>
-        <li><a href="https://facesworld.gn0.cc/random-entity">随机生物</a></li>
-        <li><a href="https://facesworld.gn0.cc/objects">物品</a></li>
-        <li><a href="https://facesworld.gn0.cc/random-object">随机物品</a></li>
-        <li><a href="https://facesworld.gn0.cc/events">事件</a></li>
-        <li><a href="https://facesworld.gn0.cc/random-event">随机事件</a></li>
-        <li><a href="https://facesworld.gn0.cc/old-hub">旧页面</a></li>
-        <li><a href="https://facesworld.gn0.cc/trimmed-hub">保留页</a></li>
-      </ul>
-    </div>
-    <div class="sidebar-section">
-      <div class="section-title">创作资源</div>
-      <ul>
-        <li><a href="https://facesworld.gn0.cc/local--files">站内图片</a></li>
-        <li><a href="https://facesworld.gn0.cc/themes">原创板式</a></li>
-        <li><a href="https://facesworld.gn0.cc/tutorial">创作者教程</a></li>
+        <li><a href="/regions">区域</a></li>
+        <li><a href="/random-region">随机区域</a></li>
+        <li><a href="/entities">生物</a></li>
+        <li><a href="/random-entity">随机生物</a></li>
+        <li><a href="/objects">物品</a></li>
+        <li><a href="/random-object">随机物品</a></li>
+        <li><a href="/events">事件</a></li>
+        <li><a href="/random-event">随机事件</a></li>
+        <li><a href="/themes">原创板式</a></li>
+        <li><a href="/old-hub">旧页面</a></li>
+        <li><a href="/trimmed-hub">保留页</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
       <div class="section-title">功能与管理</div>
       <ul>
-        <li><a href="https://facesworld.gn0.cc/search">页面搜索</a></li>
-        <li><a href="https://facesworld.gn0.cc/users">用户搜索</a></li>
-        <li><a href="https://facesworld.gn0.cc/review">审核页</a></li>
+        <li><a href="/search">页面搜索</a></li>
+        <li><a href="/users">用户搜索</a></li>
+        <li><a href="/review">审核页</a></li>
       </ul>
     </div>
   `;
+
+  // ---- 沙盒站侧栏 ----
+  const sandboxSidebarHTML = `
+    <div class="sidebar-section">
+      <div class="section-title">站点导航</div>
+      <ul>
+        <li><a href="${MAIN_HOST_SIDEBAR}/">主页</a></li>
+        <li><a href="/">沙盒站</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="section-title">创作资源</div>
+      <ul>
+        <li><a href="${MAIN_HOST_SIDEBAR}/local--files">站内图片</a></li>
+        <li><a href="${MAIN_HOST_SIDEBAR}/tutorial">创作者教程</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="section-title">功能与管理</div>
+      <ul>
+        <li><a href="${MAIN_HOST_SIDEBAR}/search">页面搜索</a></li>
+        <li><a href="${MAIN_HOST_SIDEBAR}/users">用户搜索</a></li>
+        <li><a href="${MAIN_HOST_SIDEBAR}/review">审核页</a></li>
+      </ul>
+    </div>
+  `;
+
   const sidebarEl = document.getElementById('leftSidebar');
   if (sidebarEl && !sidebarEl.innerHTML.trim()) {
-    sidebarEl.innerHTML = sidebarHTML;
+    sidebarEl.innerHTML = isSandboxHost ? sandboxSidebarHTML : mainSidebarHTML;
   }
 
   // 页脚
