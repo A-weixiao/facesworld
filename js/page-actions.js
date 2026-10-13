@@ -45,7 +45,7 @@
         <div class="page-action-cards${isDraft ? ' draft-mode' : ''}">
           ${isDraft ? '' : '<button type="button" class="page-action-card" id="paRate">评分</button>'}
           <button type="button" class="page-action-card" id="paEdit"${draftHide}>编辑</button>
-          <button type="button" class="page-action-card" id="paTags"${draftHide}>标签</button>
+          <button type="button" class="page-action-card" id="paTags">标签</button>
           <button type="button" class="page-action-card" id="paRename"${draftHide}>重命名</button>
           <button type="button" class="page-action-card" id="paAuthor">作者</button>
           <a href="${esc(forumUrl)}" class="page-action-card"${draftHide}>讨论</a>
@@ -1883,7 +1883,10 @@
               localTags = res.data.tags || localTags;
               input.value = '';
               const pending = res.data.pending || [];
-              if (pending.length) {
+              const isDraft = pagePath.indexOf('/drafts/') === 0;
+              if (isDraft) {
+                fw.ui.alert('已添加。\n\n草稿的标签不单独审核——提交审核时，标签会连同页面一起被审核员看到。', { type: 'info' });
+              } else if (pending.length) {
                 fw.ui.alert('标签「' + pending[0] + '」是新标签，已提交审核。\n\n管理员通过后生效。', { type: 'info' });
               }
               render();

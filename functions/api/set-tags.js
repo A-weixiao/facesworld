@@ -7,6 +7,7 @@
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
+import { getDraft, upsertDraft } from '../_lib/drafts.js';
 import { getInstallationToken } from '../_lib/github.js';
 import { sendMessage } from '../_lib/messages.js';
 
@@ -38,7 +39,14 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const pagePath = String(body.path || '').trim().replace(/^\//, '');
+  const rawPath = String(body.path || '').trim().replace(/^\//, '');
+
+  // 草稿路径 → 走草稿改标签（不审核）
+  if (/^drafts\/[a-z0-9-]+\.html?$/i.test(rawPath)) {
+    return handleDraftTags(context, user, rawPath);
+  }
+
+  const pagePath = rawPath;
   if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
     return json({ error: '路径不合法' }, 400);
   }
@@ -179,6 +187,91 @@ export async function onRequestPost(context) {
       removed: removed
     });
 
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
+  }
+}
+
+// ============================================================
+// 草稿改标签：直接写 drafts 表，不审核
+// 理由：草稿是作者自己的东西，标签可以随时改。
+// 提交审核时，标签会连同页面一起被审核员看到——
+// 发布时如果标签不合法，审核员会拒绝整个草稿。
+// ============================================================
+async function handleDraftTags(context, user, draftPath) {
+  const { env } = context;
+
+  try {
+    const record = await getDraft(env, draftPath);
+    if (!record) return json({ error: '找不到该草稿' }, 404);
+    if (record.authorId == null) {
+      return json({ error: '草稿缺少 authorId' }, 400);
+    }
+    if (record.authorId !== user.id && !user.is_owner) {
+      return json({ error: '只能改自己的草稿' }, 403);
+    }
+
+    const addTags = Array.isArray(context.body.addTags)
+      ? context.body.addTags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+      : [];
+    const removeTags = Array.isArray(context.body.removeTags)
+      ? context.body.removeTags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+      : [];
+
+    if (!addTags.length && !removeTags.length) {
+      return json({ error: '没有要修改的标签' }, 400);
+    }
+
+    // 字符白名单 + 长度
+    const TAG_CHAR_RE = /^[\u4e00-\u9fa5a-zA-Z0-9_\-]+$/;
+    for (let i = 0; i < addTags.length; i++) {
+      const t = addTags[i];
+      if (t.length > MAX_TAG_LENGTH) {
+        return json({ error: '标签「' + t + '」超过 ' + MAX_TAG_LENGTH + ' 个字' }, 400);
+      }
+      if (!TAG_CHAR_RE.test(t)) {
+        return json({ error: '标签「' + t + '」包含不允许的字符' }, 400);
+      }
+      if (isReservedTag(t)) {
+        return json({ error: '标签「' + t + '」包含保留字样，不能添加' }, 400);
+      }
+    }
+
+    const currentTags = Array.isArray(record.tags) ? record.tags.slice() : [];
+    const currentSet = {};
+    currentTags.forEach(function (t) { currentSet[t] = 1; });
+
+    // 移除
+    const removed = [];
+    removeTags.forEach(function (t) {
+      if (currentSet[t]) {
+        removed.push(t);
+        delete currentSet[t];
+      }
+    });
+
+    // 添加（直接通过，不审核）
+    const added = [];
+    for (let i = 0; i < addTags.length; i++) {
+      const t = addTags[i];
+      if (currentSet[t]) continue;
+      currentSet[t] = 1;
+      added.push(t);
+    }
+
+    const newTags = Object.keys(currentSet);
+
+    // 更新 drafts 表
+    record.tags = newTags;
+    await upsertDraft(env, record);
+
+    return json({
+      success: true,
+      tags: newTags,
+      applied: added,      // 前端读这个字段判断"是否要提示审核"
+      pending: [],         // 草稿永远不会 pending
+      removed: removed
+    });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

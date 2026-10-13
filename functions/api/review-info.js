@@ -55,15 +55,18 @@ async function handleDraftInfo(context, user, draftPath) {
 
     if (isModerator) {
       let title = draftPath;
+      let tags = [];
       if (review) {
         try {
           const rec = await getDraft(env, draftPath);
           if (rec && rec.title) title = rec.title;
+          if (rec && Array.isArray(rec.tags)) tags = rec.tags;
         } catch (e) {}
       }
       return json({
         path: draftPath,
         title,
+        tags,
         status,
         authorId: review ? review.author_id : null,
         canReview,
