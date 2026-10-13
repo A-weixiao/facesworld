@@ -14,23 +14,25 @@ export async function onRequest(context) {
   const mainHost    = env.MAIN_HOST    || DEFAULT_MAIN_HOST;
 
   if (host === sandboxHost) {
-    // 根路径 → /sandbox.html
+    // 根路径 → /sandbox/（内部重写，地址栏保持 /）
     if (url.pathname === '/' || url.pathname === '') {
-      url.pathname = '/sandbox.html';
+      url.pathname = '/sandbox/';
       return context.env.ASSETS.fetch(new Request(url.toString(), request));
     }
 
     // 沙盒站白名单：只放行沙盒相关路径
-    // sandbox 和 sandbox.html 都要放行 —— CF Pages 会把 .html 301 成无后缀形式
-    const ALLOW = /^\/(sandbox(\.html)?$|sandbox(\.html)?\/|drafts\/|api\/|js\/|css\/|fonts\/|local--files\/|favicon\.ico|robots\.txt)/;
+    const ALLOW = /^\/(sandbox(\/|$)|drafts\/|api\/|js\/|css\/|fonts\/|local--files\/|favicon\.ico|robots\.txt)/;
     if (!ALLOW.test(url.pathname)) {
       return Response.redirect('https://' + mainHost + url.pathname + url.search, 302);
     }
   }
 
   if (host === mainHost) {
-    // 主站访问 /sandbox → 跳去沙盒域名
-    if (url.pathname === '/sandbox' || url.pathname === '/sandbox.html') {
+    // 主站访问沙盒的任何入口 → 跳去沙盒域名
+    if (url.pathname === '/sandbox' ||
+        url.pathname === '/sandbox/' ||
+        url.pathname === '/sandbox/index.html' ||
+        url.pathname === '/sandbox.html') {
       return Response.redirect('https://' + sandboxHost + '/', 301);
     }
   }
