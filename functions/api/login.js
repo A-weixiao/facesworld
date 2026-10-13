@@ -50,7 +50,7 @@ export async function onRequestPost(context) {
 
   const user = await env.DB.prepare(
     'SELECT id, username, password_hash, password_salt, ' +
-    'bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size ' +
+    'bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame ' +
     'FROM users WHERE username = ?'
   ).bind(username).first();
 
@@ -78,7 +78,8 @@ export async function onRequestPost(context) {
         is_owner: !!user.is_owner,
         former_owner: !!user.former_owner,
         created_at: user.created_at,
-        tab_size: user.tab_size || 2
+        tab_size: user.tab_size || 2,
+        show_frame: user.show_frame !== 0
       }
     },
     200,

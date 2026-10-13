@@ -520,6 +520,41 @@
       });
     }
 
+    // 页面框架显示
+    const showFrameSelect = el('usShowFrame');
+    if (showFrameSelect) {
+      showFrameSelect.value = data.showFrame ? '1' : '0';
+      showFrameSelect.addEventListener('change', async function () {
+        const newVal = showFrameSelect.value === '1';
+        const oldVal = showFrameSelect.value;
+        showFrameSelect.disabled = true;
+
+        try {
+          const r = await fetch('/api/update-preferences', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ showFrame: newVal })
+          });
+          const res = await r.json();
+
+          if (r.ok && res.success) {
+            data.showFrame = newVal;
+            const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+            if (cu) cu.show_frame = newVal;
+          } else {
+            showFrameSelect.value = oldVal;
+            fw.ui.alert('保存失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
+          }
+        } catch (e) {
+          showFrameSelect.value = oldVal;
+          fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+        } finally {
+          showFrameSelect.disabled = false;
+        }
+      });
+    }
+
     // 消息偏好开关
     function bindNotifySelect(id, key, payloadKey) {
       const selectEl = el(id);

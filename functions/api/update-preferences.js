@@ -41,6 +41,10 @@ export async function onRequestPost(context) {
     sets.push('notify_mention = ?');
     vals.push(body.notifyMention ? 1 : 0);
   }
+  if (body.showFrame !== undefined) {
+    sets.push('show_frame = ?');
+    vals.push(body.showFrame ? 1 : 0);
+  }
 
   if (!sets.length) {
     return json({ error: '没有要更新的内容' }, 400);

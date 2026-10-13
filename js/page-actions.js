@@ -1373,7 +1373,34 @@
               return;
             }
 
-            ta.value = res.content;
+            // 用户设置：页面框架显示
+            const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+            const showFrame = !cu || cu.show_frame !== false;
+
+            if (showFrame) {
+              // 完整模式：显示整份 HTML
+              ta.value = res.content;
+            } else {
+              // 精简模式：只显示可编辑区的标记和内容（无骨架、无缩进）
+              const parts = [];
+              if (res.hasStyleBoundary) {
+                parts.push('<!-- STYLE_START -->');
+                parts.push(res.style || '');
+                parts.push('<!-- STYLE_END -->');
+              }
+              if (res.hasEditBoundary) {
+                parts.push('<!-- EDIT_START -->');
+                parts.push(res.editable || '');
+                parts.push('<!-- EDIT_END -->');
+              }
+              if (res.hasScriptBoundary) {
+                parts.push('<!-- SCRIPT_START -->');
+                parts.push(res.script || '');
+                parts.push('<!-- SCRIPT_END -->');
+              }
+              ta.value = parts.join('\n');
+            }
+
             lockedRanges = computeLockedRanges(ta.value);
             isLoaded = true;
             isDirty = false;

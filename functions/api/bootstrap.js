@@ -69,7 +69,7 @@ export async function onRequestGet(context) {
     const user = await getUserFromRequest(request, env);
     if (user) {
       const row = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size FROM users WHERE id = ?'
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame FROM users WHERE id = ?'
       ).bind(user.id).first();
       if (row) {
         userInfo = {
@@ -82,7 +82,8 @@ export async function onRequestGet(context) {
           is_owner: !!row.is_owner,
           former_owner: !!row.former_owner,
           created_at: row.created_at,
-          tab_size: row.tab_size || 2
+          tab_size: row.tab_size || 2,
+          show_frame: row.show_frame !== 0
         };
       }
 

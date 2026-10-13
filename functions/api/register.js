@@ -88,7 +88,7 @@ export async function onRequestPost(context) {
   const sessionToken = await createSession(env, userId);
 
   const full = await env.DB.prepare(
-    'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size FROM users WHERE id = ?'
+    'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame FROM users WHERE id = ?'
   ).bind(userId).first();
 
 // 发送欢迎消息 —— 顺带告诉新人个人主页的存在
@@ -136,7 +136,8 @@ export async function onRequestPost(context) {
         is_owner: !!full.is_owner,
         former_owner: !!full.former_owner,
         created_at: full.created_at,
-        tab_size: full.tab_size || 2
+        tab_size: full.tab_size || 2,
+        show_frame: full.show_frame !== 0
       }
     },
     200,

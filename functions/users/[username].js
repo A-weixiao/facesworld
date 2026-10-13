@@ -241,6 +241,13 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
               <option value="12">12</option>
             </select>
           </div>
+          <div class="settings-row">
+            <label class="settings-row-label" for="usShowFrame">页面框架显示</label>
+            <select class="settings-select" id="usShowFrame">
+              <option value="1">开启</option>
+              <option value="0">关闭</option>
+            </select>
+          </div>
         </div>
 
 ${user.is_owner ? `        <div class="settings-section">
@@ -339,6 +346,7 @@ ${user.is_owner ? `        <div class="settings-section">
     bio: user.bio || '',
     bio_css: user.bio_css || '',
     tabSize: user.tab_size || 2,
+    showFrame: user.show_frame !== 0,
     notifyLike: user.notify_like !== 0,
     notifyReply: user.notify_reply !== 0,
     notifyMention: user.notify_mention !== 0
@@ -410,11 +418,11 @@ export async function onRequestGet(context) {
     let user;
     if (numericId !== null) {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, trusted, notify_like, notify_reply, notify_mention FROM users WHERE id = ?'
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention FROM users WHERE id = ?'
       ).bind(numericId).first();
     } else {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, trusted, notify_like, notify_reply, notify_mention FROM users WHERE username = ?'
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention FROM users WHERE username = ?'
       ).bind(rawParam).first();
     }
 
