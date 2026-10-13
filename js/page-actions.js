@@ -1435,10 +1435,11 @@
           if (r.ok && data.success) {
             isDirty = false;
             statusEl.textContent = '已保存';
-            await window.fw.ui.alert(
-              '已保存。\n\nCloudflare Pages 正在重新部署，约 1 分钟后刷新页面即可看到。',
-              { type: 'success' }
-            );
+            let msg = '已保存。\n\nCloudflare Pages 正在重新部署，约 1 分钟后刷新页面即可看到。';
+            if (data.withdrawnReview) {
+              msg += '\n\n⚠ 该草稿原本在审核中。因为你的修改，审核已被自动撤回。\n\n改完后请重新提交审核。';
+            }
+            await window.fw.ui.alert(msg, { type: 'success' });
             closePanel(true);
           } else {
             await window.fw.ui.alert(

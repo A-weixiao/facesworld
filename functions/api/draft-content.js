@@ -89,6 +89,24 @@ export async function onRequestPost(context) {
     const auth = await checkDraftAuth(env, draftPath, user);
     if (!auth.ok) return json({ error: auth.reason }, 403);
 
+    // 审核中 → 自动撤回审核，让作者能改
+    // 理由：作者发现草稿有问题应该能改，否则会卡死。
+    // 撤回后审核员点"通过"会找不到记录（报 404），不会误发布。
+    let withdrawn = false;
+    try {
+      const pending = await env.DB.prepare(
+        "SELECT id FROM draft_reviews WHERE draft_path = ? AND status = 'pending'"
+      ).bind(draftPath).first();
+      if (pending) {
+        await env.DB.prepare(
+          "DELETE FROM draft_reviews WHERE draft_path = ? AND status = 'pending'"
+        ).bind(draftPath).run();
+        withdrawn = true;
+      }
+    } catch (e) {
+      console.warn('[draft-content] 撤回审核失败:', e.message);
+    }
+
     const token = await getInstallationToken(env);
     const meta = await getFileMeta(token, draftPath);
     if (!meta) return json({ error: '草稿文件不存在' }, 404);
@@ -97,11 +115,16 @@ export async function onRequestPost(context) {
       token,
       draftPath,
       content,
-      'Edit draft: ' + draftPath + ' (by ' + user.username + ')',
+      'Edit draft: ' + draftPath + ' (by ' + user.username + ')' +
+        (withdrawn ? ' [review withdrawn]' : ''),
       meta.sha
     );
 
-    return json({ success: true, path: draftPath });
+    return json({
+      success: true,
+      path: draftPath,
+      withdrawnReview: withdrawn
+    });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

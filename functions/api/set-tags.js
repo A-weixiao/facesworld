@@ -54,10 +54,17 @@ export async function onRequestPost(context) {
     return json({ error: '没有要修改的标签' }, 400);
   }
 
+  // 标签字符白名单：中文、字母、数字、下划线、连字符
+  // 防止视觉欺骗（如 ", "、"新\t标签"、"新\n标签"）
+  const TAG_CHAR_RE = /^[\u4e00-\u9fa5a-zA-Z0-9_\-]+$/;
+
   for (let i = 0; i < addTags.length; i++) {
     const t = addTags[i];
     if (t.length > MAX_TAG_LENGTH) {
       return json({ error: '标签「' + t + '」超过 ' + MAX_TAG_LENGTH + ' 个字' }, 400);
+    }
+    if (!TAG_CHAR_RE.test(t)) {
+      return json({ error: '标签「' + t + '」包含不允许的字符。只支持中文、字母、数字、下划线、连字符' }, 400);
     }
     if (isReservedTag(t)) {
       return json({ error: '标签「' + t + '」包含保留字样，不能添加' }, 400);

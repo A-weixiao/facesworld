@@ -109,12 +109,16 @@ export async function publishDraft(env, token, draftPath, user, context) {
       let cleanTitle = String(record.title || '').replace(/（编辑副本）\s*$/, '');
       if (!cleanTitle) cleanTitle = existingPage.title || targetPath;
 
+      // 过滤标签：只保留 pages 表已存在的
+      const rawTags = (Array.isArray(record.tags) && record.tags.length)
+        ? record.tags
+        : (existingPage.tags || []);
+      const safeTags = await filterExistingTags(env, rawTags);
+
       await upsertPage(env, {
         path: targetFullPath,
         title: cleanTitle,
-        tags: (Array.isArray(record.tags) && record.tags.length)
-          ? record.tags
-          : (existingPage.tags || []),
+        tags: safeTags,
         author: existingPage.author,
         authorId: existingPage.authorId,
         date: existingPage.date,
@@ -134,10 +138,11 @@ export async function publishDraft(env, token, draftPath, user, context) {
         if (uRow && uRow.username) currentAuthor2 = uRow.username;
       } catch (e) {}
 
+      const safeTags2 = await filterExistingTags(env, record.tags || []);
       await upsertPage(env, {
         path: targetFullPath,
         title: String(record.title || '').replace(/（编辑副本）\s*$/, '') || targetPath,
-        tags: record.tags || [],
+        tags: safeTags2,
         author: currentAuthor2,
         authorId: record.authorId,
         date: record.date || formatBeijingDate()
@@ -155,10 +160,13 @@ export async function publishDraft(env, token, draftPath, user, context) {
       console.warn('[publish-draft] 查当前用户名失败:', e.message);
     }
 
+    // 过滤标签：只保留 pages 表已存在的
+    const safeTags = await filterExistingTags(env, record.tags || []);
+
     await upsertPage(env, {
       path: targetFullPath,
       title: record.title,
-      tags: record.tags || [],
+      tags: safeTags,
       author: currentAuthor,
       authorId: record.authorId,
       date: record.date || formatBeijingDate()
@@ -373,4 +381,29 @@ async function publishTheme(env, token, draftPath, user, context) {
     type: 'theme',
     themeId: themeId
   };
+}
+
+// 过滤标签：只保留 pages 表里已经出现过的
+// 防止作者通过"沙盒站创建草稿 → 提交审核 → 发布"绕过标签审核
+async function filterExistingTags(env, tags) {
+  if (!Array.isArray(tags) || !tags.length) return [];
+  const TAG_CHAR_RE = /^[\u4e00-\u9fa5a-zA-Z0-9_\-]+$/;
+  const MAX_TAG_LENGTH = 30;
+  const out = [];
+  for (let i = 0; i < tags.length; i++) {
+    const t = tags[i];
+    if (!t) continue;
+    // 字符白名单 + 长度校验（防止绕过沙盒 UI 直接调 API 塞非法标签）
+    if (t.length > MAX_TAG_LENGTH) continue;
+    if (!TAG_CHAR_RE.test(t)) continue;
+    try {
+      const row = await env.DB.prepare(
+        "SELECT 1 FROM pages WHERE tags LIKE ? LIMIT 1"
+      ).bind('%"' + t + '"%').first();
+      if (row) out.push(t);
+    } catch (e) {
+      console.warn('[publish-draft] 标签查询失败:', t, e.message);
+    }
+  }
+  return out;
 }
