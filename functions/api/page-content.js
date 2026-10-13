@@ -13,8 +13,9 @@ import { getDraft } from '../_lib/drafts.js';
 
 const MAX_CONTENT = 1024 * 1024;
 
-const STYLE_RE = /(<!--\s*STYLE_START\s*-->)([\s\S]*?)(<!--\s*STYLE_END\s*-->)/;
-const EDIT_RE  = /(<!--\s*EDIT_START\s*-->)([\s\S]*?)(<!--\s*EDIT_END\s*-->)/;
+const STYLE_RE  = /(<!--\s*STYLE_START\s*-->)([\s\S]*?)(<!--\s*STYLE_END\s*-->)/;
+const EDIT_RE   = /(<!--\s*EDIT_START\s*-->)([\s\S]*?)(<!--\s*EDIT_END\s*-->)/;
+const SCRIPT_RE = /(<!--\s*SCRIPT_START\s*-->)([\s\S]*?)(<!--\s*SCRIPT_END\s*-->)/;
 
 function isValidPath(p) {
   if (p.indexOf('..') !== -1) return false;
@@ -86,16 +87,19 @@ export async function onRequestGet(context) {
     const content = await getFileRaw(token, pagePath);
     if (content === null) return json({ error: '文件不存在' }, 404);
 
-    const styleInner = extractSection(content, STYLE_RE);
-    const editInner  = extractSection(content, EDIT_RE);
+    const styleInner  = extractSection(content, STYLE_RE);
+    const editInner   = extractSection(content, EDIT_RE);
+    const scriptInner = extractSection(content, SCRIPT_RE);
 
     return json({
       path: '/' + pagePath,
       content: content,               // 完整内容（向后兼容）
       style: styleInner || '',
       editable: editInner !== null ? editInner : content,
-      hasStyleBoundary: styleInner !== null,
-      hasEditBoundary:  editInner !== null
+      script: scriptInner || '',
+      hasStyleBoundary:  styleInner !== null,
+      hasEditBoundary:   editInner !== null,
+      hasScriptBoundary: scriptInner !== null
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
@@ -121,16 +125,18 @@ export async function onRequestPost(context) {
     ? body.editSummary.trim().slice(0, 80)
     : '';
 
-  const hasStyle = typeof body.style === 'string';
+  const hasStyle    = typeof body.style === 'string';
   const hasEditable = typeof body.editable === 'string';
-  const hasContent = typeof body.content === 'string';
+  const hasScript   = typeof body.script === 'string';
+  const hasContent  = typeof body.content === 'string';
 
-  if (!hasStyle && !hasEditable && !hasContent) {
+  if (!hasStyle && !hasEditable && !hasScript && !hasContent) {
     return json({ error: '缺少内容' }, 400);
   }
 
   const incoming = hasStyle ? body.style
                   : hasEditable ? body.editable
+                  : hasScript ? body.script
                   : body.content;
   if (incoming.length > MAX_CONTENT) {
     return json({ error: '内容过大（上限 1MB）' }, 413);
@@ -147,7 +153,7 @@ export async function onRequestPost(context) {
     let finalContent;
 
     // 完整内容直接写
-    if (hasContent && !hasStyle && !hasEditable) {
+    if (hasContent && !hasStyle && !hasEditable && !hasScript) {
       finalContent = body.content;
     } else {
       // 局部写：读原文 + 拼接
@@ -168,6 +174,13 @@ export async function onRequestPost(context) {
           return json({ error: '文件缺少 EDIT_START / EDIT_END 标记' }, 400);
         }
         merged = mergeSection(merged, EDIT_RE, body.editable);
+      }
+
+      if (hasScript) {
+        if (!SCRIPT_RE.test(merged)) {
+          return json({ error: '文件缺少 SCRIPT_START / SCRIPT_END 标记' }, 400);
+        }
+        merged = mergeSection(merged, SCRIPT_RE, body.script);
       }
 
       finalContent = merged;

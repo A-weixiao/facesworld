@@ -1214,10 +1214,12 @@
       let isLoaded = false;
       let statusTimer = null;
 
-      const STYLE_START_MARK = '<!-- STYLE_START -->';
-      const STYLE_END_MARK   = '<!-- STYLE_END -->';
-      const EDIT_START_MARK  = '<!-- EDIT_START -->';
-      const EDIT_END_MARK    = '<!-- EDIT_END -->';
+      const STYLE_START_MARK  = '<!-- STYLE_START -->';
+      const STYLE_END_MARK    = '<!-- STYLE_END -->';
+      const EDIT_START_MARK   = '<!-- EDIT_START -->';
+      const EDIT_END_MARK     = '<!-- EDIT_END -->';
+      const SCRIPT_START_MARK = '<!-- SCRIPT_START -->';
+      const SCRIPT_END_MARK   = '<!-- SCRIPT_END -->';
 
       let lockedRanges = [];
 
@@ -1234,6 +1236,7 @@
 
         findEditable(STYLE_START_MARK, STYLE_END_MARK);
         findEditable(EDIT_START_MARK, EDIT_END_MARK);
+        findEditable(SCRIPT_START_MARK, SCRIPT_END_MARK);
 
         editables.sort(function(x, y) { return x[0] - y[0]; });
 
@@ -1410,13 +1413,15 @@
             return text.slice(a + startMark.length, b);
           }
 
-          const styleInner = extract(STYLE_START_MARK, STYLE_END_MARK);
-          const editInner  = extract(EDIT_START_MARK, EDIT_END_MARK);
+          const styleInner  = extract(STYLE_START_MARK, STYLE_END_MARK);
+          const editInner   = extract(EDIT_START_MARK, EDIT_END_MARK);
+          const scriptInner = extract(SCRIPT_START_MARK, SCRIPT_END_MARK);
 
-          if (styleInner !== null) payload.style = styleInner;
-          if (editInner !== null)  payload.editable = editInner;
+          if (styleInner !== null)  payload.style = styleInner;
+          if (editInner !== null)   payload.editable = editInner;
+          if (scriptInner !== null) payload.script = scriptInner;
 
-          if (styleInner === null && editInner === null) {
+          if (styleInner === null && editInner === null && scriptInner === null) {
             payload.content = text;
           }
 

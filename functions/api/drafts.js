@@ -330,6 +330,8 @@ ${themeLink}  <!-- STYLE_START -->
   ${S} src="/js/content.js">${E}
   ${S} src="/js/account.js">${E}
   ${S} src="/js/page-actions.js">${E}
+  <!-- SCRIPT_START -->
+  <!-- SCRIPT_END -->
 </body>
 </html>`;
 }
