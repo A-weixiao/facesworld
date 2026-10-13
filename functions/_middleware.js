@@ -8,13 +8,13 @@
 const DEFAULT_SANDBOX_HOST = 'sandbox.facesworld.gn0.cc';
 const DEFAULT_MAIN_HOST    = 'facesworld.gn0.cc';
 
-// 沙盒站可访问的路径
-//   /sandbox/        沙盒入口（含 /sandbox/ 目录）
+// 沙盒域名白名单
+//   /sandbox/        沙盒内容（含 tutorial.html、local--files.html、index.html）
 //   /drafts/         草稿预览
-//   /forum           讨论区（主站和沙盒都要用）
-//   /api/ /js/ /css/ /fonts/ /local--files/  通用资源
-//   /favicon.ico /robots.txt
-const SANDBOX_ALLOW = /^\/(sandbox(\/|$)|drafts\/|forum(\.html)?$|tutorial(\.html)?$|local--files(\.html)?(\/|$)|api\/|js\/|css\/|fonts\/|favicon\.ico$|robots\.txt$)/;
+//   /forum           讨论区
+//   /local--files/   静态图片目录（在沙盒页面里也要能看图）
+//   /api/ /js/ /css/ /fonts/ /favicon.ico /robots.txt   通用资源
+const SANDBOX_ALLOW = /^\/(sandbox(\/|$)|drafts\/|forum(\.html)?$|local--files\/|api\/|js\/|css\/|fonts\/|favicon\.ico$|robots\.txt$)/;
 
 async function render404(context, request) {
   try {
