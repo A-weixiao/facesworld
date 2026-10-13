@@ -33,7 +33,12 @@
       const container = document.querySelector('.page-container');
       if (!container) return;
 
-      const forumUrl = '/forum?path=' + encodeURIComponent(pagePath);
+      const isSandboxHost = location.hostname === 'sandbox.facesworld.gn0.cc';
+      const MAIN_HOST_PA = 'https://facesworld.gn0.cc';
+      const forumUrl = (isSandboxHost && pagePath.indexOf('/drafts/') !== 0
+                          ? MAIN_HOST_PA
+                          : '')
+                       + '/forum?path=' + encodeURIComponent(pagePath);
       const draftHide = isDraft ? ' hidden' : '';
 
       const cardsHtml = `

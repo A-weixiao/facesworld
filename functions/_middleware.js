@@ -1,9 +1,37 @@
-// 根级 middleware：按 host 分流
-//   facesworld.gn0.cc           → 主站
-//   sandbox.facesworld.gn0.cc   → 沙盒站（根路径重写到 /sandbox.html）
+// 根级 middleware：严格分隔主站和沙盒站
+//
+//   facesworld.gn0.cc          → 主站（禁 sandbox/ 和 drafts/）
+//   sandbox.facesworld.gn0.cc  → 沙盒站（只放 sandbox/ drafts/ forum 通用资源）
+//
+// 越界访问 → 404（不跳转）
 
 const DEFAULT_SANDBOX_HOST = 'sandbox.facesworld.gn0.cc';
 const DEFAULT_MAIN_HOST    = 'facesworld.gn0.cc';
+
+// 沙盒站可访问的路径
+//   /sandbox/        沙盒入口（含 /sandbox/ 目录）
+//   /drafts/         草稿预览
+//   /forum           讨论区（主站和沙盒都要用）
+//   /api/ /js/ /css/ /fonts/ /local--files/  通用资源
+//   /favicon.ico /robots.txt
+const SANDBOX_ALLOW = /^\/(sandbox(\/|$)|drafts\/|forum(\.html)?$|api\/|js\/|css\/|fonts\/|local--files\/|favicon\.ico$|robots\.txt$)/;
+
+async function render404(context, request) {
+  try {
+    const url = new URL(request.url);
+    url.pathname = '/404.html';
+    const resp = await context.env.ASSETS.fetch(new Request(url.toString(), request));
+    return new Response(resp.body, {
+      status: 404,
+      headers: resp.headers
+    });
+  } catch (e) {
+    return new Response('404 Not Found', {
+      status: 404,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+    });
+  }
+}
 
 export async function onRequest(context) {
   const { request, env, next } = context;
@@ -13,27 +41,29 @@ export async function onRequest(context) {
   const sandboxHost = env.SANDBOX_HOST || DEFAULT_SANDBOX_HOST;
   const mainHost    = env.MAIN_HOST    || DEFAULT_MAIN_HOST;
 
+  // ===== 沙盒站 =====
   if (host === sandboxHost) {
-    // 根路径 → /sandbox/（内部重写，地址栏保持 /）
+    // 根路径 → /sandbox/ 内部重写（地址栏保持 /）
     if (url.pathname === '/' || url.pathname === '') {
       url.pathname = '/sandbox/';
       return context.env.ASSETS.fetch(new Request(url.toString(), request));
     }
 
-    // 沙盒站白名单：只放行沙盒相关路径
-    const ALLOW = /^\/(sandbox(\/|$)|forum|drafts\/|api\/|js\/|css\/|fonts\/|local--files\/|favicon\.ico|robots\.txt)/;
-    if (!ALLOW.test(url.pathname)) {
-      return Response.redirect('https://' + mainHost + url.pathname + url.search, 302);
+    // 不在白名单 → 404
+    if (!SANDBOX_ALLOW.test(url.pathname)) {
+      return render404(context, request);
     }
   }
 
+  // ===== 主站 =====
   if (host === mainHost) {
-    // 主站访问沙盒的任何入口 → 跳去沙盒域名
+    // 禁止沙盒内容
     if (url.pathname === '/sandbox' ||
         url.pathname === '/sandbox/' ||
-        url.pathname === '/sandbox/index.html' ||
-        url.pathname === '/sandbox.html') {
-      return Response.redirect('https://' + sandboxHost + '/', 301);
+        url.pathname === '/sandbox.html' ||
+        url.pathname.indexOf('/sandbox/') === 0 ||
+        url.pathname.indexOf('/drafts/') === 0) {
+      return render404(context, request);
     }
   }
 

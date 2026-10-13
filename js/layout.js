@@ -53,53 +53,50 @@
   }
 
   // 侧栏
-  const MAIN_HOST = 'https://facesworld.gn0.cc';
-  const SANDBOX_HOST = 'https://sandbox.facesworld.gn0.cc';
-
   const sidebarHTML = `
     <div class="sidebar-section">
       <div class="section-title">站点导航</div>
       <ul>
-        <li><a href="${MAIN_HOST}/">主页</a></li>
-        <li><a href="${SANDBOX_HOST}/">沙盒站</a></li>
+        <li><a href="https://facesworld.gn0.cc/">主页</a></li>
+        <li><a href="https://sandbox.facesworld.gn0.cc/">沙盒站</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
       <div class="section-title">社区</div>
       <ul>
-        <li><a href="/rules">站规</a></li>
-        <li><a href="/admin-guide">管理员守则</a></li>
+        <li><a href="https://facesworld.gn0.cc/rules">站规</a></li>
+        <li><a href="https://facesworld.gn0.cc/admin-guide">管理员守则</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
       <div class="section-title">页面</div>
       <ul data-grid="2">
-        <li><a href="/regions">区域</a></li>
-        <li><a href="/random-region">随机区域</a></li>
-        <li><a href="/entities">生物</a></li>
-        <li><a href="/random-entity">随机生物</a></li>
-        <li><a href="/objects">物品</a></li>
-        <li><a href="/random-object">随机物品</a></li>
-        <li><a href="/events">事件</a></li>
-        <li><a href="/random-event">随机事件</a></li>
-        <li><a href="/old-hub">旧页面</a></li>
-        <li><a href="/trimmed-hub">保留页</a></li>
+        <li><a href="https://facesworld.gn0.cc/regions">区域</a></li>
+        <li><a href="https://facesworld.gn0.cc/random-region">随机区域</a></li>
+        <li><a href="https://facesworld.gn0.cc/entities">生物</a></li>
+        <li><a href="https://facesworld.gn0.cc/random-entity">随机生物</a></li>
+        <li><a href="https://facesworld.gn0.cc/objects">物品</a></li>
+        <li><a href="https://facesworld.gn0.cc/random-object">随机物品</a></li>
+        <li><a href="https://facesworld.gn0.cc/events">事件</a></li>
+        <li><a href="https://facesworld.gn0.cc/random-event">随机事件</a></li>
+        <li><a href="https://facesworld.gn0.cc/old-hub">旧页面</a></li>
+        <li><a href="https://facesworld.gn0.cc/trimmed-hub">保留页</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
       <div class="section-title">创作资源</div>
       <ul>
-        <li><a href="/local--files">站内图片</a></li>
-        <li><a href="/themes">原创板式</a></li>
-        <li><a href="/tutorial">创作者教程</a></li>
+        <li><a href="https://facesworld.gn0.cc/local--files">站内图片</a></li>
+        <li><a href="https://facesworld.gn0.cc/themes">原创板式</a></li>
+        <li><a href="https://facesworld.gn0.cc/tutorial">创作者教程</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
       <div class="section-title">功能与管理</div>
       <ul>
-        <li><a href="/search">页面搜索</a></li>
-        <li><a href="/users">用户搜索</a></li>
-        <li><a href="/review">审核页</a></li>
+        <li><a href="https://facesworld.gn0.cc/search">页面搜索</a></li>
+        <li><a href="https://facesworld.gn0.cc/users">用户搜索</a></li>
+        <li><a href="https://facesworld.gn0.cc/review">审核页</a></li>
       </ul>
     </div>
   `;
