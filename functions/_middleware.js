@@ -21,7 +21,7 @@ export async function onRequest(context) {
     }
 
     // 沙盒站白名单：只放行沙盒相关路径
-    const ALLOW = /^\/(sandbox(\/|$)|drafts\/|api\/|js\/|css\/|fonts\/|local--files\/|favicon\.ico|robots\.txt)/;
+    const ALLOW = /^\/(sandbox(\/|$)|forum|drafts\/|api\/|js\/|css\/|fonts\/|local--files\/|favicon\.ico|robots\.txt)/;
     if (!ALLOW.test(url.pathname)) {
       return Response.redirect('https://' + mainHost + url.pathname + url.search, 302);
     }
