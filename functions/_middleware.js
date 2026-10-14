@@ -8,15 +8,6 @@
 const DEFAULT_SANDBOX_HOST = 'sandbox.facesworld.gn0.cc';
 const DEFAULT_MAIN_HOST    = 'facesworld.gn0.cc';
 
-// 沙盒域名白名单
-//   /sandbox/        沙盒内容（含 tutorial.html、local--files.html、index.html）
-//   /drafts/         草稿预览
-//   /forum           讨论区
-//   /local--files/   静态图片目录（在沙盒页面里也要能看图）
-//   /api/ /js/ /css/ /fonts/ /favicon.ico /robots.txt   通用资源
-//   /404.html        404 页面
-const SANDBOX_ALLOW = /^\/(sandbox(\/|$)|drafts\/|forum(\.html)?$|local--files\/|avatars\/|api\/|js\/|css\/|fonts\/|favicon\.ico$|robots\.txt$|404\.html$)/;
-
 async function render404(context, request) {
   const url = new URL(request.url);
   url.pathname = '/__never_exists__404__';
@@ -38,7 +29,10 @@ export async function onRequest(context) {
   // ===== 沙盒站 =====
   if (host === sandboxHost) {
     // 通用资源直接放行（API、静态文件、论坛、用户页、图片目录、草稿…）
-    const GENERIC = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon\.ico$|robots\.txt$|404\.html$|drafts\/|sandbox(\/|$))/;
+    //   favicon[^\/]*\.(ico|png)$ 放行 favicon.ico / favicon-32x32.png / favicon-16x16.png
+    //   apple-touch-icon\.png$    放行 iOS 主屏图标
+    //   site\.webmanifest$        放行 PWA 声明
+    const GENERIC = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|404\.html$|drafts\/|sandbox(\/|$))/;
     if (GENERIC.test(url.pathname)) {
       return next();
     }
