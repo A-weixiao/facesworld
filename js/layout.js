@@ -4,6 +4,22 @@
 // 注入 header / sidebar / footer
 (function M3_layout() {
   'use strict';
+  // 注入 favicon（全站统一）
+  // 放在这里因为所有页面都引了 layout.js，改一处全站生效
+  (function injectFavicon() {
+    if (document.querySelector('link[rel="icon"]')) return;
+
+    const icon = document.createElement('link');
+    icon.rel = 'icon';
+    icon.type = 'image/x-icon';
+    icon.href = '/favicon.ico';
+    document.head.appendChild(icon);
+
+    const apple = document.createElement('link');
+    apple.rel = 'apple-touch-icon';
+    apple.href = '/apple-touch-icon.png';
+    document.head.appendChild(apple);
+  })();
 
   // ----- Header -----
   // 按 <html data-theme> 自动选择标题 / 副标题
@@ -121,14 +137,14 @@
     <div class="sidebar-section">
       <div class="section-title">创作资源</div>
       <ul>
-        <li><a href="/sandbox/local--files">站内图片</a></li>
-        <li><a href="/sandbox/tutorial">创作者教程</a></li>
+        <li><a href="/local--files">站内图片</a></li>
+        <li><a href="/tutorial">创作者教程</a></li>
       </ul>
     </div>
     <div class="sidebar-section">
       <div class="section-title">功能</div>
       <ul>
-        <li><a href="/sandbox/search">草稿搜索</a></li>
+        <li><a href="/search">草稿搜索</a></li>
       </ul>
     </div>
   `;
