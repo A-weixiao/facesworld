@@ -37,16 +37,28 @@ export async function onRequest(context) {
 
   // ===== 沙盒站 =====
   if (host === sandboxHost) {
-    // 根路径 → /sandbox/ 内部重写（地址栏保持 /）
-    if (url.pathname === '/' || url.pathname === '') {
-      url.pathname = '/sandbox/';
-      return context.env.ASSETS.fetch(new Request(url.toString(), request));
+    // 通用资源直接放行（API、静态文件、论坛、用户页、图片目录、草稿…）
+    const GENERIC = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon\.ico$|robots\.txt$|404\.html$|drafts\/|sandbox(\/|$))/;
+    if (GENERIC.test(url.pathname)) {
+      return next();
     }
 
-    // 不在白名单 → 404
-    if (!SANDBOX_ALLOW.test(url.pathname)) {
-      return render404(context, request);
+    // 其他路径 → 内部重写到 /sandbox/ 下
+    //   /tutorial         → /sandbox/tutorial      （命中 /sandbox/tutorial.html）
+    //   /tutorial.html    → /sandbox/tutorial
+    //   /local--files     → /sandbox/local--files
+    // 如果 /sandbox/ 下没有这个文件 → CF Pages 自动 404
+    let rewritten;
+    if (url.pathname === '/' || url.pathname === '') {
+      rewritten = '/sandbox/';
+    } else {
+      const stripped = url.pathname.replace(/\.html?$/i, '');
+      rewritten = '/sandbox' + stripped;
     }
+
+    const newUrl = new URL(request.url);
+    newUrl.pathname = rewritten;
+    return context.next(new Request(newUrl.toString(), request));
   }
 
   // ===== 主站 =====

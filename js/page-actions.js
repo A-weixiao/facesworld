@@ -19,6 +19,16 @@
     pagePath = pagePath + '.html';
   }
 
+  // 沙盒域名下：URL 简洁（/tutorial.html），实际文件在 /sandbox/tutorial.html
+  // 把 API 请求的路径映射回 D1 里的真实路径
+  // 例外：草稿（/drafts/*）已完整，已带 /sandbox/ 的不再映射
+  const isSandboxHost = location.hostname.indexOf('sandbox.') === 0;
+  const isDraftPath = /^\/drafts\//.test(pagePath);
+  const isSandboxPrefixed = /^\/sandbox\//.test(pagePath);
+  if (isSandboxHost && !isDraftPath && !isSandboxPrefixed) {
+    pagePath = '/sandbox' + pagePath;
+  }
+
   const isDraft = /^\/drafts\//.test(pagePath);
   const fetchUrl = isDraft
     ? '/api/draft-meta?path=' + encodeURIComponent(pagePath.replace(/^\//, ''))
