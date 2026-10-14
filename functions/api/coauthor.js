@@ -43,7 +43,7 @@ async function handleAdd(context, user, body) {
   if (!coUsername && coUserId == null) {
     return json({ error: '请提供用户名或用户 ID' }, 400);
   }
-  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath) || pagePath.indexOf('..') !== -1) {
+  if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath) || pagePath.indexOf('..') !== -1) {
     return json({ error: '路径不合法' }, 400);
   }
   // 按码点计数：emoji 🙂 = 1 码点但 2 码元；扩展 CJK 𠮷 = 1 码点但 2 码元
@@ -148,7 +148,7 @@ async function handleRemove(context, user, body) {
   if (!pagePath || !targetName) {
     return json({ error: '参数不完整' }, 400);
   }
-  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath) || pagePath.indexOf('..') !== -1) {
+  if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath) || pagePath.indexOf('..') !== -1) {
     return json({ error: '路径不合法' }, 400);
   }
 

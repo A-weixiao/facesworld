@@ -12,7 +12,7 @@ export async function onRequestGet(context) {
   const url = new URL(request.url);
   const pagePath = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
 
-  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
+  if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
     return new Response('非法路径', {
       status: 400,
       headers: { 'Content-Type': 'text/plain; charset=utf-8' }

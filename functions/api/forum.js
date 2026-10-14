@@ -20,7 +20,7 @@ function normalizePath(p) {
 }
 
 function isValidPath(p) {
-  return /^[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
+  return /^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
 }
 
 // 从评论内容提取 @提及（最多 5 个，去重）

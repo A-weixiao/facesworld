@@ -22,8 +22,8 @@ function isValidPath(p) {
   // 板式草稿：drafts/xxx.css.html 或 drafts/theme-xxx.html
   if (/^drafts\/[a-z0-9-]+\.css\.html$/.test(p)) return true;
   if (/^drafts\/theme-[a-z0-9-]+\.html$/.test(p)) return true;
-  // 普通页面/草稿
-  return /^(drafts\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
+  // 普通页面/草稿（允许 sandbox/ 前缀）
+  return /^(drafts\/|sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
 }
 
 function extractSection(content, re) {

@@ -19,7 +19,8 @@ export async function onRequestGet(context) {
   // 单条查询（也走缓存）
   if (pathParam) {
     const p = String(pathParam).trim().replace(/^\//, '');
-    if (!/^[a-zA-Z0-9_\-\.]+\.html?$/i.test(p)) {
+    // 允许 sandbox/ 前缀（沙盒站页面的路径形如 sandbox/xxx.html）
+    if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/i.test(p)) {
       return json({ error: '路径不合法' }, 400);
     }
 

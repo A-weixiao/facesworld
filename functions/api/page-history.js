@@ -29,7 +29,7 @@ export async function onRequestGet(context) {
     .trim().replace(/^\//, '');
   const limit = Number(url.searchParams.get('limit')) || 30;
 
-  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/i.test(pagePath)) {
+  if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/i.test(pagePath)) {
     return json({ error: '路径不合法' }, 400);
   }
 

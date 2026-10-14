@@ -47,7 +47,7 @@ export async function onRequestPost(context) {
   }
 
   const pagePath = rawPath;
-  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
+  if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
     return json({ error: '路径不合法' }, 400);
   }
 

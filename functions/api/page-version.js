@@ -12,7 +12,7 @@ export async function onRequestGet(context) {
   const url = new URL(request.url);
   const path = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
 
-  if (!/^(drafts\/)?[a-zA-Z0-9_\-\.]+\.html?$/i.test(path)) {
+  if (!/^(drafts\/|sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/i.test(path)) {
     return json({ error: '路径不合法' }, 400);
   }
 

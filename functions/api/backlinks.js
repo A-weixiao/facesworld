@@ -8,7 +8,7 @@ const CACHE_TTL = 30;
 const BACKLINKS_FILE = 'json/backlinks.json';
 
 function isValidPath(p) {
-  return /^[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
+  return /^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
 }
 
 export async function onRequestGet(context) {

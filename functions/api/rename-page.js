@@ -27,7 +27,7 @@ export async function onRequestPost(context) {
   const newTitle = typeof body.newTitle === 'string' ? body.newTitle.trim() : null;
   const rawNewPath = typeof body.newPath === 'string' ? body.newPath.trim().replace(/^\//, '') : null;
 
-  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(oldPath)) {
+  if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(oldPath)) {
     return json({ error: '原路径不合法' }, 400);
   }
 
@@ -41,11 +41,20 @@ export async function onRequestPost(context) {
     let p = rawNewPath;
     if (!/\.html?$/i.test(p)) p += '.html';
 
-    if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(p)) {
+    // 如果原路径在 sandbox/ 下，新路径也要在同一目录（不能跨目录移动）
+    if (oldPath.indexOf('sandbox/') === 0) {
+      if (p.indexOf('/') !== -1) {
+        // 用户输入了目录，拒绝
+        return json({ error: '沙盒站页面不能跨目录重命名' }, 400);
+      }
+      p = 'sandbox/' + p;
+    }
+    if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p)) {
       return json({ error: '新路径不合法（只能小写字母、数字、连字符、点）' }, 400);
     }
     // 禁止管理前缀
-    if (/^(trimmed-|old-)/i.test(p)) {
+    const baseName = p.replace(/^sandbox\//, '');
+    if (/^(trimmed-|old-)/i.test(baseName)) {
       return json({ error: '文件名称不能以 trimmed- 或 old- 开头' }, 400);
     }
     newPath = p;

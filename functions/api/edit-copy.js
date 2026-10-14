@@ -28,6 +28,11 @@ export async function onRequestPost(context) {
     const record = await getPage(env, srcPath);
     if (!record) return json({ error: '该页面不在索引中' }, 404);
 
+    // 沙盒页不需要编辑副本（它本身就在沙盒站）
+    if (srcPath.indexOf('sandbox/') === 0) {
+      return json({ error: '沙盒站页面无需创建编辑副本，直接编辑即可' }, 400);
+    }
+
     if (record.authorId == null) {
       return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
     }
