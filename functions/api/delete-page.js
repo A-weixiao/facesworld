@@ -71,14 +71,28 @@ export async function onRequestPost(context) {
         console.warn('[delete-page] 清 draft_reviews 失败:', e.message);
       }
 
-      scheduleDraftsMirror(token, env, context);
+      // 级联清理草稿评论（防孤儿）
+      try {
+        const fullDraftPath = '/' + rawPath;
+        // 先删 likes（引用 comment_id）
+        await env.DB.prepare(
+          'DELETE FROM forum_likes WHERE comment_id IN (' +
+          '  SELECT id FROM forum_comments WHERE path = ?' +
+          ')'
+        ).bind(fullDraftPath).run();
+        // 再删评论
+        const cr = await env.DB.prepare(
+          'DELETE FROM forum_comments WHERE path = ?'
+        ).bind(fullDraftPath).run();
+        const deleted = (cr.meta && cr.meta.changes) || 0;
+        if (deleted > 0) {
+          console.log('[delete-page] 级联删除草稿评论 ' + deleted + ' 条：' + fullDraftPath);
+        }
+      } catch (e) {
+        console.warn('[delete-page] 清草稿评论失败:', e.message);
+      }
 
-      await logAction(env, user, {
-        action: 'draft_delete',
-        targetType: 'draft',
-        targetId: rawPath,
-        targetName: record.title || rawPath
-      });
+      scheduleDraftsMirror(token, env, context);
 
       return json({ success: true, deleted: rawPath, type: 'draft' });
     }

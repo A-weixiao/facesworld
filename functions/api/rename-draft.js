@@ -1,0 +1,55 @@
+// POST /api/rename-draft  { path, title }
+// 只改草稿的标题（drafts 表的 title 字段）
+// 不改文件名 —— 改名涉及 GitHub 文件移动，风险大，暂不做
+
+import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
+import { getDraft, upsertDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
+import { getInstallationToken } from '../_lib/github.js';
+
+const MAX_TITLE = 200;
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
+
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
+
+  const draftPath = String(body.path || '').trim().replace(/^\//, '');
+  const title = String(body.title || '').trim();
+
+  if (!/^drafts\/[a-z0-9-]+\.html?$/i.test(draftPath)) {
+    return json({ error: '路径不合法' }, 400);
+  }
+  if (!title) {
+    return json({ error: '标题不能为空' }, 400);
+  }
+  if (title.length > MAX_TITLE) {
+    return json({ error: '标题不能超过 ' + MAX_TITLE + ' 字' }, 400);
+  }
+
+  try {
+    const record = await getDraft(env, draftPath);
+    if (!record) return json({ error: '找不到该草稿' }, 404);
+    if (record.authorId == null) {
+      return json({ error: '草稿缺少 authorId' }, 400);
+    }
+    if (record.authorId !== user.id && !user.is_owner) {
+      return json({ error: '只能改自己的草稿' }, 403);
+    }
+
+    record.title = title;
+    await upsertDraft(env, record);
+
+    const token = await getInstallationToken(env);
+    scheduleDraftsMirror(token, env, context);
+
+    return json({ success: true, title: title });
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
+  }
+}

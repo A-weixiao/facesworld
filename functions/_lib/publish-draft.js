@@ -163,6 +163,23 @@ export async function publishDraft(env, token, draftPath, user, context) {
       authorId: record.authorId,
       date: record.date || formatBeijingDate()
     });
+
+    // 迁移草稿评论到正式页面路径
+    // 只对普通草稿做 —— 编辑副本的评论在它自己的路径下，不迁移
+    if (!isEditCopy) {
+      try {
+        const r = await env.DB.prepare(
+          'UPDATE forum_comments SET path = ? WHERE path = ?'
+        ).bind(targetFullPath, '/' + draftPath).run();
+        const moved = (r.meta && r.meta.changes) || 0;
+        if (moved > 0) {
+          console.log('[publish-draft] 迁移评论 ' + moved + ' 条：' +
+            '/' + draftPath + ' → ' + targetFullPath);
+        }
+      } catch (e) {
+        console.warn('[publish-draft] 评论迁移失败:', e.message);
+      }
+    }
   }
 
   // 归档降级（仅普通草稿）

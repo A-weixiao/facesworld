@@ -29,10 +29,17 @@
 
   // 事件委托：提交审核按钮优先，整卡点击 → 新标签打开草稿
   listEl.addEventListener('click', function(e) {
-    const btn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
-    if (btn) {
+    const publishBtn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
+    if (publishBtn) {
       e.stopPropagation();
-      onPublishClick(btn);
+      onPublishClick(publishBtn);
+      return;
+    }
+
+    const deleteBtn = e.target && e.target.closest && e.target.closest('.sb-delete-btn');
+    if (deleteBtn) {
+      e.stopPropagation();
+      onDeleteClick(deleteBtn);
       return;
     }
 
@@ -93,6 +100,44 @@
 
     btn.disabled = false;
     btn.textContent = '提交审核';
+  }
+
+  async function onDeleteClick(btn) {
+    const path = btn.getAttribute('data-path');
+    const title = btn.getAttribute('data-title') || path;
+    if (!path) return;
+
+    const ok = await fw.ui.confirm(
+      '确定删除草稿《' + title + '》？\n\n' +
+      '草稿文件会被永久删除，无法恢复。\n\n' +
+      '如果该草稿有对应的审核记录，也会一并清除。',
+      { title: '删除草稿', type: 'danger', okLabel: '删除' }
+    );
+    if (!ok) return;
+
+    btn.disabled = true;
+    btn.textContent = '删除中…';
+
+    try {
+      const r = await api('/api/delete-page', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: path })
+      });
+      const data = await r.json();
+
+      if (r.ok && data.success) {
+        await fw.ui.alert('草稿已删除。', { type: 'success' });
+        loadDrafts();
+        return;
+      }
+      await fw.ui.alert('删除失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+    } catch (e) {
+      await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+    }
+
+    btn.disabled = false;
+    btn.textContent = '删除';
   }
 
   function render(drafts) {
@@ -162,11 +207,17 @@
         publishBtn = '<span class="sb-published-tag">已上线</span>';
       }
 
+      // 作者本人可删除自己的草稿
+      let deleteBtn = '';
+      if (canPublish) {
+        deleteBtn = '<button type="button" class="sb-delete-btn" data-path="' + esc(d.path) + '" data-title="' + esc(fw.util.stripHtmlStrict(d.title)) + '" title="删除草稿">删除</button>';
+      }
+
       return '<div class="sb-card" data-url="' + esc(draftUrl) + '">' +
         '<div class="sb-title">' + esc(fw.util.stripHtmlStrict(d.title)) + '</div>' +
         '<div class="sb-meta">' + metaLines.join('') + '</div>' +
         '<div class="sb-tags-wrap">' + tagsHtml + '</div>' +
-        '<div class="sb-actions-wrap">' + publishBtn + '</div>' +
+        '<div class="sb-actions-wrap">' + publishBtn + deleteBtn + '</div>' +
       '</div>';
     }).join('');
   }

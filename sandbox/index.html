@@ -308,7 +308,6 @@
         请先<button type="button" id="sbHomeLoginBtn">登录</button>，才能创建草稿。
       </div>
 
-      <!-- 新建页面 -->
       <section class="sb-home-section" id="sbHomeNewSection" hidden>
         <div class="sb-home-section-head">新建页面</div>
         <div id="sbForm" class="sb-form">
@@ -395,7 +394,6 @@
         </div>
       </section>
 
-      <!-- 我的 -->
       <section class="sb-home-section" id="sbHomeMine" hidden>
         <div class="sb-home-section-head">我的</div>
         <div class="sb-home-stats" id="sbHomeStats">正在加载…</div>
@@ -404,7 +402,6 @@
         </div>
       </section>
 
-      <!-- 最近更新 -->
       <section class="sb-home-section" id="sbHomeRecentSection" hidden>
         <div class="sb-home-section-head">最近更新</div>
         <div class="sb-home-recent" id="sbHomeRecent">正在加载…</div>
@@ -425,7 +422,6 @@
     'use strict';
     const fw = window.fw;
 
-    // 登录按钮
     document.addEventListener('click', function (e) {
       if (e.target && e.target.id === 'sbHomeLoginBtn') {
         if (fw.openAuth) fw.openAuth('login');
@@ -487,7 +483,6 @@
 
       hint.hidden = true;
       newSection.hidden = false;
-      // 只显示统计，最近更新折叠——避免页面太长
       mine.hidden = false;
 
       fetch('/api/sandbox-stats', { credentials: 'same-origin' })
@@ -506,7 +501,6 @@
     const ready = fw.rolesReady || Promise.resolve();
     ready.then(load).catch(load);
 
-    // 登录状态变化后重新加载
     window.addEventListener('authchange', load);
   })();
   </script>

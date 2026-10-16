@@ -20,7 +20,7 @@ function normalizePath(p) {
 }
 
 function isValidPath(p) {
-  return /^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
+  return /^(?:drafts\/|sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
 }
 
 // 从评论内容提取 @提及（最多 5 个，去重）
@@ -86,9 +86,10 @@ function extractMentions(text) {
 
 export async function onRequestGet(context) {
   const { request, env } = context;
-  const url = new URL(request.url);
-  const path = normalizePath(url.searchParams.get('path') || '');
-  if (!isValidPath(path)) return json({ error: '路径不合法' }, 400);
+  // 编辑副本不显示评论（防止用户以为这里能讨论）
+  if (/^drafts\/.+?-edit-[a-z0-9]+\.html?$/i.test(path)) {
+    return json({ comments: [] });
+  }
 
   try {
     const res = await env.DB.prepare(
@@ -152,6 +153,10 @@ export async function onRequestPost(context) {
 
   if (!isValidPath(path)) return json({ error: '路径不合法' }, 400);
   if (!content) return json({ error: '内容不能为空' }, 400);
+  // 编辑副本不允许评论（它只是"临时改动版"，讨论应该在原页面上进行）
+  if (/^drafts\/.+?-edit-[a-z0-9]+\.html?$/i.test(path)) {
+    return json({ error: '编辑副本不支持讨论，请到原页面留言' }, 400);
+  }
   if (content.length > MAX_LENGTH) {
     return json({ error: '内容不能超过 ' + MAX_LENGTH + ' 字符' }, 400);
   }

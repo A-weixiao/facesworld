@@ -56,9 +56,9 @@
           ${isDraft ? '' : '<button type="button" class="page-action-card" id="paRate">评分</button>'}
           <button type="button" class="page-action-card" id="paEdit"${draftHide}>编辑</button>
           <button type="button" class="page-action-card" id="paTags">标签</button>
-          <button type="button" class="page-action-card" id="paRename"${draftHide}>重命名</button>
+          <button type="button" class="page-action-card" id="paRename">重命名</button>
           <button type="button" class="page-action-card" id="paAuthor">作者</button>
-          <a href="${esc(forumUrl)}" class="page-action-card"${draftHide}>讨论</a>
+          ${/^\/drafts\/.+?-edit-[a-z0-9]+\.html?$/i.test(pagePath) ? '' : `<a href="${esc(forumUrl)}" class="page-action-card">讨论</a>`}
           <button type="button" class="page-action-card" id="paBacklinks"${draftHide}>反向链接</button>
           <button type="button" class="page-action-card" id="paHistory"${draftHide}>历史版本</button>
           <button type="button" class="page-action-card" id="paSource"${draftHide}>展示源代码</button>
@@ -2237,30 +2237,46 @@
 
     function render() {
       const manageable = canManage();
+      const isDraftPath = pagePath.indexOf('/drafts/') === 0;
 
       if (!manageable) {
         renamePanel.innerHTML =
           '<div class="page-rename-header"><span>重命名</span></div>' +
-          '<div class="page-rename-empty">只有原作者或站长可以重命名此页面</div>';
+          '<div class="page-rename-empty">只有原作者或站长可以重命名</div>';
         return;
       }
 
-      renamePanel.innerHTML =
-        '<div class="page-rename-header"><span>重命名</span></div>' +
-        '<div class="page-rename-row">' +
-          '<label class="page-rename-label">标题</label>' +
-          '<input type="text" id="paRenameTitle" value="' + esc(record.title || '') + '" autocomplete="off">' +
-        '</div>' +
-        '<div class="page-rename-row">' +
-          '<label class="page-rename-label">文件名</label>' +
-          '<input type="text" id="paRenamePath" value="' + esc(oldPathNoExt) + '" autocomplete="off">' +
-          '<span class="page-rename-suffix">.html</span>' +
-        '</div>' +
-        '<div class="page-rename-hint">只能包含小写字母、数字、连字符、点；不能以 trimmed- 或 old- 开头</div>' +
-        '<div class="auth-error" id="paRenameError"></div>' +
-        '<div class="page-rename-actions">' +
-          '<button type="button" class="acc-btn primary" id="paRenameSubmit">保存</button>' +
-        '</div>';
+      // 草稿：只改标题（不改文件名 —— 路径变动会影响审核记录）
+      if (isDraftPath) {
+        renamePanel.innerHTML =
+          '<div class="page-rename-header"><span>重命名标题</span></div>' +
+          '<div class="page-rename-row">' +
+            '<label class="page-rename-label">标题</label>' +
+            '<input type="text" id="paRenameTitle" value="' + esc(record.title || '') + '" autocomplete="off">' +
+          '</div>' +
+          '<div class="page-rename-hint">草稿只支持改标题。文件名创建后不可改。</div>' +
+          '<div class="auth-error" id="paRenameError"></div>' +
+          '<div class="page-rename-actions">' +
+            '<button type="button" class="acc-btn primary" id="paRenameSubmit">保存</button>' +
+          '</div>';
+      } else {
+        renamePanel.innerHTML =
+          '<div class="page-rename-header"><span>重命名</span></div>' +
+          '<div class="page-rename-row">' +
+            '<label class="page-rename-label">标题</label>' +
+            '<input type="text" id="paRenameTitle" value="' + esc(record.title || '') + '" autocomplete="off">' +
+          '</div>' +
+          '<div class="page-rename-row">' +
+            '<label class="page-rename-label">文件名</label>' +
+            '<input type="text" id="paRenamePath" value="' + esc(oldPathNoExt) + '" autocomplete="off">' +
+            '<span class="page-rename-suffix">.html</span>' +
+          '</div>' +
+          '<div class="page-rename-hint">只能包含小写字母、数字、连字符、点；不能以 trimmed- 或 old- 开头</div>' +
+          '<div class="auth-error" id="paRenameError"></div>' +
+          '<div class="page-rename-actions">' +
+            '<button type="button" class="acc-btn primary" id="paRenameSubmit">保存</button>' +
+          '</div>';
+      }
 
       const titleInput = document.getElementById('paRenameTitle');
       const pathInput = document.getElementById('paRenamePath');
@@ -2268,10 +2284,49 @@
       const submitBtn = document.getElementById('paRenameSubmit');
 
       titleInput.addEventListener('input', function () { errEl.textContent = ''; });
-      pathInput.addEventListener('input', function () { errEl.textContent = ''; });
+      if (pathInput) {
+        pathInput.addEventListener('input', function () { errEl.textContent = ''; });
+      }
 
       submitBtn.addEventListener('click', async function () {
         const newTitle = titleInput.value.trim();
+        const isDraftPath = pagePath.indexOf('/drafts/') === 0;
+
+        // 草稿：只处理标题
+        if (isDraftPath) {
+          if (!newTitle) { errEl.textContent = '标题不能为空'; return; }
+          if (newTitle === record.title) { errEl.textContent = '没有变化'; return; }
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = '保存中…';
+          errEl.textContent = '';
+
+          try {
+            const r = await fetch('/api/rename-draft', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: pagePath, title: newTitle })
+            });
+            const data = await r.json();
+
+            if (r.ok && data.success) {
+              await fw.ui.alert('已保存。', { type: 'success' });
+              record.title = newTitle;
+              render();
+            } else {
+              errEl.textContent = (data && data.error) || '保存失败';
+            }
+          } catch (e) {
+            errEl.textContent = '网络错误：' + e.message;
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = '保存';
+          }
+          return;
+        }
+
+        // 正式页面：现有逻辑
         const newPathNoExt = pathInput.value.trim().replace(/\.html?$/i, '');
 
         if (!newTitle) { errEl.textContent = '标题不能为空'; return; }
@@ -2309,11 +2364,7 @@
         errEl.textContent = '';
 
         try {
-          const summaryEl = document.getElementById('paSourceEditSummary');
-          const editSummary = summaryEl ? summaryEl.value.trim() : '';
-
           const payload = { path: pagePath };
-          if (editSummary) payload.editSummary = editSummary;
           if (titleChanged) payload.newTitle = newTitle;
           if (pathChanged) payload.newPath = newPath;
 
@@ -2339,11 +2390,10 @@
             render();
           } else {
             errEl.textContent = (data && data.error) || '保存失败';
-            submitBtn.disabled = false;
-            submitBtn.textContent = '保存';
           }
         } catch (e) {
           errEl.textContent = '网络错误：' + e.message;
+        } finally {
           submitBtn.disabled = false;
           submitBtn.textContent = '保存';
         }
