@@ -10,7 +10,9 @@ import {
 import { checkRateLimit } from '../_lib/ratelimit.js';
 import { sendMessage } from '../_lib/messages.js';
 
-const CACHE_TTL = 60;
+// 缓存 15 秒：审核员通过图片后，用户刷新几次就能看到
+// 更长的 TTL 会让"审核通过但列表没更新"的困惑变多
+const CACHE_TTL = 15;
 const MAX_BYTES = 5 * 1024 * 1024;
 const IMG_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i;
 

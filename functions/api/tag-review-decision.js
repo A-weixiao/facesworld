@@ -56,15 +56,40 @@ export async function onRequestPost(context) {
 
     // approve
     const pagePath = String(row.page_path).replace(/^\//, '');
-    const page = await getPage(env, pagePath);
-    if (!page) return json({ error: '页面不存在' }, 404);
 
-    const tags = Array.isArray(page.tags) ? page.tags.slice() : [];
-    if (tags.indexOf(row.tag) === -1) {
+    // 乐观锁重试：防止两个管理员同时通过两个标签，互相覆盖
+    let added = false;
+    let pageMissing = false;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const freshPage = await getPage(env, pagePath);
+      if (!freshPage) { pageMissing = true; break; }
+
+      const tags = Array.isArray(freshPage.tags) ? freshPage.tags.slice() : [];
+
+      // 已经有了 → 不重复添加
+      if (tags.indexOf(row.tag) !== -1) { added = false; break; }
+
       tags.push(row.tag);
-      page.tags = tags;
-      await upsertPage(env, page);
+      const newTagsJson = JSON.stringify(tags);
+      const originalTagsJson = JSON.stringify(freshPage.tags || []);
 
+      // 只改 tags 字段；用 WHERE 做乐观锁
+      const r = await env.DB.prepare(
+        'UPDATE pages SET tags = ? WHERE path = ? AND tags = ?'
+      ).bind(newTagsJson, '/' + pagePath, originalTagsJson).run();
+
+      if (r.meta && r.meta.changes > 0) {
+        added = true;
+        break;
+      }
+
+      // 冲突 → 等一小会儿重试
+      await new Promise(function (res) { setTimeout(res, 80 + Math.random() * 120); });
+    }
+
+    if (pageMissing) return json({ error: '页面不存在' }, 404);
+
+    if (added) {
       const token = await getInstallationToken(env);
       scheduleMirror(token, env, context);
     }

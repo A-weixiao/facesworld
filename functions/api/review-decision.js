@@ -251,6 +251,17 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
       targetName: review.final_name
     });
 
+    // 清掉当前边缘节点的图片列表缓存
+    // 注意：只清本节点，其他节点要等 TTL 过期（15 秒）
+    try {
+      const cache = caches.default;
+      const origin = new URL(request.url).origin;
+      const cacheKey = new Request(origin + '/api/local--files', { method: 'GET' });
+      await cache.delete(cacheKey);
+    } catch (e) {
+      console.warn('[review-decision] 清缓存失败:', e.message);
+    }
+
     await sendMessage(env, review.uploader_id,
       '您上传的图片「' + review.final_name + '」已通过审核。',
       null

@@ -217,6 +217,34 @@
     }
     .rv-back-link:hover { color: var(--text-link-hover); }
 
+    .rv-theme-warning {
+      padding: 12px 16px;
+      background: rgba(240, 160, 48, 0.08);
+      border-left: 3px solid #f0a030;
+      border-radius: 0 4px 4px 0;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+    .rv-theme-warning strong { color: #f0a030; }
+
+    .rv-theme-source {
+      padding: 14px 16px;
+      background: var(--bg-body);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      white-space: pre;
+      overflow: auto;
+      max-height: 70vh;
+      margin-bottom: 16px;
+      tab-size: 2;
+    }
+
     .rv-tags {
       padding: 10px 14px;
       background: var(--bg-card);
@@ -1345,6 +1373,10 @@
           actionsHtml = '<div class="rv-error">未提交审核。</div>';
         }
 
+        // 检测是否是板式草稿 —— 板式必须看源码（iframe 看不出全屏遮挡之类的危害）
+        const isThemeDraft = /^drafts\/(?:theme-)?[a-z0-9-]+\.css(?:\.html)?$/i.test(targetPath) ||
+                             /^drafts\/theme-[a-z0-9-]+\.html$/i.test(targetPath);
+
         let previewHtml = '';
         if (info.status === 'pending' && info.canReview) {
           if (isImage) {
@@ -1352,6 +1384,14 @@
               '<div class="rv-image-wrap">' +
                 '<img src="/' + escapeAttr(targetPath) + '" alt="">' +
               '</div>';
+          } else if (isThemeDraft) {
+            // 板式：显示源码，不渲染
+            previewHtml =
+              '<div class="rv-theme-warning">' +
+                '⚠ <strong>板式必须审源码。</strong>预览环境（iframe）看不到全屏遮挡、@import 外部资源、' +
+                'cursor: none 之类的危害。下面显示 CSS 源文件。' +
+              '</div>' +
+              '<pre class="rv-theme-source" id="rvThemeSource">正在加载…</pre>';
           } else {
             previewHtml =
               '<iframe class="rv-preview-frame" src="/' + escapeAttr(targetPath) + '" ' +
@@ -1380,6 +1420,37 @@
           tagsHtml +
           previewHtml +
           actionsHtml;
+
+        // 板式：异步加载源码填到 <pre>
+        if (isThemeDraft) {
+          (async function loadThemeSource() {
+            const el = document.getElementById('rvThemeSource');
+            if (!el) return;
+            try {
+              // 板式草稿：drafts/xxx.css 或 drafts/xxx.css.html
+              // 需要读取 .css 文件本体
+              let cssPath = targetPath;
+              if (/\.css\.html?$/i.test(cssPath)) {
+                cssPath = cssPath.replace(/\.html?$/i, '');
+              } else if (/^drafts\/theme-/.test(cssPath)) {
+                // 展示页 → 反推 css 路径
+                const themeId = cssPath.replace(/^drafts\/theme-/, '').replace(/\.html?$/i, '');
+                cssPath = 'drafts/' + themeId + '.css';
+              }
+              const r = await fetch('/api/theme-content?path=' + encodeURIComponent(cssPath), {
+                credentials: 'same-origin'
+              });
+              const data = await r.json();
+              if (r.ok && typeof data.content === 'string') {
+                el.textContent = data.content;
+              } else {
+                el.textContent = '加载失败：' + ((data && data.error) || '未知错误');
+              }
+            } catch (e) {
+              el.textContent = '网络错误：' + e.message;
+            }
+          })();
+        }
 
         const approveBtn = document.getElementById('rvApprove');
         const rejectBtn = document.getElementById('rvReject');
