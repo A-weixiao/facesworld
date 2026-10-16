@@ -1202,27 +1202,127 @@
           <span class="page-source-edit-title">编辑 · ${esc(pagePath)}</span>
           <div class="page-source-edit-actions">
             <span class="page-source-edit-status" id="paSourceEditStatus"></span>
+            <button type="button" class="page-source-edit-btn" id="paSourceEditPreview">预览</button>
             <button type="button" class="page-source-edit-btn danger" id="paSourceEditDelete">删除草稿</button>
             <button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>
             <button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>
           </div>
         </div>
+        <div class="page-source-edit-recovery" id="paSourceEditRecovery" hidden>
+          <span>发现未保存的本地内容（<span id="paSourceEditRecoveryTime"></span>）</span>
+          <div class="page-source-edit-recovery-actions">
+            <button type="button" class="page-source-edit-btn" id="paSourceEditRecoveryDiscard">忽略</button>
+            <button type="button" class="page-source-edit-btn primary" id="paSourceEditRecoveryRestore">恢复</button>
+          </div>
+        </div>
         <div class="page-source-edit-summary-row">
           <input type="text" class="page-source-edit-summary" id="paSourceEditSummary"
-                 placeholder="编辑摘要（可选，会显示在历史记录里）" maxlength="80" autocomplete="off">
+                 placeholder="编辑摘要（可选）" maxlength="80" autocomplete="off">
         </div>
-        <textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>`;
+        <div class="page-source-edit-body" id="paSourceEditBody">
+          <textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>
+          <div class="page-source-edit-preview" id="paSourceEditPreviewBox" hidden>
+            <iframe class="page-source-edit-iframe" id="paSourceEditIframe"
+                    sandbox="allow-scripts allow-same-origin"
+                    title="预览"></iframe>
+          </div>
+        </div>
+        <div class="page-source-edit-stats">
+          <span id="paSourceEditStatsChars">0 字符</span>
+          <span class="page-source-edit-stats-sep">·</span>
+          <span id="paSourceEditStatsLines">0 行</span>
+          <span class="page-source-edit-stats-sep">·</span>
+          <span id="paSourceEditStatsAutosave" class="page-source-edit-stats-autosave"></span>
+        </div>`;
 
       container.appendChild(panel);
 
-      const ta       = panel.querySelector('#paSourceEditTextarea');
-      const statusEl = panel.querySelector('#paSourceEditStatus');
-      const closeBtn = panel.querySelector('#paSourceEditClose');
-      const saveBtn  = panel.querySelector('#paSourceEditSave');
+      const ta           = panel.querySelector('#paSourceEditTextarea');
+      const previewBox   = panel.querySelector('#paSourceEditPreviewBox');
+      const previewBtn   = panel.querySelector('#paSourceEditPreview');
+      const previewFrame = panel.querySelector('#paSourceEditIframe');
+      const statusEl     = panel.querySelector('#paSourceEditStatus');
+      const closeBtn     = panel.querySelector('#paSourceEditClose');
+      const saveBtn      = panel.querySelector('#paSourceEditSave');
+
+      // 新增：自动保存 / 恢复 / 字数
+      const recoveryBox       = panel.querySelector('#paSourceEditRecovery');
+      const recoveryTimeEl    = panel.querySelector('#paSourceEditRecoveryTime');
+      const recoveryDiscard   = panel.querySelector('#paSourceEditRecoveryDiscard');
+      const recoveryRestore   = panel.querySelector('#paSourceEditRecoveryRestore');
+      const statsCharsEl      = panel.querySelector('#paSourceEditStatsChars');
+      const statsLinesEl      = panel.querySelector('#paSourceEditStatsLines');
+      const statsAutosaveEl   = panel.querySelector('#paSourceEditStatsAutosave');
+
+      const AUTOSAVE_KEY = 'fw:autosave:' + pagePath;
+      const AUTOSAVE_DEBOUNCE = 3000;   // 停止输入 3 秒后写本地
 
       let isDirty = false;
       let isLoaded = false;
       let statusTimer = null;
+      let autosaveTimer = null;
+      let pendingLocalContent = null;   // 本地比服务端新时暂存，等用户选
+
+      // 缓存的完整 HTML（作为预览骨架）
+      let cachedSkeleton = '';
+
+      // 预览状态
+      let previewOpen = false;
+      let previewTimer = null;
+
+      // ===== 字数统计 =====
+      function updateStats() {
+        const text = ta.value;
+        const chars = text.length;
+        const lines = text === '' ? 0 : text.split('\n').length;
+        statsCharsEl.textContent = chars + ' 字符';
+        statsLinesEl.textContent = lines + ' 行';
+      }
+
+      // ===== 自动保存到 localStorage =====
+      function writeLocal() {
+        try {
+          localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({
+            content: ta.value,
+            ts: Date.now()
+          }));
+          const t = new Date();
+          const pad = function(n) { return String(n).padStart(2, '0'); };
+          statsAutosaveEl.textContent = '已保存到本地 ' +
+            pad(t.getHours()) + ':' + pad(t.getMinutes()) + ':' + pad(t.getSeconds());
+        } catch (e) {
+          statsAutosaveEl.textContent = '本地保存失败';
+        }
+      }
+
+      function scheduleAutosave() {
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(writeLocal, AUTOSAVE_DEBOUNCE);
+      }
+
+      function clearLocal() {
+        try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
+        statsAutosaveEl.textContent = '';
+      }
+
+      function readLocal() {
+        try {
+          const raw = localStorage.getItem(AUTOSAVE_KEY);
+          if (!raw) return null;
+          const obj = JSON.parse(raw);
+          if (!obj || typeof obj.content !== 'string') return null;
+          return obj;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function formatTs(ts) {
+        const d = new Date(ts);
+        const pad = function(n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+               ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      }
 
       const STYLE_START_MARK  = '<!-- STYLE_START -->';
       const STYLE_END_MARK    = '<!-- STYLE_END -->';
@@ -1300,7 +1400,6 @@
           return;
         }
         if (type === 'deleteByCut' || type === 'deleteByDrag') {
-          // 有选区且命中锁定区才拦，否则放行
           if (rangeHitsLocked(s, en)) e.preventDefault();
           return;
         }
@@ -1326,17 +1425,96 @@
         ta.style.height = ta.scrollHeight + 'px';
       }
 
+      // ===== 预览 =====
+      function buildPreviewHtml() {
+        const text = ta.value;
+        if (!text) return '';
+
+        // 编辑器里就是完整 HTML —— 直接用
+        if (text.indexOf('<!DOCTYPE') === 0 || text.indexOf('<html') !== -1) {
+          return text;
+        }
+
+        // 编辑器里是片段 —— 用缓存骨架拼接
+        if (!cachedSkeleton) return '';
+
+        function extract(startMark, endMark) {
+          const a = text.indexOf(startMark);
+          if (a === -1) return null;
+          const b = text.indexOf(endMark, a + startMark.length);
+          if (b === -1) return null;
+          return text.slice(a + startMark.length, b);
+        }
+
+        function replaceSection(html, startMark, endMark, newContent) {
+          const a = html.indexOf(startMark);
+          if (a === -1) return html;
+          const b = html.indexOf(endMark, a + startMark.length);
+          if (b === -1) return html;
+          return html.slice(0, a + startMark.length) + '\n' +
+                 newContent + '\n' +
+                 html.slice(b);
+        }
+
+        let html = cachedSkeleton;
+
+        const styleInner  = extract(STYLE_START_MARK, STYLE_END_MARK);
+        const editInner   = extract(EDIT_START_MARK, EDIT_END_MARK);
+        const scriptInner = extract(SCRIPT_START_MARK, SCRIPT_END_MARK);
+
+        if (styleInner !== null) {
+          html = replaceSection(html, STYLE_START_MARK, STYLE_END_MARK, styleInner);
+        }
+        if (editInner !== null) {
+          html = replaceSection(html, EDIT_START_MARK, EDIT_END_MARK, editInner);
+        }
+        if (scriptInner !== null) {
+          html = replaceSection(html, SCRIPT_START_MARK, SCRIPT_END_MARK, scriptInner);
+        }
+
+        return html;
+      }
+
+      function refreshPreview() {
+        if (!previewOpen) return;
+        const html = buildPreviewHtml();
+        if (!html) {
+          previewFrame.srcdoc = '<p style="padding:20px;font-family:sans-serif;color:#888;">暂无可预览内容</p>';
+          return;
+        }
+        previewFrame.srcdoc = html;
+      }
+
+      function schedulePreview() {
+        if (!previewOpen) return;
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(refreshPreview, 600);
+      }
+
+      previewBtn.addEventListener('click', function() {
+        previewOpen = !previewOpen;
+        previewBox.hidden = !previewOpen;
+        previewBtn.textContent = previewOpen ? '关闭预览' : '预览';
+        previewBtn.classList.toggle('active', previewOpen);
+        autoResize();
+        if (previewOpen) refreshPreview();
+      });
+
       ta.addEventListener('compositionstart', function() { composing = true; });
       ta.addEventListener('compositionend', function() {
         composing = false;
         markDirty();
+        schedulePreview();
       });
 
       ta.addEventListener('input', function() {
         lockedRanges = computeLockedRanges(ta.value);
         autoResize();
+        updateStats();
+        scheduleAutosave();
         if (composing) return;
         markDirty();
+        schedulePreview();
       });
 
       ta.addEventListener('keydown', function(e) {
@@ -1356,6 +1534,7 @@
           lockedRanges = computeLockedRanges(this.value);
           autoResize();
           markDirty();
+          schedulePreview();
         }
       });
 
@@ -1383,15 +1562,16 @@
               return;
             }
 
-            // 用户设置：页面框架显示
+            // 缓存完整骨架供预览使用
+            cachedSkeleton = res.content;
+
             const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
             const showFrame = !cu || cu.show_frame !== false;
 
+            let serverContent;
             if (showFrame) {
-              // 完整模式：显示整份 HTML
-              ta.value = res.content;
+              serverContent = res.content;
             } else {
-              // 精简模式：只显示可编辑区的标记和内容（无骨架、无缩进）
               const parts = [];
               if (res.hasStyleBoundary) {
                 parts.push('<!-- STYLE_START -->');
@@ -1408,10 +1588,24 @@
                 parts.push(res.script || '');
                 parts.push('<!-- SCRIPT_END -->');
               }
-              ta.value = parts.join('\n');
+              serverContent = parts.join('\n');
             }
 
+            ta.value = serverContent;
             lockedRanges = computeLockedRanges(ta.value);
+            updateStats();
+
+            // 检查本地有没有比服务端新的内容
+            const local = readLocal();
+            if (local && local.content !== serverContent) {
+              pendingLocalContent = local;
+              recoveryTimeEl.textContent = formatTs(local.ts);
+              recoveryBox.hidden = false;
+            } else if (local) {
+              // 本地和服务端一样 —— 是保存过或已同步的残留，直接清掉
+              clearLocal();
+            }
+
             isLoaded = true;
             isDirty = false;
             statusEl.textContent = '已加载';
@@ -1462,6 +1656,10 @@
             payload.content = text;
           }
 
+          const summaryEl = document.getElementById('paSourceEditSummary');
+          const editSummary = summaryEl ? summaryEl.value.trim() : '';
+          if (editSummary) payload.editSummary = editSummary;
+
           const r = await fetch('/api/page-content', {
             method: 'POST',
             credentials: 'same-origin',
@@ -1471,6 +1669,7 @@
           const data = await r.json();
           if (r.ok && data.success) {
             isDirty = false;
+            clearLocal();
             statusEl.textContent = '已保存';
             let msg = '已保存。\n\nCloudflare Pages 正在重新部署，约 1 分钟后刷新页面即可看到。';
             if (data.withdrawnReview) {
@@ -1491,6 +1690,26 @@
           saveBtn.textContent = '保存';
         }
       }
+
+      // 恢复 / 忽略本地内容
+      recoveryRestore.addEventListener('click', function() {
+        if (!pendingLocalContent) return;
+        ta.value = pendingLocalContent.content;
+        lockedRanges = computeLockedRanges(ta.value);
+        updateStats();
+        autoResize();
+        markDirty();
+        schedulePreview();
+        recoveryBox.hidden = true;
+        pendingLocalContent = null;
+        statusEl.textContent = '已恢复本地内容（未保存）';
+      });
+
+      recoveryDiscard.addEventListener('click', function() {
+        clearLocal();
+        recoveryBox.hidden = true;
+        pendingLocalContent = null;
+      });
 
       btn.addEventListener('click', openPanel);
       closeBtn.addEventListener('click', function() { closePanel(); });
@@ -1527,7 +1746,7 @@
             if (r.ok && data.success) {
               isDirty = false;
               await window.fw.ui.alert('草稿已删除。', { type: 'success' });
-              location.href = '/sandbox';
+              location.href = '/sandbox/search';
             } else {
               await window.fw.ui.alert(
                 '删除失败：' + ((data && data.error) || '未知错误'),

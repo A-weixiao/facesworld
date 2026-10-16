@@ -1840,6 +1840,45 @@ img.acc-avatar {
   display: block;
 }
 
+/* 编辑器上下布局（预览打开时，预览在上、编辑在下） */
+.page-source-edit-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.page-source-edit-preview {
+  height: 50vh;
+  min-height: 320px;
+  max-height: 600px;
+  background: var(--bg-body);
+  border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+.page-source-edit-preview[hidden] { display: none; }
+
+.page-source-edit-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #fff;
+  display: block;
+}
+
+/* 预览按钮激活态 */
+.page-source-edit-btn.active {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+  background: var(--nav-active-bg);
+}
+
+/* 移动端：预览矮一点，优先给编辑区 */
+@media (max-width: 768px) {
+  .page-source-edit-preview {
+    height: 40vh;
+    min-height: 240px;
+  }
+}
+
 /* --- 标签面板 --- */
 .page-tags-panel {
   margin-top: 16px;
@@ -4167,6 +4206,48 @@ html.theme-transitioning *::after {
 }
 .page-source-edit-summary:focus { border-color: var(--border-hover); }
 .page-source-edit-summary::placeholder { color: var(--text-placeholder); }
+
+/* 本地恢复提示条 */
+.page-source-edit-recovery {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: rgba(240, 160, 48, 0.1);
+  border-bottom: 1px solid rgba(240, 160, 48, 0.35);
+  color: #f0a030;
+  font-size: 0.82rem;
+  flex-wrap: wrap;
+}
+.page-source-edit-recovery[hidden] { display: none; }
+.page-source-edit-recovery-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* 编辑器底部状态栏（字数 / 行数 / 自动保存时间） */
+.page-source-edit-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: var(--bg-sidebar);
+  border-top: 1px solid var(--border-light);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+}
+.page-source-edit-stats-sep {
+  opacity: 0.5;
+}
+.page-source-edit-stats-autosave {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
 
 /* ============================================================
    警告弹窗 + 警告记录

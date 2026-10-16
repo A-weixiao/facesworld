@@ -1,19 +1,19 @@
-// 沙盒站专属逻辑
-// 依赖：core.js / layout.js / account.js / common.css
+// 沙盒站：草稿列表页
+// 职责：只处理"草稿列表 + 搜索 + 提交审核"
+// 主页的新建表单在 js/sandbox-home.js
+//
+// 只应在 sandbox/search.html 里加载
 
 (function() {
   'use strict';
 
-  // 这个文件只处理"草稿列表"页。主页（新建表单）用 sandbox-home.js。
-  // 如果当前页没有列表容器，直接跳过 —— 主页、其他页都不会受影响。
-  const listElCheck = document.getElementById('sbList');
-  if (!listElCheck) return;
+  const listEl = document.getElementById('sbList');
+  if (!listEl) return;   // 防止误引到其他页面
 
   const fw = window.fw || {};
   const esc = fw.esc;
-  const statsEl        = document.getElementById('sbStats');
-  const listEl         = listElCheck;
-  const searchInput    = document.getElementById('sbSearch');
+  const statsEl     = document.getElementById('sbStats');
+  const searchInput = document.getElementById('sbSearch');
 
   const STATUS_LABEL = {
     pending:  '待审',
@@ -28,22 +28,20 @@
   }
 
   // 事件委托：提交审核按钮优先，整卡点击 → 新标签打开草稿
-  if (listEl) {
-    listEl.addEventListener('click', function(e) {
-      const btn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
-      if (btn) {
-        e.stopPropagation();
-        onPublishClick(btn);
-        return;
-      }
+  listEl.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
+    if (btn) {
+      e.stopPropagation();
+      onPublishClick(btn);
+      return;
+    }
 
-      const card = e.target && e.target.closest && e.target.closest('.sb-card');
-      if (!card) return;
-      const url = card.getAttribute('data-url');
-      if (!url) return;
-      window.open(url, '_blank', 'noopener,noreferrer');
-    });
-  }
+    const card = e.target && e.target.closest && e.target.closest('.sb-card');
+    if (!card) return;
+    const url = card.getAttribute('data-url');
+    if (!url) return;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  });
 
   async function loadDrafts() {
     statsEl.textContent = '正在加载…';
@@ -184,203 +182,10 @@
     });
   }
 
-  toggleBtn.addEventListener('click', function() {
-    if (!fw.getCurrentUser || !fw.getCurrentUser()) {
-      if (window.fw.openAuth) window.fw.openAuth('login');
-      return;
-    }
-    formEl.hidden = !formEl.hidden;
-    toggleBtn.textContent = formEl.hidden ? '+ 新建页面' : '﹣ 收起';
-    if (!formEl.hidden) fileNameInput.focus();
-  });
-
-  cancelBtn.addEventListener('click', function() {
-    formEl.hidden = true;
-    toggleBtn.textContent = '+ 新建页面';
-    resultEl.hidden = true;
-  });
-
-  function currentType() {
-    const checked = document.querySelector('input[name="sbType"]:checked');
-    return checked ? checked.value : 'page';
-  }
-
-  // 拉取板式列表填充下拉（只拉一次）
-  const themeSelect = document.getElementById('sbTheme');
-  let themesLoaded = false;
-
-  function loadThemes() {
-    if (themesLoaded || !themeSelect) return;
-    themesLoaded = true;
-
-    fetch('/api/themes-list')
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        const themes = Array.isArray(data.themes) ? data.themes : [];
-        themes.forEach(function(t) {
-          // 跳过默认板式 —— 已经有"默认板式"选项
-          if (t.id === 'faces-world') return;
-          const opt = document.createElement('option');
-          opt.value = t.id;
-          opt.textContent = t.displayTitle || t.id;
-          themeSelect.appendChild(opt);
-        });
-      })
-      .catch(function() {
-        // 拉取失败不阻断，只留默认选项
-      });
-  }
-
-  loadThemes();
-
-  // radio 切换：只控制表单字段显示
-  sbTypeRadios.forEach(function(r) {
-    r.addEventListener('change', function() {
-      const isTheme = currentType() === 'theme';
-      sbPageFields.hidden = isTheme;
-      sbThemeFields.hidden = !isTheme;
-      fileNameErr.hidden = true;
-      fileNameInput.classList.remove('error');
-    });
-  });
-
-  function showFileError(msg) {
-    fileNameErr.textContent = msg;
-    fileNameErr.hidden = false;
-    fileNameInput.classList.add('error');
-    fileNameInput.focus();
-  }
-
-  // 提交按钮
-  submitBtn.addEventListener('click', function() {
-    const type = currentType();
-    let fname = fileNameInput.value.trim();
-    let title = titleInput.value.trim();
-    const tagsRaw = tagsInput.value.trim();
-
-    fileNameErr.hidden = true;
-    fileNameInput.classList.remove('error');
-
-    if (!fname) { showFileError('请填写文件名'); return; }
-
-    fname = fname.replace(/^.*[\\/]/, '');
-
-    if (/[\u4e00-\u9fa5]/.test(fname)) {
-      showFileError('文件名不能包含中文');
-      return;
-    }
-    if (/[A-Z]/.test(fname)) {
-      showFileError('文件名不能包含大写字母，请改用小写');
-      return;
-    }
-
-    if (type === 'theme') {
-      if (!/^[a-z0-9-]+\.css$/.test(fname)) {
-        showFileError('板式文件名格式：小写字母、数字、连字符 + .css');
-        return;
-      }
-    } else {
-      if (!/^[a-z0-9-]+\.html?$/.test(fname)) {
-        showFileError('页面文件名格式：小写字母、数字、连字符 + .html');
-        return;
-      }
-    }
-
-    const themePayload = {};
-    if (type === 'theme') {
-      const img = themeImageInput.value.trim();
-      const cat = themeCategoryInput.value.trim();
-      const desc = themeDescInput.value.trim();
-      const ttl = themeTitleInput.value.trim();
-      const sub = themeSubtitleInput.value.trim();
-
-      if (!img) { showFileError('请填写展示图片'); themeImageInput.focus(); return; }
-      if (!/^[a-zA-Z0-9_\u4e00-\u9fa5\-\.]+\.(png|jpe?g|gif|webp|svg)$/i.test(img)) {
-        showFileError('展示图片必须是一个图片文件名（png/jpg/gif/webp/svg）');
-        themeImageInput.focus();
-        return;
-      }
-      if (!cat) { showFileError('请填写板式分类'); themeCategoryInput.focus(); return; }
-      if (!ttl) { showFileError('请填写板式主标题'); themeTitleInput.focus(); return; }
-
-      themePayload.themeImage = img;
-      themePayload.themeCategory = cat;
-      themePayload.themeDesc = desc;
-      themePayload.themeTitle = ttl;
-      themePayload.themeSubtitle = sub;
-
-      title = ttl;
-    } else {
-      if (!title) title = fname.replace(/\.html?$/i, '');
-    }
-
-    const tags = tagsRaw
-      ? tagsRaw.split(/[,，]/).map(function(s) { return s.trim(); }).filter(Boolean)
-      : [];
-
-    submitBtn.disabled = true;
-    submitBtn.textContent = '提交中…';
-    resultEl.hidden = true;
-    resultEl.className = 'sb-result';
-
-    const payload = Object.assign({
-      type: type,
-      fileName: fname,
-      title: title,
-      tags: tags
-    }, themePayload);
-
-    // 页面模式：带板式选择
-    if (type === 'page' && themeSelect) {
-      payload.theme = themeSelect.value;
-    }
-
-    api('/api/drafts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    })
-    .then(function(r) {
-      return r.json().then(function(data) {
-        return { ok: r.ok, status: r.status, data: data };
-      });
-    })
-    .then(function(res) {
-      resultEl.hidden = false;
-      if (res.ok) {
-        resultEl.className = 'sb-result ok';
-        resultEl.textContent = type === 'theme' ? '✅ 板式已创建。' : '✅ 草稿已创建。';
-        fileNameInput.value = '';
-        titleInput.value = '';
-        tagsInput.value = '';
-        if (themeSelect) themeSelect.value = '';
-        themeImageInput.value = '';
-        themeCategoryInput.value = '';
-        themeDescInput.value = '';
-        themeTitleInput.value = '';
-        themeSubtitleInput.value = '';
-        loadDrafts();
-      } else {
-        resultEl.className = 'sb-result err';
-        resultEl.textContent = '❌ ' + (res.data && res.data.error ? res.data.error : '提交失败（HTTP ' + res.status + '）');
-      }
-    })
-    .catch(function(e) {
-      resultEl.hidden = false;
-      resultEl.className = 'sb-result err';
-      resultEl.textContent = '❌ 网络错误：' + e.message;
-    })
-    .finally(function() {
-      submitBtn.disabled = false;
-      submitBtn.textContent = '创建草稿';
-    });
-  });
-
   // 登录/登出后重载列表
   window.addEventListener('authchange', function() {
     loadDrafts();
   });
 
   loadDrafts();
-
 })();
