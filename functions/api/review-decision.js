@@ -235,6 +235,23 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
       'Approve file: ' + review.final_name + ' (by ' + user.username + ')'
     );
 
+    // 记录文件归属（用于"我的图片"、图片举报、批量清理等）
+    try {
+      await env.DB.prepare(
+        'INSERT OR REPLACE INTO local_files ' +
+        '(name, uploader_id, uploader_name, approved_at, approved_by) ' +
+        'VALUES (?, ?, ?, ?, ?)'
+      ).bind(
+        review.final_name,
+        review.uploader_id,
+        review.uploader_name,
+        now,
+        user.id
+      ).run();
+    } catch (e) {
+      console.warn('[review-decision] 写 local_files 失败:', e.message);
+    }
+
     try {
       const pm = await getFileMeta(token, pendingPath);
       if (pm) await deleteFile(token, pendingPath, 'Remove pending: ' + pendingPath, pm.sha);

@@ -49,6 +49,29 @@
       border-color: var(--border-hover);
     }
 
+    .lf-filter-mine {
+      padding: 7px 14px;
+      background: var(--bg-content);
+      border: 1px solid var(--border-light);
+      color: var(--text-link);
+      font-family: inherit;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .lf-filter-mine:hover {
+      background: var(--nav-hover-bg);
+      color: var(--text-link-hover);
+      border-color: var(--border-hover);
+    }
+    .lf-filter-mine.active {
+      background: var(--nav-active-bg);
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+    }
+
     .lf-grid {
       position: relative;
       margin-bottom: 20px;
@@ -209,6 +232,7 @@
           <div class="lf-stats" id="lfStats">正在加载…</div>
           <div class="lf-bar-right">
             <input type="text" class="lf-search" id="lfSearch" placeholder="搜索文件名…" autocomplete="off">
+            <button type="button" class="lf-filter-mine" id="lfFilterMine" hidden>只看我的</button>
             <button type="button" class="lf-upload-btn" id="lfUploadBtn" hidden>+ 上传</button>
           </div>
         </div>
@@ -262,6 +286,7 @@
       let ALL = [];
       let filtered = [];
       let currentFile = null;
+      let mineOnly = false;
 
       const PAGE_SIZE = 50;
       let displayedCount = PAGE_SIZE;
@@ -373,13 +398,27 @@
 
       function applyFilter() {
         const kw = searchEl.value.trim().toLowerCase();
-        filtered = kw
-          ? ALL.filter(function (f) { return f.name.toLowerCase().indexOf(kw) !== -1; })
-          : ALL.slice();
+        const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+
+        filtered = ALL.filter(function (f) {
+          if (mineOnly) {
+            if (!cu || f.uploaderId !== cu.id) return false;
+          }
+          if (kw && f.name.toLowerCase().indexOf(kw) === -1) return false;
+          return true;
+        });
+
         render();
-        statsEl.textContent = kw
-          ? '匹配 ' + filtered.length + ' / ' + ALL.length + ' 张'
-          : '共 ' + ALL.length + ' 张';
+
+        const parts = [];
+        if (mineOnly) parts.push('只看我的');
+        if (kw) parts.push('匹配 "' + kw + '"');
+        if (parts.length) {
+          statsEl.textContent = parts.join(' · ') + ' — ' +
+            filtered.length + ' / ' + ALL.length + ' 张';
+        } else {
+          statsEl.textContent = '共 ' + ALL.length + ' 张';
+        }
       }
 
       gridEl.addEventListener('click', function (e) {
@@ -522,8 +561,23 @@
       const ready = window.fw.rolesReady || Promise.resolve();
       ready.then(function () {
         const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-        if (cu && cu.is_owner === true) {
+        if (!cu) return;
+
+        // 站长能上传
+        if (cu.is_owner === true) {
           uploadBtn.hidden = false;
+        }
+
+        // 登录用户都能用"只看我的"
+        const mineBtn = document.getElementById('lfFilterMine');
+        if (mineBtn) {
+          mineBtn.hidden = false;
+          mineBtn.addEventListener('click', function () {
+            mineOnly = !mineOnly;
+            mineBtn.classList.toggle('active', mineOnly);
+            mineBtn.textContent = mineOnly ? '显示全部' : '只看我的';
+            applyFilter();
+          });
         }
       });
 

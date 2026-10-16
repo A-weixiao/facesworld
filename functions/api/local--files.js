@@ -30,8 +30,9 @@ export async function onRequestGet(context) {
   const { request, env } = context;
 
   const cache = caches.default;
+  // ?v=2：加了 uploader 字段，必须换 key 让旧缓存失效
   const cacheKey = new Request(
-    new URL('/api/local--files', request.url).toString(),
+    new URL('/api/local--files?v=2', request.url).toString(),
     { method: 'GET' }
   );
 
@@ -48,13 +49,49 @@ export async function onRequestGet(context) {
     try {
       const token = await getInstallationToken(env);
       const list = await listDir(token, 'local--files');
-      files = Array.isArray(list)
+      const rawFiles = Array.isArray(list)
         ? list.filter(function(f) { return f && f.type === 'file' && f.name && IMG_EXT_RE.test(f.name); })
             .map(function(f) {
               return { name: f.name, url: '/local--files/' + f.name, size: f.size || 0 };
             })
         : [];
-      files.sort(function(a, b) { return a.name.localeCompare(b.name, 'zh-CN'); });
+      rawFiles.sort(function(a, b) { return a.name.localeCompare(b.name, 'zh-CN'); });
+
+      // 批量查上传者
+      const uploaderMap = {};
+      if (rawFiles.length) {
+        try {
+          const names = rawFiles.map(function(f) { return f.name; });
+          // D1 参数上限较宽，但一次 200 个更安全
+          const CHUNK = 200;
+          for (let i = 0; i < names.length; i += CHUNK) {
+            const slice = names.slice(i, i + CHUNK);
+            const ph = slice.map(function() { return '?'; }).join(',');
+            const rows = await env.DB.prepare(
+              'SELECT name, uploader_id, uploader_name FROM local_files WHERE name IN (' + ph + ')'
+            ).bind.apply(null, slice).all();
+            (rows.results || []).forEach(function(r) {
+              uploaderMap[r.name] = {
+                uploaderId: r.uploader_id,
+                uploaderName: r.uploader_name
+              };
+            });
+          }
+        } catch (e) {
+          console.warn('[local--files] 查 uploader 失败:', e.message);
+        }
+      }
+
+      files = rawFiles.map(function(f) {
+        const u = uploaderMap[f.name] || {};
+        return {
+          name: f.name,
+          url: f.url,
+          size: f.size,
+          uploaderId: u.uploaderId != null ? u.uploaderId : null,
+          uploaderName: u.uploaderName || null
+        };
+      });
 
       const resp = new Response(JSON.stringify({ files: files }), {
         headers: {
