@@ -83,6 +83,7 @@ function buildThemePreviewHtml(themeId, meta) {
     '    <footer class="site-footer"></footer>',
     '  </div>',
     '  ' + S + ' src="/js/core.js">' + E,
+    '  ' + S + ' src="/js/layout-sites.js">' + E,
     '  ' + S + ' src="/js/layout.js">' + E,
     '  ' + S + ' src="/js/content.js">' + E,
     '  ' + S + ' src="/js/account.js">' + E,
@@ -239,6 +240,7 @@ function buildThemeShowcaseHtml(themeId, meta) {
     '    <footer class="site-footer"></footer>',
     '  </div>',
     '  ' + S + ' src="/js/core.js">' + E,
+    '  ' + S + ' src="/js/layout-sites.js">' + E,
     '  ' + S + ' src="/js/layout.js">' + E,
     '  ' + S + ' src="/js/content.js">' + E,
     '  ' + S + ' src="/js/account.js">' + E,
@@ -326,6 +328,7 @@ ${themeLink}  <!-- STYLE_START -->
   </div>
 
   ${S} src="/js/core.js">${E}
+  ${S}src="/js/layout-sites.js">${E}
   ${S} src="/js/layout.js">${E}
   ${S} src="/js/content.js">${E}
   ${S} src="/js/account.js">${E}

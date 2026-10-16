@@ -333,6 +333,7 @@ ${user.is_owner ? `        <div class="settings-section">
     <footer class="site-footer"></footer>
   </div>
   <script src="/js/core.js"></script>
+  <script src="/js/layout-sites.js"></script>
   <script src="/js/layout.js"></script>
   <script src="/js/content.js"></script>
   <script src="/js/account.js"></script>
@@ -383,6 +384,7 @@ function renderNotFound(username) {
     <footer class="site-footer"></footer>
   </div>
   <script src="/js/core.js"></script>
+  <script src="/js/layout-sites.js"></script>
   <script src="/js/layout.js"></script>
   <script src="/js/content.js"></script>
   <script src="/js/account.js"></script>

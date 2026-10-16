@@ -4,52 +4,87 @@
 // 注入 header / sidebar / footer
 (function M3_layout() {
   'use strict';
-  // 注入 favicon（全站统一）
-  // 放在这里因为所有页面都引了 layout.js，改一处全站生效
-  (function injectFavicon() {
-    if (document.querySelector('link[rel="icon"]')) return;
 
-    const icon = document.createElement('link');
-    icon.rel = 'icon';
-    icon.type = 'image/x-icon';
-    icon.href = '/favicon.ico';
-    document.head.appendChild(icon);
+  // ----- 兜底配置（layout-sites.js 未加载时用）-----
+  // 完整版在 layout-sites.js。这里只放主站的最小配置，
+  // 保证老页面在没引 layout-sites.js 时不崩。
+  const FALLBACK = {
+    main: {
+      header: null,
+      sidebar: `
+        <div class="sidebar-section">
+          <div class="section-title">站点导航</div>
+          <ul>
+            <li><a href="https://facesworld.gn0.cc/">主页</a></li>
+            <li><a href="https://sandbox.facesworld.gn0.cc/">沙盒站</a></li>
+          </ul>
+        </div>
+      `,
+      footer: null
+    }
+  };
 
-    const apple = document.createElement('link');
-    apple.rel = 'apple-touch-icon';
-    apple.href = '/apple-touch-icon.png';
-    document.head.appendChild(apple);
-  })();
+  // ----- 站点识别 -----
+  const SITES = window.fwSites || {};
+
+  function detectSite() {
+    const h = location.hostname;
+    for (const key in SITES) {
+      if (key === 'main') continue;
+      if (h === key || h.indexOf(key + '.') === 0) return key;
+    }
+    return 'main';
+  }
+
+  const CURRENT_SITE = detectSite();
+
+  function getSiteConfig() {
+    return SITES[CURRENT_SITE] || FALLBACK[CURRENT_SITE] || FALLBACK.main;
+  }
+
+  const SITE = getSiteConfig();
 
   // ----- Header -----
-  // 按 <html data-theme> 自动选择标题 / 副标题
-  // 页面可用 <html data-header-title="..." data-header-subtitle="..."> 覆盖
-  // 想完全自定义头的页面，加 data-custom-header 并自己写内容
   const headerEl = document.querySelector('.site-header');
   const isCustomHeader = headerEl && headerEl.hasAttribute('data-custom-header');
   if (headerEl && !isCustomHeader) {
     const htmlEl = document.documentElement;
     const currentTheme = htmlEl.getAttribute('data-theme');
 
-    // 板式 → 默认标题
     const THEME_HEADERS = {
       moonlight: { title: '月之明', subtitle: '海上生明月' }
     };
 
     let headerTitle = "Face's World";
     let headerSubtitle = '与脸共度余生';
+    let headerImage = '';
 
+    // 1. 站点配置
+    if (SITE.header) {
+      if (SITE.header.title)    headerTitle = SITE.header.title;
+      if (SITE.header.subtitle) headerSubtitle = SITE.header.subtitle;
+      if (SITE.header.image !== undefined) headerImage = SITE.header.image;
+    }
+
+    // 2. 板式覆盖站点
     if (THEME_HEADERS[currentTheme]) {
       headerTitle = THEME_HEADERS[currentTheme].title;
       headerSubtitle = THEME_HEADERS[currentTheme].subtitle;
     }
 
-    // 页面属性可覆盖（任何板式通用）
+    // 3. 页面属性覆盖一切
     if (htmlEl.hasAttribute('data-header-title')) {
       headerTitle = htmlEl.getAttribute('data-header-title');
     }
     if (htmlEl.hasAttribute('data-header-subtitle')) {
       headerSubtitle = htmlEl.getAttribute('data-header-subtitle');
+    }
+
+    // 应用头图
+    if (headerImage === 'none') {
+      htmlEl.style.setProperty('--header-image', 'none');
+    } else if (headerImage) {
+      htmlEl.style.setProperty('--header-image', 'url("' + headerImage + '")');
     }
 
     const hEsc = window.fw.esc;
@@ -68,105 +103,27 @@
     `;
   }
 
-  // ===== 侧栏 =====
-  // 两个域名各有独立侧栏：
-  //   主站   → 内容为主（社区、页面、功能管理）
-  //   沙盒站 → 创作为主（创作资源、功能管理）
-
-  const MAIN_HOST_SIDEBAR = 'https://facesworld.gn0.cc';
-  const SANDBOX_HOST_SIDEBAR = 'https://sandbox.facesworld.gn0.cc';
-  const isSandboxHost = location.hostname === 'sandbox.facesworld.gn0.cc';
-
-  // 沙盒站下，指向主站的链接要用绝对地址
-  const m = isSandboxHost ? MAIN_HOST_SIDEBAR : '';
-  const s = isSandboxHost ? '' : SANDBOX_HOST_SIDEBAR;   // "沙盒站"链接
-  const h = isSandboxHost ? MAIN_HOST_SIDEBAR : '';      // "主页"链接
-
-  // ---- 主站侧栏 ----
-  const mainSidebarHTML = `
-    <div class="sidebar-section">
-      <div class="section-title">站点导航</div>
-      <ul>
-        <li><a href="${h || '/'}">主页</a></li>
-        <li><a href="${SANDBOX_HOST_SIDEBAR}/">沙盒站</a></li>
-      </ul>
-    </div>
-    <div class="sidebar-section">
-      <div class="section-title">社区</div>
-      <ul>
-        <li><a href="/rules">站规</a></li>
-        <li><a href="/admin-guide">管理员守则</a></li>
-      </ul>
-    </div>
-    <div class="sidebar-section" data-cols="2">
-      <div class="section-title">页面</div>
-      <ul data-grid="2">
-        <li><a href="/regions">区域</a></li>
-        <li><a href="/random-region">随机区域</a></li>
-        <li><a href="/entities">生物</a></li>
-        <li><a href="/random-entity">随机生物</a></li>
-        <li><a href="/objects">物品</a></li>
-        <li><a href="/random-object">随机物品</a></li>
-        <li><a href="/events">事件</a></li>
-        <li><a href="/random-event">随机事件</a></li>
-        <li><a href="/themes">原创板式</a></li>
-        <li><a href="/random-theme">随机原创板式</a></li>
-        <li><a href="/old-hub">旧页面</a></li>
-        <li><a href="/trimmed-hub">保留页</a></li>
-      </ul>
-    </div>
-    <div class="sidebar-section">
-      <div class="section-title">功能与管理</div>
-      <ul>
-        <li><a href="/search">页面搜索</a></li>
-        <li><a href="/users">用户搜索</a></li>
-        <li><a href="/review">审核页</a></li>
-      </ul>
-    </div>
-  `;
-
-  // ---- 沙盒站侧栏 ----
-  const sandboxSidebarHTML = `
-    <div class="sidebar-section">
-      <div class="section-title">站点导航</div>
-      <ul>
-        <li><a href="${MAIN_HOST_SIDEBAR}/">主页</a></li>
-        <li><a href="/">沙盒站</a></li>
-      </ul>
-    </div>
-    <div class="sidebar-section">
-      <div class="section-title">创作资源</div>
-      <ul>
-        <li><a href="/local--files">站内图片</a></li>
-        <li><a href="/tutorial">创作者教程</a></li>
-      </ul>
-    </div>
-    <div class="sidebar-section">
-      <div class="section-title">功能</div>
-      <ul>
-        <li><a href="/search">草稿搜索</a></li>
-      </ul>
-    </div>
-  `;
-
+  // ----- 侧栏 -----
   const sidebarEl = document.getElementById('leftSidebar');
   if (sidebarEl && !sidebarEl.innerHTML.trim()) {
-    sidebarEl.innerHTML = isSandboxHost ? sandboxSidebarHTML : mainSidebarHTML;
+    sidebarEl.innerHTML = SITE.sidebar || '';
   }
 
-  // 页脚
+  // ----- 页脚 -----
+  const DEFAULT_FOOTER = `
+    <div class="footer-links">
+      <a href="/terms">用户服务协议</a>
+      <span class="footer-sep">·</span>
+      <a href="/privacy">隐私政策</a>
+      <span class="footer-sep">·</span>
+      <a href="/privacy#版权投诉">版权投诉</a>
+    </div>
+    <div>© Face's World维基 · 未经许可，禁止转载或商用</div>
+  `;
+
   const footerEl = document.querySelector('.site-footer');
   if (footerEl && !footerEl.innerHTML.trim()) {
-    footerEl.innerHTML = `
-      <div class="footer-links">
-        <a href="/terms">用户服务协议</a>
-        <span class="footer-sep">·</span>
-        <a href="/privacy">隐私政策</a>
-        <span class="footer-sep">·</span>
-        <a href="/privacy#版权投诉">版权投诉</a>
-      </div>
-      <div>© Face's World维基 · 未经许可，禁止转载或商用</div>
-    `;
+    footerEl.innerHTML = SITE.footer || DEFAULT_FOOTER;
   }
 })();
 
