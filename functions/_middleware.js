@@ -20,7 +20,8 @@
 //   /forum                      讨论区
 //   /favicon* /apple-touch-icon /site.webmanifest /robots.txt   站点元数据
 //   /404.html                   错误页
-const COMMON = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|404\.html$)/;
+//   drafts\/
+const COMMON = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|drafts\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$)/;
 
 // 站点配置
 //   key      —— 默认 host
@@ -37,7 +38,7 @@ const SITES = {
   'sandbox.facesworld.gn0.cc': {
     envKey: 'SANDBOX_HOST',
     type: 'sub',
-    dir: ['sandbox', 'drafts']
+    dir: 'sandbox'
   }
   // 以后加 staff 站：取消下面注释，并在 Cloudflare 配 STAFF_HOST 环境变量
   // 'staff.facesworld.gn0.cc': {
@@ -75,17 +76,11 @@ export async function onRequest(context) {
   const host = url.host;
   const path = url.pathname;
 
-  // 1. 通用资源直接放行
-  if (COMMON.test(path)) {
-    return next();
-  }
-
-  // 2. 找站点配置
+  // 1. 先找站点配置
   const site = resolveSite(host, env);
-  if (!site) return next();
 
-  // 3. 主站：禁止子站目录
-  if (site.type === 'main') {
+  // 2. 主站优先拦截（必须在 COMMON 放行之前拦截 drafts 等子站内容）
+  if (site && site.type === 'main') {
     const excludes = site.excludes || [];
     for (let i = 0; i < excludes.length; i++) {
       const dir = excludes[i];
@@ -95,10 +90,21 @@ export async function onRequest(context) {
         return render404(context, request);
       }
     }
+  }
+
+  // 3. 通用资源直接放行（此时沙盒站访问 drafts 会被正常放行）
+  if (COMMON.test(path)) {
     return next();
   }
 
-  // 4. 子站
+  if (!site) return next();
+
+  // 4. 主站后续处理
+  if (site.type === 'main') {
+    return next();
+  }
+
+  // 5. 子站
   if (site.type === 'sub') {
     const dir = site.dir;
     const dirPrefix = '/' + dir;

@@ -37,38 +37,39 @@
       sidebar: `
         <div class="sidebar-section">
           <div class="section-title">站点导航</div>
-          <ul>
-            <li><a href="/">主页</a></li>
-            <li><a href="https://sandbox.facesworld.gn0.cc/">沙盒站</a></li>
+          <ul data-grid="6">
+            <li data-span="3"><a href="/">主页</a></li>
+            <li data-span="3"><a href="https://sandbox.facesworld.gn0.cc/">沙盒站</a></li>
+            <li><a href="https://admin.facesworld.gn0.cc/">职员站</a></li>
           </ul>
         </div>
         <div class="sidebar-section">
           <div class="section-title">社区</div>
-          <ul>
+          <ul data-grid="6">
             <li><a href="/rules">站规</a></li>
             <li><a href="/admin-guide">管理员守则</a></li>
           </ul>
         </div>
         <div class="sidebar-section" data-cols="2">
           <div class="section-title">页面</div>
-          <ul data-grid="2">
-            <li><a href="/regions">区域</a></li>
-            <li><a href="/random-region">随机区域</a></li>
-            <li><a href="/entities">生物</a></li>
-            <li><a href="/random-entity">随机生物</a></li>
-            <li><a href="/objects">物品</a></li>
-            <li><a href="/random-object">随机物品</a></li>
-            <li><a href="/events">事件</a></li>
-            <li><a href="/random-event">随机事件</a></li>
-            <li><a href="/themes">板式</a></li>
-            <li><a href="/random-theme">随机板式</a></li>
-            <li><a href="/old-hub">旧页面</a></li>
-            <li><a href="/trimmed-hub">保留页</a></li>
+          <ul data-grid="6">
+            <li data-span="3"><a href="/regions">区域</a></li>
+            <li data-span="3"><a href="/random-region">随机区域</a></li>
+            <li data-span="3"><a href="/entities">生物</a></li>
+            <li data-span="3"><a href="/random-entity">随机生物</a></li>
+            <li data-span="3"><a href="/objects">物品</a></li>
+            <li data-span="3"><a href="/random-object">随机物品</a></li>
+            <li data-span="3"><a href="/events">事件</a></li>
+            <li data-span="3"><a href="/random-event">随机事件</a></li>
+            <li data-span="3"><a href="/themes">板式</a></li>
+            <li data-span="3"><a href="/random-theme">随机板式</a></li>
+            <li data-span="3"><a href="/old-hub">旧页面</a></li>
+            <li data-span="3"><a href="/trimmed-hub">保留页</a></li>
           </ul>
         </div>
         <div class="sidebar-section">
           <div class="section-title">功能与管理</div>
-          <ul>
+          <ul data-grid="6">
             <li><a href="/search">页面搜索</a></li>
             <li><a href="/users">用户搜索</a></li>
             <li><a href="/review">审核页</a></li>
@@ -92,14 +93,15 @@
       sidebar: `
         <div class="sidebar-section">
           <div class="section-title">站点导航</div>
-          <ul>
-            <li><a href="https://facesworld.gn0.cc/">主页</a></li>
-            <li><a href="/">沙盒站</a></li>
+          <ul data-grid="6">
+            <li data-span="3"><a href="https://facesworld.gn0.cc/">主页</a></li>
+            <li data-span="3"><a href="/">沙盒站</a></li>
+            <li><a href="https://admin.facesworld.gn0.cc/">职员站</a></li>
           </ul>
         </div>
         <div class="sidebar-section">
           <div class="section-title">创作</div>
-          <ul>
+          <ul data-grid="6"
             <li><a href="/search">草稿搜索</a></li>
             <li><a href="/tutorial">创作者教程</a></li>
             <li><a href="/local--files">站内图片</a></li>

@@ -14,9 +14,10 @@
       sidebar: `
         <div class="sidebar-section">
           <div class="section-title">站点导航</div>
-          <ul>
+          <ul data-grid="6">
             <li><a href="https://facesworld.gn0.cc/">主页</a></li>
             <li><a href="https://sandbox.facesworld.gn0.cc/">沙盒站</a></li>
+            <li><a href="https://admin.facesworld.gn0.cc/">职员站</a></li>
           </ul>
         </div>
       `,
@@ -118,7 +119,7 @@
       <span class="footer-sep">·</span>
       <a href="/privacy#版权投诉">版权投诉</a>
     </div>
-    <div>© Face's World维基 · 未经许可，禁止转载或商用</div>
+    <div>© Face's World维基 · 遵循CC BY-SA 3.0协议</div>
   `;
 
   const footerEl = document.querySelector('.site-footer');
