@@ -1101,7 +1101,6 @@
         document.getElementById('banSubmit').disabled = false;
         document.getElementById('banSubmit').textContent = '提交';
 
-        // "永久封禁"选项：仅站长可见
         const permOpt = document.getElementById('banPermOption');
         if (permOpt) {
           const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
@@ -1373,9 +1372,9 @@
           actionsHtml = '<div class="rv-error">未提交审核。</div>';
         }
 
-        // 检测是否是板式草稿 —— 板式必须看源码（iframe 看不出全屏遮挡之类的危害）
-        const isThemeDraft = /^drafts\/(?:theme-)?[a-z0-9-]+\.css(?:\.html)?$/i.test(targetPath) ||
-                             /^drafts\/theme-[a-z0-9-]+\.html$/i.test(targetPath);
+        const isThemeDraft =
+          /^drafts\/(?:theme-)?[a-z0-9-]+\.css(?:\.html)?$/i.test(targetPath) ||
+          /^drafts\/theme-[a-z0-9-]+\.html$/i.test(targetPath);
 
         let previewHtml = '';
         if (info.status === 'pending' && info.canReview) {
@@ -1385,11 +1384,10 @@
                 '<img src="/' + escapeAttr(targetPath) + '" alt="">' +
               '</div>';
           } else if (isThemeDraft) {
-            // 板式：显示源码，不渲染
             previewHtml =
               '<div class="rv-theme-warning">' +
-                '⚠ <strong>板式必须审源码。</strong>预览环境（iframe）看不到全屏遮挡、@import 外部资源、' +
-                'cursor: none 之类的危害。下面显示 CSS 源文件。' +
+                '⚠ <strong>板式必须审源码。</strong>预览环境（iframe）看不到全屏遮挡、' +
+                '@import 外部资源、cursor: none 之类的危害。下面显示 CSS 源文件。' +
               '</div>' +
               '<pre class="rv-theme-source" id="rvThemeSource">正在加载…</pre>';
           } else {
@@ -1400,7 +1398,6 @@
           }
         }
 
-        // 标签展示
         let tagsHtml = '';
         if (info.type === 'draft' && Array.isArray(info.tags) && info.tags.length) {
           tagsHtml = '<div class="rv-tags">' +
@@ -1421,22 +1418,19 @@
           previewHtml +
           actionsHtml;
 
-        // 板式：异步加载源码填到 <pre>
         if (isThemeDraft) {
           (async function loadThemeSource() {
             const el = document.getElementById('rvThemeSource');
             if (!el) return;
             try {
-              // 板式草稿：drafts/xxx.css 或 drafts/xxx.css.html
-              // 需要读取 .css 文件本体
               let cssPath = targetPath;
               if (/\.css\.html?$/i.test(cssPath)) {
                 cssPath = cssPath.replace(/\.html?$/i, '');
               } else if (/^drafts\/theme-/.test(cssPath)) {
-                // 展示页 → 反推 css 路径
                 const themeId = cssPath.replace(/^drafts\/theme-/, '').replace(/\.html?$/i, '');
                 cssPath = 'drafts/' + themeId + '.css';
               }
+
               const r = await fetch('/api/theme-content?path=' + encodeURIComponent(cssPath), {
                 credentials: 'same-origin'
               });

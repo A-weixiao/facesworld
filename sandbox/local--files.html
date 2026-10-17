@@ -563,12 +563,10 @@
         const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
         if (!cu) return;
 
-        // 站长能上传
         if (cu.is_owner === true) {
           uploadBtn.hidden = false;
         }
 
-        // 登录用户都能用"只看我的"
         const mineBtn = document.getElementById('lfFilterMine');
         if (mineBtn) {
           mineBtn.hidden = false;
