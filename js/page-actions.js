@@ -1597,6 +1597,11 @@
         previewBtn.textContent = previewOpen ? '关闭预览' : '预览';
         previewBtn.classList.toggle('active', previewOpen);
         if (previewOpen) refreshPreview();
+        
+        // 预览开关导致高度变化后，必须通知 CodeMirror 重新计算尺寸
+        requestAnimationFrame(function() {
+          if (cm) cm.refresh();
+        });
       });
 
       // ===== 状态标记 =====
