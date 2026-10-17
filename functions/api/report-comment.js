@@ -88,7 +88,7 @@ export async function onRequestPost(context) {
               '审核链接：' + reviewUrl;
 
     for (let i = 0; i < reviewerIds.length; i++) {
-      await sendMessage(env, reviewerIds[i], msg, null);
+      context.waitUntil(sendMessage(env, reviewerIds[i], msg, null));
     }
 
     return json({ success: true, reportId: reportId, reviewers: reviewerIds.length });

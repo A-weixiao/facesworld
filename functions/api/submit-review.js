@@ -49,10 +49,10 @@ export async function onRequestPost(context) {
 
       try {
         const result = await publishDraft(env, token, draftPath, user, context);
-        await sendMessage(env, user.id,
+        context.waitUntil(sendMessage(env, user.id,
           '您的作品《' + (record.title || draftPath) + '》已通过审核。',
           null
-        );
+        ));
         return json({ success: true, direct: true, path: result.path });
       } catch (e) {
         return json({ error: '发布失败：' + e.message }, 500);
@@ -106,13 +106,13 @@ export async function onRequestPost(context) {
                      '审核链接：' + reviewUrl;
 
     for (let i = 0; i < reviewerIds.length; i++) {
-      await sendMessage(env, reviewerIds[i], msgContent, null);
+      context.waitUntil(sendMessage(env, reviewerIds[i], msgContent, null));
     }
 
-    await sendMessage(env, user.id,
+    context.waitUntil(sendMessage(env, user.id,
       '您的' + (isEditCopy ? '更新' : '作品') + '《' + titleText + '》已提交审核，请等待。',
       null
-    );
+    ));
 
     return json({
       success: true,

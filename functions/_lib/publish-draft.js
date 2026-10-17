@@ -256,7 +256,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
           '查看：' + url;
 
         for (let i = 0; i < recipients.length; i++) {
-          await sendMessage(env, recipients[i], msg, null);
+          context.waitUntil(sendMessage(env, recipients[i], msg, null));
         }
       } catch (e) {
         console.warn('[publish-draft] 通知关注者失败:', e.message);

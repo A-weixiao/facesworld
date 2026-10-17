@@ -49,7 +49,7 @@ export async function onRequestPost(context) {
 
       let msg = '您为页面「' + row.page_path + '」申请的标签「' + row.tag + '」未通过审核。';
       if (reason) msg += '\n\n原因：' + reason;
-      await sendMessage(env, row.author_id, msg, null);
+      context.waitUntil(sendMessage(env, row.author_id, msg, null));
 
       return json({ success: true, decision: 'reject' });
     }
@@ -98,10 +98,10 @@ export async function onRequestPost(context) {
       "UPDATE tag_reviews SET status = 'approved', decided_by = ?, decided_at = ? WHERE id = ?"
     ).bind(user.id, now, id).run();
 
-    await sendMessage(env, row.author_id,
+    context.waitUntil(sendMessage(env, row.author_id,
       '您为页面「' + row.page_path + '」申请的标签「' + row.tag + '」已通过审核。',
       null
-    );
+    ));
 
     return json({ success: true, decision: 'approve', tag: row.tag });
   } catch (e) {

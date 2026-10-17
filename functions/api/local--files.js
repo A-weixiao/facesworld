@@ -196,13 +196,13 @@ export async function onRequestPost(context) {
                 '审核链接：' + reviewUrl;
 
     for (let i = 0; i < reviewerIds.length; i++) {
-      await sendMessage(env, reviewerIds[i], msg, null);
+      context.waitUntil(sendMessage(env, reviewerIds[i], msg, null));
     }
 
-    await sendMessage(env, user.id,
+    context.waitUntil(sendMessage(env, user.id,
       '您上传的图片「' + rawName + '」已提交审核，请等待。',
       null
-    );
+    ));
 
     return json({
       success: true,

@@ -144,10 +144,10 @@ export async function onRequestPost(context) {
             const msg =
               '给「' + (page.title || path) + '」评了 ' + scoreStr +
               '\n\n查看：' + pageUrl;
-            await sendMessage(env, page.authorId, msg, {
+            context.waitUntil(sendMessage(env, page.authorId, msg, {
               id: user.id,
               username: user.username
-            }, silent);
+            }, silent));
           }
         } catch (e) {
           console.warn('[page-ratings] 通知失败:', e.message);

@@ -105,7 +105,7 @@ export async function onRequestPost(context) {
     const resultMsg = decision === 'delete'
       ? '您举报的评论已被删除。'
       : '您举报的评论经审核后未被处理。';
-    await sendMessage(env, report.reporter_id, resultMsg, null);
+    context.waitUntil(sendMessage(env, report.reporter_id, resultMsg, null));
 
     return json({ success: true, decision: decision });
   } catch (e) {

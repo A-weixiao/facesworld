@@ -120,7 +120,7 @@ export async function onRequestPost(context) {
       '—— Face\'s World\n' +
       '<span class="md-note">内容由<a href="https://www.doubao.com">豆包ai</a>生成</span>';
 
-    await sendMessage(env, userId, welcome, null);
+    context.waitUntil(sendMessage(env, userId, welcome, null));
   } catch (e) {
     console.warn('[register] 欢迎消息发送失败:', e.message);
   }

@@ -202,7 +202,7 @@ async function applyPunishment(env, targetId, action, durationMs, permanent) {
     }
 
     if (msg) {
-      await sendMessage(env, targetId, msg, null);
+      context.waitUntil(sendMessage(env, targetId, msg, null));
     }
   } catch (e) {
     console.warn('[punish-user] 发送通知失败:', e.message);

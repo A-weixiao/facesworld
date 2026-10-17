@@ -172,7 +172,7 @@ export async function onRequestPost(context) {
           '审核链接：' + reviewUrl;
 
         for (let i = 0; i < (reviewers.results || []).length; i++) {
-          await sendMessage(env, reviewers.results[i].id, msg, null);
+          context.waitUntil(sendMessage(env, reviewers.results[i].id, msg, null));
         }
       } catch (e) {
         console.warn('[set-tags] 通知失败:', e.message);

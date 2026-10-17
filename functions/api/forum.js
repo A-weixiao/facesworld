@@ -240,10 +240,10 @@ export async function onRequestPost(context) {
           for (let i = 0; i < users.length; i++) {
             if (users[i].id === user.id) continue;   // 不通知自己
             const silent = users[i].notify_mention === 0;
-            await sendMessage(env, users[i].id, msg, {
+            context.waitUntil(sendMessage(env, users[i].id, msg, {
               id: user.id,
               username: user.username
-            }, silent);
+            }, silent));
           }
         }
       }
@@ -272,10 +272,10 @@ export async function onRequestPost(context) {
             const preview = content.length > 60 ? content.slice(0, 60) + '…' : content;
             const forumUrl = '/forum?path=' + encodeURIComponent(fullPath);
             const msg = '回复了你的评论：\n\n「' + preview + '」\n\n查看：' + forumUrl;
-            await sendMessage(env, parentAuthor.author_id, msg, {
+            context.waitUntil(sendMessage(env, parentAuthor.author_id, msg, {
               id: user.id,
               username: user.username
-            }, silent);
+            }, silent));
           }
         }
       } catch (e) {
@@ -302,10 +302,10 @@ export async function onRequestPost(context) {
             const preview = content.length > 60 ? content.slice(0, 60) + '…' : content;
             const forumUrl = '/forum?path=' + encodeURIComponent(fullPath);
             const msg = '评论了你创建的页面「' + (page.title || path) + '」：\n\n「' + preview + '」\n\n查看：' + forumUrl;
-            await sendMessage(env, page.authorId, msg, {
+            context.waitUntil(sendMessage(env, page.authorId, msg, {
               id: user.id,
               username: user.username
-            }, silent);
+            }, silent));
           }
         }
       } catch (e) {

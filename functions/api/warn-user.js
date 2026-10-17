@@ -85,7 +85,7 @@ export async function onRequestPost(context) {
     msg += '—— ' + user.username;
 
     try {
-      await sendMessage(env, targetId, msg, null);
+      context.waitUntil(sendMessage(env, targetId, msg, null));
     } catch (e) {
       console.warn('[warn-user] 发送通知失败:', e.message);
     }
@@ -127,10 +127,10 @@ async function handleRevoke(env, user, body) {
 
   // 通知被警告用户
   try {
-    await sendMessage(env, row.user_id,
+    context.waitUntil(sendMessage(env, row.user_id,
       '你之前收到的一条警告已被站长撤销。\n\n—— ' + user.username,
       null
-    );
+    ));
   } catch (e) {
     console.warn('[warn-user] 撤销通知失败:', e.message);
   }

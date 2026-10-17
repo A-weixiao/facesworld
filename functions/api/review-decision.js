@@ -103,7 +103,7 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
 
       let msg = '您的作品《' + draftTitle + '》未通过审核。';
       if (reason) msg += '\n\n原因：' + reason;
-      await sendMessage(env, review.author_id, msg, null);
+      context.waitUntil(sendMessage(env, review.author_id, msg, null));
 
       return json({ success: true, decision: 'reject' });
     }
@@ -136,7 +136,7 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
       const approvedMsg = result.overwrite
         ? '您的作品《' + draftTitle + '》已更新。'
         : '您的作品《' + draftTitle + '》已通过审核。';
-      await sendMessage(env, review.author_id, approvedMsg, null);
+      context.waitUntil(sendMessage(env, review.author_id, approvedMsg, null));
 
       return json({
         success: true,
@@ -207,7 +207,7 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
 
       let msg = '您上传的图片「' + review.final_name + '」未通过审核。';
       if (reason) msg += '\n\n原因：' + reason;
-      await sendMessage(env, review.uploader_id, msg, null);
+      context.waitUntil(sendMessage(env, review.uploader_id, msg, null));
 
       return json({ success: true, decision: 'reject' });
     }
@@ -279,10 +279,10 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
       console.warn('[review-decision] 清缓存失败:', e.message);
     }
 
-    await sendMessage(env, review.uploader_id,
+    context.waitUntil(sendMessage(env, review.uploader_id,
       '您上传的图片「' + review.final_name + '」已通过审核。',
       null
-    );
+    ));
 
     return json({ success: true, decision: 'approve', name: review.final_name });
   } catch (e) {
