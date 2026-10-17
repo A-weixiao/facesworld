@@ -1307,15 +1307,16 @@
           
           // 稍微延迟 100ms 等 CSS 应用，再加载 JS，防止 JS 提前初始化导致没样式
           setTimeout(function() {
-            const scripts = [
-              '/js/vendor/codemirror/codemirror.min.js',
-              '/js/vendor/codemirror/xml.min.js',
-              '/js/vendor/codemirror/javascript.min.js',
-              '/js/vendor/codemirror/css.min.js',
-              '/js/vendor/codemirror/htmlmixed.min.js',
-              '/js/vendor/codemirror/matchbrackets.min.js',
-              '/js/vendor/codemirror/closetag.min.js'
-            ];
+          const scripts = [
+            '/js/vendor/codemirror/codemirror.min.js',
+            '/js/vendor/codemirror/xml.min.js',
+            '/js/vendor/codemirror/javascript.min.js',
+            '/js/vendor/codemirror/css.min.js',
+            '/js/vendor/codemirror/htmlmixed.min.js',
+            '/js/vendor/codemirror/matchbrackets.min.js',
+            '/js/vendor/codemirror/matchtags.min.js',
+            '/js/vendor/codemirror/closetag.min.js'
+          ];
             let i = 0;
             function next() {
               if (i >= scripts.length) { resolve(); return; }
@@ -1659,6 +1660,7 @@
             mode: 'htmlmixed',
             lineNumbers: true,
             matchBrackets: true,
+            matchTags: { bothTags: true },
             autoCloseTags: true,
             indentUnit: tabSize,
             tabSize: tabSize,
