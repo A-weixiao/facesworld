@@ -1290,6 +1290,7 @@
         if (window.CodeMirror) return Promise.resolve();
         if (cmLoading) return cmLoading;
         cmLoading = new Promise(function(resolve, reject) {
+          // 强制用同步阻塞的方式确保 CSS 加载
           if (!document.querySelector('link[data-cm]')) {
             const link = document.createElement('link');
             link.rel = 'stylesheet';
@@ -1297,25 +1298,29 @@
             link.setAttribute('data-cm', '1');
             document.head.appendChild(link);
           }
-          const scripts = [
-            '/js/vendor/codemirror/codemirror.min.js',
-            '/js/vendor/codemirror/xml.min.js',
-            '/js/vendor/codemirror/javascript.min.js',
-            '/js/vendor/codemirror/css.min.js',
-            '/js/vendor/codemirror/htmlmixed.min.js',
-            '/js/vendor/codemirror/matchbrackets.min.js',
-            '/js/vendor/codemirror/closetag.min.js'
-          ];
-          let i = 0;
-          function next() {
-            if (i >= scripts.length) { resolve(); return; }
-            const s = document.createElement('script');
-            s.src = scripts[i++];
-            s.onload = next;
-            s.onerror = function() { reject(new Error('加载失败：' + s.src)); };
-            document.head.appendChild(s);
-          }
-          next();
+          
+          // 稍微延迟 100ms 等 CSS 应用，再加载 JS，防止 JS 提前初始化导致没样式
+          setTimeout(function() {
+            const scripts = [
+              '/js/vendor/codemirror/codemirror.min.js',
+              '/js/vendor/codemirror/xml.min.js',
+              '/js/vendor/codemirror/javascript.min.js',
+              '/js/vendor/codemirror/css.min.js',
+              '/js/vendor/codemirror/htmlmixed.min.js',
+              '/js/vendor/codemirror/matchbrackets.min.js',
+              '/js/vendor/codemirror/closetag.min.js'
+            ];
+            let i = 0;
+            function next() {
+              if (i >= scripts.length) { resolve(); return; }
+              const s = document.createElement('script');
+              s.src = scripts[i++];
+              s.onload = next;
+              s.onerror = function() { reject(new Error('加载失败：' + s.src)); };
+              document.head.appendChild(s);
+            }
+            next();
+          }, 100);
         });
         return cmLoading;
       }
