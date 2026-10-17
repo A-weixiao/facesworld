@@ -1847,47 +1847,17 @@ img.acc-avatar {
    特异性 (0,3,0) —— 稳赢 codemirror.css 里的 .cm-s-default .cm-xxx (0,2,0)
    ============================================================ */
 
-/* ===== 编辑器容器（彻底修复黑屏和高度） ===== */
+/* ===== 编辑器容器：彻底放弃 Flex 拉伸，使用明确高度 ===== */
 .page-source-edit-body {
-  display: flex;
-  flex-direction: column;
-  /* 给整个编辑区一个明确的高度 */
-  height: 65vh; 
-}
-
-.page-source-edit-editor {
-  flex: 1; 
-  display: flex;
-  flex-direction: column;
+  display: block; /* 不用 flex，让它们顺排 */
   background: var(--bg-body);
-  min-height: 0; /* flex 子项必须加这个才能正确滚动 */
-  position: relative;
 }
 
-.page-source-edit-editor .CodeMirror {
-  flex: 1;
-  height: 100% !important;
-  background: var(--bg-body);
-  color: var(--text-secondary);
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 0.82rem;
-  line-height: 1.6;
-  border: none;
-  border-radius: 0;
-}
-
-/* 确保内部滚动区撑满 */
-.page-source-edit-editor .CodeMirror-scroll {
-  height: 100% !important;
-  min-height: 0 !important;
-  max-height: none !important;
-}
-
-/* ===== 预览区域 ===== */
+/* 预览区域 */
 .page-source-edit-preview {
-  flex: 1; /* 和编辑器平分高度 */
-  min-height: 0;
-  background: var(--bg-body);
+  height: 40vh; /* 预览固定 40% 屏高 */
+  min-height: 300px;
+  background: #fff;
   border-bottom: 1px solid var(--border-light);
 }
 .page-source-edit-preview[hidden] { display: none; }
@@ -1896,33 +1866,67 @@ img.acc-avatar {
   width: 100%;
   height: 100%;
   border: none;
-  background: #fff;
   display: block;
 }
 
-/* ===== 修复滚动条太丑的问题 ===== */
-/* 彻底干掉系统默认滚动条，换成细线 */
+/* 编辑器区域：给一个绝对的固定高度，绝不塌陷 */
+.page-source-edit-editor {
+  height: 500px; 
+  background: var(--bg-body);
+  position: relative;
+}
+
+/* 强行覆盖 CodeMirror 的核心高度 */
+.page-source-edit-editor .CodeMirror {
+  height: 500px !important; /* 强制跟父容器一样高 */
+  background: var(--bg-body);
+  color: var(--text-secondary);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  border: none;
+}
+
+.page-source-edit-editor .CodeMirror-scroll {
+  /* 关键：让滚动区自动计算，不要强行设 100% */
+  min-height: 500px !important; 
+  max-height: 500px !important;
+}
+
+/* ===== 彻底重写滚动条，全站统一 ===== */
+.page-source-edit-editor .CodeMirror-vscrollbar,
+.page-source-edit-editor .CodeMirror-hscrollbar,
+.page-source-edit-editor .CodeMirror-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-light) transparent;
+}
+
+/* Webkit 核心：用极高特异性覆盖那个丑陋的白条 */
 .page-source-edit-editor .CodeMirror-vscrollbar::-webkit-scrollbar,
 .page-source-edit-editor .CodeMirror-hscrollbar::-webkit-scrollbar,
 .page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 8px !important;
+  height: 8px !important;
+  background: var(--bg-body) !important;
 }
+
 .page-source-edit-editor .CodeMirror-vscrollbar::-webkit-scrollbar-thumb,
 .page-source-edit-editor .CodeMirror-hscrollbar::-webkit-scrollbar-thumb,
 .page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar-thumb {
-  background: var(--border-light);
-  border-radius: 4px;
+  background: var(--border-light) !important;
+  border-radius: 4px !important;
 }
+
 .page-source-edit-editor .CodeMirror-vscrollbar::-webkit-scrollbar-thumb:hover,
 .page-source-edit-editor .CodeMirror-hscrollbar::-webkit-scrollbar-thumb:hover,
 .page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--border-hover);
+  background: var(--border-hover) !important;
 }
+
 .page-source-edit-editor .CodeMirror-vscrollbar::-webkit-scrollbar-track,
 .page-source-edit-editor .CodeMirror-hscrollbar::-webkit-scrollbar-track,
 .page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar-track {
-  background: transparent;
+  background: transparent !important;
 }
 
 /* Firefox 滚动条兼容 */

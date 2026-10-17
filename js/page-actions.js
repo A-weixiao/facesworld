@@ -1670,6 +1670,13 @@
           fallbackTa.style.height = 'auto';
           fallbackTa.style.height = fallbackTa.scrollHeight + 'px';
         }
+        // 添加 ResizeObserver 监听容器尺寸变化
+        if (window.ResizeObserver) {
+          const ro = new ResizeObserver(function() {
+            if (cm) cm.refresh();
+          });
+          ro.observe(editorBox);
+        }
       }
 
       function focusEditor() {
@@ -1745,10 +1752,14 @@
           clearLocal();
         }
 
-        isLoaded = true;
-        isDirty = false;
-        statusEl.textContent = '已加载';
-        updateStats();
+        setTimeout(function() {
+          if (cm) cm.refresh();
+        }, 50);
+        setTimeout(function() {
+          if (cm) cm.refresh();
+        }, 300);
+
+        focusEditor();
         
         // 【修复】双重 requestAnimationFrame 确保 DOM 已经完成 layout，再刷新 CodeMirror
         requestAnimationFrame(function() {
