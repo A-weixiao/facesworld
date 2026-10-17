@@ -56,36 +56,34 @@
     return { base: base, num: num };
   }
 
+  // 简单加个内存缓存，防止同一个页面刷新反复查
+  const siblingCache = {};
   function findSiblings(base) {
-    // 请求 index，找所有匹配 xxx-N 的页面
+    if (siblingCache[base]) return Promise.resolve(siblingCache[base]);
+
     const isDraftGroup = base.indexOf('/drafts/') === 0;
-    const url = isDraftGroup
-      ? '/api/drafts'
-      : '/api/pages';
+    const url = isDraftGroup ? '/api/drafts' : '/api/pages';
 
     return fetch(url, { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         let list = [];
-        if (Array.isArray(data)) list = data;                       // /api/drafts
-        else if (data && Array.isArray(data.pages)) list = data.pages; // /api/pages
+        if (Array.isArray(data)) list = data;
+        else if (data && Array.isArray(data.pages)) list = data.pages;
         else if (data && Array.isArray(data.drafts)) list = data.drafts;
 
-        const re = new RegExp('^' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-(\\d+)\\.html?$', 'i');
+        const safeBase = base.replace(/^\//, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp('^' + safeBase + '-part(\\d+)\\.html?$', 'i');
 
-        return list
-          .map(function (item) {
-            const p = String(item.path || '').replace(/^\//, '');
-            const match = p.match(re);
-            if (!match) return null;
-            return {
-              num: parseInt(match[1], 10),
-              path: item.path,
-              title: item.title || item.path
-            };
-          })
-          .filter(function (x) { return x; })
-          .sort(function (a, b) { return a.num - b.num; });
+        const result = list.map(function (item) {
+          const p = String(item.path || '').replace(/^\//, '');
+          const match = p.match(re);
+          if (!match) return null;
+          return { num: parseInt(match[1], 10), path: item.path, title: item.title || item.path };
+        }).filter(Boolean).sort(function (a, b) { return a.num - b.num; });
+        
+        siblingCache[base] = result;
+        return result;
       })
       .catch(function () { return null; });
   }
@@ -1295,83 +1293,69 @@
       function loadCodeMirror() {
         if (window.CodeMirror) return Promise.resolve();
         if (cmLoading) return cmLoading;
+
         cmLoading = new Promise(function(resolve, reject) {
-          // 强制用同步阻塞的方式确保 CSS 加载
+          // 1. 加载 CSS
           if (!document.querySelector('link[data-cm]')) {
-            // 1. 核心 CSS
             const link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = '/css/codemirror/codemirror.min.css';
+            link.href = '/js/vendor/codemirror/codemirror.min.css';
             link.setAttribute('data-cm', '1');
             document.head.appendChild(link);
             
-            // 2. 提示框 CSS
             const hintLink = document.createElement('link');
             hintLink.rel = 'stylesheet';
-            hintLink.href = '/css/codemirror/show-hint.min.css';
+            hintLink.href = '/js/vendor/codemirror/show-hint.min.css';
             document.head.appendChild(hintLink);
 
-            // 3. 搜索框与全屏 CSS
             const dialogLink = document.createElement('link');
             dialogLink.rel = 'stylesheet';
-            dialogLink.href = '/css/codemirror/dialog.min.css';
+            dialogLink.href = '/js/vendor/codemirror/dialog.min.css';
             document.head.appendChild(dialogLink);
 
             const fullLink = document.createElement('link');
             fullLink.rel = 'stylesheet';
-            fullLink.href = '/css/codemirror/fullscreen.min.css';
+            fullLink.href = '/js/vendor/codemirror/fullscreen.min.css';
             document.head.appendChild(fullLink);
           }
-          // 稍微延迟 100ms 等 CSS 应用，再加载 JS
-          setTimeout(function() {
-            const scripts = [
-              // 1. 核心与基础
-              '/js/vendor/codemirror/codemirror.min.js',
+
+          // 2. 加载 JS（核心串行，插件并行）
+          function loadScript(src) {
+            return new Promise(function(res) {
+              const s = document.createElement('script');
+              s.src = src;
+              s.onload = res; 
+              s.onerror = function() { console.warn('加载失败：' + src); res(); };
+              document.head.appendChild(s);
+            });
+          }
+
+          loadScript('/js/vendor/codemirror/codemirror.min.js').then(function() {
+            const plugins = [
               '/js/vendor/codemirror/xml.min.js',
               '/js/vendor/codemirror/javascript.min.js',
               '/js/vendor/codemirror/css.min.js',
               '/js/vendor/codemirror/htmlmixed.min.js',
-              
-              // 2. 匹配与折叠
               '/js/vendor/codemirror/matchbrackets.min.js',
               '/js/vendor/codemirror/matchtags.min.js',
               '/js/vendor/codemirror/foldcode.min.js',
               '/js/vendor/codemirror/foldgutter.min.js',
-              
-              // 3. 编辑增强
               '/js/vendor/codemirror/closetag.min.js',
               '/js/vendor/codemirror/closebrackets.min.js',
               '/js/vendor/codemirror/match-highlighter.min.js',
-              
-              // 4. 提示
               '/js/vendor/codemirror/show-hint.min.js',
               '/js/vendor/codemirror/xml-hint.min.js',
               '/js/vendor/codemirror/html-hint.min.js',
-              
-              // 5. 搜索与跳转
               '/js/vendor/codemirror/dialog.min.js',
               '/js/vendor/codemirror/searchcursor.min.js',
               '/js/vendor/codemirror/search.min.js',
               '/js/vendor/codemirror/jump-to-line.min.js',
-              
-              // 6. 全屏
               '/js/vendor/codemirror/fullscreen.min.js'
             ];
-            
-            let i = 0;
-            function next() {
-              if (i >= scripts.length) { resolve(); return; }
-              const s = document.createElement('script');
-              s.src = scripts[i++];
-              s.onload = next;
-              s.onerror = function() { 
-                console.warn('插件加载失败: ' + s.src); 
-                next(); // 如果某个插件挂了，不要让整个编辑器崩溃，继续加载下一个
-              };
-              document.head.appendChild(s);
-            }
-            next();
-          }, 100);
+            Promise.all(plugins.map(loadScript)).then(function() {
+              resolve();
+            });
+          });
         });
         return cmLoading;
       }
@@ -1405,7 +1389,7 @@
         <div class="page-source-edit-body" id="paSourceEditBody">
           <div class="page-source-edit-preview" id="paSourceEditPreviewBox" hidden>
             <iframe class="page-source-edit-iframe" id="paSourceEditIframe"
-                    sandbox="allow-scripts allow-same-origin"
+                    sandbox="allow-scripts"
                     title="预览"></iframe>
           </div>
           <div class="page-source-edit-editor" id="paSourceEditEditor"></div>
@@ -1448,6 +1432,8 @@
       let isLoaded = false;
       let statusTimer = null;
       let autosaveTimer = null;
+      let lastForceSave = Date.now();
+      let statsTimer = null;
       let pendingLocalContent = null;
 
       let cachedSkeleton = '';
@@ -1557,9 +1543,12 @@
 
       // ===== 字数 =====
       function updateStats() {
-        const text = getValue();
-        statsCharsEl.textContent = text.length + ' 字符';
-        statsLinesEl.textContent = (text === '' ? 0 : text.split('\n').length) + ' 行';
+        clearTimeout(statsTimer);
+        statsTimer = setTimeout(function() {
+          const text = getValue();
+          statsCharsEl.textContent = text.length + ' 字符';
+          statsLinesEl.textContent = (text === '' ? 0 : text.split('\n').length) + ' 行';
+        }, 500);
       }
 
       // ===== 本地自动保存 =====
@@ -1576,8 +1565,19 @@
         } catch (e) {}
       }
       function scheduleAutosave() {
+        const now = Date.now();
+        // 如果距离上次保存超过 15 秒（即使一直在打字），强制保存一次
+        if (now - lastForceSave > 15000) {
+          writeLocal();
+          lastForceSave = now;
+          return;
+        }
+        
         clearTimeout(autosaveTimer);
-        autosaveTimer = setTimeout(writeLocal, AUTOSAVE_DEBOUNCE);
+        autosaveTimer = setTimeout(function() {
+          writeLocal();
+          lastForceSave = Date.now();
+        }, AUTOSAVE_DEBOUNCE);
       }
       function clearLocal() {
         try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
@@ -1630,19 +1630,28 @@
         if (st !== null) html = replaceSec(html, STYLE_START_MARK, STYLE_END_MARK, st);
         if (ed !== null) html = replaceSec(html, EDIT_START_MARK, EDIT_END_MARK, ed);
         if (sc !== null) html = replaceSec(html, SCRIPT_START_MARK, SCRIPT_END_MARK, sc);
-        // 【修复】拦截预览框里的 <a> 标签点击，防止点一下链接整个预览框白屏
+        // 【修复】注入 <base>，让相对路径正常解析
+        // 草稿都在 /drafts/ 目录下，所以 base 指向 /drafts/
+        const injectHead = `<base href="${location.origin}/drafts/">`;
+        html = html.replace('<head>', '<head>' + injectHead);
+
+        // 拦截 a 标签
         const injectScript = `
           <script>
             document.addEventListener('click', function(e) {
               const a = e.target.closest('a');
               if (a && a.getAttribute('href') && !a.getAttribute('href').startsWith('#')) {
                 e.preventDefault();
-                alert('不要在预览模式里点击链接喵，点击链接不会进行跳转喵~');
               }
             });
           <\/script>
         `;
-        html = html.replace('</body>', injectScript + '</body>');
+        
+        if (html.indexOf('</body>') !== -1) {
+          html = html.replace('</body>', injectScript + '</body>');
+        } else {
+          html += injectScript; // 【修复】如果没有 body，直接追加到末尾
+        }
 
         return html;
       }
@@ -2629,7 +2638,9 @@
                 '重命名成功。\n\n页面已移至：/' + data.to + '\n\n即将跳转到新地址。',
                 { type: 'success' }
               );
-              location.href = '/' + data.to;
+              // 【修复】确保不会出现双斜杠 //
+              const targetPath = data.to.startsWith('/') ? data.to : '/' + data.to;
+              location.href = targetPage;
               return;
             }
             await fw.ui.alert('已保存。', { type: 'success' });
