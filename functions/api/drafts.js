@@ -324,6 +324,7 @@ ${themeLink}  <!-- STYLE_START -->
         <div class="page-title">${renderFaceInTitle(titleEsc)}</div>
         <!-- EDIT_START -->
         <!-- EDIT_END -->
+        </div>
       </div>
     </div>
 
