@@ -1993,21 +1993,36 @@
         const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
         const showFrame = !cu || cu.show_frame !== false;
 
+        // 辅助函数：给多行文本加上前缀空格
+        function indentText(text, spaces) {
+          if (!text) return '';
+          const pad = ' '.repeat(spaces);
+          return text.split('\n').map(line => line.trim() ? pad + line : '').join('\n');
+        }
+
         let serverContent;
         if (showFrame) {
           serverContent = contentRes.content;
         } else {
           const parts = [];
+          // 在标记内部加入换行和缩进，让编辑器里的代码看起来是排版过的
           if (contentRes.hasStyleBoundary) {
-            parts.push(STYLE_START_MARK); parts.push(contentRes.style || ''); parts.push(STYLE_END_MARK);
+            parts.push(STYLE_START_MARK);
+            parts.push(indentText((contentRes.style || '').trim(), 2));
+            parts.push(STYLE_END_MARK);
           }
           if (contentRes.hasEditBoundary) {
-            parts.push(EDIT_START_MARK); parts.push(contentRes.editable || ''); parts.push(EDIT_END_MARK);
+            parts.push(EDIT_START_MARK);
+            parts.push(indentText((contentRes.editable || '').trim(), 2));
+            parts.push(EDIT_END_MARK);
           }
           if (contentRes.hasScriptBoundary) {
-            parts.push(SCRIPT_START_MARK); parts.push(contentRes.script || ''); parts.push(SCRIPT_END_MARK);
+            parts.push(SCRIPT_START_MARK);
+            parts.push(indentText((contentRes.script || '').trim(), 2));
+            parts.push(SCRIPT_END_MARK);
           }
-          serverContent = parts.join('\n');
+          // 用两个换行分隔不同的块
+          serverContent = parts.join('\n\n');
         }
 
         // 初始化编辑器（CodeMirror 或 fallback）
@@ -2060,7 +2075,24 @@
             if (a === -1) return null;
             const b = text.indexOf(e, a + s.length);
             if (b === -1) return null;
-            return text.slice(a + s.length, b);
+            let content = text.slice(a + s.length, b);
+            
+            // 去除首尾的多余换行
+            content = content.replace(/^\n+|\n+$/g, '');
+            
+            // 自动检测并去掉整体缩进，防止把界面上的视觉空格写进源码
+            const lines = content.split('\n');
+            let minIndent = Infinity;
+            lines.forEach(line => {
+              if (!line.trim()) return; // 忽略空行
+              const match = line.match(/^(\s*)/);
+              if (match) minIndent = Math.min(minIndent, match[1].length);
+            });
+            if (minIndent > 0 && minIndent !== Infinity) {
+              content = lines.map(line => line.slice(minIndent)).join('\n');
+            }
+            
+            return content;
           }
           const st = extract(STYLE_START_MARK, STYLE_END_MARK);
           const ed = extract(EDIT_START_MARK, EDIT_END_MARK);
