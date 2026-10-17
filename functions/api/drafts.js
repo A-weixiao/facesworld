@@ -56,12 +56,13 @@ function buildThemePreviewHtml(themeId, meta) {
     '  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">',
     '  <title>' + titleEsc + ' · Face\'s World维基</title>',
     '  ' + S + ' src="/js/theme-init.js">' + E,
+    '  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>',
     '  <link rel="stylesheet" href="/css/common.css">',
-    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
-    '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">',
-    '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">',
-    '<link rel="manifest" href="/site.webmanifest">',
-    '<link rel="stylesheet" href="/css/' + themeId + '.css">',
+    '  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
+    '  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">',
+    '  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">',
+    '  <link rel="manifest" href="/site.webmanifest">',
+    '  <link rel="stylesheet" href="/css/' + themeId + '.css">',
     '</head>',
     '<body>',
     '  <aside class="left-sidebar" id="leftSidebar"></aside>',
@@ -214,11 +215,12 @@ function buildThemeShowcaseHtml(themeId, meta) {
     '  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">',
     '  <title>' + titleEsc + '板式 · Face\'s World维基</title>',
     '  ' + S + ' src="/js/theme-init.js">' + E,
+    '  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>',
     '  <link rel="stylesheet" href="/css/common.css">',
-    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
-    '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">',
-    '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">',
-    '<link rel="manifest" href="/site.webmanifest">',
+    '  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
+    '  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">',
+    '  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">',
+    '  <link rel="manifest" href="/site.webmanifest">',
     '  <link rel="stylesheet" href="/css/' + themeId + '.css">',
     '</head>',
     '<body>',
@@ -293,6 +295,7 @@ function buildDraftHtml(title, theme) {
   <title>${titleEsc} · Face's World维基</title>
   <meta name="description" content="Face's World维基 - ${titleEsc}">
   ${S} src="/js/theme-init.js">${E}
+  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/common.css">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
