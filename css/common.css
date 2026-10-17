@@ -2091,6 +2091,49 @@ html, body, .CodeMirror-vscrollbar, .CodeMirror-hscrollbar, .CodeMirror-scroll {
   border-left: 1px solid rgba(0, 0, 0, 0.1);
 }
 
+/* ===== 编辑器折叠栏与竖线 ===== */
+.page-source-edit-editor .CodeMirror-foldgutter {
+  width: 16px;
+}
+
+/* 折叠箭头的颜色（默认是黑色的，在深色模式下看不见） */
+.page-source-edit-editor .CodeMirror-foldgutter-open::after,
+.page-source-edit-editor .CodeMirror-foldgutter-folded::after {
+  color: #858585;
+  cursor: pointer;
+}
+.page-source-edit-editor .CodeMirror-foldgutter-open:hover::after,
+.page-source-edit-editor .CodeMirror-foldgutter-folded:hover::after {
+  color: #d4d4d4;
+}
+
+/* 折叠后的省略号样式 */
+.page-source-edit-editor .CodeMirror-foldmarker {
+  color: #569cd6;
+  text-shadow: none;
+  font-family: monospace;
+  font-size: 0.9em;
+  background: rgba(86, 156, 214, 0.15);
+  border-radius: 3px;
+  padding: 0 4px;
+  margin: 0 4px;
+  cursor: pointer;
+}
+
+/* 浅色主题适配 */
+[data-theme="light"] .page-source-edit-editor .CodeMirror-foldgutter-open::after,
+[data-theme="light"] .page-source-edit-editor .CodeMirror-foldgutter-folded::after {
+  color: #999;
+}
+[data-theme="light"] .page-source-edit-editor .CodeMirror-foldgutter-open:hover::after,
+[data-theme="light"] .page-source-edit-editor .CodeMirror-foldgutter-folded:hover::after {
+  color: #000;
+}
+[data-theme="light"] .page-source-edit-editor .CodeMirror-foldmarker {
+  color: #0000ff;
+  background: rgba(0, 0, 255, 0.1);
+}
+
 /* 预览按钮激活态 */
 .page-source-edit-btn.active {
   color: var(--text-primary);
@@ -4703,4 +4746,41 @@ a.iteration-nav-item:hover {
   border-color: var(--border-hover);
   font-weight: bold;
   cursor: default;
+}
+
+/* ===== CodeMirror 自动补全提示框 ===== */
+.CodeMirror-hints {
+  background: #1e1e1e !important;
+  border: 1px solid #333 !important;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3) !important;
+  font-family: 'JetBrains Mono', 'Courier New', Courier, monospace !important;
+  font-size: 0.82rem !important;
+  padding: 4px !important;
+  border-radius: 4px !important;
+  z-index: 9999;
+}
+
+.CodeMirror-hint {
+  color: #d4d4d4 !important;
+  padding: 4px 8px !important;
+  border-radius: 3px !important;
+}
+
+li.CodeMirror-hint-active {
+  background: #04395e !important;
+  color: #fff !important;
+}
+
+/* 浅色主题提示框 */
+[data-theme="light"] .CodeMirror-hints {
+  background: #ffffff !important;
+  border: 1px solid #ccc !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+}
+[data-theme="light"] .CodeMirror-hint {
+  color: #333 !important;
+}
+[data-theme="light"] li.CodeMirror-hint-active {
+  background: #add6ff !important;
+  color: #000 !important;
 }

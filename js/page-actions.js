@@ -1303,6 +1303,12 @@
             link.href = '/js/vendor/codemirror/codemirror.min.css';
             link.setAttribute('data-cm', '1');
             document.head.appendChild(link);
+            
+            // 新增提示框的 CSS
+            const hintLink = document.createElement('link');
+            hintLink.rel = 'stylesheet';
+            hintLink.href = '/js/vendor/codemirror/show-hint.min.css';
+            document.head.appendChild(hintLink);
           }
           
           // 稍微延迟 100ms 等 CSS 应用，再加载 JS，防止 JS 提前初始化导致没样式
@@ -1315,7 +1321,12 @@
             '/js/vendor/codemirror/htmlmixed.min.js',
             '/js/vendor/codemirror/matchbrackets.min.js',
             '/js/vendor/codemirror/matchtags.min.js',
-            '/js/vendor/codemirror/closetag.min.js'
+            '/js/vendor/codemirror/foldcode.min.js',
+            '/js/vendor/codemirror/foldgutter.min.js',
+            '/js/vendor/codemirror/closetag.min.js',
+            '/js/vendor/codemirror/show-hint.min.js',
+            '/js/vendor/codemirror/xml-hint.min.js',
+            '/js/vendor/codemirror/html-hint.min.js'
           ];
             let i = 0;
             function next() {
@@ -1662,11 +1673,19 @@
             matchBrackets: true,
             matchTags: { bothTags: true },
             autoCloseTags: true,
+            foldGutter: true,
+            gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"],
             indentUnit: tabSize,
             tabSize: tabSize,
             indentWithTabs: false,
             lineWrapping: false,
-            viewportMargin: Infinity // 强制渲染全部行
+            
+            // 新增：配置自动补全快捷键
+            extraKeys: {
+              "Ctrl-Space": "autocomplete",
+              "Ctrl-S": function() { save(); return false; },
+              "Cmd-S": function() { save(); return false; }
+            }
           });
           cm.on('change', onEditorChanged);
           cm.on('compositionstart', function() { composing = true; });
