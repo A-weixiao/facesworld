@@ -1639,7 +1639,6 @@
             tabSize: tabSize,
             indentWithTabs: false,
             lineWrapping: false,
-            viewportMargin: Infinity
           });
           cm.on('change', onEditorChanged);
           cm.on('compositionstart', function() { composing = true; });
