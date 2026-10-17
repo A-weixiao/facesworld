@@ -1752,21 +1752,26 @@
           clearLocal();
         }
 
-        setTimeout(function() {
+        isLoaded = true;
+        isDirty = false;
+        statusEl.textContent = '已加载';
+        updateStats();
+        
+        // 【修复黑屏】在随后的几帧里疯狂调用 refresh，直到浏览器把排版算对
+        let refreshCount = 0;
+        function forceRefresh() {
           if (cm) cm.refresh();
-        }, 50);
+          refreshCount++;
+          if (refreshCount < 10) {
+            requestAnimationFrame(forceRefresh);
+          }
+        }
+        requestAnimationFrame(forceRefresh);
+        
+        // 兜底：300ms 后再刷一次
         setTimeout(function() {
           if (cm) cm.refresh();
         }, 300);
-
-        focusEditor();
-        
-        // 【修复】双重 requestAnimationFrame 确保 DOM 已经完成 layout，再刷新 CodeMirror
-        requestAnimationFrame(function() {
-          requestAnimationFrame(function() {
-            if (cm) cm.refresh();
-          });
-        });
 
         focusEditor();
       }
