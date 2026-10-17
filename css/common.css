@@ -4784,3 +4784,7 @@ li.CodeMirror-hint-active {
   background: #add6ff !important;
   color: #000 !important;
 }
+
+.page-source-edit-editor .CodeMirror-cursor {
+  transition: top 0.1s ease, left 0.1s ease;
+}

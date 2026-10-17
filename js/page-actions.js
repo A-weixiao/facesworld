@@ -1298,43 +1298,76 @@
         cmLoading = new Promise(function(resolve, reject) {
           // 强制用同步阻塞的方式确保 CSS 加载
           if (!document.querySelector('link[data-cm]')) {
+            // 1. 核心 CSS
             const link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = '/js/vendor/codemirror/codemirror.min.css';
+            link.href = '/css/codemirror/codemirror.min.css';
             link.setAttribute('data-cm', '1');
             document.head.appendChild(link);
             
-            // 新增提示框的 CSS
+            // 2. 提示框 CSS
             const hintLink = document.createElement('link');
             hintLink.rel = 'stylesheet';
-            hintLink.href = '/js/vendor/codemirror/show-hint.min.css';
+            hintLink.href = '/css/codemirror/show-hint.min.css';
             document.head.appendChild(hintLink);
+
+            // 3. 搜索框与全屏 CSS
+            const dialogLink = document.createElement('link');
+            dialogLink.rel = 'stylesheet';
+            dialogLink.href = '/css/codemirror/dialog.min.css';
+            document.head.appendChild(dialogLink);
+
+            const fullLink = document.createElement('link');
+            fullLink.rel = 'stylesheet';
+            fullLink.href = '/css/codemirror/fullscreen.min.css';
+            document.head.appendChild(fullLink);
           }
-          
-          // 稍微延迟 100ms 等 CSS 应用，再加载 JS，防止 JS 提前初始化导致没样式
+          // 稍微延迟 100ms 等 CSS 应用，再加载 JS
           setTimeout(function() {
-          const scripts = [
-            '/js/vendor/codemirror/codemirror.min.js',
-            '/js/vendor/codemirror/xml.min.js',
-            '/js/vendor/codemirror/javascript.min.js',
-            '/js/vendor/codemirror/css.min.js',
-            '/js/vendor/codemirror/htmlmixed.min.js',
-            '/js/vendor/codemirror/matchbrackets.min.js',
-            '/js/vendor/codemirror/matchtags.min.js',
-            '/js/vendor/codemirror/foldcode.min.js',
-            '/js/vendor/codemirror/foldgutter.min.js',
-            '/js/vendor/codemirror/closetag.min.js',
-            '/js/vendor/codemirror/show-hint.min.js',
-            '/js/vendor/codemirror/xml-hint.min.js',
-            '/js/vendor/codemirror/html-hint.min.js'
-          ];
+            const scripts = [
+              // 1. 核心与基础
+              '/js/vendor/codemirror/codemirror.min.js',
+              '/js/vendor/codemirror/xml.min.js',
+              '/js/vendor/codemirror/javascript.min.js',
+              '/js/vendor/codemirror/css.min.js',
+              '/js/vendor/codemirror/htmlmixed.min.js',
+              
+              // 2. 匹配与折叠
+              '/js/vendor/codemirror/matchbrackets.min.js',
+              '/js/vendor/codemirror/matchtags.min.js',
+              '/js/vendor/codemirror/foldcode.min.js',
+              '/js/vendor/codemirror/foldgutter.min.js',
+              
+              // 3. 编辑增强
+              '/js/vendor/codemirror/closetag.min.js',
+              '/js/vendor/codemirror/closebrackets.min.js',
+              '/js/vendor/codemirror/match-highlighter.min.js',
+              
+              // 4. 提示
+              '/js/vendor/codemirror/show-hint.min.js',
+              '/js/vendor/codemirror/xml-hint.min.js',
+              '/js/vendor/codemirror/html-hint.min.js',
+              
+              // 5. 搜索与跳转
+              '/js/vendor/codemirror/dialog.min.js',
+              '/js/vendor/codemirror/searchcursor.min.js',
+              '/js/vendor/codemirror/search.min.js',
+              '/js/vendor/codemirror/jump-to-line.min.js',
+              
+              // 6. 全屏
+              '/js/vendor/codemirror/fullscreen.min.js'
+            ];
+            
             let i = 0;
             function next() {
               if (i >= scripts.length) { resolve(); return; }
               const s = document.createElement('script');
               s.src = scripts[i++];
               s.onload = next;
-              s.onerror = function() { reject(new Error('加载失败：' + s.src)); };
+              s.onerror = function() { 
+                console.warn('插件加载失败: ' + s.src); 
+                next(); // 如果某个插件挂了，不要让整个编辑器崩溃，继续加载下一个
+              };
               document.head.appendChild(s);
             }
             next();
@@ -1670,19 +1703,39 @@
             value: initialContent,
             mode: 'htmlmixed',
             lineNumbers: true,
+            
+            // 匹配与折叠
             matchBrackets: true,
             matchTags: { bothTags: true },
             autoCloseTags: true,
+            autoCloseBrackets: true,
             foldGutter: true,
             gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"],
+            
+            // 高亮当前行与选中词
+            styleActiveLine: true,
+            highlightSelectionMatches: { showToken: /\w/, annotateScrollbar: true },
+            
+            // 缩进设置
             indentUnit: tabSize,
             tabSize: tabSize,
             indentWithTabs: false,
             lineWrapping: false,
             
-            // 新增：配置自动补全快捷键
+            // 快捷键绑定
             extraKeys: {
               "Ctrl-Space": "autocomplete",
+              "Ctrl-F": "findPersistent",
+              "Cmd-F": "findPersistent",
+              "Ctrl-H": "replace",
+              "Cmd-Alt-F": "replace",
+              "Alt-G": "jumpToLine",
+              "F11": function(cm) {
+                cm.setOption("fullScreen", !cm.getOption("fullScreen"));
+              },
+              "Esc": function(cm) {
+                if (cm.getOption("fullScreen")) cm.setOption("fullScreen", false);
+              },
               "Ctrl-S": function() { save(); return false; },
               "Cmd-S": function() { save(); return false; }
             }
