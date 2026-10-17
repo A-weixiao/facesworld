@@ -4810,3 +4810,89 @@ li.CodeMirror-hint-active {
     min-height: 300px !important;
   }
 }
+
+/* ==========================================
+   VS Code 同款：搜索框与高亮体验
+   ========================================== */
+
+/* 1. 搜索对话框（伪装成右上角浮窗） */
+.CodeMirror-dialog {
+  position: absolute !important;
+  top: 10px !important;
+  right: 20px !important;
+  left: auto !important;
+  width: 320px !important;
+  background: #1e1e1e !important;
+  border: 1px solid #454545 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+  padding: 8px 12px !important;
+  z-index: 100 !important;
+  font-family: inherit !important;
+  font-size: 0.85rem !important;
+  color: #ccc !important;
+}
+
+[data-theme="light"] .CodeMirror-dialog {
+  background: #ffffff !important;
+  border-color: #c8c8c8 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+  color: #333 !important;
+}
+
+/* 搜索框内的输入框 */
+.CodeMirror-dialog input {
+  background: #3c3c3c !important;
+  border: 1px solid #555 !important;
+  color: #fff !important;
+  border-radius: 3px !important;
+  padding: 3px 6px !important;
+  outline: none !important;
+  font-family: inherit !important;
+}
+[data-theme="light"] .CodeMirror-dialog input {
+  background: #f3f3f3 !important;
+  border-color: #ddd !important;
+  color: #000 !important;
+}
+
+/* 搜索框内的按钮（上下箭头） */
+.CodeMirror-dialog button {
+  background: transparent !important;
+  border: none !important;
+  color: #ccc !important;
+  cursor: pointer;
+}
+[data-theme="light"] .CodeMirror-dialog button {
+  color: #555 !important;
+}
+
+/* 2. 当前搜索匹配项 (VS Code 橙色) */
+.cm-searching {
+  background-color: rgba(234, 92, 0, 0.33) !important;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(248, 201, 171, 0.5);
+}
+[data-theme="light"] .cm-searching {
+  background-color: rgba(255, 150, 0, 0.25) !important;
+  box-shadow: inset 0 0 0 1px rgba(200, 80, 0, 0.4);
+}
+
+/* 3. 划词选中高亮 (选中某个单词，其他同名单词微亮) */
+.CodeMirror-matchhighlight {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-radius: 2px;
+}
+[data-theme="light"] .CodeMirror-matchhighlight {
+  background: rgba(0, 0, 0, 0.08) !important;
+}
+
+/* 补充：如果选中了文本本身，文本背景为 VS Code 的深蓝 */
+.page-source-edit-editor .CodeMirror-selected,
+.page-source-edit-editor .CodeMirror-focused .CodeMirror-selected {
+  background: #264f78 !important;
+}
+[data-theme="light"] .page-source-edit-editor .CodeMirror-selected,
+[data-theme="light"] .page-source-edit-editor .CodeMirror-focused .CodeMirror-selected {
+  background: #add6ff !important;
+}
