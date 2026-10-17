@@ -1876,7 +1876,7 @@ img.acc-avatar {
   position: relative;
 }
 [data-theme="light"] .page-source-edit-editor {
-  background: #aaaaaa;
+  background: #ffffff;
   border-top: 1px solid #e5e5e5;
 }
 
@@ -1890,7 +1890,7 @@ img.acc-avatar {
   border: none;
 }
 [data-theme="light"] .page-source-edit-editor .CodeMirror {
-  background: #ffffff;
+  background: #aaaaaa;
   color: #000000;
 }
 
