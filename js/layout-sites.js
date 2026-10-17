@@ -86,7 +86,7 @@
       header: {
         title: '沙盒站',
         subtitle: '千仞高塔，筑基于此',
-        image: '/local--files/沙盒站头图.png'
+        image: null
       },
 
       sidebar: `
