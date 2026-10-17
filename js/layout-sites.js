@@ -40,14 +40,14 @@
           <ul data-grid="6">
             <li data-span="3"><a href="/">主页</a></li>
             <li data-span="3"><a href="https://sandbox.facesworld.gn0.cc/">沙盒站</a></li>
-            <li><a href="https://admin.facesworld.gn0.cc/">职员站</a></li>
+            <li data-span="6"><a href="https://admin.facesworld.gn0.cc/">职员站</a></li>
           </ul>
         </div>
         <div class="sidebar-section">
           <div class="section-title">社区</div>
           <ul data-grid="6">
-            <li><a href="/rules">站规</a></li>
-            <li><a href="/admin-guide">管理员守则</a></li>
+            <li data-span="6"><a href="/rules">站规</a></li>
+            <li data-span="6"><a href="/admin-guide">管理员守则</a></li>
           </ul>
         </div>
         <div class="sidebar-section" data-cols="2">
@@ -70,9 +70,9 @@
         <div class="sidebar-section">
           <div class="section-title">功能与管理</div>
           <ul data-grid="6">
-            <li><a href="/search">页面搜索</a></li>
-            <li><a href="/users">用户搜索</a></li>
-            <li><a href="/review">审核页</a></li>
+            <li data-span="6"><a href="/search">页面搜索</a></li>
+            <li data-span="6"><a href="/users">用户搜索</a></li>
+            <li data-span="6"><a href="/review">审核页</a></li>
           </ul>
         </div>
       `,
@@ -96,15 +96,15 @@
           <ul data-grid="6">
             <li data-span="3"><a href="https://facesworld.gn0.cc/">主页</a></li>
             <li data-span="3"><a href="/">沙盒站</a></li>
-            <li><a href="https://admin.facesworld.gn0.cc/">职员站</a></li>
+            <li data-span="6"><a href="https://admin.facesworld.gn0.cc/">职员站</a></li>
           </ul>
         </div>
         <div class="sidebar-section">
           <div class="section-title">创作</div>
           <ul data-grid="6"
-            <li><a href="/search">草稿搜索</a></li>
-            <li><a href="/tutorial">创作者教程</a></li>
-            <li><a href="/local--files">站内图片</a></li>
+            <li data-span="6"><a href="/search">草稿搜索</a></li>
+            <li data-span="6"><a href="/tutorial">创作者教程</a></li>
+            <li data-span="6"><a href="/local--files">站内图片</a></li>
           </ul>
         </div>
       `,
