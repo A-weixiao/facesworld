@@ -1729,7 +1729,7 @@
             indentWithTabs: false,
             lineWrapping: false,
             styleActiveLine: true,
-            highlightSelectionMatches: { minChars: 2, showToken: /\w/, annotateScrollbar: true },
+            highlightSelectionMatches: { minChars: 2, wordsOnly: false, annotateScrollbar: true },
             extraKeys: {
               "Ctrl-Space": "autocomplete",
               "Ctrl-F": "findPersistent",
