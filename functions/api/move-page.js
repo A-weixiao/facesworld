@@ -9,7 +9,7 @@ import {
 } from '../_lib/github.js';
 import {
   findCascadeMoves, renamePageFile,
-  renamePageInD1, renameInListNames
+  renamePageInD1
 } from '../_lib/page-rename.js';
 import {
   getPage, upsertPage, scheduleMirror
@@ -236,7 +236,6 @@ async function performMove(token, env, context, pagePath, target, user) {
         try {
           await renamePageFile(token, rb.to, rb.from);
           await renamePageInD1(env, rb.to, rb.from);
-          await renameInListNames(token, rb.to, rb.from);
         } catch (e2) {
           rollbackFailed++;
           console.error('[move-page] 回滚失败:', rb.from, '→', rb.to, ':', e2.message);
