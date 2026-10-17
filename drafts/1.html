@@ -13,13 +13,13 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="manifest" href="/site.webmanifest">
   <!-- STYLE_START -->
-<style>
-  /* 测试括号匹配和 CSS 高亮 */
-  body { color: #fff; }
-  .test-box {
-    border: 1px solid red;
-  }
-</style>
+  <style>
+    /* 测试括号匹配和 CSS 高亮 */
+    body { color: #fff; }
+    .test-box {
+      border: 1px solid red;
+    }
+  </style>
 <!-- STYLE_END -->
 </head>
 <body>
@@ -41,23 +41,23 @@
       <div class="region-content">
         <div class="page-title">1</div>
         <!-- EDIT_START -->
-<div class="test-box">
-  <h1>测试标题</h1>
-  <dv>
-    ()
-  </div>
-  <p>这是一段测试文本，用于测试折叠功能。</p>
-  <ul>
-    <li>列表项 1</li>
-    <li>列表项 2</li>
-  </ul>
-</div>
+          <div class="test-box">
+            <h1>测试标题</h1>
+            <dv>
+              ()
+            </div>
+            <p>这是一段测试文本，用于测试折叠功能。</p>
+            <ul>
+              <li>列表项 1</li>
+              <li>列表项 2</li>
+            </ul>
+          </div>
 
-<!-- 测试链接拦截，点击它不应该跳走 -->
-<a href="https://www.baidu.com">点击这个链接（应该被拦截）</a>
+          <!-- 测试链接拦截，点击它不应该跳走 -->
+          <a href="https://www.baidu.com">点击这个链接（应该被拦截）</a>
 
-<!-- 测试相对路径图片 -->
-<img src="/local--files/earth.jpg" alt="测试图片" width="100">
+          <!-- 测试相对路径图片 -->
+          <img src="/local--files/earth.jpg" alt="测试图片" width="100">
 <!-- EDIT_END -->
       </div>
     </div>
@@ -72,13 +72,13 @@
   <script src="/js/account.js"></script>
   <script src="/js/page-actions.js"></script>
   <!-- SCRIPT_START -->
-<script>
-  // 测试 JS 高亮和括号匹配
-  function testFunc() {
-    let arr = [1, 2, 3];
-    console.log("Hello World");
-  }
-</script>
+  <script>
+    // 测试 JS 高亮和括号匹配
+    function testFunc() {
+      let arr = [1, 2, 3];
+      console.log("Hello World");
+    }
+  </script>
 <!-- SCRIPT_END -->
 </body>
 </html>
