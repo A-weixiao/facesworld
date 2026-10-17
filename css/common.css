@@ -1847,23 +1847,26 @@ img.acc-avatar {
    特异性 (0,3,0) —— 稳赢 codemirror.css 里的 .cm-s-default .cm-xxx (0,2,0)
    ============================================================ */
 
-/* ===== 容器 ===== */
-.page-source-edit-editor {
-  background: var(--bg-body);
-  min-height: 200px;
+/* ===== 编辑器容器（彻底修复黑屏和高度） ===== */
+.page-source-edit-body {
+  display: flex;
+  flex-direction: column;
+  /* 给整个编辑区一个明确的高度 */
+  height: 65vh; 
 }
+
 .page-source-edit-editor {
+  flex: 1; 
+  display: flex;
+  flex-direction: column;
   background: var(--bg-body);
-  min-height: 300px;
-  /* 明确给外层一个高度范围 */
-  height: 50vh; 
-  max-height: 600px;
+  min-height: 0; /* flex 子项必须加这个才能正确滚动 */
   position: relative;
 }
 
 .page-source-edit-editor .CodeMirror {
-  /* 让 CodeMirror 撑满外层容器 */
-  height: 100%;
+  flex: 1;
+  height: 100% !important;
   background: var(--bg-body);
   color: var(--text-secondary);
   font-family: 'Courier New', Courier, monospace;
@@ -1873,9 +1876,59 @@ img.acc-avatar {
   border-radius: 0;
 }
 
+/* 确保内部滚动区撑满 */
 .page-source-edit-editor .CodeMirror-scroll {
-  /* 移除之前的 min-height/max-height，靠外层控制 */
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+
+/* ===== 预览区域 ===== */
+.page-source-edit-preview {
+  flex: 1; /* 和编辑器平分高度 */
   min-height: 0;
+  background: var(--bg-body);
+  border-bottom: 1px solid var(--border-light);
+}
+.page-source-edit-preview[hidden] { display: none; }
+
+.page-source-edit-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #fff;
+  display: block;
+}
+
+/* ===== 修复滚动条太丑的问题 ===== */
+/* 彻底干掉系统默认滚动条，换成细线 */
+.page-source-edit-editor .CodeMirror-vscrollbar::-webkit-scrollbar,
+.page-source-edit-editor .CodeMirror-hscrollbar::-webkit-scrollbar,
+.page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.page-source-edit-editor .CodeMirror-vscrollbar::-webkit-scrollbar-thumb,
+.page-source-edit-editor .CodeMirror-hscrollbar::-webkit-scrollbar-thumb,
+.page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: 4px;
+}
+.page-source-edit-editor .CodeMirror-vscrollbar::-webkit-scrollbar-thumb:hover,
+.page-source-edit-editor .CodeMirror-hscrollbar::-webkit-scrollbar-thumb:hover,
+.page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--border-hover);
+}
+.page-source-edit-editor .CodeMirror-vscrollbar::-webkit-scrollbar-track,
+.page-source-edit-editor .CodeMirror-hscrollbar::-webkit-scrollbar-track,
+.page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Firefox 滚动条兼容 */
+.page-source-edit-editor .CodeMirror-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-light) transparent;
 }
 
 /* 内容区 padding（默认 4px 0，此处收紧） */

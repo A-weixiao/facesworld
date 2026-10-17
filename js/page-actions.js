@@ -1347,12 +1347,12 @@
                  placeholder="编辑摘要（可选，会显示在历史记录里）" maxlength="80" autocomplete="off">
         </div>
         <div class="page-source-edit-body" id="paSourceEditBody">
-          <div class="page-source-edit-editor" id="paSourceEditEditor"></div>
           <div class="page-source-edit-preview" id="paSourceEditPreviewBox" hidden>
             <iframe class="page-source-edit-iframe" id="paSourceEditIframe"
                     sandbox="allow-scripts allow-same-origin"
                     title="预览"></iframe>
           </div>
+          <div class="page-source-edit-editor" id="paSourceEditEditor"></div>
         </div>
         <div class="page-source-edit-stats">
           <span id="paSourceEditStatsChars">0 字符</span>
@@ -1745,10 +1745,12 @@
         statusEl.textContent = '已加载';
         updateStats();
         
-        // 【修复】延迟 50ms 等 DOM 渲染完毕，强制刷新 CodeMirror
-        setTimeout(function() {
-          if (cm) cm.refresh();
-        }, 50);
+        // 【修复】双重 requestAnimationFrame 确保 DOM 已经完成 layout，再刷新 CodeMirror
+        requestAnimationFrame(function() {
+          requestAnimationFrame(function() {
+            if (cm) cm.refresh();
+          });
+        });
 
         focusEditor();
       }
