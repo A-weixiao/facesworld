@@ -1639,11 +1639,21 @@
             tabSize: tabSize,
             indentWithTabs: false,
             lineWrapping: false,
+            viewportMargin: Infinity // 强制渲染全部行
           });
           cm.on('change', onEditorChanged);
           cm.on('compositionstart', function() { composing = true; });
           cm.on('compositionend', function() { composing = false; onEditorChanged(); });
           updateLockedMarks();
+
+          // 【终极修复】延迟强制定型尺寸，并滚回顶部
+          setTimeout(function() {
+            if (cm) {
+              cm.setSize('100%', '500px');
+              cm.refresh();
+              cm.scrollTo(0, 0); // 防止内容被推到极下方
+            }
+          }, 100);
         } else {
           // Fallback：普通 textarea
           useFallback = true;
