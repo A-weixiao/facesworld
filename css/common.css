@@ -1850,8 +1850,6 @@ img.acc-avatar {
 /* ===== 编辑器容器 ===== */
 .page-source-edit-body {
   display: block;
-  background: var(--bg-body);
-  border-top: 1px solid var(--border-light);
 }
 
 /* 预览区域 */
@@ -1873,13 +1871,13 @@ img.acc-avatar {
 /* ===== 编辑器本体 ===== */
 .page-source-edit-editor {
   background: var(--bg-body);
-  position: relative;
 }
 
-/* 强制给 CodeMirror 定死高度，它就不会算塌陷了 */
+/* 让 CodeMirror 根据内容自动撑开 */
 .page-source-edit-editor .CodeMirror {
-  height: 50vh !important; /* 固定高度 */
-  min-height: 300px !important;
+  height: auto;
+  min-height: 400px;
+  max-height: 70vh;
   background: var(--bg-body);
   color: var(--text-secondary);
   font-family: 'Courier New', Courier, monospace;
@@ -1888,51 +1886,35 @@ img.acc-avatar {
   border: none;
 }
 
-/* ===== 彻底重写滚动条，干掉所有白色 ===== */
-
-/* 1. 把滚动条容器变成深色 */
-.page-source-edit-editor .CodeMirror-vscrollbar,
-.page-source-edit-editor .CodeMirror-hscrollbar {
-  background: var(--bg-body) !important; /* 干掉白条背景 */
-  outline: none !important;
+/* 内部滚动区 */
+.page-source-edit-editor .CodeMirror-scroll {
+  min-height: 400px;
+  max-height: 70vh;
 }
 
-/* 2. 针对 webkit 浏览器的滚动条本身 */
-.page-source-edit-editor .CodeMirror-vscrollbar::-webkit-scrollbar,
-.page-source-edit-editor .CodeMirror-hscrollbar::-webkit-scrollbar,
-.page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar {
-  width: 10px !important;
-  height: 10px !important;
-  background: var(--bg-body) !important;
+/* ===== 解决全站白条（包括最外层） ===== */
+/* 深色模式下，系统默认的白色滚动条太刺眼，统一改成深色 */
+body::-webkit-scrollbar,
+.CodeMirror-vscrollbar::-webkit-scrollbar,
+.CodeMirror-hscrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
-
-/* 3. 滚动条滑块（灰色） */
-.page-source-edit-editor .CodeMirror-vscrollbar::-webkit-scrollbar-thumb,
-.page-source-edit-editor .CodeMirror-hscrollbar::-webkit-scrollbar-thumb,
-.page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar-thumb {
-  background: var(--border-main) !important;
-  border-radius: 5px !important;
-  border: 2px solid var(--bg-body) !important; /* 利用深色边框留出间隙 */
+body::-webkit-scrollbar-track,
+.CodeMirror-vscrollbar::-webkit-scrollbar-track,
+.CodeMirror-hscrollbar::-webkit-scrollbar-track {
+  background: var(--bg-body);
 }
-
-/* 4. 滑块悬浮 */
-.page-source-edit-editor .CodeMirror-vscrollbar::-webkit-scrollbar-thumb:hover,
-.page-source-edit-editor .CodeMirror-hscrollbar::-webkit-scrollbar-thumb:hover,
-.page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--border-hover) !important;
+body::-webkit-scrollbar-thumb,
+.CodeMirror-vscrollbar::-webkit-scrollbar-thumb,
+.CodeMirror-hscrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-main);
+  border-radius: 4px;
 }
-
-/* 5. 滚动条轨道 */
-.page-source-edit-editor .CodeMirror-vscrollbar::-webkit-scrollbar-track,
-.page-source-edit-editor .CodeMirror-hscrollbar::-webkit-scrollbar-track,
-.page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar-track {
-  background: var(--bg-body) !important;
-}
-
-/* 6. Firefox 兼容 */
-.page-source-edit-editor .CodeMirror {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-main) var(--bg-body);
+body::-webkit-scrollbar-thumb:hover,
+.CodeMirror-vscrollbar::-webkit-scrollbar-thumb:hover,
+.CodeMirror-hscrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--border-hover);
 }
 
 /* 内容区 padding（默认 4px 0，此处收紧） */
