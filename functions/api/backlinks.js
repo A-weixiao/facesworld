@@ -3,9 +3,9 @@
 
 import { json } from '../_lib/auth.js';
 import { getInstallationToken, getFileRaw } from '../_lib/github.js';
+import { cachedJson } from '../_lib/cache.js';
 
 const CACHE_TTL = 30;
-const BACKLINKS_FILE = 'json/backlinks.json';
 
 function isValidPath(p) {
   return /^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
@@ -18,101 +18,50 @@ export async function onRequestGet(context) {
   if (!isValidPath(target)) return json({ error: '路径不合法' }, 400);
 
   const fullTarget = '/' + target;
+  const cacheKey = '/api/backlinks?path=' + target;
 
-  const cache = caches.default;
-  const cacheKey = new Request(
-    new URL('/api/backlinks?path=' + target, request.url).toString(),
-    { method: 'GET' }
-  );
-
-  try {
-    const cached = await cache.match(cacheKey);
-    if (cached) {
-      return new Response(await cached.text(), {
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'public, max-age=' + CACHE_TTL,
-          'X-Cache': 'HIT'
-        }
-      });
-    }
-  } catch (e) {
-    console.warn('[api/backlinks] cache.match 失败:', e.message);
-  }
-
-  let rawList = [];
-  try {
-    const token = await getInstallationToken(env);
-    const raw = await getFileRaw(token, BACKLINKS_FILE);
-    if (raw) {
-      let data;
-      try { data = JSON.parse(raw); }
-      catch (e) { data = null; }
-      if (data && typeof data === 'object' && !Array.isArray(data)) {
-        const list = data[fullTarget];
-        if (Array.isArray(list)) rawList = list;
-      }
-    }
-  } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
-  }
-
-  // 按 authorId 查当前用户名
-  const authorIds = [];
-  const seen = {};
-  rawList.forEach(function(item) {
-    const id = item && item.authorId;
-    if (id != null && !seen[id]) {
-      seen[id] = 1;
-      authorIds.push(id);
-    }
-  });
-
-  const usernameMap = {};
-  if (authorIds.length > 0) {
+  return cachedJson(context, cacheKey, CACHE_TTL, async () => {
+    let rawList = [];
     try {
-      const placeholders = authorIds.map(function() { return '?'; }).join(',');
-      const res = await env.DB.prepare(
-        'SELECT id, username FROM users WHERE id IN (' + placeholders + ')'
-      ).bind(...authorIds).all();
-      (res.results || []).forEach(function(u) {
-        usernameMap[u.id] = u.username;
-      });
+      const token = await getInstallationToken(env);
+      const raw = await getFileRaw(token, 'json/backlinks.json');
+      if (raw) {
+        let data = JSON.parse(raw);
+        if (data && typeof data === 'object' && !Array.isArray(data)) {
+          const list = data[fullTarget];
+          if (Array.isArray(list)) rawList = list;
+        }
+      }
     } catch (e) {
-      console.warn('[backlinks] 查询用户名失败:', e.message);
+      throw new Error(e.message || String(e));
     }
-  }
 
-  const backlinks = rawList.map(function(item) {
-    if (!item) return null;
+    const authorIds = [];
+    const seen = {};
+    rawList.forEach(function(item) {
+      const id = item && item.authorId;
+      if (id != null && !seen[id]) { seen[id] = 1; authorIds.push(id); }
+    });
 
-    const id = (item.authorId != null) ? item.authorId : null;
-    const authorName = (id != null && usernameMap[id]) ? usernameMap[id] : null;
-    // authorId 存在但查不到用户名 → 用户已注销
-    const authorDeleted = (id != null && !authorName);
-
-    return {
-      path: item.path,
-      title: item.title,
-      author: authorName,
-      authorId: id,
-      authorDeleted: authorDeleted
-    };
-  }).filter(function(x) { return x; });
-
-  const response = new Response(JSON.stringify({ backlinks: backlinks }), {
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'public, max-age=' + CACHE_TTL,
-      'X-Cache': 'MISS'
+    const usernameMap = {};
+    if (authorIds.length > 0) {
+      try {
+        const placeholders = authorIds.map(() => '?').join(',');
+        const res = await env.DB.prepare(
+          'SELECT id, username FROM users WHERE id IN (' + placeholders + ')'
+        ).bind(...authorIds).all();
+        (res.results || []).forEach(function(u) { usernameMap[u.id] = u.username; });
+      } catch (e) {}
     }
+
+    const backlinks = rawList.map(function(item) {
+      if (!item) return null;
+      const id = (item.authorId != null) ? item.authorId : null;
+      const authorName = (id != null && usernameMap[id]) ? usernameMap[id] : null;
+      const authorDeleted = (id != null && !authorName);
+      return { path: item.path, title: item.title, author: authorName, authorId: id, authorDeleted };
+    }).filter(x => x);
+
+    return { backlinks };
   });
-
-  try {
-    context.waitUntil(cache.put(cacheKey, response.clone()));
-  } catch (e) {
-    console.warn('[api/backlinks] cache.put 失败:', e.message);
-  }
-
-  return response;
 }

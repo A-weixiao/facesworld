@@ -1,35 +1,14 @@
 // GET /api/users-list —— 全站用户公开信息
 // Cache 60 秒
 
-import { json } from '../_lib/auth.js';
+import { cachedJson } from '../_lib/cache.js';
 
 const CACHE_TTL = 60;
 
 export async function onRequestGet(context) {
-  const { request, env } = context;
+  const { env } = context;
 
-  const cache = caches.default;
-  const cacheKey = new Request(
-    new URL('/api/users-list', request.url).toString(),
-    { method: 'GET' }
-  );
-
-  try {
-    const cached = await cache.match(cacheKey);
-    if (cached) {
-      return new Response(await cached.text(), {
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'public, max-age=' + CACHE_TTL,
-          'X-Cache': 'HIT'
-        }
-      });
-    }
-  } catch (e) {
-    console.warn('[users-list] cache.match 失败:', e.message);
-  }
-
-  try {
+  return cachedJson(context, '/api/users-list', CACHE_TTL, async () => {
     const res = await env.DB.prepare(
       'SELECT id, username, bio, avatar_url, is_owner, is_admin, former_owner, created_at ' +
       'FROM users ORDER BY created_at DESC'
@@ -47,23 +26,6 @@ export async function onRequestGet(context) {
         created_at: u.created_at || ''
       };
     });
-
-    const response = new Response(JSON.stringify({ users: users }), {
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'public, max-age=' + CACHE_TTL,
-        'X-Cache': 'MISS'
-      }
-    });
-
-    try {
-      context.waitUntil(cache.put(cacheKey, response.clone()));
-    } catch (e) {
-      console.warn('[users-list] cache.put 失败:', e.message);
-    }
-
-    return response;
-  } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
-  }
+    return { users };
+  });
 }

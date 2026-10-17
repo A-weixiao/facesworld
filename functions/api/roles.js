@@ -1,120 +1,44 @@
 // GET /api/roles —— 全站角色映射（id、用户名、头像、站长/管理员/旧站长列表）
 // Cache 10 秒。角色变更后最长 10 秒全站生效
 
-import { json } from '../_lib/auth.js';
+import { cachedJson } from '../_lib/cache.js';
 
 const CACHE_TTL = 10;
 
 export async function onRequestGet(context) {
-  const { request, env } = context;
+  const { env } = context;
 
-  const cache = caches.default;
-  const cacheKey = new Request(new URL('/api/roles', request.url).toString(), {
-    method: 'GET'
-  });
+  return cachedJson(context, '/api/roles', CACHE_TTL, async () => {
+    let roles = {
+      activeUserIds: [], activeUsernames: [], usernamesById: {}, avatars: {},
+      owners: [], admins: [], formerOwners: [],
+      avatarsById: {}, ownersById: [], adminsById: [], formerOwnersById: []
+    };
 
-  try {
-    const cached = await cache.match(cacheKey);
-    if (cached) {
-      const body = await cached.text();
-      return new Response(body, {
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'private, max-age=' + CACHE_TTL,
-          'X-Cache': 'HIT'
+    try {
+      const all = await env.DB.prepare(
+        'SELECT id, username, avatar_url, is_owner, is_admin, former_owner FROM users'
+      ).all();
+
+      const users = all.results || [];
+      users.forEach(function(u) {
+        roles.activeUserIds.push(u.id);
+        roles.activeUsernames.push(u.username);
+        roles.usernamesById[u.id] = u.username;
+        if (u.avatar_url) {
+          roles.avatars[u.username] = u.avatar_url;
+          roles.avatarsById[u.id] = u.avatar_url;
+        }
+        if (u.is_owner) {
+          roles.owners.push(u.username); roles.ownersById.push(u.id);
+        } else if (u.former_owner) {
+          roles.formerOwners.push(u.username); roles.formerOwnersById.push(u.id);
+        } else if (u.is_admin) {
+          roles.admins.push(u.username); roles.adminsById.push(u.id);
         }
       });
-    }
-  } catch (e) {
-    console.warn('[api/roles] cache.match 失败:', e.message);
-  }
+    } catch (e) {}
 
-  let roles = {
-    activeUserIds:    [],
-    activeUsernames:  [],
-    usernamesById:    {},
-    avatars:          {},
-    owners:           [],
-    admins:           [],
-    formerOwners:     [],
-    avatarsById:      {},
-    ownersById:       [],
-    adminsById:       [],
-    formerOwnersById: []
-  };
-
-  try {
-    const all = await env.DB.prepare(
-      'SELECT id, username, avatar_url, is_owner, is_admin, former_owner FROM users'
-    ).all();
-
-    const users = all.results || [];
-
-    const activeUserIds    = [];
-    const activeUsernames  = [];
-    const usernamesById    = {};
-    const avatars          = {};
-    const avatarsById      = {};
-    const owners           = [];
-    const ownersById       = [];
-    const admins           = [];
-    const adminsById       = [];
-    const formerOwners     = [];
-    const formerOwnersById = [];
-
-    users.forEach(function(u) {
-      activeUserIds.push(u.id);
-      activeUsernames.push(u.username);
-      usernamesById[u.id] = u.username;
-
-      if (u.avatar_url) {
-        avatars[u.username] = u.avatar_url;
-        avatarsById[u.id]   = u.avatar_url;
-      }
-
-      if (u.is_owner) {
-        owners.push(u.username);
-        ownersById.push(u.id);
-      } else if (u.former_owner) {
-        formerOwners.push(u.username);
-        formerOwnersById.push(u.id);
-      } else if (u.is_admin) {
-        admins.push(u.username);
-        adminsById.push(u.id);
-      }
-    });
-
-    roles = {
-      activeUserIds:    activeUserIds,
-      activeUsernames:  activeUsernames,
-      usernamesById:    usernamesById,
-      avatars:          avatars,
-      owners:           owners,
-      admins:           admins,
-      formerOwners:     formerOwners,
-      avatarsById:      avatarsById,
-      ownersById:       ownersById,
-      adminsById:       adminsById,
-      formerOwnersById: formerOwnersById
-    };
-  } catch (e) {
-    // 保持默认空结构
-  }
-
-  const body = JSON.stringify({ roles: roles });
-  const response = new Response(body, {
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'private, max-age=' + CACHE_TTL,
-      'X-Cache': 'MISS'
-    }
-  });
-
-  try {
-    context.waitUntil(cache.put(cacheKey, response.clone()));
-  } catch (e) {
-    console.warn('[api/roles] cache.put 失败:', e.message);
-  }
-
-  return response;
+    return { roles };
+  }, { cacheControl: 'private' });
 }

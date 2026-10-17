@@ -4,6 +4,7 @@
 
 import { json } from '../_lib/auth.js';
 import { getInstallationToken, getFileMeta } from '../_lib/github.js';
+import { cachedJson } from '../_lib/cache.js';
 
 const CACHE_TTL = 20;
 
@@ -16,52 +17,13 @@ export async function onRequestGet(context) {
     return json({ error: '路径不合法' }, 400);
   }
 
-  const cache = caches.default;
-  const cacheKey = new Request(
-    new URL('/api/page-version?path=' + path, request.url).toString(),
-    { method: 'GET' }
-  );
-
-  try {
-    const cached = await cache.match(cacheKey);
-    if (cached) {
-      return new Response(await cached.text(), {
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'public, max-age=' + CACHE_TTL,
-          'X-Cache': 'HIT'
-        }
-      });
-    }
-  } catch (e) {
-    console.warn('[page-version] cache.match 失败:', e.message);
-  }
-
-  try {
+  const res = await cachedJson(context, '/api/page-version?path=' + path, 20, async () => {
     const token = await getInstallationToken(env);
     const meta = await getFileMeta(token, path);
-
-    if (!meta || !meta.sha) {
-      return json({ error: '页面不存在' }, 404);
-    }
-
-    const body = JSON.stringify({ sha: meta.sha });
-    const response = new Response(body, {
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'public, max-age=' + CACHE_TTL,
-        'X-Cache': 'MISS'
-      }
-    });
-
-    try {
-      context.waitUntil(cache.put(cacheKey, response.clone()));
-    } catch (e) {
-      console.warn('[page-version] cache.put 失败:', e.message);
-    }
-
-    return response;
-  } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
-  }
+    return { sha: meta ? meta.sha : null };
+  });
+  
+  const data = await res.json();
+  if (!data.sha) return json({ error: '页面不存在' }, 404);
+  return json(data);
 }

@@ -27,85 +27,48 @@ function pickReviewers(env, userId) {
 }
 
 export async function onRequestGet(context) {
-  const { request, env } = context;
+  const { env } = context;
+  const cacheKey = '/api/local--files?v=2'; // 保留 v=2 避免旧缓存
 
-  const cache = caches.default;
-  // ?v=2：加了 uploader 字段，必须换 key 让旧缓存失效
-  const cacheKey = new Request(
-    new URL('/api/local--files?v=2', request.url).toString(),
-    { method: 'GET' }
-  );
+  return cachedJson(context, cacheKey, 15, async () => {
+    const token = await getInstallationToken(env);
+    const list = await listDir(token, 'local--files');
+    const rawFiles = Array.isArray(list)
+      ? list.filter(f => f && f.type === 'file' && f.name && IMG_EXT_RE.test(f.name))
+            .map(f => ({ name: f.name, url: '/local--files/' + f.name, size: f.size || 0 }))
+      : [];
+    rawFiles.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
 
-  let files = null;
-  try {
-    const cached = await cache.match(cacheKey);
-    if (cached) {
-      const obj = await cached.json();
-      files = obj.files;
-    }
-  } catch (e) {}
-
-  if (!files) {
-    try {
-      const token = await getInstallationToken(env);
-      const list = await listDir(token, 'local--files');
-      const rawFiles = Array.isArray(list)
-        ? list.filter(function(f) { return f && f.type === 'file' && f.name && IMG_EXT_RE.test(f.name); })
-            .map(function(f) {
-              return { name: f.name, url: '/local--files/' + f.name, size: f.size || 0 };
-            })
-        : [];
-      rawFiles.sort(function(a, b) { return a.name.localeCompare(b.name, 'zh-CN'); });
-
-      // 批量查上传者
-      const uploaderMap = {};
-      if (rawFiles.length) {
-        try {
-          const names = rawFiles.map(function(f) { return f.name; });
-          // D1 参数上限较宽，但一次 200 个更安全
-          const CHUNK = 200;
-          for (let i = 0; i < names.length; i += CHUNK) {
-            const slice = names.slice(i, i + CHUNK);
-            const ph = slice.map(function() { return '?'; }).join(',');
-            const rows = await env.DB.prepare(
-              'SELECT name, uploader_id, uploader_name FROM local_files WHERE name IN (' + ph + ')'
-            ).bind.apply(null, slice).all();
-            (rows.results || []).forEach(function(r) {
-              uploaderMap[r.name] = {
-                uploaderId: r.uploader_id,
-                uploaderName: r.uploader_name
-              };
-            });
-          }
-        } catch (e) {
-          console.warn('[local--files] 查 uploader 失败:', e.message);
+    const uploaderMap = {};
+    if (rawFiles.length) {
+      try {
+        const names = rawFiles.map(f => f.name);
+        const CHUNK = 200;
+        for (let i = 0; i < names.length; i += CHUNK) {
+          const slice = names.slice(i, i + CHUNK);
+          const ph = slice.map(() => '?').join(',');
+          const rows = await env.DB.prepare(
+            'SELECT name, uploader_id, uploader_name FROM local_files WHERE name IN (' + ph + ')'
+          ).bind(...slice).all();
+          (rows.results || []).forEach(function(r) {
+            uploaderMap[r.name] = { uploaderId: r.uploader_id, uploaderName: r.uploader_name };
+          });
         }
+      } catch (e) {
+        console.warn('[local--files] 查 uploader 失败:', e.message);
       }
-
-      files = rawFiles.map(function(f) {
-        const u = uploaderMap[f.name] || {};
-        return {
-          name: f.name,
-          url: f.url,
-          size: f.size,
-          uploaderId: u.uploaderId != null ? u.uploaderId : null,
-          uploaderName: u.uploaderName || null
-        };
-      });
-
-      const resp = new Response(JSON.stringify({ files: files }), {
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'public, max-age=' + CACHE_TTL
-        }
-      });
-      try { context.waitUntil(cache.put(cacheKey, resp.clone())); } catch (e) {}
-    } catch (e) {
-      return json({ error: e.message || String(e) }, 500);
     }
-  }
 
-  return json({ files: files });
+    const files = rawFiles.map(function(f) {
+      const u = uploaderMap[f.name] || {};
+      return {
+        name: f.name, url: f.url, size: f.size,
+        uploaderId: u.uploaderId != null ? u.uploaderId : null,
+        uploaderName: u.uploaderName || null
+      };
+    });
+    return { files };
+  });
 }
 
 export async function onRequestPost(context) {
