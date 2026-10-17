@@ -101,17 +101,21 @@ export async function onRequestPost(context) {
     // 3.5 清理孤立的 drafts/*-edit-*.html
     const orphanDrafts = [];
     try {
+      let draftsLoaded = false;
       const officialDrafts = {};
       try {
         const dRes = await env.DB.prepare('SELECT path FROM drafts').all();
         (dRes.results || []).forEach(function(d) {
           if (d && d.path) officialDrafts[d.path] = 1;
         });
+        draftsLoaded = true;
       } catch (e) {
         console.warn('[cleanup] 读 drafts 表失败:', e.message);
       }
 
-      const files = await listDir(token, 'drafts');
+      // drafts 表读失败时跳过 edit-copy 清理 —— 否则 officialDrafts 为空，
+      // 所有 edit-copy 都会被当成孤儿删掉。宁可漏清理一轮，不可误删。
+      const files = draftsLoaded ? await listDir(token, 'drafts') : null;
       if (Array.isArray(files)) {
         for (let fi = 0; fi < files.length; fi++) {
           const f = files[fi];

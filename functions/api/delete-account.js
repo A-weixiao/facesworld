@@ -5,7 +5,9 @@
 // 前端通过 /api/roles 的 activeUserIds 判断用户已注销，渲染成 "de-registered"。
 // 注销后用户名可被新用户重新注册，旧页面的作者不会指向新用户（id 不同）。
 
-import { json, requireLogin, readJsonBody, hashPassword } from '../_lib/auth.js';
+import {
+  json, requireLogin, readJsonBody, hashPassword, makeClearCookie
+} from '../_lib/auth.js';
 import {
   getInstallationToken, getFileMeta, deleteFile
 } from '../_lib/github.js';

@@ -2810,7 +2810,7 @@
               );
               // 【修复】确保不会出现双斜杠 //
               const targetPath = data.to.startsWith('/') ? data.to : '/' + data.to;
-              location.href = targetPage;
+              location.href = targetPath;
               return;
             }
             await fw.ui.alert('已保存。', { type: 'success' });

@@ -261,7 +261,17 @@ export async function onRequestPost(context) {
 
         if (parentAuthor && parentAuthor.author_id !== user.id) {
           const mentions = extractMentions(content);
-          const alreadyMentioned = mentions.indexOf(parentAuthor.author) !== -1;
+          // 用 authorId 查当前用户名，而不是 parentAuthor.author 快照。
+          // 评论作者改过名后，快照名和当前名不一致，@ 提及判断会失效 →
+          // 先发"回复通知"，@ 提及又发一条，重复打扰。
+          let parentUsername = parentAuthor.author || '';
+          try {
+            const pRow = await env.DB.prepare(
+              'SELECT username FROM users WHERE id = ?'
+            ).bind(parentAuthor.author_id).first();
+            if (pRow && pRow.username) parentUsername = pRow.username;
+          } catch (e) {}
+          const alreadyMentioned = parentUsername && mentions.indexOf(parentUsername) !== -1;
 
           if (!alreadyMentioned) {
             const prefs = await env.DB.prepare(
@@ -290,7 +300,14 @@ export async function onRequestPost(context) {
         const page = await getPage(env, path);
         if (page && page.authorId != null && page.authorId !== user.id) {
           const mentions = extractMentions(content);
-          const authorName = page.author || '';
+          // 同样用 authorId 查当前名，避免快照名过期导致的重复通知
+          let authorName = page.author || '';
+          try {
+            const aRow = await env.DB.prepare(
+              'SELECT username FROM users WHERE id = ?'
+            ).bind(page.authorId).first();
+            if (aRow && aRow.username) authorName = aRow.username;
+          } catch (e) {}
           const alreadyMentioned = authorName && mentions.indexOf(authorName) !== -1;
 
           if (!alreadyMentioned) {

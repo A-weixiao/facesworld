@@ -134,12 +134,26 @@ export async function onRequestPost(context) {
     return json({ error: '缺少内容' }, 400);
   }
 
-  const incoming = hasStyle ? body.style
-                  : hasEditable ? body.editable
-                  : hasScript ? body.script
-                  : body.content;
-  if (incoming.length > MAX_CONTENT) {
-    return json({ error: '内容过大（上限 1MB）' }, 413);
+  // 防御：content 与 style/editable/script 是互斥的两种写法。
+  //   content   → 完整覆盖整个文件
+  //   style 等  → 只覆盖对应标记区段，其余保留
+  // 同时传会让调用方误以为 content 也被写入，实际被丢弃。
+  if (hasContent && (hasStyle || hasEditable || hasScript)) {
+    return json({
+      error: 'content 与 style/editable/script 不能同时提交。完整写入请只传 content；局部写入请只传 style/editable/script。'
+    }, 400);
+  }
+
+  // 检查所有传入字段的大小，而不只是第一个非空字段。
+  // 原实现只校验 incoming（第一个命中的字段），局部写时如果有多个
+  // 字段（比如 style + editable），第二个字段超限不会被拦截。
+  const FIELD_NAMES = ['style', 'editable', 'script', 'content'];
+  for (let i = 0; i < FIELD_NAMES.length; i++) {
+    const name = FIELD_NAMES[i];
+    const val = body[name];
+    if (typeof val === 'string' && val.length > MAX_CONTENT) {
+      return json({ error: name + ' 内容过大（上限 1MB）' }, 413);
+    }
   }
 
   try {
@@ -154,6 +168,12 @@ export async function onRequestPost(context) {
 
     // 完整内容直接写
     if (hasContent && !hasStyle && !hasEditable && !hasScript) {
+      // 防御：拒绝空内容。完整写入是"覆盖整个文件"，
+      // 传空字符串会把页面清空，且 GitHub commit 后前端无感。
+      // 如果确实要清空页面，应该在编辑器里至少保留骨架。
+      if (body.content === '') {
+        return json({ error: '内容不能为空。如需清空页面，请至少保留页面骨架。' }, 400);
+      }
       finalContent = body.content;
     } else {
       // 局部写：读原文 + 拼接

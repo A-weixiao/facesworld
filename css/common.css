@@ -4932,16 +4932,23 @@ li.CodeMirror-hint-active {
 
 /* 进阶 1：缩进参考线 */
 .page-source-edit-editor .CodeMirror .cm-indent-guides {
-  background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAMCAYAAACji9dXAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAcSURBVBhXY3jP8P8/AwPDfwYQ+5zhPwMDAwMDAG2bC7n86h3iAAAAAElFTkSuQmCC);
-  background-position: left top;
-  background-repeat: repeat-y;
-  background-size: 1px 100%;
-  opacity: 0.15;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(2ch - 1px),
+    rgba(255, 255, 255, 0.15) calc(2ch - 1px),
+    rgba(255, 255, 255, 0.15) 2ch
+  );
 }
 
 [data-theme="light"] .page-source-edit-editor .CodeMirror .cm-indent-guides {
-  opacity: 0.08; /* 浅色模式下淡一点 */
-  /* 浅色模式可能需要反色的图片，但这张暗色的在浅色下也能看 */
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(2ch - 1px),
+    rgba(0, 0, 0, 0.15) calc(2ch - 1px),
+    rgba(0, 0, 0, 0.15) 2ch
+  );
 }
 
 /* 进阶 2：括号匹配视觉增强 */
