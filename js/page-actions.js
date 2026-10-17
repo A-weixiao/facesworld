@@ -1294,38 +1294,35 @@
         if (window.CodeMirror) return Promise.resolve();
         if (cmLoading) return cmLoading;
 
-        cmLoading = new Promise(function(resolve, reject) {
-          // 1. 加载 CSS
+        cmLoading = new Promise(function(resolve) {
+          // 1. 加载 CSS（根据你的目录结构调整为 css/codemirror/ 且不带 .min）
           if (!document.querySelector('link[data-cm]')) {
-            const link = document.createElement('link');
-            link.rel = 'stylesheet';
-            link.href = '/js/vendor/codemirror/codemirror.min.css';
-            link.setAttribute('data-cm', '1');
-            document.head.appendChild(link);
-            
-            const hintLink = document.createElement('link');
-            hintLink.rel = 'stylesheet';
-            hintLink.href = '/js/vendor/codemirror/show-hint.min.css';
-            document.head.appendChild(hintLink);
-
-            const dialogLink = document.createElement('link');
-            dialogLink.rel = 'stylesheet';
-            dialogLink.href = '/js/vendor/codemirror/dialog.min.css';
-            document.head.appendChild(dialogLink);
-
-            const fullLink = document.createElement('link');
-            fullLink.rel = 'stylesheet';
-            fullLink.href = '/js/vendor/codemirror/fullscreen.min.css';
-            document.head.appendChild(fullLink);
+            const cssFiles = [
+              '/css/codemirror/codemirror.min.css',
+              '/css/codemirror/show-hint.min.css',
+              '/css/codemirror/dialog.css',
+              '/css/codemirror/fullscreen.css',
+              '/css/codemirror/foldgutter.min.css'
+            ];
+            cssFiles.forEach(function(href) {
+              const link = document.createElement('link');
+              link.rel = 'stylesheet';
+              link.href = href;
+              link.setAttribute('data-cm', '1');
+              document.head.appendChild(link);
+            });
           }
 
-          // 2. 加载 JS（核心串行，插件并行）
+          // 2. 加载 JS（按截图你的文件名很多没有 .min）
           function loadScript(src) {
             return new Promise(function(res) {
               const s = document.createElement('script');
               s.src = src;
               s.onload = res; 
-              s.onerror = function() { console.warn('加载失败：' + src); res(); };
+              s.onerror = function() { 
+                console.warn('插件加载失败，忽略: ' + src); 
+                res(); // 容错，防止卡死
+              };
               document.head.appendChild(s);
             });
           }
@@ -1337,20 +1334,29 @@
               '/js/vendor/codemirror/css.min.js',
               '/js/vendor/codemirror/htmlmixed.min.js',
               '/js/vendor/codemirror/matchbrackets.min.js',
-              '/js/vendor/codemirror/matchtags.min.js',
+              
+              // 折叠相关（补上 xml-fold.min.js）
               '/js/vendor/codemirror/foldcode.min.js',
+              '/js/vendor/codemirror/xml-fold.min.js', 
               '/js/vendor/codemirror/foldgutter.min.js',
+              '/js/vendor/codemirror/matchtags.min.js', 
+              
+              // 编辑增强（补上 closebrackets.min.js）
               '/js/vendor/codemirror/closetag.min.js',
               '/js/vendor/codemirror/closebrackets.min.js',
-              '/js/vendor/codemirror/match-highlighter.min.js',
+              '/js/vendor/codemirror/match-highlighter.js', 
+              
+              // 提示（对应你图里的文件名）
               '/js/vendor/codemirror/show-hint.min.js',
               '/js/vendor/codemirror/xml-hint.min.js',
               '/js/vendor/codemirror/html-hint.min.js',
-              '/js/vendor/codemirror/dialog.min.js',
-              '/js/vendor/codemirror/searchcursor.min.js',
-              '/js/vendor/codemirror/search.min.js',
-              '/js/vendor/codemirror/jump-to-line.min.js',
-              '/js/vendor/codemirror/fullscreen.min.js'
+              
+              // 搜索与全屏
+              '/js/vendor/codemirror/dialog.js',
+              '/js/vendor/codemirror/searchcursor.js',
+              '/js/vendor/codemirror/search.js',
+              '/js/vendor/codemirror/jump-to-line.js',
+              '/js/vendor/codemirror/fullscreen.js'
             ];
             Promise.all(plugins.map(loadScript)).then(function() {
               resolve();
@@ -1712,26 +1718,20 @@
             value: initialContent,
             mode: 'htmlmixed',
             lineNumbers: true,
-            
-            // 匹配与折叠
             matchBrackets: true,
             matchTags: { bothTags: true },
             autoCloseTags: true,
             autoCloseBrackets: true,
             foldGutter: true,
             gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"],
-            
-            // 高亮当前行与选中词
             styleActiveLine: true,
             highlightSelectionMatches: { showToken: /\w/, annotateScrollbar: true },
-            
-            // 缩进设置
             indentUnit: tabSize,
             tabSize: tabSize,
             indentWithTabs: false,
             lineWrapping: false,
-            
-            // 快捷键绑定
+            styleActiveLine: true,
+            highlightSelectionMatches: { showToken: /\w/, annotateScrollbar: true },
             extraKeys: {
               "Ctrl-Space": "autocomplete",
               "Ctrl-F": "findPersistent",
@@ -1739,12 +1739,8 @@
               "Ctrl-H": "replace",
               "Cmd-Alt-F": "replace",
               "Alt-G": "jumpToLine",
-              "F11": function(cm) {
-                cm.setOption("fullScreen", !cm.getOption("fullScreen"));
-              },
-              "Esc": function(cm) {
-                if (cm.getOption("fullScreen")) cm.setOption("fullScreen", false);
-              },
+              "F11": function(cm) { cm.setOption("fullScreen", !cm.getOption("fullScreen")); },
+              "Esc": function(cm) { if (cm.getOption("fullScreen")) cm.setOption("fullScreen", false); },
               "Ctrl-S": function() { save(); return false; },
               "Cmd-S": function() { save(); return false; }
             }
