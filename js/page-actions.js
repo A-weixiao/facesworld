@@ -1757,21 +1757,9 @@
         statusEl.textContent = '已加载';
         updateStats();
         
-        // 【修复黑屏】在随后的几帧里疯狂调用 refresh，直到浏览器把排版算对
-        let refreshCount = 0;
-        function forceRefresh() {
-          if (cm) cm.refresh();
-          refreshCount++;
-          if (refreshCount < 10) {
-            requestAnimationFrame(forceRefresh);
-          }
-        }
-        requestAnimationFrame(forceRefresh);
-        
-        // 兜底：300ms 后再刷一次
-        setTimeout(function() {
-          if (cm) cm.refresh();
-        }, 300);
+        // 【修复黑屏】等 DOM 渲染完毕，再唤醒编辑器
+        setTimeout(function() { if (cm) cm.refresh(); }, 100);
+        setTimeout(function() { if (cm) cm.refresh(); }, 500);
 
         focusEditor();
       }
