@@ -9,6 +9,12 @@
 (function M9_pageActions() {
   'use strict';
 
+  // 【核心修复】如果是被嵌套在 iframe 里（比如实时预览框），直接退出！
+  // 防止预览页面里再次生成“编辑源代码”按钮，造成无限套娃和事件失效。
+  if (window.self !== window.top) {
+    return;
+  }
+
   const esc = window.fw.esc;
   const escapeAttr = window.fw.escapeAttr;
 
@@ -1579,6 +1585,20 @@
         if (st !== null) html = replaceSec(html, STYLE_START_MARK, STYLE_END_MARK, st);
         if (ed !== null) html = replaceSec(html, EDIT_START_MARK, EDIT_END_MARK, ed);
         if (sc !== null) html = replaceSec(html, SCRIPT_START_MARK, SCRIPT_END_MARK, sc);
+        // 【修复】拦截预览框里的 <a> 标签点击，防止点一下链接整个预览框白屏
+        const injectScript = `
+          <script>
+            document.addEventListener('click', function(e) {
+              const a = e.target.closest('a');
+              if (a && a.getAttribute('href') && !a.getAttribute('href').startsWith('#')) {
+                e.preventDefault();
+                alert('不要在预览模式里点击链接喵，点击链接不会进行跳转喵~');
+              }
+            });
+          <\/script>
+        `;
+        html = html.replace('</body>', injectScript + '</body>');
+
         return html;
       }
       function refreshPreview() {
