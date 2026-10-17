@@ -39,11 +39,12 @@
   // 命名约定：xxx-1.html / xxx-2.html / xxx-3.html
   // 检测到当前页是迭代页 → 找到同组的所有页 → 顶部/底部注入导航
   function detectIteration() {
-    const m = pagePath.match(/^(.*?)-(\d+)\.html?$/i);
+    // 匹配 xxx-part1.html / xxx-part2.html
+    const m = pagePath.match(/^(.*?)-part(\d+)\.html?$/i);
     if (!m) return null;
 
     const base = m[1];          // "xxx"
-    const num = parseInt(m[2], 10); // 3
+    const num = parseInt(m[2], 10); // 1
     if (!isFinite(num) || num < 1) return null;
 
     return { base: base, num: num };
