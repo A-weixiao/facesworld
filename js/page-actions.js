@@ -2183,13 +2183,23 @@
         pendingLocalContent = null;
       });
 
-      // ===== 设备检测：是否为触控设备（手机/平板） =====
-      const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      // ===== 设备检测：精准识别手机/平板 =====
+      // 使用 UA 判断，避免带触屏的 Windows 电脑被误判为移动设备
+      const ua = navigator.userAgent.toLowerCase();
+      const isMobileUA = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile/i.test(ua);
+      // 如果不是手机 UA，但屏幕很小（比如折叠屏或者小窗口），也算移动端
+      const isSmallScreen = window.innerWidth <= 768;
+      
+      const isTouchDevice = isMobileUA || isSmallScreen;
+      
       const fullScreenBtn = panel.querySelector('#paFullScreenBtn');
+      const shortcutBtnEl = panel.querySelector('#paShortcutBtn');
       
       if (isTouchDevice) {
+        // 手机/平板：显示全屏按钮，隐藏快捷键
         fullScreenBtn.style.display = 'inline-flex';
         fullScreenBtn.style.alignItems = 'center';
+        if (shortcutBtnEl) shortcutBtnEl.style.display = 'none';
         
         fullScreenBtn.addEventListener('click', function() {
           if (!cm) return;
@@ -2198,11 +2208,12 @@
           setTimeout(() => { cm.refresh(); }, 100);
         });
       } else {
-        const shortcutBtnEl = panel.querySelector('#paShortcutBtn');
+        // 桌面设备：显示快捷键，隐藏全屏按钮
         if (shortcutBtnEl) {
           shortcutBtnEl.style.display = 'inline-flex';
           shortcutBtnEl.style.alignItems = 'center';
         }
+        fullScreenBtn.style.display = 'none';
       }
 
       // ===== 快捷键弹窗逻辑 =====
