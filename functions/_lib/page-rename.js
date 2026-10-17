@@ -4,11 +4,9 @@
 //   move-page.js     — 移动页面时的级联下推与回滚
 
 import {
-  getFileMeta, getFileRaw, putFile, deleteFile, safeUpdate
+  getFileMeta, getFileRaw, putFile, deleteFile
 } from './github.js';
-import { formatJsonArray } from './auth.js';
 
-const LIST_NAMES_FILE = 'json/list-names.json';
 const MAX_CASCADE = 20;
 
 // 下推规则：
@@ -83,7 +81,6 @@ export async function cascadePushDown(token, env, path) {
     const mv = moves[i];
     await renamePageFile(token, mv.from, mv.to);
     await renamePageInD1(env, mv.from, mv.to);
-    await renameInListNames(token, mv.from, mv.to);
   }
 
   return { count: moves.length };
@@ -94,5 +91,4 @@ export async function cascadePushDown(token, env, path) {
 export async function renameSinglePage(token, env, from, to) {
   await renamePageFile(token, from, to);
   await renamePageInD1(env, from, to);
-  await renameInListNames(token, from, to);
 }

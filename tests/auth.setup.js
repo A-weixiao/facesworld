@@ -1,6 +1,6 @@
 // 全局 setup：只登录一次，把 Cookie 存到文件
 // 其他测试从文件恢复，不再重新登录
-import { test as setup, expect } from '@playwright/test';
+import { test as setup } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';

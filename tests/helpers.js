@@ -1,5 +1,4 @@
 // 测试常用封装：登录 / 登出 / 弹窗 / 唯一名 / API 快捷方法
-import { expect } from '@playwright/test';
 
 // 时间戳 + 随机后缀，避免重复运行的命名冲突
 export function uniqueSuffix() {

@@ -36,7 +36,7 @@ export async function onRequestPost(context) {
     if (!user.is_owner) {
       return json({ error: '只有站长可以撤销警告' }, 403);
     }
-    return await handleRevoke(env, user, body);
+    return await handleRevoke(context, env, user, body);
   }
 
   const targetId = Number(body.targetId);
@@ -101,7 +101,7 @@ export async function onRequestPost(context) {
   }
 }
 
-async function handleRevoke(env, user, body) {
+async function handleRevoke(context, env, user, body) {
   const id = Number(body.id);
   if (!Number.isFinite(id) || id <= 0 || id !== Math.floor(id)) {
     return json({ error: 'ID 不正确' }, 400);

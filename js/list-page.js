@@ -17,7 +17,6 @@
   'use strict';
 
   const MAX_NUM = 99;
-  const MAX_SUB = 99;
 
   function escRe(s) {
     return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -94,7 +93,6 @@
       });
 
       groups.forEach(function(g) {
-        const mainRe = new RegExp('^' + escRe(g.prefix) + '-(\\d+)\\.html?$', 'i');
         const subRe  = new RegExp('^' + escRe(g.prefix) + '-(\\d+)-(\\d+)\\.html?$', 'i');
 
         // 收集所有子区域，按主编号分组

@@ -9,6 +9,7 @@ export async function onRequestPost(context) {
 
   const r = await requireOwner(request, env);
   if (r.error) return r.error;
+  const user = r.user;
 
   const b = await readJsonBody(request);
   if (b.error) return b.error;

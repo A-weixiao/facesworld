@@ -1,6 +1,7 @@
 // GET  /api/local--files  列出已通过的图片（+ 待审核，仅审核员）
 // POST /api/local--files  上传图片（进入待审核）
 
+import { cachedJson } from '../_lib/cache.js';
 import {
   json, requireLogin, readJsonBody, checkContentLength
 } from '../_lib/auth.js';
@@ -12,7 +13,6 @@ import { sendMessage } from '../_lib/messages.js';
 
 // 缓存 15 秒：审核员通过图片后，用户刷新几次就能看到
 // 更长的 TTL 会让"审核通过但列表没更新"的困惑变多
-const CACHE_TTL = 15;
 const MAX_BYTES = 5 * 1024 * 1024;
 const IMG_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i;
 

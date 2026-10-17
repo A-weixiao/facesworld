@@ -7,7 +7,6 @@
   const mainNav = document.querySelector('.main-nav');
   if (!mainNav) return;
 
-  const esc          = window.fw.esc;
   const sanitizeHtml = window.fw.sanitizeHtml;
   const escapeAttr   = window.fw.escapeAttr;
 

@@ -2,7 +2,7 @@
 // 管理员 / 站长处理标签审核
 
 import { json, requireModerator, readJsonBody } from '../_lib/auth.js';
-import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
+import { getPage, scheduleMirror } from '../_lib/pages.js';
 import { getInstallationToken } from '../_lib/github.js';
 import { sendMessage } from '../_lib/messages.js';
 

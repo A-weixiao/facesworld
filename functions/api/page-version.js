@@ -6,8 +6,6 @@ import { json } from '../_lib/auth.js';
 import { getInstallationToken, getFileMeta } from '../_lib/github.js';
 import { cachedJson } from '../_lib/cache.js';
 
-const CACHE_TTL = 20;
-
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);

@@ -6,11 +6,9 @@
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile, safeUpdate
+  getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile
 } from '../_lib/github.js';
 import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
-
-const LIST_NAMES_FILE = 'list-names.json';
 
 export async function onRequestPost(context) {
   const { request, env } = context;

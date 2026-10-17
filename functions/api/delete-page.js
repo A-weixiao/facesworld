@@ -8,9 +8,9 @@
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';
 import {
-  getInstallationToken, getFileMeta, deleteFile, safeUpdate
+  getInstallationToken, getFileMeta, deleteFile
 } from '../_lib/github.js';
-import { getPage, deletePage, scheduleMirror } from '../_lib/pages.js';
+import { getPage, scheduleMirror } from '../_lib/pages.js';
 import { getDraft, deleteDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
 
 export async function onRequestPost(context) {

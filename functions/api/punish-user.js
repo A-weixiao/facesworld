@@ -75,7 +75,7 @@ export async function onRequestPost(context) {
 
   // 站长直接执行
   if (user.is_owner) {
-    const result = await applyPunishment(env, targetId, action, durationMs, permanent);
+    const result = await applyPunishment(context, env, targetId, action, durationMs, permanent);
 
     await logAction(env, user, {
       action: logActionForPunish(action, permanent),
@@ -145,7 +145,7 @@ export async function onRequestPost(context) {
   });
 }
 
-async function applyPunishment(env, targetId, action, durationMs, permanent) {
+async function applyPunishment(context, env, targetId, action, durationMs, permanent) {
   const now = Date.now();
   let until = 0;
   let isPerm = false;

@@ -2,7 +2,7 @@
 // POST   /api/forum  { path, content, parentId? }
 // DELETE /api/forum  { path, id }     删评论（父评论级联删子评论）
 
-import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 import { formatBeijingDate } from '../_lib/util.js';
 import { getPage } from '../_lib/pages.js';
@@ -86,53 +86,13 @@ function extractMentions(text) {
 
 export async function onRequestGet(context) {
   const { request, env } = context;
-  // 编辑副本不显示评论（防止用户以为这里能讨论）
+  const url = new URL(request.url);
+  const path = normalizePath(url.searchParams.get('path') || '');
+  
+  // 编辑副本不显示评论
   if (/^drafts\/.+?-edit-[a-z0-9]+\.html?$/i.test(path)) {
     return json({ comments: [] });
   }
-
-  try {
-    const res = await env.DB.prepare(
-      'SELECT id, parent_id, author_id, author, content, created_at, date_str, like_count ' +
-      'FROM forum_comments WHERE path = ? ORDER BY created_at DESC LIMIT 500'
-    ).bind('/' + path).all();
-
-    const comments = (res.results || []).map(function(r) {
-      return {
-        id: r.id,
-        parentId: r.parent_id || null,
-        authorId: r.author_id,
-        author: r.author,
-        content: r.content,
-        ts: r.created_at,
-        date: r.date_str,
-        likeCount: r.like_count || 0,
-        likedByMe: false
-      };
-    });
-
-    const user = await getUserFromRequest(request, env);
-    if (user && comments.length) {
-      const ids = comments.map(function(c) { return c.id; });
-      const placeholders = ids.map(function() { return '?'; }).join(',');
-      const likesRes = await env.DB.prepare(
-        'SELECT comment_id FROM forum_likes WHERE user_id = ? AND comment_id IN (' + placeholders + ')'
-      ).bind(user.id, ...ids).all();
-      const likedSet = {};
-      (likesRes.results || []).forEach(function(r) { likedSet[r.comment_id] = 1; });
-      comments.forEach(function(c) {
-        if (likedSet[c.id]) c.likedByMe = true;
-      });
-    }
-
-    return json({ comments: comments });
-  } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
-  }
-}
-
-export async function onRequestPost(context) {
-  const { request, env } = context;
 
   const cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > 100 * 1024) {
@@ -147,7 +107,6 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const path = normalizePath(body.path || '');
   const content = String(body.content || '').trim();
   const parentId = String(body.parentId || '').trim() || null;
 

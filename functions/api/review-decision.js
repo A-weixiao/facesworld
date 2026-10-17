@@ -163,7 +163,7 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
 }
 
 async function handleFileDecision(context, user, pendingPath, decision, reason) {
-  const { env } = context;
+  const { env, request } = context;
 
   try {
     const review = await env.DB.prepare(

@@ -2,10 +2,10 @@
 // 管理员投票制：满 2 票执行；站长直接执行
 // 站长的页面需 allowMoveByAdmin = true 才允许管理员操作
 
-import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
+import { getUserFromRequest, json, } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';
 import {
-  getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile, safeUpdate
+  getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile
 } from '../_lib/github.js';
 import {
   findCascadeMoves, renamePageFile,
@@ -227,7 +227,6 @@ async function performMove(token, env, context, pagePath, target, user) {
     try {
       await renamePageFile(token, mv.from, mv.to);
       await renamePageInD1(env, mv.from, mv.to);
-      await renameInListNames(token, mv.from, mv.to);
       completed.push(mv);
     } catch (e) {
       // 反向回滚已完成步骤（从最后完成的开始，保证每步源位空出）

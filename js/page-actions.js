@@ -673,7 +673,7 @@
       });
     }
 
-    function openViewModal(sha, revisions) {
+    function openViewModal(sha, _revisions) {
       const old = document.getElementById('paHistoryViewModal');
       if (old) old.parentNode.removeChild(old);
 
@@ -1467,7 +1467,6 @@
 
       let cm = null;                 // CodeMirror 实例
       let cmMarks = [];              // 只读区标记
-      let useFallback = false;       // CodeMirror 加载失败 → 降级到 textarea
       let fallbackTa = null;
 
       let isDirty = false;
@@ -1797,7 +1796,7 @@
             
             // 【修复 1】合并原生提示与自定义片段
             hintOptions: {
-              hint: function(cm, options) {
+              hint: function(cm, _options) {
                 let result = { list: [], from: cm.getCursor() };
                 const htmlHints = CodeMirror.hint.html(cm);
                 const snippetHints = CodeMirror.hint['fw-snippet'](cm);
@@ -1891,7 +1890,6 @@
           }, 100);
         } else {
           // Fallback：普通 textarea
-          useFallback = true;
           editorBox.innerHTML = '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>';
           fallbackTa = document.getElementById('paSourceEditTextarea');
           fallbackTa.value = initialContent;
