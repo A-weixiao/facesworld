@@ -1411,7 +1411,20 @@
           <span id="paSourceEditStatsLines">0 行</span>
           <span class="page-source-edit-stats-sep">·</span>
           <span id="paSourceEditStatsAutosave" class="page-source-edit-stats-autosave"></span>
-          <button type="button" class="page-source-edit-shortcut-btn" id="paShortcutBtn">ℹ 快捷键</button>
+          <button type="button" class="page-source-edit-shortcut-btn" id="paShortcutBtn" style="display: none;">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            快捷键
+          </button>
+          <button type="button" class="page-source-edit-shortcut-btn" id="paFullScreenBtn" style="display: none;">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+            全屏
+          </button>
         </div>
         <div class="shortcut-modal" id="paShortcutModal" tabindex="-1" hidden>
           <div class="shortcut-box">
@@ -1876,6 +1889,22 @@
             }
           }, { opaque: false });
           cm.on('change', onEditorChanged);
+          // 监听 CodeMirror 全屏状态变化（兼容按 Esc 退出）
+          cm.on("optionChange", function(instance, option, value) {
+            if (option === "fullScreen") {
+              const btn = panel.querySelector('#paFullScreenBtn');
+              if (btn) {
+                // 只替换最后的文字节点，保留前面的 SVG 图标
+                if (value) {
+                  btn.innerHTML = btn.innerHTML.replace(/全屏$/, '退出');
+                  btn.title = '退出全屏';
+                } else {
+                  btn.innerHTML = btn.innerHTML.replace(/退出$/, '全屏');
+                  btn.title = '全屏';
+                }
+              }
+            }
+          });
           cm.on('compositionstart', function() { composing = true; });
           cm.on('compositionend', function() { composing = false; onEditorChanged(); });
           updateLockedMarks();
@@ -2153,6 +2182,28 @@
         recoveryBox.hidden = true;
         pendingLocalContent = null;
       });
+
+      // ===== 设备检测：是否为触控设备（手机/平板） =====
+      const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      const fullScreenBtn = panel.querySelector('#paFullScreenBtn');
+      
+      if (isTouchDevice) {
+        fullScreenBtn.style.display = 'inline-flex';
+        fullScreenBtn.style.alignItems = 'center';
+        
+        fullScreenBtn.addEventListener('click', function() {
+          if (!cm) return;
+          const isFullScreen = cm.getOption("fullScreen");
+          cm.setOption("fullScreen", !isFullScreen);
+          setTimeout(() => { cm.refresh(); }, 100);
+        });
+      } else {
+        const shortcutBtnEl = panel.querySelector('#paShortcutBtn');
+        if (shortcutBtnEl) {
+          shortcutBtnEl.style.display = 'inline-flex';
+          shortcutBtnEl.style.alignItems = 'center';
+        }
+      }
 
       // ===== 快捷键弹窗逻辑 =====
       const shortcutBtn = panel.querySelector('#paShortcutBtn');

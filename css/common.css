@@ -5097,3 +5097,25 @@ kbd {
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
   margin: 0 2px;
 }
+
+/* ===== 移动端 CodeMirror 全屏适配 ===== */
+.CodeMirror-fullscreen {
+  z-index: 99999 !important; /* 盖住所有元素，包括侧边栏 */
+  background: var(--bg-body) !important;
+}
+
+/* 确保全屏下的行号背景色不会缺失 */
+[data-theme="dark"] .CodeMirror-fullscreen .CodeMirror-gutters {
+  background: #1e1e1e !important;
+}
+[data-theme="light"] .CodeMirror-fullscreen .CodeMirror-gutters {
+  background: #ffffff !important;
+}
+
+/* 让全屏按钮在状态栏中稍微明显一点 */
+.page-source-edit-shortcut-btn#paFullScreenBtn {
+  color: var(--text-link);
+}
+.page-source-edit-shortcut-btn#paFullScreenBtn:hover {
+  color: var(--text-primary);
+}
