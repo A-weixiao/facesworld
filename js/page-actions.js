@@ -1335,18 +1335,18 @@
               '/js/vendor/codemirror/htmlmixed.min.js',
               '/js/vendor/codemirror/matchbrackets.min.js',
               
-              // 折叠相关（补上 xml-fold.min.js）
+              // 折叠相关
               '/js/vendor/codemirror/foldcode.min.js',
               '/js/vendor/codemirror/xml-fold.min.js', 
               '/js/vendor/codemirror/foldgutter.min.js',
               '/js/vendor/codemirror/matchtags.min.js', 
               
-              // 编辑增强（补上 closebrackets.min.js）
+              // 编辑增强
               '/js/vendor/codemirror/closetag.min.js',
               '/js/vendor/codemirror/closebrackets.min.js',
               '/js/vendor/codemirror/match-highlighter.js', 
               
-              // 提示（对应你图里的文件名）
+              // 提示
               '/js/vendor/codemirror/show-hint.min.js',
               '/js/vendor/codemirror/xml-hint.min.js',
               '/js/vendor/codemirror/html-hint.min.js',
@@ -1356,7 +1356,12 @@
               '/js/vendor/codemirror/searchcursor.js',
               '/js/vendor/codemirror/search.js',
               '/js/vendor/codemirror/jump-to-line.js',
-              '/js/vendor/codemirror/fullscreen.js'
+              '/js/vendor/codemirror/fullscreen.js',
+              // 模拟VS code
+              '/js/vendor/codemirror/comment.min.js',
+              '/js/vendor/codemirror/mark-selection.min.js',
+              '/js/vendor/codemirror/trailingspace.min.js',
+              '/js/vendor/beautify-html.min.js'
             ];
             Promise.all(plugins.map(loadScript)).then(function() {
               resolve();
@@ -1406,6 +1411,37 @@
           <span id="paSourceEditStatsLines">0 行</span>
           <span class="page-source-edit-stats-sep">·</span>
           <span id="paSourceEditStatsAutosave" class="page-source-edit-stats-autosave"></span>
+          <button type="button" class="page-source-edit-shortcut-btn" id="paShortcutBtn">ℹ 快捷键</button>
+        </div>
+        <div class="shortcut-modal" id="paShortcutModal" tabindex="-1" hidden>
+          <div class="shortcut-box">
+            <div class="shortcut-header">
+              <span>编辑器快捷键</span>
+              <button type="button" class="shortcut-close" id="paShortcutClose">✕</button>
+            </div>
+            <div class="shortcut-body">
+              <div class="shortcut-group">
+                <div class="shortcut-title">基础编辑</div>
+                <div class="shortcut-row"><span>保存草稿</span> <kbd>Ctrl</kbd> + <kbd>S</kbd></div>
+                <div class="shortcut-row"><span>格式化代码</span> <kbd>Shift</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd></div>
+                <div class="shortcut-row"><span>注释/取消</span> <kbd>Ctrl</kbd> + <kbd>/</kbd></div>
+                <div class="shortcut-row"><span>多光标选中</span> <kbd>Ctrl</kbd> + <kbd>D</kbd></div>
+              </div>
+              <div class="shortcut-group">
+                <div class="shortcut-title">行操作</div>
+                <div class="shortcut-row"><span>向上/下移动行</span> <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></div>
+                <div class="shortcut-row"><span>向上/下复制行</span> <kbd>Shift</kbd> + <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></div>
+                <div class="shortcut-row"><span>快速删除行</span> <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>K</kbd></div>
+              </div>
+              <div class="shortcut-group">
+                <div class="shortcut-title">查找与视图</div>
+                <div class="shortcut-row"><span>查找 / 替换</span> <kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></div>
+                <div class="shortcut-row"><span>跳转到行</span> <kbd>Alt</kbd> + <kbd>G</kbd></div>
+                <div class="shortcut-row"><span>触发提示</span> <kbd>Ctrl</kbd> + <kbd>Space</kbd></div>
+                <div class="shortcut-row"><span>全屏编辑</span> <kbd>F11</kbd></div>
+              </div>
+            </div>
+          </div>
         </div>`;
 
       container.appendChild(panel);
@@ -1568,6 +1604,9 @@
           const pad = function(n) { return String(n).padStart(2, '0'); };
           statsAutosaveEl.textContent = '已保存到本地 ' +
             pad(t.getHours()) + ':' + pad(t.getMinutes()) + ':' + pad(t.getSeconds());
+          statsAutosaveEl.classList.remove('flash');
+          void statsAutosaveEl.offsetWidth; // 触发重排，重置动画
+          statsAutosaveEl.classList.add('flash');
         } catch (e) {}
       }
       function scheduleAutosave() {
@@ -1707,6 +1746,28 @@
         schedulePreview();
       }
 
+      // 注册自定义代码片段
+      if (window.CodeMirror && !CodeMirror.hint['fw-snippet']) {
+        CodeMirror.registerHelper("hint", "fw-snippet", function(cm) {
+          const token = cm.getTokenAt(cm.getCursor());
+          const word = token.string || ''; // 防止 null
+          const snippets = {
+            '!': '<!DOCTYPE html>\n<html lang="zh-CN" data-theme="dark">\n...</html>',
+            'rating': '<rating-card kind="survival"...>\n...</rating-card>',
+            'tabs': '<div class="wiki-tabs">\n...</div>'
+          };
+          
+          const list = [];
+          for (const key in snippets) {
+            // 【修复】只要匹配开头，或者用户输入了单个特殊字符，就弹出来
+            if (key.startsWith(word) || word === '!') {
+              list.push({ text: snippets[key], displayText: key + ' (片段)' });
+            }
+          }
+          return { list: list, from: CodeMirror.Pos(cm.getCursor().line, cm.getCursor().ch - word.length), to: cm.getCursor() };
+        });
+      }
+
       // ===== 初始化编辑器 =====
       function initEditor(initialContent) {
         const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
@@ -1730,17 +1791,74 @@
             lineWrapping: false,
             styleActiveLine: true,
             highlightSelectionMatches: { minChars: 2, wordsOnly: false, annotateScrollbar: true },
+            showTrailingSpace: true,
+            scrollPastEnd: 0.5,
+            cursorBlinkRate: 530,
+            
+            // 【修复 1】合并原生提示与自定义片段
+            hintOptions: {
+              hint: function(cm, options) {
+                let result = { list: [], from: cm.getCursor() };
+                const htmlHints = CodeMirror.hint.html(cm);
+                const snippetHints = CodeMirror.hint['fw-snippet'](cm);
+                if (htmlHints) { result.list = result.list.concat(htmlHints.list); result.from = htmlHints.from; }
+                if (snippetHints) { result.list = result.list.concat(snippetHints.list); if (!htmlHints) result.from = snippetHints.from; }
+                return result;
+              }
+            },
+            
             extraKeys: {
               "Ctrl-Space": "autocomplete",
               "Ctrl-F": "findPersistent",
               "Cmd-F": "findPersistent",
               "Ctrl-H": "replace",
-              "Cmd-Alt-F": "replace",
               "Alt-G": "jumpToLine",
               "F11": function(cm) { cm.setOption("fullScreen", !cm.getOption("fullScreen")); },
               "Esc": function(cm) { if (cm.getOption("fullScreen")) cm.setOption("fullScreen", false); },
               "Ctrl-S": function() { save(); return false; },
-              "Cmd-S": function() { save(); return false; }
+              "Cmd-S": function() { save(); return false; },
+              
+              "Ctrl-/": "toggleComment",
+              "Cmd-/": "toggleComment",
+              "Shift-Alt-Up": "duplicateLine",
+              "Shift-Alt-Down": "duplicateLine",
+              "Alt-Up": "swapLineUp",
+              "Alt-Down": "swapLineDown",
+              "Shift-Ctrl-K": "deleteLine",
+              
+              // 【修复 2 & 3】本地化格式化 + 保护撤销栈
+              "Shift-Alt-F": function(cm) {
+                if (typeof window.html_beautify === 'function') {
+                  const formatted = window.html_beautify(cm.getValue(), { indent_size: tabSize, wrap_line_length: 0 });
+                  const lastLine = cm.lastLine();
+                  const lastCh = cm.getLine(lastLine).length;
+                  // 用 replaceRange 代替 setValue，保证 Ctrl-Z 可撤销
+                  cm.replaceRange(formatted, { line: 0, ch: 0 }, { line: lastLine, ch: lastCh }, "+format");
+                  markDirty();
+                  schedulePreview();
+                } else {
+                  alert('格式化插件还未加载完毕');
+                }
+              }
+            }
+          });
+
+          // 【进阶 5】Ctrl + 滚轮 缩放字体
+          cm.getWrapperElement().addEventListener('wheel', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+              e.preventDefault();
+              const current = parseInt(cm.getWrapperElement().style.fontSize || "13", 10);
+              const delta = e.deltaY > 0 ? -1 : 1;
+              const next = Math.max(10, Math.min(24, current + delta));
+              cm.getWrapperElement().style.fontSize = next + 'px';
+              cm.refresh();
+            }
+          }, { passive: false });
+          // 底层拦截 Ctrl-D，彻底阻止浏览器原生加入书签的行为
+          cm.on('keydown', function(instance, e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
+              e.preventDefault(); // 绝杀
+              instance.execCommand("selectNextOccurrence");
             }
           });
           cm.on('change', onEditorChanged);
@@ -1789,6 +1907,34 @@
           });
           ro.observe(editorBox);
         }
+          // 【修复】动态计算行号宽度，赋给 CSS 变量（加防抖，防狂敲回车卡顿）
+          let gutterTimer = null;
+          function updateGutterWidth() {
+            clearTimeout(gutterTimer);
+            gutterTimer = setTimeout(function() {
+              if (!cm) return;
+              const gutter = cm.getGutterElement();
+              if (gutter) {
+                // 尽量取行号内容的宽度，+4px 是为了留出间距
+                const lineNumbers = gutter.querySelector('.CodeMirror-linenumber');
+                const w = lineNumbers ? lineNumbers.parentNode.offsetWidth : gutter.offsetWidth;
+                editorBox.style.setProperty('--cm-gutter-width', (w + 4) + 'px');
+              }
+            }, 100); // 100ms 防抖
+          }
+
+          updateGutterWidth();
+          
+          // 当代码行数变化导致行号变宽时（比如从 99 变 100），重新计算
+          cm.on('change', updateGutterWidth);
+          
+          // 当使用 Ctrl+滚轮 缩放字体时，也重新计算
+          cm.getWrapperElement().addEventListener('wheel', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+              // ... 你原有的滚轮缩放代码 ...
+              updateGutterWidth(); 
+            }
+          }, { passive: false });
       }
 
       function focusEditor() {
@@ -1962,6 +2108,34 @@
         recoveryBox.hidden = true;
         pendingLocalContent = null;
       });
+
+      // ===== 快捷键弹窗逻辑 =====
+      const shortcutBtn = panel.querySelector('#paShortcutBtn');
+      const shortcutModal = panel.querySelector('#paShortcutModal');
+      const shortcutClose = panel.querySelector('#paShortcutClose');
+
+      if (shortcutBtn && shortcutModal) {
+        // 抽离关闭逻辑，确保关闭时焦点还给编辑器
+        function closeShortcutModal() {
+          shortcutModal.hidden = true;
+          if (cm) cm.focus();
+        }
+
+        shortcutBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          shortcutModal.hidden = false;
+        });
+        shortcutClose.addEventListener('click', closeShortcutModal);
+        shortcutModal.addEventListener('click', function(e) {
+          if (e.target === shortcutModal) closeShortcutModal();
+        });
+        // 按 Esc 也能关闭弹窗
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape' && !shortcutModal.hidden) {
+            closeShortcutModal();
+          }
+        });
+      }
 
       btn.addEventListener('click', openPanel);
       closeBtn.addEventListener('click', function() { closePanel(); });

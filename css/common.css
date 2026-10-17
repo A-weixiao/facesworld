@@ -4896,3 +4896,205 @@ li.CodeMirror-hint-active {
 [data-theme="light"] .page-source-edit-editor .CodeMirror-focused .CodeMirror-selected {
   background: #add6ff !important;
 }
+
+/* ==========================================
+   VS Code 高级细节补丁
+   ========================================== */
+
+/* 1. 字体连字（让 => 变成箭头） */
+.page-source-edit-editor .CodeMirror {
+  font-variant-ligatures: contextual;
+  font-feature-settings: "calt" 1;
+}
+
+/* 2. 多余空格高亮 (深色主题红色背景) */
+.page-source-edit-editor .cm-trailingspace {
+  background: rgba(255, 0, 0, 0.2) !important;
+  border-bottom: 1px dotted #ff6060;
+}
+[data-theme="light"] .page-source-edit-editor .cm-trailingspace {
+  background: rgba(255, 0, 0, 0.1) !important;
+  border-bottom: 1px dotted #b03030;
+}
+
+/* 3. 多光标选中高亮 (当按下 Ctrl-D 时) */
+.page-source-edit-editor .CodeMirror-selectedtext {
+  background: rgba(86, 156, 214, 0.3) !important;
+  border-radius: 2px;
+}
+[data-theme="light"] .page-source-edit-editor .CodeMirror-selectedtext {
+  background: rgba(0, 100, 255, 0.2) !important;
+}
+
+/* ==========================================
+   进阶体验与视觉增强
+   ========================================== */
+
+/* 进阶 1：缩进参考线（使用 CSS 变量动态定位） */
+.page-source-edit-editor .CodeMirror-lines {
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(2ch - 1px),
+    rgba(255, 255, 255, 0.06) calc(2ch - 1px),
+    rgba(255, 255, 255, 0.06) 2ch
+  );
+  background-size: 100% 100%;
+  /* 【修复】使用动态变量，找不到就默认 40px */
+  background-position: var(--cm-gutter-width, 40px) 0; 
+}
+[data-theme="light"] .page-source-edit-editor .CodeMirror-lines {
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(2ch - 1px),
+    rgba(0, 0, 0, 0.05) calc(2ch - 1px),
+    rgba(0, 0, 0, 0.05) 2ch
+  );
+}
+
+/* 进阶 2：括号匹配视觉增强 */
+.page-source-edit-editor .CodeMirror-matchingbracket {
+  background: rgba(100, 200, 255, 0.2) !important;
+  outline: 1px solid rgba(100, 200, 255, 0.5);
+  color: inherit !important;
+}
+
+/* 进阶 3：自动保存的“呼吸感”动画 */
+@keyframes flashSave {
+  0% { opacity: 1; color: var(--text-link-hover); }
+  100% { opacity: 0.5; color: var(--text-muted); }
+}
+.page-source-edit-stats-autosave.flash {
+  animation: flashSave 2s ease-out forwards;
+}
+
+/* 进阶 4：折叠栏 hover 显示（平时半透明，悬浮高亮） */
+.page-source-edit-editor .CodeMirror-foldgutter {
+  width: 16px;
+  opacity: 0.4;
+  transition: opacity 0.2s;
+}
+.page-source-edit-editor .CodeMirror-foldgutter:hover {
+  opacity: 1;
+}
+
+/* 底部状态栏提示快捷键样式 */
+.page-source-edit-shortcuts {
+  margin-left: 12px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+/* ===== 快捷键按钮 ===== */
+.page-source-edit-shortcut-btn {
+  margin-left: auto; /* 靠右对齐 */
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+  padding: 0 4px;
+  transition: color 0.2s;
+}
+.page-source-edit-shortcut-btn:hover {
+  color: var(--text-link-hover);
+}
+
+/* ===== 快捷键弹窗 ===== */
+.shortcut-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overscroll-behavior: contain; 
+}
+.shortcut-modal[hidden] { display: none; }
+
+.shortcut-box {
+  background: var(--modal-bg);
+  border: 1px solid var(--modal-border);
+  border-radius: 6px;
+  width: 100%;
+  max-width: 540px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  animation: shortcutFadeIn 0.2s ease-out;
+}
+@keyframes shortcutFadeIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.shortcut-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: bold;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+.shortcut-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+}
+.shortcut-close:hover { color: #e05050; }
+
+.shortcut-body {
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+@media (max-width: 600px) {
+  .shortcut-body { grid-template-columns: 1fr; gap: 16px; }
+}
+
+.shortcut-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.shortcut-title {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+  border-bottom: 1px dashed var(--border-light);
+  padding-bottom: 4px;
+}
+.shortcut-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+/* 按键样式 */
+kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-primary);
+  background: var(--bg-content);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+  margin: 0 2px;
+}
