@@ -1,0 +1,26 @@
+{
+  "name": "facesworld",
+  "version": "1.0.0",
+  "description": "Face's World Wiki",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "lint": "eslint js/ functions/ tests/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/A-weixiao/facesworld.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/A-weixiao/facesworld/issues"
+  },
+  "homepage": "https://github.com/A-weixiao/facesworld#readme",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0"
+  }
+}
