@@ -1361,8 +1361,7 @@
               '/js/vendor/codemirror/comment.min.js',
               '/js/vendor/codemirror/mark-selection.min.js',
               '/js/vendor/codemirror/trailingspace.min.js',
-              '/js/vendor/beautify-html.min.js',
-              '/js/vendor/codemirror/indent-guides.js'
+              '/js/vendor/beautify-html.min.js'
             ];
             Promise.all(plugins.map(loadScript)).then(function() {
               resolve();
@@ -1795,7 +1794,6 @@
             showTrailingSpace: true,
             scrollPastEnd: 0.5,
             cursorBlinkRate: 530,
-            indentGuides: true,
             
             // 【修复 1】合并原生提示与自定义片段
             hintOptions: {
@@ -1863,6 +1861,21 @@
               instance.execCommand("selectNextOccurrence");
             }
           });
+          // ===== 内联注入智能缩进线 =====
+          cm.addOverlay({
+            token: function(stream) {
+              if (stream.sol()) {
+                var start = stream.pos;
+                stream.eatSpace();
+                if (stream.pos > start) {
+                  // 返回类名，触发 CSS 渲染
+                  return "cm-indent-guides";
+                }
+              }
+              stream.skipToEnd();
+              return null;
+            }
+          }, { opaque: false });
           cm.on('change', onEditorChanged);
           cm.on('compositionstart', function() { composing = true; });
           cm.on('compositionend', function() { composing = false; onEditorChanged(); });

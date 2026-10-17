@@ -4932,23 +4932,13 @@ li.CodeMirror-hint-active {
 
 /* 进阶 1：缩进参考线 */
 .page-source-edit-editor .CodeMirror .cm-indent-guides {
-  background-image: repeating-linear-gradient(
-    to right,
-    transparent 0,
-    transparent calc(2ch - 1px),
-    rgba(255, 255, 255, 0.15) calc(2ch - 1px),
-    rgba(255, 255, 255, 0.15) 2ch
-  );
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.15) 1px, transparent 1px);
+  background-size: 2ch 100%;
+  background-repeat: repeat-x;
 }
 
 [data-theme="light"] .page-source-edit-editor .CodeMirror .cm-indent-guides {
-  background-image: repeating-linear-gradient(
-    to right,
-    transparent 0,
-    transparent calc(2ch - 1px),
-    rgba(0, 0, 0, 0.15) calc(2ch - 1px),
-    rgba(0, 0, 0, 0.15) 2ch
-  );
+  background-image: linear-gradient(to right, rgba(0, 0, 0, 0.15) 1px, transparent 1px);
 }
 
 /* 进阶 2：括号匹配视觉增强 */
