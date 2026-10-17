@@ -4657,14 +4657,25 @@ html.theme-transitioning *::after {
   font-size: 0.72rem;
   font-style: italic;
 }
-.user-warn-reason {
-  flex-basis: 100%;
-  margin-top: 4px;
-  padding: 4px 0 0;
-  font-size: 0.8rem;
+.user-warn-revoke-btn {
+  margin-left: auto;
+  padding: 2px 8px;
+  background: transparent;
+  border: 1px solid var(--border-light);
   color: var(--text-muted);
-  line-height: 1.5;
-  word-break: break-word;
+  font-family: inherit;
+  font-size: 0.75rem;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.user-warn-revoke-btn:hover:not(:disabled) {
+  color: #e05050;
+  border-color: rgba(224, 80, 80, 0.5);
+}
+.user-warn-revoke-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* ============================================================

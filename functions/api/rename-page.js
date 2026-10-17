@@ -4,7 +4,7 @@
 // - 同时改 newPath → GitHub 重命名 + D1 更新 path + 评论/评分跟随 + 反链重建
 // - newPath 禁止 trimmed- 或 old- 前缀
 
-import { json, requireLogin, readJsonBody, formatJsonArray } from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import {
   getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile, safeUpdate
 } from '../_lib/github.js';
@@ -129,34 +129,9 @@ export async function onRequestPost(context) {
       console.warn('[rename-page] 旧文件删除失败:', e.message);
     }
 
-    // 4) list-names.json 同步
-    let namesSynced = true;
-    let namesSyncError = null;
-    try {
-      await safeUpdate(
-        token,
-        LIST_NAMES_FILE,
-        function (arr) {
-          if (!Array.isArray(arr)) return arr;
-          let changed = false;
-          for (let i = 0; i < arr.length; i++) {
-            if (arr[i] && arr[i].path === oldFull) {
-              arr[i].path = newFull;
-              changed = true;
-            }
-          }
-          return changed ? formatJsonArray(arr) : null;
-        },
-        'Rename list-name: ' + oldPath + ' → ' + newPath
-      );
-    } catch (e) {
-      namesSynced = false;
-      namesSyncError = e.message || String(e);
-    }
-
     scheduleMirror(token, env, context);
 
-    // 5) 异步重算反链
+    // 4) 异步重算反链
     if (context && typeof context.waitUntil === 'function') {
       context.waitUntil(
         (async function () {
@@ -174,9 +149,7 @@ export async function onRequestPost(context) {
       success: true,
       from: oldPath,
       to: newPath,
-      titleChanged: newTitle !== null,
-      namesSynced: namesSynced,
-      namesSyncError: namesSyncError
+      titleChanged: newTitle !== null
     });
 
   } catch (e) {

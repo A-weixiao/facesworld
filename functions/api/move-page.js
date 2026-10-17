@@ -385,38 +385,10 @@ async function performMove(token, env, context, pagePath, target, user) {
     console.warn('[move-page] 旧文件删除失败:', pagePath, e.message);
   }
 
-  // 4) 同步 list-names.json
-  let namesSynced = true;
-  let namesSyncError = null;
-  try {
-    await safeUpdate(
-      token,
-      'json/list-names.json',
-      function(arr) {
-        if (!Array.isArray(arr)) return arr;
-        const oldKey = '/' + pagePath;
-        const newKey = '/' + newPath;
-        let changed = false;
-        for (let i = 0; i < arr.length; i++) {
-          if (arr[i] && arr[i].path === oldKey) {
-            arr[i].path = newKey;
-            changed = true;
-          }
-        }
-        return changed ? formatJsonArray(arr) : null;
-      },
-      'Rename list-name: ' + pagePath + ' → ' + newPath
-    );
-  } catch (e) {
-    namesSynced = false;
-    namesSyncError = e.message || String(e);
-    console.warn('[move-page] list-names.json 同步失败:', namesSyncError);
-  }
-
-  // 5) 异步镜像 pages.json
+  // 4) 异步镜像 pages.json
   scheduleMirror(token, env, context);
 
-  // 6) 重算反链
+  // 5) 重算反链
   if (context && typeof context.waitUntil === 'function') {
     context.waitUntil(
       (async function() {
@@ -442,8 +414,6 @@ async function performMove(token, env, context, pagePath, target, user) {
     success: true,
     from: pagePath,
     to: newPath,
-    target: target,
-    namesSynced: namesSynced,
-    namesSyncError: namesSyncError
+    target: target
   });
 }

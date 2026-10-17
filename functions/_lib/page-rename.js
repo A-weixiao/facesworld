@@ -74,32 +74,6 @@ export async function renamePageInD1(env, from, to) {
   ]);
 }
 
-// list-names.json 同步；失败不阻断
-export async function renameInListNames(token, from, to) {
-  try {
-    await safeUpdate(
-      token,
-      LIST_NAMES_FILE,
-      function(arr) {
-        if (!Array.isArray(arr)) return arr;
-        const oldKey = '/' + from;
-        const newKey = '/' + to;
-        let changed = false;
-        for (let i = 0; i < arr.length; i++) {
-          if (arr[i] && arr[i].path === oldKey) {
-            arr[i].path = newKey;
-            changed = true;
-          }
-        }
-        return changed ? formatJsonArray(arr) : null;
-      },
-      'Cascade rename: ' + from + ' → ' + to
-    );
-  } catch (e) {
-    console.warn('[page-rename] list-names 更新失败:', e.message);
-  }
-}
-
 // 高层封装：把 path 空出来（级联下推），返回 { count }
 export async function cascadePushDown(token, env, path) {
   const moves = await findCascadeMoves(token, path);

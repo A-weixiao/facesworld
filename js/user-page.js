@@ -1165,17 +1165,62 @@
             const levelCls = w.level === 'severe_warn' ? 'severe' : (w.level === 'warn' ? 'warn' : 'remind');
             const dt = fw.util.formatTime(w.issuedAt);
             const revoked = w.revokedAt ? '<span class="user-warn-revoked">（已撤销）</span>' : '';
+            let revokeBtn = '';
+            // 只有站长、且未被撤销时，才显示撤销按钮
+            const cu = fw.getCurrentUser && fw.getCurrentUser();
+            const isOwner = cu && cu.is_owner === true;
+            if (!w.revokedAt && isOwner) {
+              revokeBtn = '<button type="button" class="user-warn-revoke-btn" data-id="' + w.id + '" title="撤销此警告">撤销</button>';
+            }
+
             return '<li class="user-warn-item ' + levelCls + (w.revokedAt ? ' is-revoked' : '') + '">' +
               '<span class="user-warn-level ' + levelCls + '">' + levelLabel + '</span>' +
               '<span class="user-warn-time">' + dt + '</span>' +
               '<span class="user-warn-by">by ' + fw.esc(w.issuedByName || '管理员') + '</span>' +
               revoked +
+              revokeBtn +
               (w.reason ? '<div class="user-warn-reason">' + fw.esc(w.reason) + '</div>' : '') +
             '</li>';
           }).join('') + '</ul>';
         }
 
         list.innerHTML = html;
+
+        // 绑定撤销按钮事件
+        list.querySelectorAll('.user-warn-revoke-btn').forEach(function(btn) {
+          btn.addEventListener('click', async function() {
+            const warnId = Number(this.getAttribute('data-id'));
+            if (!warnId) return;
+
+            const ok = await fw.ui.confirm('确定撤销这条警告吗？', { type: 'warn' });
+            if (!ok) return;
+
+            this.disabled = true;
+            this.textContent = '撤销中…';
+
+            try {
+              const resp = await fetch('/api/warn-user', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'revoke', id: warnId })
+              });
+              const res = await resp.json();
+              if (resp.ok && res.success) {
+                // 重新加载历史记录
+                loadWarnHistory();
+              } else {
+                fw.ui.alert('撤销失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
+                this.disabled = false;
+                this.textContent = '撤销';
+              }
+            } catch (e) {
+              fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+              this.disabled = false;
+              this.textContent = '撤销';
+            }
+          });
+        });
       } catch (e) {
         // 静默失败
       }

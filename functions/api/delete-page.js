@@ -5,15 +5,13 @@
 // 正式页面：HTML + pages + 评论 + 点赞 + 评分 + list-names
 // 草稿：drafts/ HTML 文件 + drafts 表 + 镜像
 
-import { getUserFromRequest, json, formatJsonArray } from '../_lib/auth.js';
+import { getUserFromRequest, json } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';
 import {
   getInstallationToken, getFileMeta, deleteFile, safeUpdate
 } from '../_lib/github.js';
 import { getPage, deletePage, scheduleMirror } from '../_lib/pages.js';
 import { getDraft, deleteDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
-
-const NAMES_FILE = 'json/list-names.json';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -128,25 +126,6 @@ export async function onRequestPost(context) {
       } catch (e) {
         console.warn('[delete-page] GitHub 文件删除失败（D1 已删）:', pagePath, e.message);
       }
-    }
-
-    // 清 list-names.json
-    try {
-      await safeUpdate(
-        token,
-        NAMES_FILE,
-        function(arr) {
-          if (!Array.isArray(arr)) return arr;
-          const filtered = arr.filter(function(item) {
-            return !(item && item.path === fullPath);
-          });
-          if (filtered.length === arr.length) return null;
-          return formatJsonArray(filtered);
-        },
-        'Remove list-name for deleted page: ' + pagePath
-      );
-    } catch (e) {
-      console.warn('[delete-page] list-names.json 清理失败:', e.message);
     }
 
     scheduleMirror(token, env, context);
