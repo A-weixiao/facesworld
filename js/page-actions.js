@@ -1633,8 +1633,7 @@
             indentUnit: tabSize,
             tabSize: tabSize,
             indentWithTabs: false,
-            lineWrapping: false,
-            viewportMargin: Infinity
+            lineWrapping: false
           });
           cm.on('change', onEditorChanged);
           cm.on('compositionstart', function() { composing = true; });
@@ -1745,6 +1744,12 @@
         isDirty = false;
         statusEl.textContent = '已加载';
         updateStats();
+        
+        // 【修复】延迟 50ms 等 DOM 渲染完毕，强制刷新 CodeMirror
+        setTimeout(function() {
+          if (cm) cm.refresh();
+        }, 50);
+
         focusEditor();
       }
 

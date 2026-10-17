@@ -1852,10 +1852,18 @@ img.acc-avatar {
   background: var(--bg-body);
   min-height: 200px;
 }
-.page-source-edit-editor .CodeMirror {
-  height: auto;
+.page-source-edit-editor {
+  background: var(--bg-body);
   min-height: 300px;
-  max-height: 70vh;
+  /* 明确给外层一个高度范围 */
+  height: 50vh; 
+  max-height: 600px;
+  position: relative;
+}
+
+.page-source-edit-editor .CodeMirror {
+  /* 让 CodeMirror 撑满外层容器 */
+  height: 100%;
   background: var(--bg-body);
   color: var(--text-secondary);
   font-family: 'Courier New', Courier, monospace;
@@ -1864,9 +1872,10 @@ img.acc-avatar {
   border: none;
   border-radius: 0;
 }
+
 .page-source-edit-editor .CodeMirror-scroll {
-  min-height: 300px;
-  max-height: 70vh;
+  /* 移除之前的 min-height/max-height，靠外层控制 */
+  min-height: 0;
 }
 
 /* 内容区 padding（默认 4px 0，此处收紧） */
