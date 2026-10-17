@@ -2183,14 +2183,16 @@
         pendingLocalContent = null;
       });
 
-      // ===== 设备检测：精准识别手机/平板 =====
-      // 使用 UA 判断，避免带触屏的 Windows 电脑被误判为移动设备
+      // ===== 设备检测 =====
       const ua = navigator.userAgent.toLowerCase();
       const isMobileUA = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile/i.test(ua);
-      // 如果不是手机 UA，但屏幕很小（比如折叠屏或者小窗口），也算移动端
-      const isSmallScreen = window.innerWidth <= 768;
       
-      const isTouchDevice = isMobileUA || isSmallScreen;
+      // 只要设备支持触控，且屏幕宽度不超过 1024（覆盖了手机请求桌面版的情况）
+      const isTouch = (navigator.maxTouchPoints > 0) || ('ontouchstart' in window);
+      const isTouchScreen = isTouch && window.innerWidth <= 1024;
+      
+      // 最终判定：只要 UA 是手机，或者它是小尺寸触控设备
+      const isTouchDevice = isMobileUA || isTouchScreen;
       
       const fullScreenBtn = panel.querySelector('#paFullScreenBtn');
       const shortcutBtnEl = panel.querySelector('#paShortcutBtn');
