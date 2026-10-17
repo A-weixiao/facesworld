@@ -119,7 +119,7 @@
       <span class="footer-sep">·</span>
       <a href="/privacy#版权投诉">版权投诉</a>
     </div>
-    <div>© Face's World维基 · 遵循CC BY-SA 3.0协议</div>
+    <div>© Face's World维基 · 未经授权，禁止转载或商用</div>
   `;
 
   const footerEl = document.querySelector('.site-footer');
