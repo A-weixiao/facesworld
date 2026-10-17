@@ -4930,27 +4930,18 @@ li.CodeMirror-hint-active {
    进阶体验与视觉增强
    ========================================== */
 
-/* 进阶 1：缩进参考线（使用 CSS 变量动态定位） */
-.page-source-edit-editor .CodeMirror-lines {
-  background-image: repeating-linear-gradient(
-    to right,
-    transparent 0,
-    transparent calc(2ch - 1px),
-    rgba(255, 255, 255, 0.06) calc(2ch - 1px),
-    rgba(255, 255, 255, 0.06) 2ch
-  );
-  background-size: 100% 100%;
-  /* 【修复】使用动态变量，找不到就默认 40px */
-  background-position: var(--cm-gutter-width, 40px) 0; 
+/* 进阶 1：缩进参考线 */
+.page-source-edit-editor .CodeMirror .cm-indent-guides {
+  background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAMCAYAAACji9dXAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAcSURBVBhXY3jP8P8/AwPDfwYQ+5zhPwMDAwMDAG2bC7n86h3iAAAAAElFTkSuQmCC);
+  background-position: left top;
+  background-repeat: repeat-y;
+  background-size: 1px 100%;
+  opacity: 0.15;
 }
-[data-theme="light"] .page-source-edit-editor .CodeMirror-lines {
-  background-image: repeating-linear-gradient(
-    to right,
-    transparent 0,
-    transparent calc(2ch - 1px),
-    rgba(0, 0, 0, 0.05) calc(2ch - 1px),
-    rgba(0, 0, 0, 0.05) 2ch
-  );
+
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-indent-guides {
+  opacity: 0.08; /* 浅色模式下淡一点 */
+  /* 浅色模式可能需要反色的图片，但这张暗色的在浅色下也能看 */
 }
 
 /* 进阶 2：括号匹配视觉增强 */

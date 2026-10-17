@@ -1361,7 +1361,8 @@
               '/js/vendor/codemirror/comment.min.js',
               '/js/vendor/codemirror/mark-selection.min.js',
               '/js/vendor/codemirror/trailingspace.min.js',
-              '/js/vendor/beautify-html.min.js'
+              '/js/vendor/beautify-html.min.js',
+              '/js/vendor/codemirror/indent-guides.js'
             ];
             Promise.all(plugins.map(loadScript)).then(function() {
               resolve();
@@ -1794,6 +1795,7 @@
             showTrailingSpace: true,
             scrollPastEnd: 0.5,
             cursorBlinkRate: 530,
+            indentGuides: true,
             
             // 【修复 1】合并原生提示与自定义片段
             hintOptions: {
