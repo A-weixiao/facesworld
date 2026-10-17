@@ -1,240 +1,161 @@
-// 总览页面的编号列表 + 名称编辑
+// 总览页面的编号列表
+// 数据源：/api/pages（D1）
+// 显示名：从页面 title 读取（含 " - " 时取最后一段）
+// 子区域：region-xxx-N-M.html，只支持一层
 //
-// 单组用法：
+// 用法（单组）：
 //   window.fw.initListPage({
-//     prefix, listKey, itemLabel, listContainerId,
-//     toggleId, modalId, pathId, nameId, errId, cancelId, submitId,
-//     modalTitle, placeholders: { path, name }
+//     groups: [{ prefix, listContainerId, labelPrefix, faceClass, faceParts, linkClass }]
 //   })
 //
-// 多组用法：cfg.groups = [{ prefix, listContainerId, labelPrefix, faceClass, faceParts, linkClass }, ...]
-//   多组时不使用 cfg.prefix / cfg.listContainerId
+// 与旧版的区别：
+//   · 不再用 list-names.json
+//   · 不再有"添加名称"弹窗
+//   · 显示名从页面 title 自动读取
 
 (function() {
   'use strict';
 
-  const NAMES_URL = '/list-names.json';
   const MAX_NUM = 99;
+  const MAX_SUB = 99;
+
+  function escRe(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  // 从 title 提取显示名：含 " - " 时取最后一段，否则原样
+  // 保留 HTML（白名单标签 + class），供 .coast-blur 之类的特殊样式使用
+  function extractName(rawTitle) {
+    if (!rawTitle) return '';
+    const html = window.fw.sanitizeHtml(String(rawTitle));
+    const parts = html.split(/\s+-\s+/);
+    return (parts.length > 1 ? parts[parts.length - 1] : html).trim();
+  }
+
+  // 生成 inline 表情 HTML
+  function faceHtml(g) {
+    if (!g.faceClass) return '';
+    let html = '<span class="' + g.faceClass + '">';
+    (g.faceParts || []).forEach(function(p) {
+      html += '<span class="' + p[0] + '">' + p[1] + '</span>';
+    });
+    html += '</span>';
+    return html;
+  }
 
   window.fw.initListPage = function(cfg) {
-    if (!cfg || !cfg.listKey) return;
+    if (!cfg) return;
 
-    // 归一化：单组 / 多组
-    let groups = cfg.groups;
-    if (!Array.isArray(groups) || !groups.length) {
-      if (!cfg.prefix || !cfg.listContainerId) return;
-      groups = [{
-        prefix: cfg.prefix,
-        listContainerId: cfg.listContainerId,
-        labelPrefix: '',
-        faceClass: null,
-        faceParts: null,
-        linkClass: null
-      }];
-    }
+    const groups = cfg.groups;
+    if (!Array.isArray(groups) || !groups.length) return;
 
-    const listKey   = cfg.listKey;
-    const itemLabel = cfg.itemLabel || '条目';
-    const toggleId  = cfg.toggleId;
-    const modalId   = cfg.modalId;
-    const pathId    = cfg.pathId;
-    const nameId    = cfg.nameId;
-    const errId     = cfg.errId;
-    const cancelId  = cfg.cancelId;
-    const submitId  = cfg.submitId;
-    const modalTitle = cfg.modalTitle || ('添加' + itemLabel + '名称');
-    const placeholders = cfg.placeholders || {};
-
-    // 1. 生成列表
+    // ===== 1. 静态骨架：每个主位置 1-99 =====
     function renderGroup(g) {
       const ul = document.getElementById(g.listContainerId);
       if (!ul) return;
 
-      ul.setAttribute('data-list-key', listKey);
       const labelPrefix = g.labelPrefix || '';
-      let faceHtml = '';
-      if (g.faceClass) {
-        faceHtml = '<span class="' + g.faceClass + '">';
-        (g.faceParts || []).forEach(function(p) {
-          faceHtml += '<span class="' + p[0] + '">' + p[1] + '</span>';
-        });
-        faceHtml += '</span>';
-      }
+      const fh = faceHtml(g);
 
       const buf = [];
       for (let i = 1; i <= MAX_NUM; i++) {
-        const path = `/${g.prefix}-${i}.html`;
-        let label;
-        if (g.faceClass) {
-          label = `${labelPrefix}${faceHtml} -${i} - `;
-        } else {
-          label = `${g.prefix}-${i} - `;
-        }
-        const aClass = g.linkClass ? ` class="${g.linkClass}"` : '';
-        buf.push(`<li><a href="${path}"${aClass}>${label}<span class="list-item-name" data-path="${path}">[No Data]</span></a></li>`);
+        const path = '/' + g.prefix + '-' + i + '.html';
+        const label = g.faceClass
+          ? labelPrefix + fh + ' -' + i + ' - '
+          : g.prefix + '-' + i + ' - ';
+        const aClass = g.linkClass ? ' class="' + g.linkClass + '"' : '';
+        buf.push(
+          '<li data-num="' + i + '">' +
+            '<a href="' + path + '"' + aClass + '>' + label +
+              '<span class="list-item-name" data-path="' + path + '">[No Data]</span>' +
+            '</a>' +
+          '</li>'
+        );
       }
       ul.innerHTML = buf.join('');
     }
     groups.forEach(renderGroup);
 
-    // 2. 动态插入弹窗 HTML
-    (function ensureModal() {
-      if (!modalId || document.getElementById(modalId)) return;
-      const html = `
-        <div class="auth-modal" id="${modalId}" hidden>
-          <div class="auth-box">
-            <h3>${modalTitle}</h3>
-            <div class="auth-row">
-              <input type="text" id="${pathId}" placeholder="${placeholders.path || '文件名（不含 .html）'}" autocomplete="off" spellcheck="false">
-            </div>
-            <div class="auth-row">
-              <input type="text" id="${nameId}" placeholder="${placeholders.name || '名称'}" autocomplete="off">
-            </div>
-            <div class="auth-error" id="${errId}"></div>
-            <div class="auth-actions">
-              <button type="button" class="acc-btn" id="${cancelId}">取消</button>
-              <button type="button" class="acc-btn primary" id="${submitId}">保存</button>
-            </div>
-          </div>
-        </div>`;
-      document.body.insertAdjacentHTML('beforeend', html);
-    })();
+    // ===== 2. 拉数据 =====
+    fetch('/api/pages', { credentials: 'same-origin' })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(data) {
+        if (!data || !Array.isArray(data.pages)) return;
+        applyData(data.pages);
+      })
+      .catch(function() {});
 
-    // 3. 名字缓存 / 渲染
-    const NAMES = {};
-
-    function normalizePath(p) {
-      p = String(p || '').replace(/^\//, '').replace(/\.html?$/i, '');
-      return '/' + p + '.html';
-    }
-    function applyNames() {
-      const scope = '[data-list-key="' + listKey + '"] .list-item-name[data-path]';
-      document.querySelectorAll(scope).forEach(function(el) {
-        const path = normalizePath(el.getAttribute('data-path'));
-        const name = NAMES[path];
-        el.textContent = (name && String(name).length) ? name : '[No Data]';
+    // ===== 3. 应用数据 =====
+    function applyData(pages) {
+      const map = {};
+      pages.forEach(function(p) {
+        const path = String(p.path || '').replace(/^\//, '');
+        if (path) map[path] = p;
       });
-    }
-    function loadNames() {
-      // 加时间戳绕过缓存
-      fetch(NAMES_URL + '?t=' + Date.now())
-        .then(function(r) { return r.ok ? r.json() : []; })
-        .then(function(arr) {
-          if (!Array.isArray(arr)) return;
-          arr.forEach(function(item) {
-            if (item && item.list === listKey && item.path) {
-              NAMES[normalizePath(item.path)] = item.name || '';
+
+      groups.forEach(function(g) {
+        const mainRe = new RegExp('^' + escRe(g.prefix) + '-(\\d+)\\.html?$', 'i');
+        const subRe  = new RegExp('^' + escRe(g.prefix) + '-(\\d+)-(\\d+)\\.html?$', 'i');
+
+        // 收集所有子区域，按主编号分组
+        const subsByMain = {};
+        pages.forEach(function(p) {
+          const path = String(p.path || '').replace(/^\//, '');
+          const sm = path.match(subRe);
+          if (!sm) return;
+          const mainN = parseInt(sm[1], 10);
+          const subN  = parseInt(sm[2], 10);
+          if (!subsByMain[mainN]) subsByMain[mainN] = [];
+          subsByMain[mainN].push({ num: subN, path: path, title: p.title });
+        });
+
+        // 遍历主 li，更新名称 + 插入子项
+        const ul = document.getElementById(g.listContainerId);
+        if (!ul) return;
+        const fh = faceHtml(g);
+
+        const lis = ul.querySelectorAll(':scope > li');
+        lis.forEach(function(li) {
+          const mainN = parseInt(li.getAttribute('data-num'), 10);
+          const mainPath = g.prefix + '-' + mainN + '.html';
+          const mainRec = map[mainPath];
+
+          // 主区域显示名
+          if (mainRec) {
+            const nameEl = li.querySelector('.list-item-name');
+            if (nameEl) {
+              const display = extractName(mainRec.title);
+              if (display) nameEl.innerHTML = display;
             }
-          });
-          applyNames();
-        })
-        .catch(function() {});
-    }
-
-    // 4. 弹窗逻辑
-    (function bindModal() {
-      const modalEl   = document.getElementById(modalId);
-      const pathInput = document.getElementById(pathId);
-      const nameInput = document.getElementById(nameId);
-      const errEl     = document.getElementById(errId);
-      const cancelBtn = document.getElementById(cancelId);
-      const submitBtn = document.getElementById(submitId);
-
-      if (!modalEl) return;
-
-      function openModal() {
-        pathInput.value = '';
-        nameInput.value = '';
-        errEl.textContent = '';
-        pathInput.classList.remove('error');
-        nameInput.classList.remove('error');
-        modalEl.hidden = false;
-        pathInput.focus();
-      }
-      function closeModal() { modalEl.hidden = true; }
-      function showError(msg, which) {
-        errEl.textContent = msg;
-        if (which === 'path') pathInput.classList.add('error');
-        if (which === 'name') nameInput.classList.add('error');
-      }
-
-      document.addEventListener('click', function(e) {
-        if (!toggleId) return;
-        const btn = e.target && e.target.closest && e.target.closest('#' + toggleId);
-        if (!btn) return;
-        e.preventDefault();
-        const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-        if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
-        openModal();
-      });
-
-      cancelBtn.addEventListener('click', closeModal);
-      modalEl.addEventListener('click', function(e) {
-        if (e.target === modalEl) closeModal();
-      });
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && !modalEl.hidden) closeModal();
-      });
-
-      pathInput.addEventListener('input', function() {
-        pathInput.classList.remove('error');
-        errEl.textContent = '';
-      });
-      nameInput.addEventListener('input', function() {
-        nameInput.classList.remove('error');
-        errEl.textContent = '';
-      });
-
-      submitBtn.addEventListener('click', function() {
-        const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-        if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
-
-        const rawPath = pathInput.value.trim().replace(/\.html?$/i, '');
-        const name    = nameInput.value.trim();
-
-        if (!rawPath) { showError('请填写文件名', 'path'); pathInput.focus(); return; }
-        if (!/^[a-zA-Z0-9_\-\.]+$/.test(rawPath)) {
-          showError('文件名只能包含字母、数字、下划线、连字符和点', 'path');
-          pathInput.focus(); return;
-        }
-        if (name.length > 100) {
-          showError('名称不能超过 100 个字符', 'name');
-          nameInput.focus(); return;
-        }
-
-        const fullPath = '/' + rawPath + '.html';
-
-        submitBtn.disabled = true;
-        submitBtn.textContent = '保存中…';
-        errEl.textContent = '';
-
-        fetch('/api/set-list-name', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ list: listKey, path: fullPath, name: name })
-        })
-        .then(function(r) {
-          return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-        })
-        .then(function(res) {
-          if (res.ok && res.data.success) {
-            const np = normalizePath(fullPath);
-            if (name) { NAMES[np] = name; } else { delete NAMES[np]; }
-            applyNames();
-            closeModal();
-          } else {
-            showError((res.data && res.data.error) || '保存失败');
           }
-        })
-        .catch(function(e) { showError('网络错误：' + e.message); })
-        .finally(function() {
-          submitBtn.disabled = false;
-          submitBtn.textContent = '保存';
+
+          // 清理旧的子项
+          let next = li.nextElementSibling;
+          while (next && next.classList.contains('sub')) {
+            const toRemove = next;
+            next = next.nextElementSibling;
+            toRemove.parentNode.removeChild(toRemove);
+          }
+
+          // 插入新子项
+          const subs = subsByMain[mainN] || [];
+          subs.sort(function(a, b) { return a.num - b.num; });
+
+          let anchor = li;
+          subs.forEach(function(s) {
+            const subLi = document.createElement('li');
+            subLi.className = 'sub';
+            const display = extractName(s.title);
+            subLi.innerHTML =
+              '<a href="/' + s.path + '" class="level-name">' +
+                'Region ' + fh + ' -' + mainN + '.' + s.num + ' - ' +
+                (display || '[No Data]') +
+              '</a>';
+            anchor.parentNode.insertBefore(subLi, anchor.nextSibling);
+            anchor = subLi;
+          });
         });
       });
-    })();
-
-    loadNames();
+    }
   };
 })();

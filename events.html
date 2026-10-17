@@ -60,22 +60,11 @@
   <script src="/js/list-page.js"></script>
   <script>
     window.fw.initListPage({
-      prefix: 'event',
-      listKey: 'events',
-      itemLabel: '事件',
-      listContainerId: 'event-list',
-      toggleId: 'evedToggle',
-      modalId:  'evedModal',
-      pathId:   'evedPath',
-      nameId:   'evedName',
-      errId:    'evedError',
-      cancelId: 'evedCancel',
-      submitId: 'evedSubmit',
-      modalTitle: '添加事件名称',
-      placeholders: {
-        path: '文件名（不含 .html）',
-        name: '事件名称'
-      }
+      groups: [{
+        prefix: 'event',
+        listContainerId: 'event-list',
+        linkClass: null
+      }]
     });
   </script>
 </body>

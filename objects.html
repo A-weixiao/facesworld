@@ -57,22 +57,11 @@
   <script src="/js/list-page.js"></script>
   <script>
     window.fw.initListPage({
-      prefix: 'object',
-      listKey: 'objects',
-      itemLabel: '物品',
-      listContainerId: 'object-list',
-      toggleId: 'obedToggle',
-      modalId:  'obedModal',
-      pathId:   'obedPath',
-      nameId:   'obedName',
-      errId:    'obedError',
-      cancelId: 'obedCancel',
-      submitId: 'obedSubmit',
-      modalTitle: '添加物品名称',
-      placeholders: {
-        path: '文件名（不含 .html）',
-        name: '物品名称'
-      }
+      groups: [{
+        prefix: 'object',
+        listContainerId: 'object-list',
+        linkClass: null
+      }]
     });
   </script>
 </body>

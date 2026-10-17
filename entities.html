@@ -12,12 +12,6 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="manifest" href="/site.webmanifest">
 
-  <script>
-    window.fw = window.fw || {};
-    window.fw.pageExtraEditActions = [
-      { id: 'enedToggle', label: '添加生物名称' }
-    ];
-  </script>
 </head>
 <body>
 
@@ -60,22 +54,11 @@
   <script src="/js/list-page.js"></script>
   <script>
     window.fw.initListPage({
-      prefix: 'entity',
-      listKey: 'entities',
-      itemLabel: '生物',
-      listContainerId: 'entity-list',
-      toggleId: 'enedToggle',
-      modalId:  'enedModal',
-      pathId:   'enedPath',
-      nameId:   'enedName',
-      errId:    'enedError',
-      cancelId: 'enedCancel',
-      submitId: 'enedSubmit',
-      modalTitle: '添加生物名称',
-      placeholders: {
-        path: '文件名（不含 .html）',
-        name: '生物名称'
-      }
+      groups: [{
+        prefix: 'entity',
+        listContainerId: 'entity-list',
+        linkClass: null
+      }]
     });
   </script>
 </body>

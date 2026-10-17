@@ -12,24 +12,17 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="manifest" href="/site.webmanifest">
 
-  <script>
-    window.fw = window.fw || {};
-    window.fw.pageExtraEditActions = [
-      { id: 'rnedToggle', label: '添加区域名称' }
-    ];
-  </script>
-
   <style>
     .region-content .jump-table {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
-      margin: 12px 0 18px 0;
+      margin: 12px 0 18px;
       border: 1px solid var(--border-light);
       border-radius: 4px;
       overflow: hidden;
     }
-    .region-content .jump-table .jump-cell {
+    .region-content .jump-cell {
       padding: 8px 6px;
       text-align: center;
       font-size: 0.85rem;
@@ -37,134 +30,82 @@
       background: var(--bg-card);
       border-right: 1px solid var(--border-light);
       transition: background 0.2s, color 0.2s;
-      cursor: default;
     }
-    .region-content .jump-table .jump-cell:last-child { border-right: none; }
-    .region-content .jump-table .jump-cell:hover {
+    .region-content .jump-cell:last-child { border-right: none; }
+    .region-content .jump-cell:hover {
       background: var(--nav-hover-bg);
       color: var(--text-link-hover);
     }
-    .region-content .jump-table .jump-cell a {
+    .region-content .jump-cell a {
       color: inherit;
       text-decoration: none;
       display: block;
     }
 
-    .smiling-face-deco, .crying-face-deco, .flat-face-deco {
+    .smiling-face-deco, .crying-face-deco, .flat-face-deco, .joycry-face-deco,
+    .jump-smile, .jump-cry, .jump-flat, .jump-joycry {
       display: inline-flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 1.1em;
       line-height: 1;
       vertical-align: middle;
-      margin-left: 6px;
-      margin-top: 0.2em;
-      height: 1.0em;
-      width: 0.7em;
     }
-    .smiling-face-deco .eq, .crying-face-deco .eq, .flat-face-deco .eq {
+    .smiling-face-deco span, .crying-face-deco span, .flat-face-deco span, .joycry-face-deco span,
+    .jump-smile span, .jump-cry span, .jump-flat span, .jump-joycry span {
       display: block;
       transform: rotate(90deg);
       transform-origin: center center;
       line-height: 1;
-      margin-bottom: -0.25em;
-    }
-    .smiling-face-deco .paren, .crying-face-deco .paren {
-      display: block;
-      transform: rotate(90deg);
-      transform-origin: center center;
-      line-height: 1;
-      margin-top: -0.25em;
-    }
-    .flat-face-deco .pipe {
-      display: block;
-      transform: rotate(90deg);
-      transform-origin: center center;
-      line-height: 1;
-      margin-top: -0.25em;
     }
 
-    .jump-smile, .jump-cry, .jump-flat {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.8em;
-      line-height: 1;
-      vertical-align: middle;
-      height: 0.9em;
-      width: 0.6em;
+    .smiling-face-deco, .crying-face-deco, .flat-face-deco, .joycry-face-deco {
+      font-size: 1.1em;
+      height: 1em;
+      width: 0.7em;
+      margin-left: 6px;
+      margin-top: 0.2em;
     }
-    .jump-smile .eq, .jump-cry .eq, .jump-flat .eq {
-      display: block;
-      transform: rotate(90deg);
-      transform-origin: center center;
-      line-height: 1;
+    .jump-smile, .jump-cry, .jump-flat, .jump-joycry {
+      font-size: 0.8em;
+      height: 0.9em;
+    }
+    .jump-smile, .jump-cry, .jump-flat { width: 0.6em; }
+    .jump-joycry { width: 1.2em; }
+
+    .smiling-face-deco span:first-child, .crying-face-deco span:first-child,
+    .flat-face-deco span:first-child, .joycry-face-deco span:first-child {
+      margin-bottom: -0.25em;
+    }
+    .smiling-face-deco span:last-child, .crying-face-deco span:last-child,
+    .flat-face-deco span:last-child, .joycry-face-deco span:last-child {
+      margin-top: -0.25em;
+    }
+    .jump-smile span:first-child, .jump-cry span:first-child,
+    .jump-flat span:first-child, .jump-joycry span:first-child {
       margin-bottom: -0.2em;
     }
-    .jump-smile .paren, .jump-cry .paren {
-      display: block;
-      transform: rotate(90deg);
-      transform-origin: center center;
-      line-height: 1;
+    .jump-smile span:last-child, .jump-cry span:last-child,
+    .jump-flat span:last-child, .jump-joycry span:last-child {
       margin-top: -0.2em;
     }
-    .jump-flat .pipe {
-      display: block;
-      transform: rotate(90deg);
-      transform-origin: center center;
-      line-height: 1;
-      margin-top: -0.2em;
-    }
-    .joycry-face-deco {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-      vertical-align: middle;
-      font-size: 1.1em;
-      margin-left: 6px;
-      margin-top: 0.2em;
-      height: 1.0em;
-      width: 0.7em;
-    }
-    .jump-joycry {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-      vertical-align: middle;
-      font-size: 0.8em;
-      height: 0.9em;
-      width: 1.2em;
-    }
-    .joycry-face-deco .eq,
-    .jump-joycry .eq {
-      display: block;
-      transform: rotate(90deg);
-      transform-origin: center center;
-      line-height: 1;
-      margin-bottom: -0.25em;
-      position: relative;
-      z-index: 2;
-    }
-    .jump-joycry .eq { margin-bottom: -0.2em; }
-    .joycry-face-deco .mouth-char,
-    .jump-joycry .mouth-char {
-      display: block;
-      font-size: inherit;
-      line-height: 1;
-      color: currentColor;
-      transform: rotate(90deg);
-      transform-origin: center center;
-      margin-top: -0.25em;
-      font-family: serif;
-    }
-    .jump-joycry .mouth-char { margin-top: -0.2em; }
 
+    .region-content .level-list { list-style: none; padding: 0; margin: 0; }
+    .region-content .level-list li {
+      padding: 4px 0 4px 20px;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      border: none;
+      position: relative;
+    }
+    .region-content .level-list li:not(.sub):not(:first-child) {
+      border-top: 1px dotted var(--border-dotted);
+      padding-top: 8px;
+    }
+    .region-content .level-list li.sub {
+      padding-left: 48px;
+      border: none;
+    }
     .region-content .level-list li a.level-name {
       display: block;
       color: var(--text-link);
@@ -174,17 +115,7 @@
     .region-content .level-list li a.level-name:hover {
       color: var(--text-link-hover);
     }
-    .region-content .level-list li {
-      padding: 4px 0 4px 20px;
-      font-size: 0.92rem;
-      color: var(--text-secondary);
-      border: none;
-      position: relative;
-    }
-    .region-content .level-list li:not(:first-child) {
-      border-top: 1px dotted var(--border-dotted);
-      padding-top: 8px;
-    }
+
     .region-content .level-section { margin-top: 12px; }
     .region-content .level-section .level-head {
       font-size: 1.1rem;
@@ -196,24 +127,15 @@
       align-items: center;
       gap: 2px;
     }
-    .region-content .level-section .level-head .smiling-face-deco,
-    .region-content .level-section .level-head .crying-face-deco,
-    .region-content .level-section .level-head .flat-face-deco,
-    .region-content .level-section .level-head .joycry-face-deco {
+    .region-content .level-section .level-head [class*="-face-deco"] {
       font-size: 1.2em;
-      height: 1.0em;
-      width: 0.7em;
-      margin-left: 6px;
-      margin-top: 0.2em;
     }
-    .region-content .level-list { list-style: none; padding: 0; margin: 0; }
 
     @media (max-width: 768px) {
       .region-content .jump-table { grid-template-columns: repeat(2, 1fr); }
-      .region-content .jump-table .jump-cell { font-size: 0.75rem; padding: 6px 4px; }
-    }
-    @media (max-width: 480px) {
-      .region-content .jump-table { grid-template-columns: repeat(2, 1fr); }
+      .region-content .jump-cell { font-size: 0.75rem; padding: 6px 4px; }
+      .region-content .level-list li.sub { padding-left: 32px; }
+      .coast-blur { filter: blur(4px) !important; }
     }
   </style>
 </head>
@@ -302,8 +224,6 @@
   <script src="/js/list-page.js"></script>
   <script>
     window.fw.initListPage({
-      listKey: 'regions',
-      itemLabel: '区域',
       groups: [
         {
           prefix: 'region-smile',
@@ -337,19 +257,7 @@
           faceParts: [['eq','='],['mouth-char','∫']],
           linkClass: 'level-name'
         }
-      ],
-      toggleId: 'rnedToggle',
-      modalId:  'rnedModal',
-      pathId:   'rnedPath',
-      nameId:   'rnedName',
-      errId:    'rnedError',
-      cancelId: 'rnedCancel',
-      submitId: 'rnedSubmit',
-      modalTitle: '添加区域名称',
-      placeholders: {
-        path: '文件名（不含 .html）',
-        name: '区域名称'
-      }
+      ]
     });
   </script>
 </body>

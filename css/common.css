@@ -1840,6 +1840,242 @@ img.acc-avatar {
   display: block;
 }
 
+/* ============================================================
+   CodeMirror 编辑器主题
+   ------------------------------------------------------------
+   所有 token 规则选择器统一为 .page-source-edit-editor .CodeMirror .cm-xxx
+   特异性 (0,3,0) —— 稳赢 codemirror.css 里的 .cm-s-default .cm-xxx (0,2,0)
+   ============================================================ */
+
+/* ===== 容器 ===== */
+.page-source-edit-editor {
+  background: var(--bg-body);
+  min-height: 200px;
+}
+.page-source-edit-editor .CodeMirror {
+  height: auto;
+  min-height: 300px;
+  max-height: 70vh;
+  background: var(--bg-body);
+  color: var(--text-secondary);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  border: none;
+  border-radius: 0;
+}
+.page-source-edit-editor .CodeMirror-scroll {
+  min-height: 300px;
+  max-height: 70vh;
+}
+
+/* 内容区 padding（默认 4px 0，此处收紧） */
+.page-source-edit-editor .CodeMirror-lines {
+  padding: 4px 0;
+}
+.page-source-edit-editor .CodeMirror pre.CodeMirror-line,
+.page-source-edit-editor .CodeMirror pre.CodeMirror-line-like {
+  padding: 0 6px;
+}
+
+/* ===== 行号 ===== */
+.page-source-edit-editor .CodeMirror-gutters {
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-light);
+}
+.page-source-edit-editor .CodeMirror-linenumber {
+  color: var(--text-muted);
+}
+
+/* ===== 光标 ===== */
+.page-source-edit-editor .CodeMirror-cursor {
+  border-left: 1px solid var(--text-link-hover);
+}
+.page-source-edit-editor .CodeMirror-secondarycursor {
+  border-left-color: var(--text-muted);
+}
+
+/* ===== 选区（两套机制：失焦 div + 聚焦原生 selection）===== */
+.page-source-edit-editor .CodeMirror-selected {
+  background: var(--nav-active-bg) !important;
+}
+.page-source-edit-editor .CodeMirror-focused .CodeMirror-selected {
+  background: var(--nav-active-bg) !important;
+}
+.page-source-edit-editor .CodeMirror-line::selection,
+.page-source-edit-editor .CodeMirror-line > span::selection,
+.page-source-edit-editor .CodeMirror-line > span > span::selection {
+  background: var(--nav-active-bg);
+}
+.page-source-edit-editor .CodeMirror-line::-moz-selection,
+.page-source-edit-editor .CodeMirror-line > span::-moz-selection,
+.page-source-edit-editor .CodeMirror-line > span > span::-moz-selection {
+  background: var(--nav-active-bg);
+}
+
+/* ===== 当前行 ===== */
+.page-source-edit-editor .CodeMirror-activeline-background {
+  background: rgba(255, 255, 255, 0.03);
+}
+[data-theme="light"] .page-source-edit-editor .CodeMirror-activeline-background {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+/* ===== 只读区（骨架锁定）===== */
+.page-source-edit-editor .cm-locked {
+  background: rgba(255, 255, 255, 0.03);
+}
+[data-theme="light"] .page-source-edit-editor .cm-locked {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+/* ===== 语法 token（深色主题）===== */
+.page-source-edit-editor .CodeMirror .cm-tag { color: #f0806c; }
+.page-source-edit-editor .CodeMirror .cm-attribute { color: #b0d0f0; }
+.page-source-edit-editor .CodeMirror .cm-string { color: #a8d080; }
+.page-source-edit-editor .CodeMirror .cm-string-2 { color: #a8d080; }
+.page-source-edit-editor .CodeMirror .cm-comment { color: #666; font-style: italic; }
+.page-source-edit-editor .CodeMirror .cm-keyword { color: #d0a0e0; }
+.page-source-edit-editor .CodeMirror .cm-atom { color: #e0b060; }
+.page-source-edit-editor .CodeMirror .cm-number { color: #e0b060; }
+.page-source-edit-editor .CodeMirror .cm-property { color: #b0d0f0; }
+.page-source-edit-editor .CodeMirror .cm-def { color: #d0a0e0; }
+.page-source-edit-editor .CodeMirror .cm-variable { color: #d4d4d4; }
+.page-source-edit-editor .CodeMirror .cm-variable-2 { color: #b0d0f0; }
+.page-source-edit-editor .CodeMirror .cm-variable-3 { color: #d0a0e0; }
+.page-source-edit-editor .CodeMirror .cm-type { color: #d0a0e0; }
+.page-source-edit-editor .CodeMirror .cm-builtin { color: #e0b060; }
+.page-source-edit-editor .CodeMirror .cm-qualifier { color: #b0d0f0; }
+.page-source-edit-editor .CodeMirror .cm-operator { color: #d4d4d4; }
+.page-source-edit-editor .CodeMirror .cm-bracket { color: #d4d4d4; }
+.page-source-edit-editor .CodeMirror .cm-meta { color: #8080a0; }
+.page-source-edit-editor .CodeMirror .cm-quote { color: #a8d080; }
+.page-source-edit-editor .CodeMirror .cm-link { color: #b0d0f0; text-decoration: underline; }
+.page-source-edit-editor .CodeMirror .cm-header { color: #d4d4d4; font-weight: bold; }
+.page-source-edit-editor .CodeMirror .cm-hr { color: #666; }
+.page-source-edit-editor .CodeMirror .cm-strong { font-weight: bold; }
+.page-source-edit-editor .CodeMirror .cm-em { font-style: italic; }
+.page-source-edit-editor .CodeMirror .cm-error { color: #ff6060; }
+.page-source-edit-editor .CodeMirror .cm-negative { color: #ff6060; }
+.page-source-edit-editor .CodeMirror .cm-positive { color: #50c878; }
+.page-source-edit-editor .CodeMirror .cm-invalidchar { color: #ff6060; }
+.page-source-edit-editor .CodeMirror .cm-trailingspace {
+  background: rgba(255, 100, 100, 0.15);
+}
+.page-source-edit-editor .CodeMirror .cm-tab {
+  background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAACCAYAAACZgbYnAAAAE0lEQVQImWP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==") right repeat-x;
+}
+
+/* ===== 配对高亮 ===== */
+.page-source-edit-editor .CodeMirror .CodeMirror-matchingbracket {
+  background: rgba(120, 200, 255, 0.15);
+  color: #b0d0f0 !important;
+  font-weight: bold;
+}
+.page-source-edit-editor .CodeMirror .CodeMirror-nonmatchingbracket {
+  background: rgba(255, 100, 100, 0.2);
+  color: #ff8080 !important;
+}
+.page-source-edit-editor .CodeMirror .CodeMirror-matchingtag {
+  background: rgba(120, 200, 255, 0.12);
+}
+
+/* ===== 滚动条 ===== */
+.page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: 5px;
+}
+.page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--border-hover);
+}
+.page-source-edit-editor .CodeMirror-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ============================================================
+   浅色主题覆盖
+   ============================================================ */
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-tag { color: #b03030; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-attribute { color: #3060a0; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-string,
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-string-2 { color: #308040; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-comment { color: #999; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-keyword { color: #8040a0; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-atom,
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-number { color: #a06020; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-property { color: #3060a0; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-def { color: #8040a0; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-variable { color: #222; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-variable-2 { color: #3060a0; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-variable-3 { color: #8040a0; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-type { color: #8040a0; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-builtin { color: #a06020; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-qualifier { color: #3060a0; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-operator,
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-bracket { color: #222; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-meta { color: #606090; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-quote { color: #308040; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-link { color: #3060a0; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-header { color: #222; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-hr { color: #999; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .CodeMirror-matchingbracket {
+  background: rgba(80, 140, 220, 0.15);
+  color: #3060a0 !important;
+}
+[data-theme="light"] .page-source-edit-editor .CodeMirror .CodeMirror-nonmatchingbracket {
+  background: rgba(200, 80, 80, 0.15);
+  color: #b03030 !important;
+}
+[data-theme="light"] .page-source-edit-editor .CodeMirror .CodeMirror-matchingtag {
+  background: rgba(80, 140, 220, 0.12);
+}
+/* ===== 右下角填空块（默认白色，深色主题下会闪）===== */
+.page-source-edit-editor .CodeMirror-gutter-filler,
+.page-source-edit-editor .CodeMirror-scrollbar-filler {
+  background: var(--bg-body);
+}
+
+/* ===== 单栏 gutter（复数选择器覆盖不到）===== */
+.page-source-edit-editor .CodeMirror-gutter {
+  background: var(--bg-sidebar);
+}
+.page-source-edit-editor .CodeMirror-gutter-elt {
+  color: var(--text-muted);
+}
+
+/* ===== 占位符 ===== */
+.page-source-edit-editor .CodeMirror-placeholder {
+  color: var(--text-muted);
+}
+
+/* ===== Firefox 滚动条 ===== */
+.page-source-edit-editor .CodeMirror-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-light) transparent;
+}
+
+/* ===== cm-tab 色标（原 base64 深色专用，浅色下会隐形）===== */
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-tab {
+  background-image: none;
+  border-left: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* ===== 浅色主题遗漏的 5 个 token ===== */
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-negative { color: #b03030; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-positive { color: #207040; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-invalidchar { color: #b03030; }
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-trailingspace {
+  background: rgba(200, 80, 80, 0.12);
+}
+[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-url { color: #3060a0; }
+
+/* ===== 深色主题的 cm-url ===== */
+.page-source-edit-editor .CodeMirror .cm-url { color: #b0d0f0; }
+
 /* 编辑器上下布局（预览打开时，预览在上、编辑在下） */
 .page-source-edit-body {
   display: flex;
@@ -4433,4 +4669,47 @@ html.theme-transitioning *::after {
     padding: 6px 14px;
     font-size: 0.85rem;
   }
+}
+
+/* ============================================================
+   迭代导航（页面顶部 + 底部自动注入）
+   ============================================================ */
+
+.iteration-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  font-size: 0.88rem;
+}
+
+.iteration-nav-bottom {
+  margin: 24px 0 0;
+}
+
+.iteration-nav-item {
+  padding: 5px 14px;
+  color: var(--text-link);
+  text-decoration: none;
+  border: 1px solid var(--border-light);
+  border-radius: 3px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+a.iteration-nav-item:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+}
+
+.iteration-nav-item.active {
+  background: var(--nav-active-bg);
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+  font-weight: bold;
+  cursor: default;
 }
