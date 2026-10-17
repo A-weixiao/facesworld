@@ -101,7 +101,7 @@
         </div>
         <div class="sidebar-section">
           <div class="section-title">创作</div>
-          <ul data-grid="6"
+          <ul data-grid="6">
             <li data-span="6"><a href="/search">草稿搜索</a></li>
             <li data-span="6"><a href="/tutorial">创作者教程</a></li>
             <li data-span="6"><a href="/local--files">站内图片</a></li>
