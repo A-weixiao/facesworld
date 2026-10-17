@@ -32,12 +32,12 @@ const SITES = {
   'facesworld.gn0.cc': {
     envKey: 'MAIN_HOST',
     type: 'main',
-    excludes: ['sandbox', 'staff', 'drafts']
+    excludes: ['sandbox', 'admin', 'drafts']
   },
   'sandbox.facesworld.gn0.cc': {
     envKey: 'SANDBOX_HOST',
     type: 'sub',
-    dir: 'sandbox'
+    dir: ['sandbox', 'drafts']
   }
   // 以后加 staff 站：取消下面注释，并在 Cloudflare 配 STAFF_HOST 环境变量
   // 'staff.facesworld.gn0.cc': {
