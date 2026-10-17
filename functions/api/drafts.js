@@ -328,7 +328,7 @@ ${themeLink}  <!-- STYLE_START -->
   </div>
 
   ${S} src="/js/core.js">${E}
-  ${S}src="/js/layout-sites.js">${E}
+  ${S} src="/js/layout-sites.js">${E}
   ${S} src="/js/layout.js">${E}
   ${S} src="/js/content.js">${E}
   ${S} src="/js/account.js">${E}
