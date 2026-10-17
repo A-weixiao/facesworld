@@ -1901,6 +1901,12 @@
                 } else {
                   btn.innerHTML = btn.innerHTML.replace(/退出$/, '全屏');
                   btn.title = '全屏';
+                  // 【新增】如果是按 Esc 退出的，也要解锁横屏
+                  try {
+                    if (screen.orientation && screen.orientation.unlock) {
+                      screen.orientation.unlock();
+                    }
+                  } catch (e) {}
                 }
               }
             }
@@ -2203,11 +2209,31 @@
         fullScreenBtn.style.alignItems = 'center';
         if (shortcutBtnEl) shortcutBtnEl.style.display = 'none';
         
-        fullScreenBtn.addEventListener('click', function() {
+        fullScreenBtn.addEventListener('click', async function() {
           if (!cm) return;
           const isFullScreen = cm.getOption("fullScreen");
           cm.setOption("fullScreen", !isFullScreen);
-          setTimeout(() => { cm.refresh(); }, 100);
+          
+          if (!isFullScreen) {
+            // 进入全屏：尝试锁定横屏
+            try {
+              if (screen.orientation && screen.orientation.lock) {
+                await screen.orientation.lock('landscape');
+              }
+            } catch (e) {
+              console.warn('横屏锁定失败（可能是 iOS 或用户关闭了方向锁定）:', e);
+            }
+          } else {
+            // 退出全屏：解除横屏锁定
+            try {
+              if (screen.orientation && screen.orientation.unlock) {
+                screen.orientation.unlock();
+              }
+            } catch (e) {}
+          }
+          
+          // 旋转屏幕会导致尺寸剧烈变化，必须延迟刷新 CodeMirror
+          setTimeout(() => { cm.refresh(); }, 300);
         });
       } else {
         // 桌面设备：显示快捷键，隐藏全屏按钮
