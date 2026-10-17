@@ -29,6 +29,12 @@
     pagePath = '/sandbox' + pagePath;
   }
 
+  // 补上缺失的变量定义
+  const isDraft = isDraftPath;
+  const fetchUrl = isDraft
+    ? '/api/draft-meta?path=' + encodeURIComponent(pagePath.replace(/^\//, ''))
+    : '/api/pages?path=' + encodeURIComponent(pagePath);
+
   // ===== 迭代导航 =====
   // 命名约定：xxx-1.html / xxx-2.html / xxx-3.html
   // 检测到当前页是迭代页 → 找到同组的所有页 → 顶部/底部注入导航
@@ -128,7 +134,6 @@
       const container = document.querySelector('.page-container');
       if (!container) return;
 
-      const isSandboxHost = location.hostname === 'sandbox.facesworld.gn0.cc';
       const MAIN_HOST_PA = 'https://facesworld.gn0.cc';
       const forumUrl = (isSandboxHost && pagePath.indexOf('/drafts/') !== 0
                           ? MAIN_HOST_PA
