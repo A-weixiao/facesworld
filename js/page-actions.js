@@ -257,12 +257,16 @@
         closeAllBlocks: closeAllBlocks
       };
       if (window.fw.pageActions) {
-        if (window.fw.pageActions.author) window.fw.pageActions.author.register(ctx);
-        if (window.fw.pageActions.source) window.fw.pageActions.source.register(ctx);
-        if (window.fw.pageActions.rating) window.fw.pageActions.rating.register(ctx);
-        if (window.fw.pageActions.tags) window.fw.pageActions.tags.register(ctx);
-        if (window.fw.pageActions.rename) window.fw.pageActions.rename.register(ctx);
-        if (window.fw.pageActions.history) window.fw.pageActions.history.register(ctx);
+        const modules = ['author', 'source', 'rating', 'tags', 'rename', 'history'];
+        modules.forEach(m => {
+          if (window.fw.pageActions[m] && window.fw.pageActions[m].register) {
+            try {
+              window.fw.pageActions[m].register(ctx);
+            } catch (e) {
+              console.error(`[page-actions] 模块 ${m} 初始化失败，但这不会影响其他功能:`, e);
+            }
+          }
+        });
       }
 
       // 编辑按钮
@@ -1520,13 +1524,26 @@
         menuItems.forEach(i => i.classList.remove('open'));
       });
 
-      // 绑定菜单项事件到隐藏的原有按钮
-      panel.querySelector('#menuSave').addEventListener('click', () => panel.querySelector('#paSourceEditSave').click());
-      panel.querySelector('#menuDelete').addEventListener('click', () => panel.querySelector('#paSourceEditDelete').click());
-      panel.querySelector('#menuClose').addEventListener('click', () => panel.querySelector('#paSourceEditClose').click());
-      panel.querySelector('#menuPreview').addEventListener('click', () => panel.querySelector('#paSourceEditPreview').click());
-      panel.querySelector('#menuFullScreen').addEventListener('click', () => panel.querySelector('#paFullScreenBtn').click());
-      panel.querySelector('#menuShortcut').addEventListener('click', () => panel.querySelector('#paShortcutBtn').click());
+      // 绑定菜单项事件到隐藏的原有按钮（加安全判断，防止 DOM 节点缺失导致全盘崩溃）
+      function safeMenuBind(menuId, targetId) {
+        const menuBtn = panel.querySelector('#' + menuId);
+        const targetBtn = panel.querySelector('#' + targetId);
+        if (menuBtn && targetBtn) {
+          menuBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            targetBtn.click();
+            // 点击后收起菜单
+            panel.querySelectorAll('.pseh-menu-item').forEach(i => i.classList.remove('open'));
+          });
+        }
+      }
+
+      safeMenuBind('menuSave', 'paSourceEditSave');
+      safeMenuBind('menuDelete', 'paSourceEditDelete');
+      safeMenuBind('menuClose', 'paSourceEditClose');
+      safeMenuBind('menuPreview', 'paSourceEditPreview');
+      safeMenuBind('menuFullScreen', 'paFullScreenBtn');
+      safeMenuBind('menuShortcut', 'paShortcutBtn');
       const moreMenu = panel.querySelector('#paMoreMenu');
       
       if (moreBtn && moreMenu) {
