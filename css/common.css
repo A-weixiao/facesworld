@@ -4981,21 +4981,32 @@ kbd {
 }
 .page-source-edit-shortcut-btn:hover { color: var(--text-link-hover); }
 
-.vscode-statusbar {
+/* 底栏强制横向铺满 */
+body.editor-page .vscode-statusbar {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
   display: flex !important;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 12px;
-  height: 26px;
-  background: var(--bg-sidebar);
-  border-top: 1px solid var(--border-light);
-  color: var(--text-muted);
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  letter-spacing: 0.5px;
-  user-select: none;
+  justify-content: space-between !important; /* 强制左右两端对齐 */
+  align-items: center !important;
+  padding: 0 12px !important;
+  height: 26px !important;
+  background: var(--bg-sidebar) !important;
+  border-top: 1px solid var(--border-light) !important;
+  color: var(--text-muted) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.72rem !important;
+  letter-spacing: 0.5px !important;
+  user-select: none !important;
 }
-.vsb-left, .vsb-right { display: flex; align-items: center; height: 100%; }
+
+body.editor-page .vsb-left, 
+body.editor-page .vsb-right {
+  display: flex !important;
+  align-items: center !important;
+  height: 100% !important;
+}
 .vsb-item {
   display: inline-flex;
   align-items: center;

@@ -112,50 +112,53 @@
       initCM('<!-- 请从左侧资源管理器选择文件 -->');
       return;
     }
-    const res = await fetch('/api/page-content?path=' + encodeURIComponent(pagePath), { credentials: 'same-origin' });
+    
+    // 强制带 cache-buster 防止拿到旧数据
+    const res = await fetch('/api/page-content?path=' + encodeURIComponent(pagePath) + '&_t=' + Date.now(), { 
+      credentials: 'same-origin' 
+    });
     if (!res.ok) throw new Error('获取内容失败 (HTTP ' + res.status + ')');
     
     const data = await res.json();
     cachedSkeleton = data.content;
 
-    // 强制从最新的状态读取，避免页面缓存导致的开关失效
+    // 获取用户设置，如果拿不到用户（未登录或网络慢），默认显示框架
     const cu = window.fw.getCurrentUser ? window.fw.getCurrentUser() : null;
-    const showFrame = !cu || cu.show_frame !== false;
+    const showFrame = cu ? cu.show_frame !== false : true;
 
     let initialContent = '';
+    
     if (showFrame) {
       initialContent = data.content;
     } else {
-      // 用户关闭了框架
-      const parts = [];
-      const indent = (txt, sp) => (txt || '').trim().split('\n').map(l => l ? ' '.repeat(sp) + l : '').join('\n');
+      // 关闭了框架。直接在全文里正则切割，不依赖后端返回的 hasBoundary
+      const text = data.content;
       
-      if (data.hasStyleBoundary) {
-        parts.push('<!-- STYLE_START -->\n' + indent(data.style, 2) + '\n<!-- STYLE_END -->');
-      }
-      if (data.hasEditBoundary) {
-        parts.push('<!-- EDIT_START -->\n' + indent(data.editable, 2) + '\n<!-- EDIT_END -->');
-      }
-      if (data.hasScriptBoundary) {
-        parts.push('<!-- SCRIPT_START -->\n' + indent(data.script, 2) + '\n<!-- SCRIPT_END -->');
-      }
+      const stMatch = text.match(/<!--\s*STYLE_START\s*-->(.*?)<!--\s*STYLE_END\s*-->/s);
+      const edMatch = text.match(/<!--\s*EDIT_START\s*-->(.*?)<!--\s*EDIT_END\s*-->/s);
+      const scMatch = text.match(/<!--\s*SCRIPT_START\s*-->(.*?)<!--\s*SCRIPT_END\s*-->/s);
 
-      // 【终极兜底】：如果这个文件里连 EDIT_START 都没有，或者提取为空
-      if (parts.length === 0 || !data.hasEditBoundary) {
-        // 暴力切掉 <head> 和 <body> 标签
-        let raw = data.content;
-        const bodyStart = raw.indexOf('<body');
-        const bodyEnd = raw.lastIndexOf('</body>');
-        
-        if (bodyStart !== -1) {
-          // 找到 <body> 标签闭合的 > 位置
-          const openEnd = raw.indexOf('>', bodyStart) + 1;
-          // 截取 <body> 到 </body> 之间的内容
-          raw = raw.slice(openEnd, bodyEnd !== -1 ? bodyEnd : raw.length);
-        }
-        initialContent = raw.trim();
-      } else {
+      const parts = [];
+      if (stMatch) parts.push(`<!-- STYLE_START -->\n${stMatch[1].trim()}\n<!-- STYLE_END -->`);
+      if (edMatch) parts.push(`<!-- EDIT_START -->\n${edMatch[1].trim()}\n<!-- EDIT_END -->`);
+      if (scMatch) parts.push(`<!-- SCRIPT_START -->\n${scMatch[1].trim()}\n<!-- SCRIPT_END -->`);
+
+      if (parts.length > 0) {
         initialContent = parts.join('\n\n');
+      } else {
+        // 如果没有任何标记，直接强行砍掉 <body> 以上的内容
+        const bodyStart = text.indexOf('<body');
+        const bodyEnd = text.lastIndexOf('</body>');
+        if (bodyStart !== -1) {
+          const openEnd = text.indexOf('>', bodyStart) + 1;
+          let inner = text.slice(openEnd, bodyEnd !== -1 ? bodyEnd : text.length).trim();
+          // 切掉左侧侧边栏
+          inner = inner.replace(/<aside class="left-sidebar".*?<\/aside>/, '');
+          inner = inner.replace(/<button class="sidebar-toggle".*?<\/button>/, '');
+          initialContent = inner.trim();
+        } else {
+          initialContent = text;
+        }
       }
     }
 
