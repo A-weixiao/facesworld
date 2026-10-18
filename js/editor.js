@@ -13,11 +13,20 @@
   if (!app) return;
   document.body.classList.add('editor-page');
 
-  // 实例缓存
+  // 实例缓存 (确保 DOM 重绘时实例不丢失)
   let cmInstance = null;
-  let iframeEl = null;
+  let iframeEl = null; // 预览 iframe
+  let compIframeEl = null; // 组件库 iframe (新增)
   let cmBox = null;
   let iframeBox = null;
+  let compBox = null; // 新增
+
+  // 面板注册表
+  const PANEL_REGISTRY = {
+    editor: { title: pagePath.split('/').pop() || '未命名', icon: '📄', canMerge: true },
+    preview: { title: '预览', icon: '👁️', canMerge: true },
+    components: { title: '组件库', icon: '🧩', canMerge: false } // 不允许合并
+  };
 
   // 多文件文档管理
   const openDocs = new Map(); // 格式: { path: { doc: CodeMirror.Doc, dirty: boolean } }
@@ -77,9 +86,6 @@
 
         <div class="ed-main-wrapper" id="dockRoot"></div>
 
-        <div class="ed-right-sidebar" id="edRightSidebar">
-          <iframe id="edCompIframe" src="/editor/components.html" style="width:100%;height:100%;border:none;"></iframe>
-        </div>
       </div>
 
       <div class="vscode-statusbar">
@@ -329,7 +335,20 @@
           title = '预览'; icon = '👁️';
         }
 
-        tab.innerHTML = `<span>${icon}</span><span>${title}${isDirtyMark}</span>`;
+        // 只有非核心面板才允许关闭
+        const closeBtnHtml = (tabId !== 'editor') ? `<span class="tab-close-btn" data-id="${tabId}" style="margin-left:8px;font-size:16px;line-height:1;opacity:0.6;cursor:pointer;">×</span>` : '';
+        tab.innerHTML = `<span>${icon}</span><span>${title}${isDirtyMark}</span>${closeBtnHtml}`;
+        
+        // 绑定关闭事件
+        const closeBtn = tab.querySelector('.tab-close-btn');
+        if (closeBtn) {
+          closeBtn.onclick = (e) => {
+            e.stopPropagation();
+            layoutState = removeTabFromTree(layoutState, tabId);
+            if (!layoutState) layoutState = { type: 'panel', activeId: 'editor', tabs: ['editor'] };
+            renderDock();
+          };
+        }
         
         tab.onclick = () => {
           if (node.activeId !== tabId) { node.activeId = tabId; renderDock(); }
@@ -349,8 +368,14 @@
         box.style.display = (node.activeId === tabId) ? 'flex' : 'none';
         box.style.width = '100%'; box.style.height = '100%';
         
-        if (tabId === 'editor') { cmBox = box; cmBox.classList.add('page-source-edit-editor'); }
-        else if (tabId === 'preview') { iframeBox = box; }
+        if (tabId === 'editor') { 
+          cmBox = box; 
+          cmBox.classList.add('page-source-edit-editor'); 
+        } else if (tabId === 'preview') { 
+          iframeBox = box; 
+        } else if (tabId === 'components') {
+          compBox = box;
+        }
         content.appendChild(box);
       });
 
@@ -445,6 +470,14 @@
   }
 
   function applyDrop(draggedTabId, targetNode, pos) {
+    const dragCanMerge = PANEL_REGISTRY[draggedTabId].canMerge;
+    const targetCanMerge = targetNode.tabs.every(t => PANEL_REGISTRY[t].canMerge);
+    
+    // 如果其中一方不允许合并，且试图拖入中心，则直接变为左右拆分
+    if (pos === 'center' && (!dragCanMerge || !targetCanMerge)) {
+      pos = 'right'; // 强制改为向右拆分
+    }
+
     layoutState = removeTabFromTree(layoutState, draggedTabId);
     if (!layoutState) { layoutState = { type: 'panel', activeId: draggedTabId, tabs: [draggedTabId] }; renderDock(); return; }
 
@@ -513,6 +546,20 @@
   function remountInstances() {
     if (cmBox && cmInstance) { cmBox.innerHTML = ''; cmBox.appendChild(cmInstance.getWrapperElement()); }
     if (iframeBox && iframeEl) { iframeBox.innerHTML = ''; iframeBox.appendChild(iframeEl); }
+    
+    if (compBox) {
+      if (!compIframeEl) {
+        compIframeEl = document.createElement('iframe');
+        // 注意路径，如果在独立域名下，这里用绝对路径 /components.html 也可以，但请确保路径正确
+        compIframeEl.src = '/editor/components.html'; 
+        compIframeEl.style.width = '100%'; 
+        compIframeEl.style.height = '100%'; 
+        compIframeEl.style.border = 'none';
+      }
+      compBox.innerHTML = '';
+      compBox.appendChild(compIframeEl);
+    }
+
     setTimeout(() => { if (cmInstance) cmInstance.refresh(); }, 50);
   }
 
@@ -588,10 +635,39 @@
 
     // 展开/收起右侧组件库
     document.getElementById('menuComponents').onclick = () => {
-      const sidebar = document.getElementById('edRightSidebar');
-      sidebar.classList.toggle('open');
-      // 等待动画结束后刷新 CM
-      setTimeout(() => { if (cmInstance) cmInstance.refresh(); }, 250);
+      // 检查是否已经在布局树里
+      const existingNode = findNodeByTab(layoutState, 'components');
+      if (existingNode) {
+        existingNode.activeId = 'components';
+        renderDock();
+        return;
+      }
+      
+      // 没有的话，默认把它放在最右侧（拆出一个新的 row 节点）
+      if (layoutState.type === 'panel') {
+         layoutState = {
+           type: 'row',
+           sizes: [70, 30],
+           children: [
+             layoutState,
+             { type: 'panel', activeId: 'components', tabs: ['components'] }
+           ]
+         };
+      } else if (layoutState.type === 'row') {
+         layoutState.children.push({ type: 'panel', activeId: 'components', tabs: ['components'] });
+         layoutState.sizes = layoutState.children.map(() => 100 / layoutState.children.length);
+      } else {
+         // 如果是上下分屏等复杂情况，简单粗暴地重构
+         layoutState = {
+           type: 'row',
+           sizes: [70, 30],
+           children: [
+             layoutState,
+             { type: 'panel', activeId: 'components', tabs: ['components'] }
+           ]
+         };
+      }
+      renderDock();
     };
 
     // 3. 监听 iframe 发来的插入指令
