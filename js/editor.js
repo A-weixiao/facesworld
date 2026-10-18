@@ -23,9 +23,9 @@
 
   // 面板注册表
   const PANEL_REGISTRY = {
-    editor: { title: pagePath.split('/').pop() || '未命名', icon: '📄', canMerge: true },
+    editor: { title: initPath ? initPath.split('/').pop() : '未命名', icon: '📄', canMerge: true },
     preview: { title: '预览', icon: '👁️', canMerge: true },
-    components: { title: '组件库', icon: '🧩', canMerge: false } // 不允许合并
+    components: { title: '组件库', icon: '🧩', canMerge: false }
   };
 
   // 多文件文档管理
@@ -141,6 +141,44 @@
           clearTimeout(window._previewTimer);
           window._previewTimer = setTimeout(updatePreview, 800);
         }
+      });
+
+      cmInstance.on('change', () => {
+        if (!activeFilePath) return;
+        const d = openDocs.get(activeFilePath);
+        if (d && !d.dirty) {
+          d.dirty = true;
+          document.getElementById('edStatus').textContent = '未保存';
+          renderDock();
+        }
+        const t = cmInstance.getValue();
+        document.getElementById('edStatsChars').textContent = t.length;
+        document.getElementById('edStatsLines').textContent = t.split('\n').length;
+
+        if (isPreviewOpen) {
+          clearTimeout(window._previewTimer);
+          window._previewTimer = setTimeout(updatePreview, 800);
+        }
+      });
+
+      // 【新增这两行，获取 CodeMirror 的 DOM】
+      const cmWrapper = cmInstance.getWrapperElement();
+      
+      cmWrapper.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      });
+
+      cmWrapper.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const code = e.dataTransfer.getData('text/plain');
+        if (!code) return;
+
+        const coords = cmInstance.coordsChar({ left: e.clientX, top: e.clientY });
+        cmInstance.replaceRange(code + '\n', { line: coords.line, ch: 0 });
+        
+        cmInstance.focus();
+        cmInstance.setCursor({ line: coords.line + 1, ch: 0 });
       });
 
       iframeEl = document.createElement('iframe');
@@ -684,7 +722,12 @@
 
     // 4. 防丢失拦截
     window.addEventListener('beforeunload', (e) => {
-      if (isDirty) e.preventDefault();
+      // 遍历所有打开的文件，只要有一个没保存，就弹窗拦截
+      let hasDirtyFile = false;
+      openDocs.forEach(d => {
+        if (d.dirty) hasDirtyFile = true;
+      });
+      if (hasDirtyFile) e.preventDefault();
     });
   }
 
