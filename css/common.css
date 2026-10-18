@@ -5381,12 +5381,12 @@ body.editor-fullscreen-active .sidebar-toggle {
   display: none !important;
 }
 
-/* ===== 分屏水平拖拽条（上下拖动） ===== */
+/* ===== 分屏水平拖拽条（上下拖动，模仿 VS Code） ===== */
 .pseh-resizer {
-  height: 6px;
+  height: 4px; /* 从 6px 改为 4px，更细 */
   width: 100%;
-  cursor: row-resize; /* 上下箭头 */
-  background: var(--bg-sidebar);
+  cursor: row-resize;
+  background: transparent; /* 平时透明 */
   border-top: 1px solid var(--border-light);
   border-bottom: 1px solid var(--border-light);
   flex-shrink: 0;
@@ -5395,7 +5395,7 @@ body.editor-fullscreen-active .sidebar-toggle {
   z-index: 10;
 }
 
-/* 扩大热区，方便鼠标抓取 */
+/* 扩大热区（视觉上只有4px，但鼠标放上去有12px的感应区） */
 .pseh-resizer::after {
   content: '';
   position: absolute;
@@ -5405,6 +5405,9 @@ body.editor-fullscreen-active .sidebar-toggle {
   right: 0;
 }
 
-.pseh-resizer:hover, .pseh-resizer.is-dragging {
-  background: var(--border-hover);
+/* 只有悬浮和拖拽时才高亮显示 */
+.pseh-resizer:hover, 
+.pseh-resizer.is-dragging {
+  background: var(--text-link);
+  border-color: var(--text-link);
 }

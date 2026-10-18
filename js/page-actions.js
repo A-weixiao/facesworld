@@ -1855,8 +1855,8 @@
         let newHeight = e.clientY - containerRect.top;
         
         // 上下限制：防止预览区太大或太小
-        const minHeight = 100;
-        const maxHeight = containerRect.height - 100;
+        const minHeight = 30;
+        const maxHeight = containerRect.height - 30;
         
         if (newHeight < minHeight) newHeight = minHeight;
         if (newHeight > maxHeight) newHeight = maxHeight;
