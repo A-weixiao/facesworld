@@ -4735,11 +4735,7 @@ html.theme-transitioning *::after {
   border-radius: 4px;
   font-size: 0.88rem;
 }
-
-.iteration-nav-bottom {
-  margin: 24px 0 0;
-}
-
+.iteration-nav-bottom { margin: 24px 0 0; }
 .iteration-nav-item {
   padding: 5px 14px;
   color: var(--text-link);
@@ -4748,13 +4744,11 @@ html.theme-transitioning *::after {
   border-radius: 3px;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
-
 a.iteration-nav-item:hover {
   background: var(--nav-hover-bg);
   color: var(--text-link-hover);
   border-color: var(--border-hover);
 }
-
 .iteration-nav-item.active {
   background: var(--nav-active-bg);
   color: var(--text-primary);
@@ -4763,228 +4757,9 @@ a.iteration-nav-item:hover {
   cursor: default;
 }
 
-/* ===== CodeMirror 自动补全提示框 ===== */
-.CodeMirror-hints {
-  background: #1e1e1e !important;
-  border: 1px solid #333 !important;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3) !important;
-  font-family: 'JetBrains Mono', 'Courier New', Courier, monospace !important;
-  font-size: 0.82rem !important;
-  padding: 4px !important;
-  border-radius: 4px !important;
-  z-index: 9999;
-}
-
-.CodeMirror-hint {
-  color: #d4d4d4 !important;
-  padding: 4px 8px !important;
-  border-radius: 3px !important;
-}
-
-li.CodeMirror-hint-active {
-  background: #04395e !important;
-  color: #fff !important;
-}
-
-/* 浅色主题提示框 */
-[data-theme="light"] .CodeMirror-hints {
-  background: #ffffff !important;
-  border: 1px solid #ccc !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
-}
-[data-theme="light"] .CodeMirror-hint {
-  color: #333 !important;
-}
-[data-theme="light"] li.CodeMirror-hint-active {
-  background: #add6ff !important;
-  color: #000 !important;
-}
-
-.page-source-edit-editor .CodeMirror-cursor {
-  transition: top 0.1s ease, left 0.1s ease;
-}
-
-/* ==========================================
-   VS Code 同款：搜索框与高亮体验
-   ========================================== */
-
-/* 1. 搜索对话框（伪装成右上角浮窗） */
-.CodeMirror-dialog {
-  position: absolute !important;
-  top: 10px !important;
-  right: 20px !important;
-  left: auto !important;
-  width: 320px !important;
-  background: #1e1e1e !important;
-  border: 1px solid #454545 !important;
-  border-radius: 6px !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
-  padding: 8px 12px !important;
-  z-index: 100 !important;
-  font-family: inherit !important;
-  font-size: 0.85rem !important;
-  color: #ccc !important;
-}
-
-[data-theme="light"] .CodeMirror-dialog {
-  background: #ffffff !important;
-  border-color: #c8c8c8 !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
-  color: #333 !important;
-}
-
-/* 搜索框内的输入框 */
-.CodeMirror-dialog input {
-  background: #3c3c3c !important;
-  border: 1px solid #555 !important;
-  color: #fff !important;
-  border-radius: 3px !important;
-  padding: 3px 6px !important;
-  outline: none !important;
-  font-family: inherit !important;
-}
-[data-theme="light"] .CodeMirror-dialog input {
-  background: #f3f3f3 !important;
-  border-color: #ddd !important;
-  color: #000 !important;
-}
-
-/* 搜索框内的按钮（上下箭头） */
-.CodeMirror-dialog button {
-  background: transparent !important;
-  border: none !important;
-  color: #ccc !important;
-  cursor: pointer;
-}
-[data-theme="light"] .CodeMirror-dialog button {
-  color: #555 !important;
-}
-
-/* 2. 当前搜索匹配项 (VS Code 橙色) */
-.cm-searching {
-  background-color: rgba(234, 92, 0, 0.33) !important;
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1px rgba(248, 201, 171, 0.5);
-}
-[data-theme="light"] .cm-searching {
-  background-color: rgba(255, 150, 0, 0.25) !important;
-  box-shadow: inset 0 0 0 1px rgba(200, 80, 0, 0.4);
-}
-
-/* 3. 划词选中高亮 (选中某个单词，其他同名单词微亮) */
-.CodeMirror-matchhighlight {
-  background: rgba(255, 255, 255, 0.1) !important;
-  border-radius: 2px;
-}
-[data-theme="light"] .CodeMirror-matchhighlight {
-  background: rgba(0, 0, 0, 0.08) !important;
-}
-
-/* 补充：如果选中了文本本身，文本背景为 VS Code 的深蓝 */
-.page-source-edit-editor .CodeMirror-selected,
-.page-source-edit-editor .CodeMirror-focused .CodeMirror-selected {
-  background: #264f78 !important;
-}
-[data-theme="light"] .page-source-edit-editor .CodeMirror-selected,
-[data-theme="light"] .page-source-edit-editor .CodeMirror-focused .CodeMirror-selected {
-  background: #add6ff !important;
-}
-
-/* ==========================================
-   VS Code 高级细节补丁
-   ========================================== */
-
-/* 1. 字体连字（让 => 变成箭头） */
-.page-source-edit-editor .CodeMirror {
-  font-variant-ligatures: contextual;
-  font-feature-settings: "calt" 1;
-}
-
-/* 2. 多余空格高亮 (深色主题红色背景) */
-.page-source-edit-editor .cm-trailingspace {
-  background: rgba(255, 0, 0, 0.2) !important;
-  border-bottom: 1px dotted #ff6060;
-}
-[data-theme="light"] .page-source-edit-editor .cm-trailingspace {
-  background: rgba(255, 0, 0, 0.1) !important;
-  border-bottom: 1px dotted #b03030;
-}
-
-/* 3. 多光标选中高亮 (当按下 Ctrl-D 时) */
-.page-source-edit-editor .CodeMirror-selectedtext {
-  background: rgba(86, 156, 214, 0.3) !important;
-  border-radius: 2px;
-}
-[data-theme="light"] .page-source-edit-editor .CodeMirror-selectedtext {
-  background: rgba(0, 100, 255, 0.2) !important;
-}
-
-/* ==========================================
-   进阶体验与视觉增强
-   ========================================== */
-
-/* 进阶 1：缩进参考线 */
-.page-source-edit-editor .CodeMirror .cm-indent-guides {
-  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.15) 1px, transparent 1px);
-  background-size: 2ch 100%;
-  background-repeat: repeat-x;
-}
-
-[data-theme="light"] .page-source-edit-editor .CodeMirror .cm-indent-guides {
-  background-image: linear-gradient(to right, rgba(0, 0, 0, 0.15) 1px, transparent 1px);
-}
-
-/* 进阶 2：括号匹配视觉增强 */
-.page-source-edit-editor .CodeMirror-matchingbracket {
-  background: rgba(100, 200, 255, 0.2) !important;
-  outline: 1px solid rgba(100, 200, 255, 0.5);
-  color: inherit !important;
-}
-
-/* 进阶 3：自动保存的“呼吸感”动画 */
-@keyframes flashSave {
-  0% { opacity: 1; color: var(--text-link-hover); }
-  100% { opacity: 0.5; color: var(--text-muted); }
-}
-.page-source-edit-stats-autosave.flash {
-  animation: flashSave 2s ease-out forwards;
-}
-
-/* 进阶 4：折叠栏 hover 显示（平时半透明，悬浮高亮） */
-.page-source-edit-editor .CodeMirror-foldgutter {
-  width: 16px;
-  opacity: 0.4;
-  transition: opacity 0.2s;
-}
-.page-source-edit-editor .CodeMirror-foldgutter:hover {
-  opacity: 1;
-}
-
-/* 底部状态栏提示快捷键样式 */
-.page-source-edit-shortcuts {
-  margin-left: 12px;
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  opacity: 0.7;
-}
-
-/* ===== 快捷键按钮 ===== */
-.page-source-edit-shortcut-btn {
-  margin-left: auto; /* 靠右对齐 */
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: 0.72rem;
-  cursor: pointer;
-  padding: 0 4px;
-  transition: color 0.2s;
-}
-.page-source-edit-shortcut-btn:hover {
-  color: var(--text-link-hover);
-}
-
-/* ===== 快捷键弹窗 ===== */
+/* ============================================================
+   快捷键弹窗
+   ============================================================ */
 .shortcut-modal {
   position: fixed;
   inset: 0;
@@ -4998,7 +4773,6 @@ li.CodeMirror-hint-active {
   overscroll-behavior: contain; 
 }
 .shortcut-modal[hidden] { display: none; }
-
 .shortcut-box {
   background: var(--modal-bg);
   border: 1px solid var(--modal-border);
@@ -5014,7 +4788,6 @@ li.CodeMirror-hint-active {
   from { opacity: 0; transform: translateY(10px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-
 .shortcut-header {
   padding: 14px 20px;
   border-bottom: 1px solid var(--border-light);
@@ -5033,17 +4806,12 @@ li.CodeMirror-hint-active {
   font-size: 1rem;
 }
 .shortcut-close:hover { color: #e05050; }
-
 .shortcut-body {
   padding: 20px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 24px;
 }
-@media (max-width: 600px) {
-  .shortcut-body { grid-template-columns: 1fr; gap: 16px; }
-}
-
 .shortcut-group {
   display: flex;
   flex-direction: column;
@@ -5065,8 +4833,6 @@ li.CodeMirror-hint-active {
   font-size: 0.82rem;
   color: var(--text-secondary);
 }
-
-/* 按键样式 */
 kbd {
   display: inline-block;
   padding: 2px 6px;
@@ -5080,23 +4846,9 @@ kbd {
   margin: 0 2px;
 }
 
-/* 确保全屏下的行号背景色不会缺失 */
-[data-theme="dark"] .CodeMirror-fullscreen .CodeMirror-gutters {
-  background: #1e1e1e !important;
-}
-[data-theme="light"] .CodeMirror-fullscreen .CodeMirror-gutters {
-  background: #ffffff !important;
-}
-
-/* 让全屏按钮在状态栏中稍微明显一点 */
-.page-source-edit-shortcut-btn#paFullScreenBtn {
-  color: var(--text-link);
-}
-.page-source-edit-shortcut-btn#paFullScreenBtn:hover {
-  color: var(--text-primary);
-}
-
-/* ===== 编辑器头部重构 ===== */
+/* ============================================================
+   编辑器通用 UI 组件 (菜单栏、按钮、底栏)
+   ============================================================ */
 .page-source-edit-header {
   display: flex;
   align-items: center;
@@ -5106,14 +4858,12 @@ kbd {
   border-bottom: 1px solid var(--border-light);
   gap: 12px;
 }
-
 .pseh-left {
   display: flex;
   align-items: center;
   gap: 12px;
   overflow: hidden;
 }
-
 .pseh-left .page-source-edit-title {
   font-weight: bold;
   color: var(--text-primary);
@@ -5123,38 +4873,45 @@ kbd {
   text-overflow: ellipsis;
   max-width: 200px;
 }
-
 .pseh-right {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
 }
-
-.pseh-dropdown button:hover {
-  background: var(--nav-hover-bg) !important;
+.pseh-center {
+  flex: 1;
+  min-width: 0;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
 }
-
-.pseh-dropdown .danger {
-  color: #e05050 !important;
+.page-source-edit-summary {
+  width: 100%;
+  padding: 6px 12px;
+  background: var(--bg-content);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  border-radius: 4px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
 }
-.pseh-dropdown .danger:hover {
-  background: rgba(224, 80, 80, 0.1) !important;
-}
+.page-source-edit-summary:focus { border-color: var(--border-hover); }
 
-/* ===== 头部菜单栏 ===== */
+/* 菜单栏下拉 */
 .pseh-menu-bar {
   display: flex;
   align-items: center;
   margin-left: 12px;
   gap: 4px;
 }
-
 .pseh-menu-item {
   position: relative;
   user-select: none;
 }
-
 .pseh-menu-item > span {
   display: inline-block;
   padding: 4px 8px;
@@ -5164,13 +4921,11 @@ kbd {
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-
 .pseh-menu-item:hover > span,
 .pseh-menu-item.open > span {
   background: var(--nav-hover-bg);
   color: var(--text-primary);
 }
-
 .pseh-menu-dropdown {
   position: absolute;
   top: 100%;
@@ -5186,11 +4941,7 @@ kbd {
   display: none;
   flex-direction: column;
 }
-
-.pseh-menu-item.open .pseh-menu-dropdown {
-  display: flex;
-}
-
+.pseh-menu-item.open .pseh-menu-dropdown { display: flex; }
 .pseh-menu-btn {
   display: block;
   width: 100%;
@@ -5204,485 +4955,76 @@ kbd {
   border-radius: 3px;
   cursor: pointer;
 }
-
 .pseh-menu-btn:hover {
   background: var(--nav-hover-bg);
   color: var(--text-primary);
 }
-
-.pseh-menu-btn.danger {
-  color: #e05050;
-}
-
-.pseh-menu-btn.danger:hover {
-  background: rgba(224, 80, 80, 0.1);
-}
-
+.pseh-menu-btn.danger { color: #e05050; }
+.pseh-menu-btn.danger:hover { background: rgba(224, 80, 80, 0.1); }
 .pseh-menu-sep {
   height: 1px;
   background: var(--border-light);
   margin: 4px 0;
 }
 
-/* ===== 分屏水平拖拽条（上下拖动，模仿 VS Code） ===== */
-.pseh-resizer::after {
-  content: '';
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  left: 0;
-  right: 0;
-}
-
-/* 只有悬浮和拖拽时才高亮显示 */
-.pseh-resizer:hover, 
-.pseh-resizer.is-dragging {
-  background: var(--text-link);
-  border-color: var(--text-link);
-}
-
-/* ===== 编辑器标签页（Tabs） ===== */
-.pseh-tabs-bar {
-  display: flex;
-  align-items: center;
-  background: var(--bg-body); /* 比头部稍微深一点 */
-  border-bottom: 1px solid var(--border-light);
-  height: 35px;
-  flex-shrink: 0;
-  user-select: none;
-  overflow-x: auto;
-}
-
-/* 隐藏滚动条 */
-.pseh-tabs-bar::-webkit-scrollbar { display: none; }
-
-.pseh-tab {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  height: 100%;
-  background: var(--bg-sidebar);
-  border-right: 1px solid var(--border-light);
-  border-top: 2px solid transparent;
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.pseh-tab:hover {
-  background: var(--nav-hover-bg);
-  color: var(--text-secondary);
-}
-
-.pseh-tab.active {
-  background: var(--bg-body);
-  color: var(--text-primary);
-  border-top-color: var(--text-link); /* VS Code 蓝条指示器 */
-}
-
-.pseh-tab .tab-icon {
-  width: 14px;
-  height: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pseh-tab .tab-close {
+/* 底部状态栏 */
+.page-source-edit-shortcut-btn {
+  margin-left: auto;
   background: transparent;
   border: none;
   color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.72rem;
   cursor: pointer;
-  padding: 2px;
-  border-radius: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  line-height: 1;
-  transition: background 0.15s, color 0.15s;
+  padding: 0 4px;
+  transition: color 0.2s;
 }
+.page-source-edit-shortcut-btn:hover { color: var(--text-link-hover); }
 
-.pseh-tab .tab-close:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: var(--text-primary);
-}
-
-[data-theme="light"] .pseh-tab .tab-close:hover {
-  background: rgba(0, 0, 0, 0.1);
-}
-
-/* ==========================================
-   终极全屏接管 - 独立编辑器
-   ========================================== */
-
-/* 强制 body 铺满整个屏幕，清除全局 padding 和居中 */
-body.editor-page {
-  margin: 0 !important;
-  padding: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  overflow: hidden !important;
-  background: #1e1e1e !important;
-  display: block !important; /* 干掉全局的 flex 居中 */
-}
-
-body.editor-page #editorApp {
-  width: 100vw !important;
-  height: 100vh !important;
+.vscode-statusbar {
   display: flex !important;
-  flex-direction: column !important;
-}
-
-body.editor-page .page-source-edit-panel {
-  width: 100% !important;
-  height: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  border-radius: 0 !important;
-  border: none !important;
-  margin: 0 !important;
-}
-
-/* 顶栏与底栏：横跨全屏幕 */
-body.editor-page .page-source-edit-header,
-body.editor-page .vscode-statusbar {
-  width: 100% !important;
-  flex-shrink: 0 !important;
-  box-sizing: border-box !important;
-}
-
-/* 中间 Flex 分栏 */
-body.editor-page .ed-layout {
-  display: flex !important;
-  flex-direction: row !important;
-  flex: 1 !important;
-  min-height: 0 !important;
-  width: 100% !important;
-}
-
-body.editor-page .ed-sidebar {
-  width: 220px !important;
-  flex-shrink: 0 !important;
-  border-right: 1px solid #333 !important;
-  background: #1e1e1e !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
-
-body.editor-page .ed-main-wrapper {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-}
-
-/* ==========================================
-   上下分屏面板（各自有各自的 Tab）
-   ========================================== */
-body.editor-page .page-source-edit-body {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 !important;
-  min-height: 0 !important;
-}
-
-body.editor-page .page-source-edit-main {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 !important;
-  min-height: 0 !important;
-}
-
-/* 面板内部结构 */
-body.editor-page .ed-panel {
-  display: flex !important;
-  flex-direction: column !important;
-  min-height: 0 !important;
-}
-
-/* 还原 VS Code 的 Tab 样式 */
-body.editor-page .pseh-tabs-bar {
-  display: flex !important;
-  align-items: flex-end !important;
-  background: #1e1e1e !important;
-  border-bottom: 1px solid #333 !important;
-  height: 35px !important;
-  flex-shrink: 0 !important;
-  padding-left: 8px !important;
-  overflow-x: auto !important;
-}
-body.editor-page .pseh-tabs-bar::-webkit-scrollbar { display: none; }
-
-body.editor-page .pseh-tab {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  padding: 0 12px !important;
-  height: 34px !important; /* 留 1px 给底边 */
-  background: #2d2d2d !important; /* 非激活暗色 */
-  color: #888 !important;
-  font-size: 13px !important;
-  border-right: 1px solid #1e1e1e !important;
-  border-radius: 4px 4px 0 0 !important; /* VS Code 圆角 */
-  margin-right: 2px !important;
-  cursor: pointer !important;
-  white-space: nowrap !important;
-  border-top: 1px solid transparent !important;
-}
-
-body.editor-page .pseh-tab:hover {
-  background: #3c3c3c !important;
-  color: #ccc !important;
-}
-
-body.editor-page .pseh-tab.active {
-  background: #1e1e1e !important; /* 激活时与编辑器背景一致 */
-  color: #fff !important;
-  border-top: 1px solid #007acc !important; /* 顶部蓝条 */
-}
-
-/* 代码区填满 */
-body.editor-page .page-source-edit-editor {
-  flex: 1 !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  background: #1e1e1e !important;
-}
-
-body.editor-page .CodeMirror,
-body.editor-page .CodeMirror-scroll {
-  height: 100% !important;
-  max-height: none !important;
-  min-height: none !important;
-  background: #1e1e1e !important;
-}
-
-/* ==========================================
-   修复拖拽选中问题
-   ========================================== */
-body.editor-page .pseh-resizer {
-  height: 4px !important;
-  background: transparent !important;
-  cursor: row-resize !important;
-  user-select: none !important;
-  touch-action: none !important;
-  z-index: 100 !important;
-}
-body.editor-page .pseh-resizer:hover {
-  background: #007acc !important;
-}
-body.editor-page.is-resizing, 
-body.editor-page.is-resizing * {
-  user-select: none !important;
-  pointer-events: none !important;
-}
-
-/* ==========================================
-   Web IDE 左侧资源管理器 (VS Code 紧凑版)
-   ========================================== */
-.ed-layout {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-}
-
-.ed-sidebar {
-  width: 200px; /* 收窄侧边栏 */
-  flex-shrink: 0;
-  background: var(--bg-sidebar);
-  border-right: 1px solid var(--border-light);
-  display: flex;
-  flex-direction: column;
-}
-
-.ed-sidebar-header {
-  padding: 8px 12px;
-  font-size: 13px;
-  color: var(--text-muted);
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 0 12px;
+  height: 26px;
+  background: var(--bg-sidebar);
+  border-top: 1px solid var(--border-light);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.5px;
+  user-select: none;
+}
+.vsb-left, .vsb-right { display: flex; align-items: center; height: 100%; }
+.vsb-item {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  height: 100%;
+  transition: background 0.2s, color 0.2s;
+}
+.vsb-item:hover:not(.page-source-edit-stats-autosave) {
+  background: var(--nav-hover-bg);
+  color: var(--text-primary);
   cursor: default;
 }
+.page-source-edit-stats-autosave {
+  color: var(--text-muted);
+  opacity: 0.7;
+  font-style: italic;
+}
+@keyframes flashSave {
+  0% { opacity: 1; color: var(--text-link-hover); }
+  100% { opacity: 0.5; color: var(--text-muted); }
+}
+.page-source-edit-stats-autosave.flash { animation: flashSave 2s ease-out forwards; }
 
-.ed-draft-list {
-  flex: 1;
-  overflow-y: auto;
-  padding-bottom: 16px;
-}
 
-/* 公共基础行样式 */
-.ed-folder, .ed-parent-file, .ed-draft-item {
-  display: flex;
-  align-items: center;
-  padding: 5px 8px;
-  font-size: 14px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  user-select: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-decoration: none;
-  border-left: 2px solid transparent;
-  line-height: 1.4;
-}
-.ed-folder:hover, .ed-parent-file:hover, .ed-draft-item:hover {
-  background: var(--nav-hover-bg);
-  color: var(--text-primary);
-}
-.ed-draft-item.active {
-  background: var(--nav-active-bg);
-  color: var(--text-primary);
-  border-left-color: #569cd6;
-}
+/* ============================================================
+   终极 IDE 布局 (独属于 body.editor-page)
+   ============================================================ */
 
-/* 缩进层级 */
-.ed-folder {
-  padding-left: 8px;
-  color: var(--text-primary);
-  font-weight: normal; /* 取消加粗，VS Code 文件夹不总是加粗 */
-}
-.ed-parent-file {
-  padding-left: 20px;
-}
-.ed-draft-item.is-child {
-  padding-left: 38px; /* 迭代子文件缩进 */
-}
-
-/* 图标与折叠箭头 */
-.ed-chevron {
-  width: 16px;
-  height: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 2px;
-  transition: transform 0.15s;
-  opacity: 0.6;
-  flex-shrink: 0;
-}
-.ed-chevron.expanded {
-  transform: rotate(90deg);
-}
-.ed-chevron.hidden-chevron {
-  visibility: hidden;
-}
-
-.ed-folder svg.folder-icon,
-.ed-parent-file svg.file-icon,
-.ed-draft-item svg.file-icon {
-  width: 14px;
-  height: 14px;
-  margin-right: 6px;
-  flex-shrink: 0;
-}
-.ed-draft-item svg.file-icon {
-  color: #e34c26; /* HTML 橘色 */
-  opacity: 0.9;
-}
-
-/* 子级容器 */
-.ed-children {
-  display: none;
-}
-.ed-children.expanded {
-  display: block;
-}
-
-/* ===== 右键菜单 ===== */
-.ed-context-menu {
-  position: fixed;
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: 4px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-  padding: 4px 0;
-  min-width: 140px;
-  z-index: 100000;
-  display: none;
-  flex-direction: column;
-}
-.ed-context-menu.open {
-  display: flex;
-}
-.ed-context-item {
-  padding: 4px 12px;
-  font-size: 13px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.ed-context-item:hover {
-  background: var(--nav-hover-bg);
-  color: var(--text-primary);
-}
-.ed-context-item.danger {
-  color: #e05050;
-}
-.ed-context-item.danger:hover {
-  background: rgba(224, 80, 80, 0.1);
-}
-.ed-context-sep {
-  height: 1px;
-  background: var(--border-light);
-  margin: 4px 0;
-}
-
-/* ==========================================
-   终极强制暗黑覆盖 (修复 CodeMirror 白底)
-   ========================================== */
-.page-source-edit-editor,
-.page-source-edit-editor .CodeMirror {
-  background: #1e1e1e !important;
-  color: #d4d4d4 !important;
-}
-
-/* 行号栏背景和文字 */
-.page-source-edit-editor .CodeMirror-gutters {
-  background: #1e1e1e !important;
-  border-right: 1px solid #333 !important;
-}
-.page-source-edit-editor .CodeMirror-linenumber {
-  color: #858585 !important;
-}
-
-/* 当前行高亮背景 */
-.page-source-edit-editor .CodeMirror-activeline-background {
-  background: rgba(255, 255, 255, 0.04) !important;
-}
-
-/* 选中文字的深蓝色背景 */
-.page-source-edit-editor .CodeMirror-selected,
-.page-source-edit-editor .CodeMirror-focused .CodeMirror-selected {
-  background: #264f78 !important;
-}
-
-/* 光标颜色 */
-.page-source-edit-editor .CodeMirror-cursor {
-  border-left: 2px solid #aeafad !important;
-}
-
-/* 滚动条防白块 */
-.page-source-edit-editor .CodeMirror-vscrollbar,
-.page-source-edit-editor .CodeMirror-hscrollbar,
-.page-source-edit-editor .CodeMirror-scrollbar-filler,
-.page-source-edit-editor .CodeMirror-gutter-filler {
-  background-color: #1e1e1e !important;
-}
-
-/* ==========================================
-   终极绝对接管 - 独立编辑器
-   ========================================== */
+/* 1. 全屏强制接管 */
 body.editor-page {
   margin: 0 !important;
   padding: 0 !important;
@@ -5690,134 +5032,7 @@ body.editor-page {
   height: 100vh !important;
   overflow: hidden !important;
   background: #1e1e1e !important;
-  display: block !important; /* 干掉原本的 flex */
-}
-
-body.editor-page #editorApp {
-  width: 100vw !important;
-  height: 100vh !important;
-  display: flex !important;
-  flex-direction: column !important;
-  position: fixed !important;
-  inset: 0 !important; /* 强制全屏 */
-}
-
-body.editor-page .page-source-edit-panel {
-  width: 100% !important;
-  height: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  border: none !important;
-  border-radius: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: #1e1e1e !important;
-}
-
-/* 顶栏、底栏横向贯穿全屏 */
-body.editor-page .page-source-edit-header,
-body.editor-page .vscode-statusbar {
-  width: 100% !important;
-  flex-shrink: 0 !important;
-  box-sizing: border-box !important;
-}
-
-/* 中间分栏 */
-body.editor-page .ed-layout {
-  display: flex !important;
-  flex-direction: row !important;
-  flex: 1 !important;
-  min-height: 0 !important;
-  width: 100% !important;
-}
-
-/* 资源管理器 */
-body.editor-page .ed-sidebar {
-  width: 220px !important;
-  flex-shrink: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  border-right: 1px solid #333 !important;
-  background: var(--bg-sidebar) !important;
-}
-
-/* 右侧区域 */
-body.editor-page .ed-main-wrapper {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-}
-
-/* Tab 栏平铺 */
-body.editor-page .pseh-tabs-bar {
-  display: flex !important;
-  height: 35px !important;
-  background: #1e1e1e !important;
-  border-bottom: 1px solid #333 !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  flex-shrink: 0 !important;
-}
-
-body.editor-page .pseh-tab {
-  display: inline-flex !important;
-  align-items: center !important;
-  background: #1e1e1e !important;
-  border: none !important;
-  border-right: 1px solid #333 !important;
-  border-radius: 0 !important;
-  padding: 0 14px !important;
-  color: #888 !important;
-  font-size: 13px !important;
-  height: 100% !important;
-  cursor: pointer !important;
-  box-sizing: border-box !important;
-}
-
-body.editor-page .pseh-tab.active {
-  background: #1e1e1e !important;
-  color: #fff !important;
-  border-top: 2px solid #007acc !important;
-}
-
-/* 修复拖拽时选中文字变蓝的终极方案 */
-body.editor-page.is-resizing {
-  user-select: none !important;
-  cursor: row-resize !important;
-}
-body.editor-page.is-resizing * {
-  pointer-events: none !important;
-}
-
-/* 代码区填满 */
-body.editor-page .page-source-edit-body,
-body.editor-page .page-source-edit-main,
-body.editor-page .page-source-edit-editor {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 !important;
-  min-height: 0 !important;
-  height: 100% !important;
-}
-
-body.editor-page .CodeMirror,
-body.editor-page .CodeMirror-scroll {
-  height: 100% !important;
-  max-height: none !important;
-  background: #1e1e1e !important;
-}
-
-/* 终极覆盖：干掉全站默认的 padding 和居中 */
-body.editor-page {
-  padding: 0 !important;
-  margin: 0 !important;
-  display: block !important; /* 强制干掉全局 flex，否则顶底只能占中 */
-  width: 100vw !important;
-  height: 100vh !important;
-  overflow: hidden !important;
-  background: #1e1e1e !important;
+  display: block !important; /* 覆盖全局的 flex 居中 */
 }
 
 body.editor-page #editorApp {
@@ -5842,15 +5057,7 @@ body.editor-page .page-source-edit-panel {
   padding: 0 !important;
 }
 
-/* 顶栏底栏全宽 */
-body.editor-page .page-source-edit-header,
-body.editor-page .vscode-statusbar {
-  width: 100% !important;
-  flex-shrink: 0 !important;
-  box-sizing: border-box !important;
-}
-
-/* 左右布局 */
+/* 2. 左右分栏 */
 body.editor-page .ed-layout {
   display: flex !important;
   flex-direction: row !important;
@@ -5876,13 +5083,24 @@ body.editor-page .ed-main-wrapper {
   min-height: 0 !important;
 }
 
-/* 上下分屏面板 */
+/* 3. 上下分屏 */
+body.editor-page .page-source-edit-body,
+body.editor-page .page-source-edit-main {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+}
+
 body.editor-page .ed-panel {
   display: flex !important;
   flex-direction: column !important;
+  min-height: 0 !important;
 }
 
-/* 还原 VS Code 的 Tab 样式 */
+/* ============================================================
+   VS Code 同款 Tab 栏
+   ============================================================ */
 body.editor-page .pseh-tabs-bar {
   display: flex !important;
   align-items: flex-end !important;
@@ -5911,43 +5129,137 @@ body.editor-page .pseh-tab {
   white-space: nowrap !important;
   border-top: 1px solid transparent !important;
 }
-
 body.editor-page .pseh-tab:hover {
   background: #3c3c3c !important;
   color: #ccc !important;
 }
-
 body.editor-page .pseh-tab.active {
   background: #1e1e1e !important;
   color: #fff !important;
   border-top: 1px solid #007acc !important;
 }
 
-/* 代码区自适应 */
+/* ============================================================
+   CodeMirror 编辑器强制暗黑 & 填满
+   ============================================================ */
 body.editor-page .page-source-edit-editor {
   flex: 1 !important;
   height: 100% !important;
   min-height: 0 !important;
   background: #1e1e1e !important;
 }
-
 body.editor-page .CodeMirror,
 body.editor-page .CodeMirror-scroll {
   height: 100% !important;
   max-height: none !important;
+  min-height: none !important;
   background: #1e1e1e !important;
+  color: #d4d4d4 !important;
+}
+body.editor-page .CodeMirror-gutters {
+  background: #1e1e1e !important;
+  border-right: 1px solid #333 !important;
+}
+body.editor-page .CodeMirror-linenumber { color: #858585 !important; }
+body.editor-page .CodeMirror-activeline-background { background: rgba(255, 255, 255, 0.04) !important; }
+body.editor-page .CodeMirror-selected,
+body.editor-page .CodeMirror-focused .CodeMirror-selected { background: #264f78 !important; }
+body.editor-page .CodeMirror-cursor { border-left: 2px solid #aeafad !important; }
+body.editor-page .CodeMirror-vscrollbar,
+body.editor-page .CodeMirror-hscrollbar,
+body.editor-page .CodeMirror-scrollbar-filler,
+body.editor-page .CodeMirror-gutter-filler { background-color: #1e1e1e !important; }
+
+/* CodeMirror 细节优化 */
+body.editor-page .CodeMirror { font-variant-ligatures: contextual; font-feature-settings: "calt" 1; }
+body.editor-page .cm-trailingspace {
+  background: rgba(255, 0, 0, 0.2) !important;
+  border-bottom: 1px dotted #ff6060;
+}
+body.editor-page .CodeMirror-selectedtext {
+  background: rgba(86, 156, 214, 0.3) !important;
+  border-radius: 2px;
+}
+body.editor-page .CodeMirror .cm-indent-guides {
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.15) 1px, transparent 1px);
+  background-size: 2ch 100%;
+  background-repeat: repeat-x;
+}
+body.editor-page .CodeMirror-matchingbracket {
+  background: rgba(100, 200, 255, 0.2) !important;
+  outline: 1px solid rgba(100, 200, 255, 0.5);
+  color: inherit !important;
+}
+body.editor-page .CodeMirror-foldgutter {
+  width: 16px;
+  opacity: 0.4;
+  transition: opacity 0.2s;
+}
+body.editor-page .CodeMirror-foldgutter:hover { opacity: 1; }
+
+/* 搜索框和补全提示 */
+.CodeMirror-hints {
+  background: #1e1e1e !important;
+  border: 1px solid #333 !important;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3) !important;
+  font-family: 'JetBrains Mono', 'Courier New', Courier, monospace !important;
+  font-size: 0.82rem !important;
+  padding: 4px !important;
+  border-radius: 4px !important;
+  z-index: 9999;
+}
+.CodeMirror-hint { color: #d4d4d4 !important; padding: 4px 8px !important; border-radius: 3px !important; }
+li.CodeMirror-hint-active { background: #04395e !important; color: #fff !important; }
+.CodeMirror-dialog {
+  position: absolute !important;
+  top: 10px !important;
+  right: 20px !important;
+  left: auto !important;
+  width: 320px !important;
+  background: #1e1e1e !important;
+  border: 1px solid #454545 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+  padding: 8px 12px !important;
+  z-index: 100 !important;
+  font-family: inherit !important;
+  font-size: 0.85rem !important;
+  color: #ccc !important;
+}
+.CodeMirror-dialog input {
+  background: #3c3c3c !important;
+  border: 1px solid #555 !important;
+  color: #fff !important;
+  border-radius: 3px !important;
+  padding: 3px 6px !important;
+  outline: none !important;
+  font-family: inherit !important;
+}
+.cm-searching {
+  background-color: rgba(234, 92, 0, 0.33) !important;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(248, 201, 171, 0.5);
 }
 
-/* 拖拽防选中 */
+/* ============================================================
+   拖拽条与防选中
+   ============================================================ */
 body.editor-page .pseh-resizer {
   height: 4px !important;
   background: transparent !important;
   cursor: row-resize !important;
   user-select: none !important;
   touch-action: none !important;
-  z-index: 10 !important;
+  z-index: 100 !important;
+  position: relative;
 }
-body.editor-page .pseh-resizer:hover {
+body.editor-page .pseh-resizer::after {
+  content: '';
+  position: absolute;
+  top: -2px; bottom: -2px; left: 0; right: 0;
+}
+body.editor-page .pseh-resizer:hover,
+body.editor-page .pseh-resizer.is-dragging {
   background: #007acc !important;
 }
 body.editor-page.is-resizing, 
@@ -5955,3 +5267,99 @@ body.editor-page.is-resizing * {
   user-select: none !important;
   pointer-events: none !important;
 }
+
+/* ============================================================
+   资源管理器 (文件树)
+   ============================================================ */
+.ed-sidebar-header {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: default;
+}
+.ed-draft-list {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 16px;
+}
+.ed-folder, .ed-parent-file, .ed-draft-item {
+  display: flex;
+  align-items: center;
+  padding: 5px 8px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  line-height: 1.4;
+}
+.ed-folder:hover, .ed-parent-file:hover, .ed-draft-item:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-primary);
+}
+.ed-draft-item.active {
+  background: var(--nav-active-bg);
+  color: var(--text-primary);
+  border-left-color: #569cd6;
+}
+.ed-folder { padding-left: 8px; color: var(--text-primary); font-weight: normal; }
+.ed-parent-file { padding-left: 20px; }
+.ed-draft-item.is-child { padding-left: 38px; }
+.ed-chevron {
+  width: 16px; height: 16px;
+  display: flex; align-items: center; justify-content: center;
+  margin-right: 2px;
+  transition: transform 0.15s;
+  opacity: 0.6; flex-shrink: 0;
+}
+.ed-chevron.expanded { transform: rotate(90deg); }
+.ed-chevron.hidden-chevron { visibility: hidden; }
+.ed-folder svg.folder-icon,
+.ed-parent-file svg.file-icon,
+.ed-draft-item svg.file-icon {
+  width: 14px; height: 14px;
+  margin-right: 6px; flex-shrink: 0;
+}
+.ed-draft-item svg.file-icon { color: #e34c26; opacity: 0.9; }
+.ed-children { display: none; }
+.ed-children.expanded { display: block; }
+
+/* 右键菜单 */
+.ed-context-menu {
+  position: fixed;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  padding: 4px 0;
+  min-width: 140px;
+  z-index: 100000;
+  display: none;
+  flex-direction: column;
+}
+.ed-context-menu.open { display: flex; }
+.ed-context-item {
+  padding: 4px 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ed-context-item:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-primary);
+}
+.ed-context-item.danger { color: #e05050; }
+.ed-context-item.danger:hover { background: rgba(224, 80, 80, 0.1); }
+.ed-context-sep { height: 1px; background: var(--border-light); margin: 4px 0; }
