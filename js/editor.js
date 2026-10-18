@@ -140,7 +140,6 @@
   const recoveryTimeEl = document.getElementById('edRecoveryTime');
   
   // 4. 状态变量
-  const isDraft = pagePath.startsWith('drafts/');
   const AUTOSAVE_KEY = 'fw:autosave:' + pagePath;
   const AUTOSAVE_DEBOUNCE = 3000;
   
