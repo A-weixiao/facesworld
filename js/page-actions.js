@@ -2452,9 +2452,11 @@
         });
       }
 
-      btn.addEventListener('click', openPanel);
-      closeBtn.addEventListener('click', function() { closePanel(); });
-      saveBtn.addEventListener('click', save);
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        // 使用 setTimeout 让点击事件完全触发完，防止内部报错阻断后续代码
+        setTimeout(() => { openPanel(); }, 0);
+      });
 
       // ===== 删除草稿 =====
       const deleteBtn = document.getElementById('paSourceEditDelete');
