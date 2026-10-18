@@ -5225,12 +5225,11 @@ kbd {
 }
 
 /* ===== 分屏水平拖拽条（上下拖动，模仿 VS Code） ===== */
-/* 扩大热区（视觉上只有4px，但鼠标放上去有12px的感应区） */
 .pseh-resizer::after {
   content: '';
   position: absolute;
-  top: -4px;
-  bottom: -4px;
+  top: -2px;
+  bottom: -2px;
   left: 0;
   right: 0;
 }
