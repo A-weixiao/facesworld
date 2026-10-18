@@ -5818,3 +5818,150 @@ body.editor-page .CodeMirror-scroll {
   max-height: none !important;
   background: #1e1e1e !important;
 }
+
+/* 终极覆盖：干掉全站默认的 padding 和居中 */
+body.editor-page {
+  padding: 0 !important;
+  margin: 0 !important;
+  display: block !important; /* 强制干掉全局 flex，否则顶底只能占中 */
+  width: 100vw !important;
+  height: 100vh !important;
+  overflow: hidden !important;
+  background: #1e1e1e !important;
+}
+
+body.editor-page #editorApp {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  z-index: 99999 !important;
+}
+
+body.editor-page .page-source-edit-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  border: none !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* 顶栏底栏全宽 */
+body.editor-page .page-source-edit-header,
+body.editor-page .vscode-statusbar {
+  width: 100% !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* 左右布局 */
+body.editor-page .ed-layout {
+  display: flex !important;
+  flex-direction: row !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+}
+
+body.editor-page .ed-sidebar {
+  width: 220px !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border-right: 1px solid #333 !important;
+  background: #1e1e1e !important;
+}
+
+body.editor-page .ed-main-wrapper {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
+/* 上下分屏面板 */
+body.editor-page .ed-panel {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* 还原 VS Code 的 Tab 样式 */
+body.editor-page .pseh-tabs-bar {
+  display: flex !important;
+  align-items: flex-end !important;
+  background: #1e1e1e !important;
+  border-bottom: 1px solid #333 !important;
+  height: 35px !important;
+  flex-shrink: 0 !important;
+  padding-left: 8px !important;
+  overflow-x: auto !important;
+}
+body.editor-page .pseh-tabs-bar::-webkit-scrollbar { display: none; }
+
+body.editor-page .pseh-tab {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 12px !important;
+  height: 34px !important;
+  background: #2d2d2d !important;
+  color: #888 !important;
+  font-size: 13px !important;
+  border-right: 1px solid #1e1e1e !important;
+  border-radius: 4px 4px 0 0 !important;
+  margin-right: 2px !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  border-top: 1px solid transparent !important;
+}
+
+body.editor-page .pseh-tab:hover {
+  background: #3c3c3c !important;
+  color: #ccc !important;
+}
+
+body.editor-page .pseh-tab.active {
+  background: #1e1e1e !important;
+  color: #fff !important;
+  border-top: 1px solid #007acc !important;
+}
+
+/* 代码区自适应 */
+body.editor-page .page-source-edit-editor {
+  flex: 1 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  background: #1e1e1e !important;
+}
+
+body.editor-page .CodeMirror,
+body.editor-page .CodeMirror-scroll {
+  height: 100% !important;
+  max-height: none !important;
+  background: #1e1e1e !important;
+}
+
+/* 拖拽防选中 */
+body.editor-page .pseh-resizer {
+  height: 4px !important;
+  background: transparent !important;
+  cursor: row-resize !important;
+  user-select: none !important;
+  touch-action: none !important;
+  z-index: 10 !important;
+}
+body.editor-page .pseh-resizer:hover {
+  background: #007acc !important;
+}
+body.editor-page.is-resizing, 
+body.editor-page.is-resizing * {
+  user-select: none !important;
+  pointer-events: none !important;
+}

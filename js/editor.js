@@ -67,9 +67,6 @@
 
       <!-- 右侧主区域 -->
       <div class="ed-main-wrapper">
-        <!-- Tab 栏（在右侧主区域内部） -->
-        <div class="pseh-tabs-bar" id="edTabsBar"></div>
-
         <!-- 预览恢复提示 -->
         <div class="page-source-edit-recovery" id="edRecovery" hidden>
           <span>发现未保存的本地内容（<span id="edRecoveryTime"></span>）</span>
@@ -79,14 +76,27 @@
           </div>
         </div>
 
-        <!-- 编辑与预览区 -->
-        <div class="page-source-edit-body" id="edBody">
-          <div class="page-source-edit-main" id="edMain">
-            <div class="page-source-edit-preview" id="edPreviewBox" style="display: none;">
-              <iframe class="page-source-edit-iframe" id="edIframe" sandbox="allow-scripts" title="预览"></iframe>
+        <!-- 编辑与预览区（上下分栏） -->
+        <div class="page-source-edit-body" id="edBody" style="flex: 1; display: flex; flex-direction: column; min-height: 0;">
+          <div class="page-source-edit-main" id="edMain" style="flex: 1; display: flex; flex-direction: column; min-height: 0;">
+            
+            <!-- 上方：预览面板 -->
+            <div class="ed-panel" id="edPreviewWrap" style="display: none; flex: none; height: 50%;">
+              <div class="pseh-tabs-bar" id="edPreviewTabsBar"></div>
+              <div class="page-source-edit-preview" id="edPreviewBox" style="flex: 1; border-bottom: none; min-height: 0;">
+                <iframe class="page-source-edit-iframe" id="edIframe" sandbox="allow-scripts" title="预览"></iframe>
+              </div>
             </div>
+            
+            <!-- 中间拖拽条 -->
             <div class="pseh-resizer" id="edResizer" style="display: none;"></div>
-            <div class="page-source-edit-editor" id="edEditor"></div>
+            
+            <!-- 下方：编辑面板 -->
+            <div class="ed-panel" style="flex: 1; min-height: 0;">
+              <div class="pseh-tabs-bar" id="edEditorTabsBar"></div>
+              <div class="page-source-edit-editor" id="edEditor" style="flex: 1; min-height: 0;"></div>
+            </div>
+            
           </div>
         </div>
       </div>
@@ -891,44 +901,57 @@
 
   function togglePreview() {
     previewOpen = !previewOpen;
-    previewBox.style.display = previewOpen ? 'block' : 'none';
-    resizerEl.style.display = previewOpen ? 'block' : 'none';
+    const previewWrap = document.getElementById('edPreviewWrap');
     
     if (previewOpen) {
-      previewBox.style.height = '50%';
+      previewWrap.style.display = 'flex';
+      resizerEl.style.display = 'block';
+      previewWrap.style.height = '50%';
       refreshPreview();
+    } else {
+      previewWrap.style.display = 'none';
+      resizerEl.style.display = 'none';
     }
-    renderTabs();
     
+    renderTabs();
     requestAnimationFrame(() => { if (cm) cm.refresh(); });
   }
 
   // 13. 渲染标签页
   function renderTabs() {
-    if (!tabsBar) return;
-    let html = `
-      <div class="pseh-tab active" title="${fw.esc(pagePath)}">
-        <span class="tab-icon">📄</span>
-        <span>${fw.esc(pagePath.split('/').pop())}</span>
-      </div>
-    `;
-    if (previewOpen) {
-      html += `
-        <div class="pseh-tab" id="tabPreview">
-          <span class="tab-icon">👁️</span>
-          <span>预览</span>
-          <button type="button" class="tab-close" id="tabClosePreview" title="关闭预览">×</button>
+    const edTabsBar = document.getElementById('edEditorTabsBar');
+    const pvTabsBar = document.getElementById('edPreviewTabsBar');
+    
+    // 渲染编辑器 Tab (总是显示)
+    if (edTabsBar) {
+      edTabsBar.innerHTML = `
+        <div class="pseh-tab active" title="${fw.esc(pagePath)}">
+          <span class="tab-icon">📄</span>
+          <span>${fw.esc(pagePath.split('/').pop())}</span>
         </div>
       `;
     }
-    tabsBar.innerHTML = html;
-
-    const closeBtn = document.getElementById('tabClosePreview');
-    if (closeBtn) {
-      closeBtn.addEventListener('click', function(e) {
-        e.stopPropagation();
-        togglePreview();
-      });
+    
+    // 渲染预览 Tab (开启时显示)
+    if (pvTabsBar) {
+      if (previewOpen) {
+        pvTabsBar.innerHTML = `
+          <div class="pseh-tab active" id="tabPreview">
+            <span class="tab-icon">👁️</span>
+            <span>预览</span>
+            <button type="button" class="tab-close" id="tabClosePreview" title="关闭预览">×</button>
+          </div>
+        `;
+        const closeBtn = document.getElementById('tabClosePreview');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            togglePreview();
+          });
+        }
+      } else {
+        pvTabsBar.innerHTML = '';
+      }
     }
   }
 
