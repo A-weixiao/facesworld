@@ -1432,9 +1432,27 @@
             <button type="button" class="page-source-edit-btn primary" id="paSourceEditRecoveryRestore">恢复</button>
           </div>
         </div>
-        <div class="page-source-edit-body" id="paSourceEditBody">
-          <!-- 左右弹性布局容器 -->
-          <div class="page-source-edit-main" id="paSourceEditMain" style="display: flex; flex-direction: column; width: 100%; height: 100%;">
+        <div class="page-source-edit-body" id="paSourceEditBody" style="display: flex; flex-direction: row; flex: 1; min-height: 0;">
+          <!-- ===== 新增：左侧资源管理器 ===== -->
+          <div class="pseh-explorer" id="paExplorer">
+            <div class="pseh-explorer-header">
+              <span>资源管理器</span>
+            </div>
+            <div class="pseh-explorer-content" id="paExplorerContent">
+              <div class="pseh-tree-folder">
+                <span id="paExplorerFolderName">▼ 加载中...</span>
+              </div>
+              <ul class="pseh-tree-list" id="paExplorerList">
+                <!-- 这里由 JS 动态渲染列表 -->
+              </ul>
+            </div>
+            <div class="pseh-explorer-footer">
+              <button type="button" class="page-source-edit-btn" id="paNewIteration" style="width: 100%; background: var(--nav-hover-bg);">+ 新建迭代</button>
+            </div>
+          </div>
+
+          <!-- ===== 右侧工作区 ===== -->
+          <div class="page-source-edit-main" id="paSourceEditMain" style="display: flex; flex-direction: column; flex: 1; min-width: 0; height: 100%;">
             
             <!-- 上方：预览区 -->
             <div class="page-source-edit-preview" id="paSourceEditPreviewBox" style="display: none; flex: none; height: 50%; border-bottom: 1px solid var(--border-light);">
@@ -2138,12 +2156,21 @@
         if (cm) cm.refresh();
       }
 
-      // ===== 打开面板 =====
       async function openPanel() {
-        // 自动折叠左侧边栏，给编辑器腾出最大空间
+        // 自动折叠左侧边栏
         document.documentElement.classList.add('sidebar-collapsed');
-
+        
         panel.hidden = false;
+
+        // 【新增】打开面板时自动进入全屏模式
+        // 延迟一点点，确保 DOM 已经渲染，且避免和移动端的弹窗逻辑冲突
+        setTimeout(() => {
+          if (!panel.classList.contains('is-fullscreen')) {
+            // 找到那个隐藏的全屏按钮，触发它的点击事件
+            const fsBtn = panel.querySelector('#paFullScreenBtn');
+            if (fsBtn) fsBtn.click();
+          }
+        }, 50);
 
         // ===== 1.6 移动端体验优化弹窗 =====
         const ua = navigator.userAgent.toLowerCase();
