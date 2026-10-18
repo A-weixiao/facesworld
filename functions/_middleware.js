@@ -33,19 +33,18 @@ const SITES = {
   'facesworld.gn0.cc': {
     envKey: 'MAIN_HOST',
     type: 'main',
-    excludes: ['sandbox', 'admin', 'drafts']
+    excludes: ['sandbox', 'drafts', 'editor']
   },
   'sandbox.facesworld.gn0.cc': {
     envKey: 'SANDBOX_HOST',
     type: 'sub',
     dir: 'sandbox'
+  },
+  'editor.facesworld.gn0.cc': {
+    envKey: 'EDITOR_HOST',
+    type: 'sub',
+    dir: 'editor' 
   }
-  // 以后加 staff 站：取消下面注释，并在 Cloudflare 配 STAFF_HOST 环境变量
-  // 'staff.facesworld.gn0.cc': {
-  //   envKey: 'STAFF_HOST',
-  //   type: 'sub',
-  //   dir: 'staff'
-  // }
 };
 
 // 按 host 找站点配置

@@ -16,8 +16,7 @@
 
   // ================= HTML 骨架注入 =================
   app.innerHTML = `
-    <div class="page-source-edit-panel" style="position: relative !important; padding-bottom: 26px !important;">
-      <!-- 顶栏 -->
+    <div class="page-source-edit-panel">
       <div class="page-source-edit-header">
         <div class="pseh-left">
           <span class="page-source-edit-title" title="${fw.esc(pagePath)}">${fw.esc(pagePath.split('/').pop() || '未命名')}</span>
@@ -45,7 +44,6 @@
         </div>
       </div>
 
-      <!-- 中间区域 -->
       <div class="ed-layout">
         <div class="ed-sidebar">
           <div class="ed-sidebar-header"><span>资源管理器</span></div>
@@ -57,19 +55,16 @@
         <div class="ed-main-wrapper">
           <div class="page-source-edit-body" id="edBody">
             <div class="page-source-edit-main" id="edMain">
-              
-              <!-- 预览区 -->
+
               <div class="ed-panel" id="edPreviewWrap" style="display: none; height: 50%;">
                 <div class="pseh-tabs-bar" id="edPreviewTabsBar"></div>
-                <div class="page-source-edit-preview" id="edPreviewBox" style="flex: 1;">
-                  <iframe class="page-source-edit-iframe" id="edIframe" sandbox="allow-scripts"></iframe>
+                <div class="page-source-edit-preview" style="flex: 1;">
+                  <iframe class="page-source-edit-iframe" id="edIframe" sandbox="allow-scripts" style="width:100%;height:100%;border:none;background:#fff;"></iframe>
                 </div>
               </div>
-              
-              <!-- 拖拽条 -->
+
               <div class="pseh-resizer" id="edResizer" style="display: none;"></div>
-              
-              <!-- 编辑区 -->
+
               <div class="ed-panel" id="edEditorWrap" style="flex: 1;">
                 <div class="pseh-tabs-bar" id="edEditorTabsBar"></div>
                 <div class="page-source-edit-editor" id="edEditor"></div>
@@ -80,8 +75,7 @@
         </div>
       </div>
 
-      <!-- 底栏 -->
-      <div class="page-source-edit-stats vscode-statusbar" style="position: absolute !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100vw !important; height: 26px !important; display: flex !important; justify-content: space-between !important; align-items: center !important; background: var(--bg-sidebar) !important; border-top: 1px solid var(--border-light) !important; z-index: 999 !important; padding: 0 12px !important;">
+      <div class="vscode-statusbar">
         <div class="vsb-left">
           <span class="vsb-item">行 <span id="edStatsLines">1</span></span>
           <span class="vsb-item">字符 <span id="edStatsChars">0</span></span>
@@ -93,8 +87,7 @@
           <span class="vsb-item">HTML</span>
         </div>
       </div>
-    </div>
-  `;
+    </div>`;
 
   // ================= 逻辑部分 =================
   let cm = null;
@@ -102,6 +95,50 @@
   let previewOpen = false;
   let cachedSkeleton = '';
   let isDragging = false;
+
+  // 完整的预览生成函数
+  function refreshPreview() {
+    if (!previewOpen || !cm) return;
+    const text = cm.getValue();
+    let html = '';
+    
+    // 如果是完整文件，直接显示
+    if (text.indexOf('<!DOCTYPE') === 0 || text.indexOf('<html') !== -1) {
+      html = text;
+    } else if (cachedSkeleton) {
+      // 如果是局部片段，用骨架拼装
+      html = cachedSkeleton;
+      const extract = (s, e) => {
+        const a = text.indexOf(s), b = text.indexOf(e);
+        return (a !== -1 && b !== -1) ? text.slice(a + s.length, b) : null;
+      };
+      const replaceSec = (h, s, e, content) => {
+        const a = h.indexOf(s), b = h.indexOf(e);
+        return (a !== -1 && b !== -1) ? h.slice(0, a + s.length) + '\n' + content + '\n' + h.slice(b) : h;
+      };
+      
+      const st = extract('<!-- STYLE_START -->', '<!-- STYLE_END -->');
+      const ed = extract('<!-- EDIT_START -->', '<!-- EDIT_END -->');
+      const sc = extract('<!-- SCRIPT_START -->', '<!-- SCRIPT_END -->');
+      
+      if (st !== null) html = replaceSec(html, '<!-- STYLE_START -->', '<!-- STYLE_END -->', st);
+      if (ed !== null) html = replaceSec(html, '<!-- EDIT_START -->', '<!-- EDIT_END -->', ed);
+      if (sc !== null) html = replaceSec(html, '<!-- SCRIPT_START -->', '<!-- SCRIPT_END -->', sc);
+    } else {
+      html = text;
+    }
+
+    // 注入 base 标签让相对路径正常解析
+    const injectHead = `<base href="${location.origin}/drafts/">`;
+    html = html.replace('<head>', '<head>' + injectHead);
+    
+    // 注入拦截 a 标签点击的脚本
+    const injectScript = `<script>document.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')&&!a.getAttribute('href').startsWith('#')){e.preventDefault();}});<\/script>`;
+    if (html.indexOf('</body>') !== -1) html = html.replace('</body>', injectScript + '</body>');
+    else html += injectScript;
+
+    document.getElementById('edIframe').srcdoc = html;
+  }
 
   // 启动流程
   init();
@@ -244,12 +281,19 @@
       document.getElementById('edCursor').textContent = `行 ${p.line + 1}, 列 ${p.ch + 1}`;
     });
 
+    let previewTimer = null;
     cm.on('change', () => {
       isDirty = true;
       document.getElementById('edStatus').textContent = '未保存';
       const text = cm.getValue();
       document.getElementById('edStatsChars').textContent = text.length;
       document.getElementById('edStatsLines').textContent = text.split('\n').length;
+
+      // 实时刷新预览
+      if (previewOpen) {
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(refreshPreview, 600);
+      }
     });
 
     setTimeout(() => cm.refresh(), 100);
@@ -361,17 +405,17 @@
     document.getElementById('menuSave').onclick = save;
     document.getElementById('menuClose').onclick = () => window.location.href = '/sandbox/';
     
+    // 切换分屏预览
     document.getElementById('menuPreview').onclick = () => {
       previewOpen = !previewOpen;
       document.getElementById('edPreviewWrap').style.display = previewOpen ? 'flex' : 'none';
       document.getElementById('edResizer').style.display = previewOpen ? 'block' : 'none';
       renderTabs();
-      if (previewOpen && cm) {
-        document.getElementById('edIframe').srcdoc = cm.getValue();
-      }
+      if (previewOpen) refreshPreview(); // 直接调用外层的函数
       setTimeout(() => { if (cm) cm.refresh(); }, 100);
     };
 
+    // 拖拽条逻辑
     const resizer = document.getElementById('edResizer');
     resizer.addEventListener('pointerdown', (e) => {
       isDragging = true;
@@ -389,6 +433,14 @@
     resizer.addEventListener('pointerup', (e) => {
       isDragging = false;
       resizer.releasePointerCapture(e.pointerId);
+    });
+
+    // 防丢失拦截
+    window.addEventListener('beforeunload', function (e) {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = '你有未保存的修改，确定要离开吗？';
+      }
     });
   }
 
