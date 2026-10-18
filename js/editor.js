@@ -9,12 +9,8 @@
 
   // 1. 解析 URL 参数
   const urlParams = new URLSearchParams(location.search);
-  const pagePath = (urlParams.get('path') || '').trim().replace(/^\//, '');
-  
-  if (!pagePath) {
-    document.body.innerHTML = '<div style="padding:20px;text-align:center;color:#e05050;">缺少路径参数，请从沙盒站或主站进入。</div>';
-    return;
-  }
+  let pagePath = (urlParams.get('path') || '').trim().replace(/^\//, '');
+  const isBlankMode = !pagePath; // 标记是否为空白模式
 
   const app = document.getElementById('editorApp');
   if (!app) return;
@@ -199,13 +195,22 @@
     // 加载左侧草稿列表
     loadDraftList(); 
 
-    // 加载 CodeMirror 和文件内容
+    // 加载 CodeMirror
     statusEl.textContent = '正在加载…';
     
     try {
       await loadCodeMirror();
-      await loadContent();
-      statusEl.textContent = '已加载';
+      
+      if (isBlankMode) {
+        // 空白模式：不加载文件，直接初始化空编辑器
+        statusEl.textContent = '未选择文件';
+        document.querySelector('.page-source-edit-title').textContent = '未命名';
+        initCodeMirror('<!-- 请从左侧资源管理器选择文件，或返回沙盒站新建草稿 -->');
+      } else {
+        // 正常模式：加载文件
+        await loadContent();
+        statusEl.textContent = '已加载';
+      }
     } catch (e) {
       statusEl.textContent = '加载失败';
       fw.ui.alert('初始化失败：' + e.message, { type: 'error' });
@@ -727,8 +732,14 @@
       menuItems.forEach(i => i.classList.remove('open'));
     });
 
-    document.getElementById('menuSave').addEventListener('click', save);
-    document.getElementById('menuDelete').addEventListener('click', deleteFile);
+    document.getElementById('menuSave').addEventListener('click', () => {
+      if (isBlankMode) return fw.ui.alert('请先在左侧选择草稿，或返回沙盒站新建草稿。', { type: 'warn' });
+      save();
+    });
+    document.getElementById('menuDelete').addEventListener('click', () => {
+      if (isBlankMode) return fw.ui.alert('当前没有打开任何文件。', { type: 'warn' });
+      deleteFile();
+    });
     document.getElementById('menuClose').addEventListener('click', closeEditor);
     document.getElementById('menuPreview').addEventListener('click', togglePreview);
     
