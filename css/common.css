@@ -5689,3 +5689,132 @@ body.editor-page .pseh-resizer::after {
 .page-source-edit-editor .CodeMirror-gutter-filler {
   background-color: #1e1e1e !important;
 }
+
+/* ==========================================
+   终极绝对接管 - 独立编辑器
+   ========================================== */
+body.editor-page {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  overflow: hidden !important;
+  background: #1e1e1e !important;
+  display: block !important; /* 干掉原本的 flex */
+}
+
+body.editor-page #editorApp {
+  width: 100vw !important;
+  height: 100vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  position: fixed !important;
+  inset: 0 !important; /* 强制全屏 */
+}
+
+body.editor-page .page-source-edit-panel {
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border: none !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #1e1e1e !important;
+}
+
+/* 顶栏、底栏横向贯穿全屏 */
+body.editor-page .page-source-edit-header,
+body.editor-page .vscode-statusbar {
+  width: 100% !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* 中间分栏 */
+body.editor-page .ed-layout {
+  display: flex !important;
+  flex-direction: row !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+}
+
+/* 资源管理器 */
+body.editor-page .ed-sidebar {
+  width: 220px !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border-right: 1px solid #333 !important;
+  background: var(--bg-sidebar) !important;
+}
+
+/* 右侧区域 */
+body.editor-page .ed-main-wrapper {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
+/* Tab 栏平铺 */
+body.editor-page .pseh-tabs-bar {
+  display: flex !important;
+  height: 35px !important;
+  background: #1e1e1e !important;
+  border-bottom: 1px solid #333 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+body.editor-page .pseh-tab {
+  display: inline-flex !important;
+  align-items: center !important;
+  background: #1e1e1e !important;
+  border: none !important;
+  border-right: 1px solid #333 !important;
+  border-radius: 0 !important;
+  padding: 0 14px !important;
+  color: #888 !important;
+  font-size: 13px !important;
+  height: 100% !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+}
+
+body.editor-page .pseh-tab.active {
+  background: #1e1e1e !important;
+  color: #fff !important;
+  border-top: 2px solid #007acc !important;
+}
+
+/* 修复拖拽时选中文字变蓝的终极方案 */
+body.editor-page.is-resizing {
+  user-select: none !important;
+  cursor: row-resize !important;
+}
+body.editor-page.is-resizing * {
+  pointer-events: none !important;
+}
+
+/* 代码区填满 */
+body.editor-page .page-source-edit-body,
+body.editor-page .page-source-edit-main,
+body.editor-page .page-source-edit-editor {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+body.editor-page .CodeMirror,
+body.editor-page .CodeMirror-scroll {
+  height: 100% !important;
+  max-height: none !important;
+  background: #1e1e1e !important;
+}
