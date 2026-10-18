@@ -113,11 +113,11 @@
   // ----- 页脚 -----
   const DEFAULT_FOOTER = `
     <div class="footer-links">
-      <a href="/terms">用户服务协议</a>
+      <a href="https://facesworld.gn0.cc/terms">用户服务协议</a>
       <span class="footer-sep">·</span>
-      <a href="/privacy">隐私政策</a>
+      <a href="https://facesworld.gn0.cc/privacy">隐私政策</a>
       <span class="footer-sep">·</span>
-      <a href="/privacy#版权投诉">版权投诉</a>
+      <a href="https://facesworld.gn0.cc/privacy#版权投诉">版权投诉</a>
     </div>
     <div>© Face's World维基 · 未经授权，禁止转载或商用</div>
   `;

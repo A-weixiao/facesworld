@@ -5119,3 +5119,49 @@ kbd {
 .page-source-edit-shortcut-btn#paFullScreenBtn:hover {
   color: var(--text-primary);
 }
+
+/* ===== 编辑器头部重构 ===== */
+.page-source-edit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-light);
+  gap: 12px;
+}
+
+.pseh-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.pseh-left .page-source-edit-title {
+  font-weight: bold;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.pseh-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pseh-dropdown button:hover {
+  background: var(--nav-hover-bg) !important;
+}
+
+.pseh-dropdown .danger {
+  color: #e05050 !important;
+}
+.pseh-dropdown .danger:hover {
+  background: rgba(224, 80, 80, 0.1) !important;
+}

@@ -1377,13 +1377,22 @@
       panel.hidden = true;
       panel.innerHTML = `
         <div class="page-source-edit-header">
-          <span class="page-source-edit-title">编辑 · ${esc(pagePath)}</span>
-          <div class="page-source-edit-actions">
-            <span class="page-source-edit-status" id="paSourceEditStatus"></span>
-            <button type="button" class="page-source-edit-btn" id="paSourceEditPreview">预览</button>
-            <button type="button" class="page-source-edit-btn danger" id="paSourceEditDelete">删除草稿</button>
-            <button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>
+          <div class="pseh-left">
+            <span class="page-source-edit-title" title="${esc(pagePath)}">${esc(pagePath.split('/').pop())}</span>
+            <span class="page-source-edit-status" id="paSourceEditStatus">已加载</span>
+          </div>
+          
+          <div class="pseh-right">
+            <button type="button" class="page-source-edit-btn" id="paSourceEditPreview">分屏预览</button>
             <button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>
+            
+            <div class="pseh-more-wrapper" style="position: relative;">
+              <button type="button" class="page-source-edit-btn" id="paMoreBtn" style="padding: 4px 10px;">⋯</button>
+              <div class="pseh-dropdown" id="paMoreMenu" hidden style="position: absolute; right: 0; top: 100%; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px; padding: 4px; z-index: 10; min-width: 120px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                <button type="button" class="page-source-edit-btn" id="paSourceEditClose" style="display:block; width:100%; text-align:left; border:none; background:transparent; margin-bottom: 2px;">关闭编辑器</button>
+                <button type="button" class="page-source-edit-btn danger" id="paSourceEditDelete" style="display:block; width:100%; text-align:left; border:none; background:transparent;">删除草稿</button>
+              </div>
+            </div>
           </div>
         </div>
         <div class="page-source-edit-recovery" id="paSourceEditRecovery" hidden>
@@ -1464,6 +1473,23 @@
       const previewBtn   = panel.querySelector('#paSourceEditPreview');
       const previewFrame = panel.querySelector('#paSourceEditIframe');
       const statusEl     = panel.querySelector('#paSourceEditStatus');
+      // ===== 更多菜单逻辑 =====
+      const moreBtn = panel.querySelector('#paMoreBtn');
+      const moreMenu = panel.querySelector('#paMoreMenu');
+      
+      if (moreBtn && moreMenu) {
+        moreBtn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          moreMenu.hidden = !moreMenu.hidden;
+        });
+        
+        // 点击外部关闭菜单
+        document.addEventListener('click', function(e) {
+          if (!moreMenu.hidden && !moreMenu.contains(e.target) && e.target !== moreBtn) {
+            moreMenu.hidden = true;
+          }
+        });
+      }
       const closeBtn     = panel.querySelector('#paSourceEditClose');
       const saveBtn      = panel.querySelector('#paSourceEditSave');
 
@@ -1996,6 +2022,48 @@
       // ===== 打开面板 =====
       async function openPanel() {
         panel.hidden = false;
+
+        // ===== 1.6 移动端体验优化弹窗 =====
+        const ua = navigator.userAgent.toLowerCase();
+        const isMobileUA = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile/i.test(ua);
+        
+        if (isMobileUA) {
+          const isLandscape = window.innerWidth > window.innerHeight;
+          // 开启“请求桌面网站”后，手机视口宽度通常会强制放大到 980px 左右
+          const isDesktopMode = window.innerWidth >= 768; 
+          const hasShownHint = sessionStorage.getItem('fw:editor:hint_shown');
+
+          if (!hasShownHint) {
+            if (!isDesktopMode) {
+              // 情况 1：未开启电脑版
+              const proceed = await window.fw.ui.confirm(
+                '本编辑器不提供手机端排版适配。\n\n当前未开启浏览器的【请求桌面网站（电脑版）】模式。在此状态下，代码缩进和长行会被完全破坏，无法正常编写 HTML。',
+                { 
+                  title: '关闭全屏', 
+                  type: 'danger', 
+                  okLabel: '仍然进入', 
+                  cancelLabel: '我去开启电脑版' 
+                }
+              );
+              
+              if (!proceed) {
+                panel.hidden = true; // 直接关闭面板，逼用户去开电脑版
+                return;
+              }
+            } else if (!isLandscape) {
+              // 情况 2：开启了电脑版，但没横屏
+              const proceed = await window.fw.ui.confirm(
+                '你已开启电脑版，但当前处于竖屏。\n\n为了获得足够的代码宽度，建议开启横屏。',
+                { title: '建议横屏', type: 'warn', okLabel: '一键全屏横屏', cancelLabel: '保持竖屏' }
+              );
+              if (proceed) {
+                setTimeout(() => { panel.querySelector('#paFullScreenBtn').click(); }, 100);
+              }
+            }
+            // 记录已提示，防止每次进都弹
+            sessionStorage.setItem('fw:editor:hint_shown', '1');
+          }
+        }
 
         if (isLoaded) {
           refreshEditorLayout();
