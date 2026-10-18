@@ -32,7 +32,7 @@
     main: {
       host: 'https://facesworld.gn0.cc',
 
-      header: null,   // 走 Face's World 默认
+      header: null,
 
       sidebar: `
         <div class="sidebar-section">
@@ -77,7 +77,7 @@
         </div>
       `,
 
-      footer: null   // 用默认
+      footer: null
     },
 
     // ---------- 沙盒站 ----------
@@ -112,20 +112,5 @@
       footer: null
     }
 
-    // ---------- 以后加站：复制上面任意一个结构，改内容 ----------
-    // staff: {
-    //   host: 'https://staff.facesworld.gn0.cc',
-    //   header: { title: '职员站', subtitle: '内部专区', image: 'none' },
-    //   sidebar: `
-    //     <div class="sidebar-section">
-    //       <div class="section-title">站点导航</div>
-    //       <ul>
-    //         <li><a href="https://facesworld.gn0.cc/">主页</a></li>
-    //         <li><a href="/">职员站</a></li>
-    //       </ul>
-    //     </div>
-    //   `,
-    //   footer: null
-    // }
   };
 })();
