@@ -967,8 +967,8 @@
     const containerRect = document.getElementById('edMain').getBoundingClientRect();
     let newHeight = e.clientY - containerRect.top;
     
-    const minHeight = 10;
-    const maxHeight = containerRect.height - 10;
+    const minHeight = 30;
+    const maxHeight = containerRect.height - 30;
     if (newHeight < minHeight) newHeight = minHeight;
     if (newHeight > maxHeight) newHeight = maxHeight;
     
