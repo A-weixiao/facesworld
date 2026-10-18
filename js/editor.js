@@ -68,33 +68,27 @@
       <!-- 右侧主区域 -->
       <div class="ed-main-wrapper">
         <!-- 预览恢复提示 -->
-        <div class="page-source-edit-recovery" id="edRecovery" hidden>
-          <span>发现未保存的本地内容（<span id="edRecoveryTime"></span>）</span>
-          <div class="page-source-edit-recovery-actions">
-            <button type="button" class="page-source-edit-btn" id="edRecoveryDiscard">忽略</button>
-            <button type="button" class="page-source-edit-btn primary" id="edRecoveryRestore">恢复</button>
-          </div>
-        </div>
+        <div class="page-source-edit-recovery" id="edRecovery" hidden>...</div>
 
         <!-- 编辑与预览区（上下分栏） -->
-        <div class="page-source-edit-body" id="edBody" style="flex: 1; display: flex; flex-direction: column; min-height: 0;">
-          <div class="page-source-edit-main" id="edMain" style="flex: 1; display: flex; flex-direction: column; min-height: 0;">
+        <div class="page-source-edit-body" id="edBody">
+          <div class="page-source-edit-main" id="edMain">
             
-            <!-- 上方：预览面板 -->
+            <!-- 【上方区域】预览面板 -->
             <div class="ed-panel" id="edPreviewWrap" style="display: none; flex: none; height: 50%;">
               <div class="pseh-tabs-bar" id="edPreviewTabsBar"></div>
-              <div class="page-source-edit-preview" id="edPreviewBox" style="flex: 1; border-bottom: none; min-height: 0;">
+              <div class="page-source-edit-preview" id="edPreviewBox" style="flex: 1; min-height: 0;">
                 <iframe class="page-source-edit-iframe" id="edIframe" sandbox="allow-scripts" title="预览"></iframe>
               </div>
             </div>
             
-            <!-- 中间拖拽条 -->
+            <!-- 拖拽条 -->
             <div class="pseh-resizer" id="edResizer" style="display: none;"></div>
             
-            <!-- 下方：编辑面板 -->
+            <!-- 【下方区域】编辑面板 -->
             <div class="ed-panel" style="flex: 1; min-height: 0;">
               <div class="pseh-tabs-bar" id="edEditorTabsBar"></div>
-              <div class="page-source-edit-editor" id="edEditor" style="flex: 1; min-height: 0;"></div>
+              <div class="page-source-edit-editor" id="edEditor"></div>
             </div>
             
           </div>
