@@ -439,7 +439,6 @@
     window.addEventListener('beforeunload', function (e) {
       if (isDirty) {
         e.preventDefault();
-        e.returnValue = '你有未保存的修改，确定要离开吗？';
       }
     });
   }
