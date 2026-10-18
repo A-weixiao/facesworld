@@ -657,6 +657,14 @@
     cm.on('compositionend', function() { composing = false; onEditorChanged(); });
 
     setTimeout(() => { if (cm) cm.refresh(); }, 50);
+
+    // 【新增】监听容器尺寸变化，实时刷新 CodeMirror
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => {
+        if (cm) cm.refresh();
+      });
+      ro.observe(editorBox);
+    }
   }
 
   // 8. 编辑区变动处理
