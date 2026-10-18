@@ -1382,13 +1382,14 @@
             <span class="page-source-edit-status" id="paSourceEditStatus">已加载</span>
           </div>
           
+          <div class="pseh-center">
+            <input type="text" class="page-source-edit-summary" id="paSourceEditSummary" placeholder="编辑摘要（可选）" maxlength="80" autocomplete="off">
+          </div>
+
           <div class="pseh-right">
-            <!-- 全屏时显示快捷键按钮，但移动端已经隐藏了全屏，所以这里在桌面端全屏时展示 -->
             <button type="button" class="page-source-edit-btn" id="paHeaderShortcutBtn" style="display:none;">⌨ 快捷键</button>
             <button type="button" class="page-source-edit-btn" id="paSourceEditPreview">分屏预览</button>
             <button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>
-            
-            <!-- 全屏专用退出按钮（放在头部） -->
             <button type="button" class="page-source-edit-btn" id="paHeaderExitFullBtn" style="display:none;">✕ 退出全屏</button>
             
             <div class="pseh-more-wrapper" style="position: relative;">
@@ -1406,10 +1407,6 @@
             <button type="button" class="page-source-edit-btn" id="paSourceEditRecoveryDiscard">忽略</button>
             <button type="button" class="page-source-edit-btn primary" id="paSourceEditRecoveryRestore">恢复</button>
           </div>
-        </div>
-        <div class="page-source-edit-summary-row">
-          <input type="text" class="page-source-edit-summary" id="paSourceEditSummary"
-                 placeholder="编辑摘要（可选，会显示在历史记录里）" maxlength="80" autocomplete="off">
         </div>
         <div class="page-source-edit-body" id="paSourceEditBody">
           <div class="page-source-edit-preview" id="paSourceEditPreviewBox" hidden>
