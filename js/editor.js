@@ -1,5 +1,5 @@
 // ============================================================
-// 独立源码编辑器 - 支持自由拖拽分屏 (Docking Layout)
+// 独立源码编辑器 - 支持多 Tab 合并与自由拖拽分屏
 // ============================================================
 
 (function () {
@@ -13,21 +13,28 @@
   if (!app) return;
   document.body.classList.add('editor-page');
 
-  // 实例缓存
+  // 实例缓存 (确保 DOM 重绘时实例不丢失)
   let cmInstance = null;
   let iframeEl = null;
   let cmBox = null;
   let iframeBox = null;
 
-  // 布局树状态
+  // 面板注册表
+  const PANEL_REGISTRY = {
+    editor: { title: pagePath.split('/').pop() || '未命名', icon: '📄' },
+    preview: { title: '预览', icon: '👁️' }
+  };
+
+  // 布局树状态：支持 panel 内部有多个 tabs
   let layoutState = {
-    type: 'column', // 'row' (左右) 或 'column' (上下)
-    sizes: [50, 50], // 尺寸百分比
+    type: 'row', // 左右分屏
+    sizes: [50, 50],
     children: [
-      { type: 'panel', id: 'preview', title: '预览', icon: '👁️' },
-      { type: 'panel', id: 'editor', title: pagePath.split('/').pop() || '未命名', icon: '📄' }
+      { type: 'panel', activeId: 'preview', tabs: ['preview'] },
+      { type: 'panel', activeId: 'editor', tabs: ['editor'] }
     ]
   };
+  
   let isPreviewOpen = false;
   let cachedSkeleton = '';
   let isDirty = false;
@@ -37,7 +44,9 @@
     <div class="page-source-edit-panel">
       <div class="page-source-edit-header">
         <div class="pseh-left">
-          <span class="page-source-edit-title">${fw.esc(pagePath.split('/').pop() || '未命名')}</span>
+          <span class="page-source-edit-title" style="display: flex; align-items: center; gap: 8px;">
+            <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span> Face's World 编辑器
+          </span>
           <span class="page-source-edit-status" id="edStatus">正在加载…</span>
         </div>
         <div class="pseh-menu-bar">
@@ -53,7 +62,7 @@
           <div class="pseh-menu-item" data-menu="view">
             <span>视图</span>
             <div class="pseh-menu-dropdown">
-              <button class="pseh-menu-btn" id="menuPreview">切换分屏</button>
+              <button class="pseh-menu-btn" id="menuPreview">切换分屏预览</button>
             </div>
           </div>
         </div>
@@ -111,7 +120,11 @@
       iframeEl.setAttribute('sandbox', 'allow-scripts');
 
       bindUI();
+      
+      // 默认只显示编辑器
+      layoutState = { type: 'panel', activeId: 'editor', tabs: ['editor'] };
       renderDock();
+      
       document.getElementById('edStatus').textContent = '已加载';
     } catch (e) {
       document.getElementById('edStatus').textContent = '加载失败';
@@ -119,17 +132,57 @@
     }
   }
 
+  // 生成完整的预览 HTML
+  function updatePreview() {
+    if (!iframeEl || !cmInstance) return;
+    const text = cmInstance.getValue();
+    let html = '';
+
+    // 如果编辑器里已经是完整的 HTML（比如开启了框架显示）
+    if (text.indexOf('<!DOCTYPE') === 0 || text.indexOf('<html') !== -1) {
+      html = text;
+    } 
+    // 如果只是局部片段，且有原始骨架（消耗 cachedSkeleton）
+    else if (cachedSkeleton) {
+      html = cachedSkeleton;
+      const extract = (s, e) => {
+        const a = text.indexOf(s), b = text.indexOf(e);
+        return (a !== -1 && b !== -1) ? text.slice(a + s.length, b) : null;
+      };
+      const replaceSec = (h, s, e, content) => {
+        const a = h.indexOf(s), b = h.indexOf(e);
+        return (a !== -1 && b !== -1) ? h.slice(0, a + s.length) + '\n' + content + '\n' + h.slice(b) : h;
+      };
+
+      const st = extract('<!-- STYLE_START -->', '<!-- STYLE_END -->');
+      const ed = extract('<!-- EDIT_START -->', '<!-- EDIT_END -->');
+      const sc = extract('<!-- SCRIPT_START -->', '<!-- SCRIPT_END -->');
+
+      if (st !== null) html = replaceSec(html, '<!-- STYLE_START -->', '<!-- STYLE_END -->', st);
+      if (ed !== null) html = replaceSec(html, '<!-- EDIT_START -->', '<!-- EDIT_END -->', ed);
+      if (sc !== null) html = replaceSec(html, '<!-- SCRIPT_START -->', '<!-- SCRIPT_END -->', sc);
+    } else {
+      html = text;
+    }
+
+    // 注入 base 让相对路径生效，并拦截点击
+    const injectHead = `<base href="${location.origin}/drafts/">`;
+    html = html.replace('<head>', '<head>' + injectHead);
+    const injectScript = `<script>document.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')&&!a.getAttribute('href').startsWith('#')){e.preventDefault();}});<\/script>`;
+    if (html.indexOf('</body>') !== -1) html = html.replace('</body>', injectScript + '</body>');
+    else html += injectScript;
+
+    iframeEl.srcdoc = html;
+  }
+
   // ==========================================
   // 核心：DOM 拆分与拖拽停靠逻辑
   // ==========================================
   function renderDock() {
     const root = document.getElementById('dockRoot');
-    // 使用虚拟 DOM 的思想，每次重新计算结构，避免直接操作节点引发 CodeMirror 丢失
     const newRoot = buildNodeDOM(layoutState);
     root.innerHTML = '';
     root.appendChild(newRoot);
-
-    // 重新挂载实例，防止 iframe 和 CM 被销毁
     remountInstances();
   }
 
@@ -138,49 +191,65 @@
     
     if (node.type === 'panel') {
       container.className = 'dock-panel';
-      container.dataset.panelId = node.id;
 
-      // Tab 栏
+      // 1. 渲染 Tab 栏
       const tabsBar = document.createElement('div');
       tabsBar.className = 'pseh-tabs-bar';
-      const tab = document.createElement('div');
-      tab.className = 'pseh-tab active';
-      tab.draggable = true;
-      tab.innerHTML = `<span>${node.icon}</span><span>${node.title}</span>`;
       
-      // 拖拽逻辑（Tab 是拖动把手）
-      tab.ondragstart = (e) => {
-        e.dataTransfer.setData('text/plain', node.id);
-        tab.style.opacity = '0.5';
-      };
-      tab.ondragend = () => { tab.style.opacity = '1'; };
-      
-      tabsBar.appendChild(tab);
+      node.tabs.forEach(tabId => {
+        const reg = PANEL_REGISTRY[tabId];
+        const tab = document.createElement('div');
+        tab.className = 'pseh-tab' + (node.activeId === tabId ? ' active' : '');
+        tab.draggable = true;
+        
+        tab.innerHTML = `<span>${reg.icon}</span><span>${reg.title}</span>`;
+        
+        // 点击切换 Tab
+        tab.onclick = () => {
+          if (node.activeId !== tabId) {
+            node.activeId = tabId;
+            renderDock();
+          }
+        };
 
-      // 内容容器
+        // 拖拽逻辑
+        tab.ondragstart = (e) => {
+          e.dataTransfer.setData('text/plain', tabId);
+          tab.style.opacity = '0.5';
+        };
+        tab.ondragend = () => { tab.style.opacity = '1'; };
+
+        tabsBar.appendChild(tab);
+      });
+
+      // 2. 渲染内容区域
       const content = document.createElement('div');
       content.className = 'dock-content';
-      if (node.id === 'editor') {
-        cmBox = document.createElement('div');
-        cmBox.className = 'page-source-edit-editor';
-        content.appendChild(cmBox);
-      } else {
-        iframeBox = document.createElement('div');
-        iframeBox.className = 'page-source-edit-preview';
-        iframeBox.style.height = '100%';
-        iframeBox.style.width = '100%';
-        iframeBox.appendChild(iframeEl);
-        content.appendChild(iframeBox);
-      }
+
+      node.tabs.forEach(tabId => {
+        const box = document.createElement('div');
+        box.className = 'dock-tab-content';
+        box.style.display = (node.activeId === tabId) ? 'flex' : 'none';
+        box.style.width = '100%';
+        box.style.height = '100%';
+        
+        if (tabId === 'editor') {
+          cmBox = box; // 记录引用
+          cmBox.classList.add('page-source-edit-editor');
+        } else if (tabId === 'preview') {
+          iframeBox = box;
+        }
+        content.appendChild(box);
+      });
 
       container.appendChild(tabsBar);
       container.appendChild(content);
 
-      // 拖拽放置区域（Dock 高亮）
-      setupDropZones(container, node.id);
+      // 3. 拖拽放置区监听（四周分屏 & 中心合并）
+      setupDropZones(container, node);
 
     } else {
-      // 拆分容器 (row 或 column)
+      // 拆分容器
       container.className = `dock-split dock-split-${node.type}`;
       container.style.display = 'flex';
       container.style.flexDirection = node.type === 'row' ? 'row' : 'column';
@@ -192,7 +261,6 @@
         childDOM.style.flex = `1 1 ${node.sizes[index]}%`;
         container.appendChild(childDOM);
 
-        // 插入分隔条（如果后面还有节点）
         if (index < node.children.length - 1) {
           const resizer = document.createElement('div');
           resizer.className = `dock-resizer dock-resizer-${node.type}`;
@@ -204,15 +272,13 @@
     return container;
   }
 
-  // 拖拽放置区 (左上右下中)
-  function setupDropZones(panelEl, targetId) {
+  function setupDropZones(panelEl, panelNode) {
     panelEl.ondragover = (e) => {
       e.preventDefault();
       const rect = panelEl.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = (e.clientY - rect.top) / rect.height;
 
-      // 判断落点方向
       let pos = 'center';
       if (x < 0.25) pos = 'left';
       else if (x > 0.75) pos = 'right';
@@ -229,15 +295,17 @@
 
     panelEl.ondrop = (e) => {
       e.preventDefault();
-      const draggedId = e.dataTransfer.getData('text/plain');
+      const draggedTabId = e.dataTransfer.getData('text/plain');
       const mask = panelEl.querySelector('.dock-drop-mask');
       const pos = mask ? mask.dataset.pos : 'center';
       if (mask) mask.remove();
 
-      if (!draggedId || draggedId === targetId) return;
+      if (!draggedTabId) return;
+      
+      // 如果拖到自己身上，忽略
+      if (panelNode.tabs.includes(draggedTabId) && panelNode.tabs.length === 1 && pos === 'center') return;
 
-      // 修改布局树！
-      applyDrop(draggedId, targetId, pos);
+      applyDrop(draggedTabId, panelNode, pos);
     };
   }
 
@@ -249,66 +317,81 @@
       el.appendChild(mask);
     }
     mask.dataset.pos = pos;
-    // 根据方向高亮
     mask.style.left = pos === 'right' ? '50%' : '0';
     mask.style.top = pos === 'bottom' ? '50%' : '0';
     mask.style.width = (pos === 'left' || pos === 'right') ? '50%' : '100%';
     mask.style.height = (pos === 'top' || pos === 'bottom') ? '50%' : '100%';
   }
 
-  // 递归查找并移除节点
-  function removeNode(tree, id) {
-    for (let i = 0; i < tree.children.length; i++) {
-      if (tree.children[i].id === id) {
-        tree.children.splice(i, 1);
-        // 重新平衡尺寸
-        tree.sizes = tree.children.map(() => 100 / tree.children.length);
-        return tree;
-      } else if (tree.children[i].children) {
-        const res = removeNode(tree.children[i], id);
-        if (res) return res;
+  // --- 树操作逻辑 ---
+  
+  // 从树中移除指定的 Tab，如果 Panel 空了，就移除整个节点
+  function removeTabFromTree(tree, tabId) {
+    if (tree.type === 'panel') {
+      if (tree.tabs.includes(tabId)) {
+        tree.tabs = tree.tabs.filter(t => t !== tabId);
+        if (tree.tabs.length === 0) return null; // 节点被删除
+        if (tree.activeId === tabId) tree.activeId = tree.tabs[0]; // 切换激活
       }
-    }
-    return null;
-  }
-
-  function findNode(tree, id) {
-    if (tree.id === id) return tree;
-    if (tree.children) {
+      return tree;
+    } else if (tree.children) {
+      const newChildren = [];
       for (const child of tree.children) {
-        const found = findNode(child, id);
-        if (found) return found;
+        const res = removeTabFromTree(child, tabId);
+        if (res) newChildren.push(res);
       }
+      if (newChildren.length === 0) return null;
+      
+      // 如果拆分节点只剩一个子节点，把它提上来
+      if (newChildren.length === 1) return newChildren[0];
+      
+      tree.children = newChildren;
+      tree.sizes = tree.children.map(() => 100 / tree.children.length);
+      return tree;
     }
-    return null;
+    return tree;
   }
 
-  function applyDrop(draggedId, targetId, pos) {
-    const node = findNode(layoutState, draggedId);
-    if (!node) return;
-
-    // 暂时移除
-    removeNode(layoutState, draggedId);
-
-    // 如果根节点只剩一个，且未拆分，重置结构
-    if (layoutState.children && layoutState.children.length === 0) {
-      layoutState = node;
+  function applyDrop(draggedTabId, targetNode, pos) {
+    // 1. 先把拖拽的 Tab 从原位置拔出来
+    layoutState = removeTabFromTree(layoutState, draggedTabId);
+    if (!layoutState) { // 全空了，兜底
+      layoutState = { type: 'panel', activeId: draggedTabId, tabs: [draggedTabId] };
       renderDock();
       return;
     }
 
-    // 在目标位置插入新结构
-    const targetParent = findParent(layoutState, targetId);
-    const targetNode = findNode(layoutState, targetId);
-    if (!targetParent || !targetNode) return;
-
-    const targetIndex = targetParent.children.indexOf(targetNode);
-    
+    // 2. 处理中心合并
     if (pos === 'center') {
-      // 合并（暂不支持复杂合并，直接替换）
-      targetParent.children[targetIndex] = node;
-    } else {
-      // 边缘拆分：生成一个新的 split 节点，包含 dragged 和 target
+      // 注意：因为上面的移除操作，原本的 targetNode 引用可能已经失效，需要重新查找
+      // 通过查找包含目标 Tabs 的特征来找，或者通过递归寻找。
+      // 这里简单处理：直接重新找目标节点，因为这里只有单层或多层，可以直接找第一个 Panel 或者目标 panel
+      
+      function findPanelToMerge(tree, targetTabs) {
+        if (tree.type === 'panel' && tree.tabs.some(t => targetTabs.includes(t))) return tree;
+        if (tree.children) {
+          for (const c of tree.children) {
+            const res = findPanelToMerge(c, targetTabs);
+            if (res) return res;
+          }
+        }
+        return null;
+      }
+      
+      const realTargetNode = findPanelToMerge(layoutState, targetNode.tabs);
+      if (realTargetNode) {
+        realTargetNode.tabs.push(draggedTabId);
+        realTargetNode.activeId = draggedTabId;
+      } else {
+        // 找不到目标（目标被扬了），作为兜底，把 Tab 加给根面板
+        if (layoutState.type === 'panel') {
+          layoutState.tabs.push(draggedTabId);
+          layoutState.activeId = draggedTabId;
+        }
+      }
+    } 
+    // 3. 处理四周分屏拆分
+    else {
       const isRow = (pos === 'left' || pos === 'right');
       const newSplit = {
         type: isRow ? 'row' : 'column',
@@ -316,28 +399,50 @@
         children: []
       };
       
-      if (pos === 'left' || pos === 'top') {
-        newSplit.children = [node, targetNode];
-      } else {
-        newSplit.children = [targetNode, node];
-      }
+      const newPanel = { type: 'panel', activeId: draggedTabId, tabs: [draggedTabId] };
       
-      targetParent.children[targetIndex] = newSplit;
-    }
-    
-    // 简化处理：重置所有 sizes
-    layoutState.sizes = layoutState.children.map(() => 100 / layoutState.children.length);
-    renderDock();
-  }
+      // 重新查找目标
+      function findAndReplace(tree) {
+        if (tree.type === 'panel' && tree.tabs.some(t => targetNode.tabs.includes(t))) {
+          return { node: tree, replaced: true };
+        }
+        if (tree.children) {
+          for (let i = 0; i < tree.children.length; i++) {
+            const res = findAndReplace(tree.children[i]);
+            if (res.replaced) {
+               if (pos === 'left' || pos === 'top') {
+                  newSplit.children = [newPanel, res.node];
+               } else {
+                  newSplit.children = [res.node, newPanel];
+               }
+               tree.children[i] = newSplit;
+               tree.sizes = tree.children.map(() => 100 / tree.children.length);
+               return { node: tree, replaced: true };
+            }
+          }
+        }
+        return { node: tree, replaced: false };
+      }
 
-  function findParent(tree, targetId) {
-    if (!tree.children) return null;
-    for (const child of tree.children) {
-      if (child.id === targetId) return tree;
-      const p = findParent(child, targetId);
-      if (p) return p;
+      const res = findAndReplace(layoutState);
+      if (res.replaced) {
+        layoutState = res.node;
+      } else {
+        // 如果找不到目标，直接作为新面板加到根节点
+        if (layoutState.type === 'row' || layoutState.type === 'column') {
+          layoutState.children.push(newPanel);
+          layoutState.sizes = layoutState.children.map(() => 100 / layoutState.children.length);
+        } else {
+          layoutState = {
+            type: isRow ? 'row' : 'column',
+            sizes: [50, 50],
+            children: [layoutState, newPanel]
+          };
+        }
+      }
     }
-    return null;
+
+    renderDock();
   }
 
   // 拖拽分割条
@@ -379,9 +484,11 @@
 
   function remountInstances() {
     if (cmBox && cmInstance) {
+      cmBox.innerHTML = ''; // 清理
       cmBox.appendChild(cmInstance.getWrapperElement());
     }
     if (iframeBox && iframeEl) {
+      iframeBox.innerHTML = '';
       iframeBox.appendChild(iframeEl);
     }
     setTimeout(() => { if (cmInstance) cmInstance.refresh(); }, 50);
@@ -406,6 +513,12 @@
       const t = cmInstance.getValue();
       document.getElementById('edStatsChars').textContent = t.length;
       document.getElementById('edStatsLines').textContent = t.split('\n').length;
+
+      // 如果预览开启了，实时防抖刷新
+      if (isPreviewOpen) {
+        clearTimeout(window._previewTimer);
+        window._previewTimer = setTimeout(updatePreview, 800);
+      }
     });
   }
 
@@ -424,8 +537,7 @@
         ${my.map(d => {
           const name = d.path.replace('drafts/', '').replace('.html', '');
           const active = pagePath === d.path ? 'active' : '';
-          // 跳转路径换成独立域名
-          return `<a href="https://editor.facesworld.gn0.cc/?path=${d.path}" class="ed-draft-item is-child ${active}">${name}</a>`;
+          return `<a href="/sandbox/editor.html?path=${d.path}" class="ed-draft-item is-child ${active}">${name}</a>`;
         }).join('')}
       `;
     } catch (e) {}
@@ -447,18 +559,20 @@
     
     document.getElementById('menuPreview').onclick = () => {
       isPreviewOpen = !isPreviewOpen;
-      // 为了简单，点击切换预览时，重置布局为左右分屏或仅代码
       if (isPreviewOpen) {
         layoutState = {
           type: 'row',
           sizes: [50, 50],
           children: [
-            { type: 'panel', id: 'preview', title: '预览', icon: '👁️' },
-            { type: 'panel', id: 'editor', title: pagePath.split('/').pop() || '未命名', icon: '📄' }
+            { type: 'panel', activeId: 'preview', tabs: ['preview'] },
+            { type: 'panel', activeId: 'editor', tabs: ['editor'] }
           ]
         };
+        updatePreview(); // <-- 直接调用外层的 updatePreview 函数
       } else {
-        layoutState = { type: 'panel', id: 'editor', title: pagePath.split('/').pop() || '未命名', icon: '📄' };
+        // 关闭预览：直接删掉预览节点，只留编辑器
+        layoutState = removeTabFromTree(layoutState, 'preview');
+        if (!layoutState) layoutState = { type: 'panel', activeId: 'editor', tabs: ['editor'] };
       }
       renderDock();
     };
