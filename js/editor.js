@@ -237,38 +237,301 @@
       const drafts = await res.json();
       const myDrafts = drafts.filter(d => d.authorId === cu.id);
 
-      // 公共 SVG 图标
-      const folderSvg = `<svg class="folder-icon" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>`;
+      // 1. 构建树形结构
+      const tree = [];
+      const partRegex = /^(.*?)-part(\d+)\.html?$/i;
+
+      myDrafts.forEach(d => {
+        const name = String(d.path).replace(/^drafts\//, '');
+        const match = name.match(partRegex);
+        if (match) {
+          const baseName = match[1];
+          let parent = tree.find(t => t.baseName === baseName);
+          if (!parent) {
+            // 父级不存在（可能没建主页面直接建了迭代）
+            parent = { baseName, path: 'drafts/' + baseName + '.html', title: baseName, isVirtual: true, children: [] };
+            tree.push(parent);
+          }
+          parent.children.push(d);
+        } else {
+          let parent = tree.find(t => t.baseName === name.replace(/\.html?$/i, ''));
+          if (!parent) {
+            parent = { ...d, baseName: name.replace(/\.html?$/i, ''), children: [] };
+            tree.push(parent);
+          } else {
+            Object.assign(parent, d);
+          }
+        }
+      });
+
+      // 按照日期或名称排序
+      tree.sort((a, b) => a.baseName.localeCompare(b.baseName));
+      tree.forEach(t => t.children.sort((a, b) => a.path.localeCompare(b.path)));
+
+      // 2. 渲染 HTML
+      const chevronSvg = `<svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" stroke-width="2" fill="none"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
       const htmlSvg = `<svg class="file-icon" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>`;
 
       let html = `
-        <div class="ed-folder">
+        <div class="ed-folder" id="edRootFolder">
+          <div class="ed-chevron expanded">${chevronSvg}</div>
           ${folderSvg}
           <span>drafts</span>
         </div>
+        <div class="ed-children expanded" id="edRootChildren">
       `;
 
-      if (myDrafts.length === 0) {
+      if (tree.length === 0) {
         html += '<div style="padding: 4px 8px 4px 32px; color: var(--text-muted); font-size: 0.8rem; font-style: italic;">暂无文件</div>';
       } else {
-        myDrafts.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-        html += myDrafts.map(d => {
-          const displayName = String(d.path).replace(/^drafts\//, '').replace(/\.html?$/i, '');
-          const isActive = pagePath === d.path ? ' active' : '';
-          
-          return `
-            <a href="/sandbox/editor.html?path=${encodeURIComponent(d.path)}" class="ed-draft-item${isActive}" title="${fw.esc(d.title || d.path)}">
+        tree.forEach(node => {
+          const hasChildren = node.children.length > 0;
+          const isActive = pagePath === node.path ? ' active' : '';
+          const isVirtual = node.isVirtual ? ' data-virtual="1"' : '';
+          const displayName = node.baseName;
+
+          html += `
+            <div class="ed-draft-item ed-parent-file${isActive}" data-path="${node.path}"${isVirtual} style="padding-left: 24px;">
+              <div class="ed-chevron ${hasChildren ? 'expanded' : 'hidden-chevron'}">${chevronSvg}</div>
               ${htmlSvg}
               <span>${fw.esc(displayName)}</span>
-            </a>
+            </div>
           `;
-        }).join('');
+
+          if (hasChildren) {
+            html += `<div class="ed-children expanded">`;
+            node.children.forEach(child => {
+              const childActive = pagePath === child.path ? ' active' : '';
+              const childName = String(child.path).replace(/^drafts\//, '').replace(/\.html?$/i, '');
+              html += `
+                <div class="ed-draft-item is-child${childActive}" data-path="${child.path}">
+                  ${htmlSvg}
+                  <span>${fw.esc(childName)}</span>
+                </div>
+              `;
+            });
+            html += `</div>`;
+          }
+        });
       }
 
+      html += `</div>`;
       listEl.innerHTML = html;
+
+      // 3. 绑定事件
+      bindTreeEvents(listEl);
 
     } catch (e) {
       listEl.innerHTML = `<div style="padding: 10px 16px; color: #e05050; font-size: 0.8rem;">加载失败: ${e.message}</div>`;
+    }
+  }
+
+  // 公共 SVG
+  const folderSvg = `<svg class="folder-icon" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>`;
+
+  // 绑定树形结构的事件
+  function bindTreeEvents(container) {
+    // 1. 展开/收起文件夹
+    const rootFolder = document.getElementById('edRootFolder');
+    const rootChildren = document.getElementById('edRootChildren');
+    if (rootFolder && rootChildren) {
+      rootFolder.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const chevron = rootFolder.querySelector('.ed-chevron');
+        const isExpanded = rootChildren.classList.toggle('expanded');
+        chevron.classList.toggle('expanded', isExpanded);
+      });
+    }
+
+    // 2. 文件点击跳转 & 展开子级
+    container.querySelectorAll('.ed-parent-file').forEach(el => {
+      el.addEventListener('click', (e) => {
+        const chevron = el.querySelector('.ed-chevron');
+        const children = el.nextElementSibling;
+
+        if (children && children.classList.contains('ed-children')) {
+          e.stopPropagation();
+          const isExpanded = children.classList.toggle('expanded');
+          chevron.classList.toggle('expanded', isExpanded);
+        } else if (el.dataset.virtual !== '1') {
+          window.location.href = `/sandbox/editor.html?path=${encodeURIComponent(el.dataset.path)}`;
+        }
+      });
+    });
+
+    container.querySelectorAll('.ed-draft-item.is-child').forEach(el => {
+      el.addEventListener('click', () => {
+        window.location.href = `/sandbox/editor.html?path=${encodeURIComponent(el.dataset.path)}`;
+      });
+    });
+
+    // 3. 绑定右键菜单
+    container.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const target = e.target.closest('.ed-draft-item') || e.target.closest('.ed-folder');
+      if (!target) return;
+
+      let type = 'root';
+      let path = '';
+      let isVirtual = false;
+      
+      if (target.id === 'edRootFolder') {
+        type = 'folder';
+      } else if (target.classList.contains('ed-parent-file')) {
+        type = 'parent';
+        path = target.dataset.path;
+        isVirtual = target.dataset.virtual === '1';
+      } else if (target.classList.contains('is-child')) {
+        type = 'child';
+        path = target.dataset.path;
+      }
+
+      showContextMenu(e.clientX, e.clientY, type, path, isVirtual);
+    });
+  }
+
+  // 右键菜单逻辑
+  let contextMenuEl = null;
+
+  function showContextMenu(x, y, type, path, isVirtual) {
+    if (!contextMenuEl) {
+      contextMenuEl = document.createElement('div');
+      contextMenuEl.className = 'ed-context-menu';
+      document.body.appendChild(contextMenuEl);
+      document.addEventListener('click', () => contextMenuEl.classList.remove('open'));
+    }
+
+    let html = '';
+    if (type === 'folder') {
+      html += `<div class="ed-context-item" data-action="new-draft">📄 新建草稿</div>`;
+    } else if (type === 'parent') {
+      if (!isVirtual) html += `<div class="ed-context-item" data-action="edit">✏️ 打开编辑</div>`;
+      html += `<div class="ed-context-item" data-action="new-part">📑 新建迭代</div>`;
+      if (!isVirtual) {
+        html += `<div class="ed-context-sep"></div>`;
+        html += `<div class="ed-context-item" data-action="rename">✏️ 重命名</div>`;
+        html += `<div class="ed-context-item danger" data-action="delete">🗑️ 删除</div>`;
+      }
+    } else if (type === 'child') {
+      html += `<div class="ed-context-item" data-action="edit">✏️ 打开编辑</div>`;
+      html += `<div class="ed-context-sep"></div>`;
+      html += `<div class="ed-context-item danger" data-action="delete">🗑️ 删除</div>`;
+    }
+
+    contextMenuEl.innerHTML = html;
+    
+    // 防止超出屏幕
+    const menuWidth = 160;
+    const menuHeight = contextMenuEl.offsetHeight || 150;
+    if (x + menuWidth > window.innerWidth) x -= menuWidth;
+    if (y + menuHeight > window.innerHeight) y -= menuHeight;
+
+    contextMenuEl.style.left = x + 'px';
+    contextMenuEl.style.top = y + 'px';
+    contextMenuEl.classList.add('open');
+
+    // 绑定点击事件
+    contextMenuEl.querySelectorAll('.ed-context-item').forEach(item => {
+      item.onclick = async () => {
+        contextMenuEl.classList.remove('open');
+        const action = item.dataset.action;
+        
+        if (action === 'edit') {
+          window.location.href = `/sandbox/editor.html?path=${encodeURIComponent(path)}`;
+        } else if (action === 'new-draft') {
+          await handleCreateDraft('drafts/');
+        } else if (action === 'new-part') {
+          await handleCreateDraft(path);
+        } else if (action === 'delete') {
+          await handleDeleteDraft(path);
+        } else if (action === 'rename') {
+          await handleRenameDraft(path);
+        }
+      };
+    });
+  }
+
+  // 功能：新建草稿/迭代
+  async function handleCreateDraft(basePath) {
+    const isPart = basePath.endsWith('.html');
+    let defaultName = '';
+    
+    if (isPart) {
+      // 迭代模式：寻找下一个序号
+      const baseName = basePath.replace(/^drafts\//, '').replace(/\.html?$/i, '');
+      const listEl = document.getElementById('edDraftList');
+      let maxPart = 1;
+      listEl.querySelectorAll('.ed-draft-item.is-child').forEach(el => {
+        const match = el.dataset.path.match(/-part(\d+)\.html$/);
+        if (match) maxPart = Math.max(maxPart, parseInt(match[1], 10));
+      });
+      defaultName = baseName + '-part' + (maxPart + 1);
+    }
+
+    const name = await fw.ui.prompt(isPart ? '输入迭代名称（不含 .html）：' : '输入草稿文件名（不含 .html）：', {
+      placeholder: isPart ? defaultName : 'my-new-page',
+      defaultValue: defaultName
+    });
+    if (!name) return;
+
+    const fileName = name.trim().replace(/\.html?$/i, '');
+    
+    // 调后端创建
+    const r = await fetch('/api/drafts', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'page',
+        fileName: fileName,
+        title: fileName,
+        tags: []
+      })
+    });
+    const data = await r.json();
+    if (r.ok) {
+      window.location.href = `/sandbox/editor.html?path=${encodeURIComponent('drafts/' + fileName + '.html')}`;
+    } else {
+      fw.ui.alert('创建失败：' + (data.error || '未知错误'), { type: 'error' });
+    }
+  }
+
+  // 功能：删除
+  async function handleDeleteDraft(path) {
+    const ok = await fw.ui.confirm(`确定删除「${path}」吗？此操作不可撤销。`, { type: 'danger' });
+    if (!ok) return;
+
+    const r = await fetch('/api/delete-page', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: path })
+    });
+    const data = await r.json();
+    if (r.ok) {
+      loadDraftList(); // 刷新列表
+    } else {
+      fw.ui.alert('删除失败：' + (data.error || '未知错误'), { type: 'error' });
+    }
+  }
+
+  // 功能：重命名
+  async function handleRenameDraft(path) {
+    const oldName = path.replace(/^drafts\//, '').replace(/\.html?$/i, '');
+    const newName = await fw.ui.prompt('输入新文件名（不含 .html）：', { defaultValue: oldName });
+    if (!newName || newName === oldName) return;
+
+    const r = await fetch('/api/rename-draft', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: path, title: newName })
+    });
+    const data = await r.json();
+    if (r.ok) {
+      loadDraftList();
+    } else {
+      fw.ui.alert('重命名失败：' + (data.error || '未知错误'), { type: 'error' });
     }
   }
 
