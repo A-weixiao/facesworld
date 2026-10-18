@@ -5248,3 +5248,8 @@ body.editor-fullscreen-active .sidebar-toggle {
   max-height: none !important;
   height: 100% !important;
 }
+
+.page-source-edit-panel.is-fullscreen #paShortcutBtn,
+.page-source-edit-panel.is-fullscreen #paFullScreenBtn {
+  display: none !important;
+}
