@@ -22,20 +22,8 @@
   const panel = document.createElement('div');
   panel.className = 'page-source-edit-panel';
   panel.innerHTML = `
-    <div class="ed-layout">
-      <!-- 左侧资源管理器 -->
-      <div class="ed-sidebar">
-        <div class="ed-sidebar-header">
-          <span>资源管理器</span>
-        </div>
-        <div class="ed-draft-list" id="edDraftList">
-          <div style="padding: 10px; color: var(--text-muted); font-size: 0.8rem;">正在加载…</div>
-        </div>
-      </div>
-
-      <!-- 右侧主编辑器 -->
-      <div class="ed-main-wrapper">
-        <div class="page-source-edit-header">
+    <!-- 顶部：全宽 -->
+    <div class="page-source-edit-header">
       <div class="pseh-left">
         <span class="page-source-edit-title" title="${fw.esc(pagePath)}">${fw.esc(pagePath.split('/').pop())}</span>
         <span class="page-source-edit-status" id="edStatus">已加载</span>
@@ -65,7 +53,7 @@
       </div>
     </div>
 
-    <!-- Tab 栏 -->
+    <!-- Tab 栏：全宽 -->
     <div class="pseh-tabs-bar" id="edTabsBar"></div>
 
     <div class="page-source-edit-recovery" id="edRecovery" hidden>
@@ -76,17 +64,33 @@
       </div>
     </div>
 
-    <div class="page-source-edit-body" id="edBody">
-      <div class="page-source-edit-main" id="edMain" style="display: flex; flex-direction: column; width: 100%; height: 100%;">
-        <div class="page-source-edit-preview" id="edPreviewBox" style="display: none; flex: none; height: 50%; border-bottom: 1px solid var(--border-light);">
-          <iframe class="page-source-edit-iframe" id="edIframe" sandbox="allow-scripts" title="预览"></iframe>
+    <!-- 中间工作区：左树 + 右编辑器 -->
+    <div class="ed-layout">
+      <!-- 左侧资源管理器 -->
+      <div class="ed-sidebar">
+        <div class="ed-sidebar-header">
+          <span>资源管理器</span>
         </div>
-        <div class="pseh-resizer" id="edResizer" style="display: none;"></div>
-        <div class="page-source-edit-editor" id="edEditor" style="flex: 1; min-height: 0;"></div>
+        <div class="ed-draft-list" id="edDraftList">
+          <div style="padding: 10px; color: var(--text-muted); font-size: 0.85rem;">正在加载…</div>
+        </div>
+      </div>
+
+      <!-- 右侧主编辑器 -->
+      <div class="ed-main-wrapper">
+        <div class="page-source-edit-body" id="edBody" style="height: 100%;">
+          <div class="page-source-edit-main" id="edMain" style="display: flex; flex-direction: column; width: 100%; height: 100%;">
+            <div class="page-source-edit-preview" id="edPreviewBox" style="display: none; flex: none; height: 50%; border-bottom: 1px solid var(--border-light);">
+              <iframe class="page-source-edit-iframe" id="edIframe" sandbox="allow-scripts" title="预览"></iframe>
+            </div>
+            <div class="pseh-resizer" id="edResizer" style="display: none;"></div>
+            <div class="page-source-edit-editor" id="edEditor" style="flex: 1; min-height: 0;"></div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- VS Code 风格底部状态栏 -->
+    <!-- 底部状态栏：全宽 -->
     <div class="page-source-edit-stats vscode-statusbar" id="edStatusBar">
       <div class="vsb-left">
         <span class="vsb-item" title="总行数">行 <span id="edStatsLines">1</span></span>
@@ -100,11 +104,9 @@
         <span class="vsb-item" title="文件类型">HTML</span>
         <button type="button" class="page-source-edit-shortcut-btn" id="edShortcutBtn">⌨ 快捷键</button>
       </div>
-        </div> <!-- 结束 page-source-edit-panel -->
-      </div> <!-- 结束 ed-main-wrapper -->
-    </div> <!-- 结束 ed-layout -->
+    </div>
 
-    <!-- 快捷键弹窗放外面 -->
+    <!-- 快捷键弹窗 -->
     <div class="shortcut-modal" id="edShortcutModal" tabindex="-1" hidden>
       <div class="shortcut-box">
         <div class="shortcut-header">
