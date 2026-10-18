@@ -5315,148 +5315,181 @@ kbd {
 }
 
 /* ==========================================
-   独立编辑器页面专属布局
+   终极 VS Code 布局接管 (editor.html 专用)
    ========================================== */
+
+/* 1. 最外层容器强制撑满全屏 */
 body.editor-page {
-  margin: 0;
-  padding: 0;
-  height: 100vh;
-  width: 100vw;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg-body);
-  justify-content: flex-start !important;
-  align-items: stretch !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  height: 100vh !important;
+  width: 100vw !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: #1e1e1e !important;
 }
 
 #editorApp {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  width: 100%;
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  width: 100% !important;
 }
 
-body.editor-page .page-source-edit-panel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  width: 100%;
-  min-height: 0;
-  border: none;
-  border-radius: 0;
-  margin: 0;
+.page-source-edit-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  width: 100% !important;
+  border: none !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
 }
 
-/* 顶栏和底栏强制全宽 */
-body.editor-page .page-source-edit-header,
-body.editor-page .vscode-statusbar {
-  width: 100%;
-  flex-shrink: 0;
+/* 2. 顶栏和底栏强制全宽 */
+.page-source-edit-header,
+.vscode-statusbar {
+  width: 100% !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
 }
 
-/* 中间工作区（左右分栏） */
-body.editor-page .ed-layout {
-  display: flex;
-  width: 100%;
-  flex: 1;
-  min-height: 0;
+/* 3. 中间工作区（左右分栏） */
+.ed-layout {
+  display: flex !important;
+  flex-direction: row !important;
+  flex: 1 !important; /* 撑满剩余高度 */
+  min-height: 0 !important;
+  width: 100% !important;
+  overflow: hidden !important;
 }
 
-/* 左侧侧边栏 */
-body.editor-page .ed-sidebar {
-  width: 220px; /* 侧边栏宽度 */
-  flex-shrink: 0;
-  background: var(--bg-sidebar);
-  border-right: 1px solid var(--border-light); /* 贯穿的分割线 */
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+/* 左侧资源管理器 */
+.ed-sidebar {
+  width: 220px !important;
+  flex-shrink: 0 !important;
+  background: var(--bg-sidebar) !important;
+  border-right: 1px solid var(--border-light) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
 }
 
 /* 右侧主容器 */
-body.editor-page .ed-main-wrapper {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  background: var(--bg-body);
+.ed-main-wrapper {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
 }
 
-/* 编辑区 */
-body.editor-page .page-source-edit-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+/* 4. 编辑器代码区强制撑满 */
+.page-source-edit-body {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+.page-source-edit-main {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+.page-source-edit-editor {
+  flex: 1 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  background: #1e1e1e !important;
+}
+
+.page-source-edit-editor .CodeMirror {
+  height: 100% !important;
+  background: #1e1e1e !important;
+  color: #d4d4d4 !important;
+}
+
+.page-source-edit-editor .CodeMirror-scroll {
+  height: 100% !important;
+  max-height: none !important;
+  min-height: none !important;
 }
 
 /* ==========================================
-   VS Code 风格 Tab 栏
+   VS Code 风格 Tab 栏 (完美贴合)
    ========================================== */
 .pseh-tabs-bar {
-  display: flex;
-  align-items: flex-end;
-  background: var(--bg-body); /* 背景色 */
-  border-bottom: 1px solid var(--border-light);
-  height: 35px;
-  flex-shrink: 0;
-  user-select: none;
-  overflow-x: auto;
-  padding-left: 8px; /* 左边距 */
-  width: 100%;
+  display: flex !important;
+  align-items: stretch !important;
+  background: #1e1e1e !important; /* 和代码区背景一致 */
+  border-bottom: 1px solid #2a2a2a !important;
+  height: 35px !important;
+  flex-shrink: 0 !important;
+  width: 100% !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
 }
 .pseh-tabs-bar::-webkit-scrollbar { display: none; }
 
 .pseh-tab {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  height: 100%;
-  background: var(--bg-body); /* 非活动 Tab 背景 */
-  border-right: 1px solid var(--border-light);
-  color: var(--text-muted);
-  font-size: 13px; /* 固定字号 */
-  cursor: pointer;
-  position: relative;
-  min-width: 120px;
-  max-width: 200px;
-  white-space: nowrap;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 14px !important;
+  height: 100% !important;
+  background: #1e1e1e !important;
+  border-right: 1px solid #2a2a2a !important;
+  color: #888 !important;
+  font-size: 13px !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  border-top: 1px solid transparent !important;
+  transition: background 0.1s !important;
 }
 
 .pseh-tab:hover {
-  background: var(--nav-hover-bg);
-  color: var(--text-primary);
+  background: #2d2d2d !important;
+  color: #ccc !important;
 }
 
 .pseh-tab.active {
-  background: var(--bg-sidebar); /* 活动 Tab 背景变亮 */
-  color: var(--text-primary);
-  border-top: 2px solid #569cd6; /* VS Code 蓝条指示器 */
-  padding-top: 1px; /* 抵消边框影响 */
+  background: #1e1e1e !important;
+  color: #fff !important;
+  border-top: 1px solid #007acc !important; /* VS Code 标志性蓝条 */
+  border-right: 1px solid #2a2a2a !important;
 }
 
-.pseh-tab .tab-icon { width: 14px; height: 14px; flex-shrink: 0; }
-.pseh-tab .tab-close {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 2px;
-  border-radius: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  margin-left: auto; /* 靠右 */
+.pseh-tab .tab-icon {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
+
+.pseh-tab .tab-close {
+  background: transparent !important;
+  border: none !important;
+  color: #888 !important;
+  cursor: pointer !important;
+  padding: 2px !important;
+  border-radius: 3px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin-left: 4px !important;
+  font-size: 14px !important;
+}
+
 .pseh-tab .tab-close:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #fff !important;
 }
 
 /* ==========================================
