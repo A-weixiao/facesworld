@@ -1416,26 +1416,20 @@
           </div>
           <div class="page-source-edit-editor" id="paSourceEditEditor"></div>
         </div>
-        <div class="page-source-edit-stats">
-          <span id="paSourceEditStatsChars">0 字符</span>
-          <span class="page-source-edit-stats-sep">·</span>
-          <span id="paSourceEditStatsLines">0 行</span>
-          <span class="page-source-edit-stats-sep">·</span>
-          <span id="paSourceEditStatsAutosave" class="page-source-edit-stats-autosave"></span>
-          <button type="button" class="page-source-edit-shortcut-btn" id="paShortcutBtn" style="display: none;">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="16" x2="12" y2="12"></line>
-              <line x1="12" y1="8" x2="12.01" y2="8"></line>
-            </svg>
-            快捷键
-          </button>
-          <button type="button" class="page-source-edit-shortcut-btn" id="paFullScreenBtn" style="display: none;">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;">
-              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
-            </svg>
-            全屏
-          </button>
+        <div class="page-source-edit-stats vscode-statusbar" id="paStatusBar">
+          <div class="vsb-left">
+            <span class="vsb-item" title="总行数">行 <span id="paSourceEditStatsLines">1</span></span>
+            <span class="vsb-item" title="总字符数">字符 <span id="paSourceEditStatsChars">0</span></span>
+          </div>
+          <div class="vsb-right">
+            <span class="vsb-item page-source-edit-stats-autosave" id="paSourceEditStatsAutosave"></span>
+            <span class="vsb-item" id="paSourceEditCursor" title="光标位置">行 1, 列 1</span>
+            <span class="vsb-item" title="缩进大小">空格: <span id="paSourceEditTabSize">2</span></span>
+            <span class="vsb-item" title="文件编码">UTF-8</span>
+            <span class="vsb-item" title="文件类型">HTML</span>
+            <button type="button" class="page-source-edit-shortcut-btn" id="paShortcutBtn" style="display: none;">...</button>
+            <button type="button" class="page-source-edit-shortcut-btn" id="paFullScreenBtn" style="display: none;">...</button>
+          </div>
         </div>
         <div class="shortcut-modal" id="paShortcutModal" tabindex="-1" hidden>
           <div class="shortcut-box">
@@ -1813,6 +1807,10 @@
         const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
         const tabSize = (cu && cu.tab_size) || 2;
 
+        // 显示在底部状态栏
+        const tabSizeEl = document.getElementById('paSourceEditTabSize');
+        if (tabSizeEl) tabSizeEl.textContent = tabSize;
+
         if (window.CodeMirror) {
           editorBox.innerHTML = '';
           cm = window.CodeMirror(editorBox, {
@@ -1915,6 +1913,14 @@
             }
           }, { opaque: false });
           cm.on('change', onEditorChanged);
+          // 监听光标移动，实时更新底部“行,列”显示
+          cm.on('cursorActivity', function() {
+            const pos = cm.getCursor();
+            const cursorEl = document.getElementById('paSourceEditCursor');
+            if (cursorEl) {
+              cursorEl.textContent = '行 ' + (pos.line + 1) + ', 列 ' + (pos.ch + 1);
+            }
+          });
           // 监听 CodeMirror 全屏状态变化（兼容按 Esc 退出）
           cm.on("optionChange", function(instance, option, value) {
             if (option === "fullScreen") {

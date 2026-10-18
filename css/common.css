@@ -4521,26 +4521,71 @@ html.theme-transitioning *::after {
   flex-shrink: 0;
 }
 
-/* 编辑器底部状态栏（字数 / 行数 / 自动保存时间） */
-.page-source-edit-stats {
+/* ===== VS Code 风格底部状态栏 ===== */
+.page-source-edit-stats.vscode-statusbar {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
+  padding: 0 12px;
+  height: 26px;
   background: var(--bg-sidebar);
   border-top: 1px solid var(--border-light);
-  font-family: var(--font-mono);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
   font-size: 0.72rem;
-  color: var(--text-muted);
   letter-spacing: 0.5px;
+  user-select: none;
 }
+
+.vsb-left, .vsb-right {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.vsb-item {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  height: 100%;
+  transition: background 0.2s, color 0.2s;
+}
+
+/* 模仿 VS Code 的 hover 效果 */
+.vsb-item:hover:not(.page-source-edit-stats-autosave) {
+  background: var(--nav-hover-bg);
+  color: var(--text-primary);
+  cursor: default;
+}
+
+/* 隐藏原有的多余分割点（如果还有残留） */
 .page-source-edit-stats-sep {
-  opacity: 0.5;
+  display: none;
 }
+
+/* 自动保存提示稍微弱化一点 */
 .page-source-edit-stats-autosave {
-  margin-left: auto;
   color: var(--text-muted);
-  font-size: 0.7rem;
+  opacity: 0.7;
+  font-style: italic;
+}
+
+/* 让底栏的按钮也符合 VS Code 极简风格 */
+.vsb-right .page-source-edit-shortcut-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  padding: 0 8px;
+  height: 100%;
+  margin-left: 4px;
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.2s, color 0.2s;
+}
+
+.vsb-right .page-source-edit-shortcut-btn:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-primary);
 }
 
 /* ============================================================
