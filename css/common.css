@@ -1730,41 +1730,6 @@ img.acc-avatar {
 }
 
 /* --- 8.3 源编辑器 --- */
-
-.page-source-edit-toggle-wrap {
-  text-align: right;
-  margin-top: 12px;
-}
-.page-source-edit-toggle {
-  padding: 6px 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: 0.78rem;
-  letter-spacing: 1px;
-  border-radius: 3px;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
-}
-.page-source-edit-toggle:hover {
-  background: var(--nav-hover-bg);
-  color: var(--text-link-hover);
-  border-color: var(--border-hover);
-}
-.page-source-edit-toggle[hidden] { display: none; }
-
-.page-source-edit-panel {
-  position: relative;
-  z-index: 300;
-  margin-top: 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.page-source-edit-panel[hidden] { display: none; }
-
 .page-source-edit-section {
   display: flex;
   flex-direction: column;
@@ -1862,14 +1827,12 @@ img.acc-avatar {
 .page-source-edit-body {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 
 .page-source-edit-preview {
-  height: 50vh;
-  min-height: 320px;
-  max-height: 600px;
   background: var(--bg-body);
-  border-bottom: 1px solid var(--border-light);
   flex-shrink: 0;
 }
 .page-source-edit-preview[hidden] { display: none; }
@@ -1883,36 +1846,16 @@ img.acc-avatar {
 }
 
 .page-source-edit-editor {
-  height: 500px;
-  min-height: 500px;
+  flex: 1;
+  min-height: 0;
   background: #1e1e1e;
-  border-top: 1px solid #333;
   position: relative;
 }
-[data-theme="light"] .page-source-edit-editor {
-  background: #ffffff;
-  border-top: 1px solid #e5e5e5;
-}
 
-.page-source-edit-editor .CodeMirror {
-  height: 100% !important;
-  background: #1e1e1e;
-  color: #d4d4d4;
-  font-family: 'JetBrains Mono', 'Courier New', Courier, monospace;
-  font-size: 0.82rem;
-  line-height: 1.6;
-  border: none;
-}
-[data-theme="light"] .page-source-edit-editor .CodeMirror {
-  background: #ffffff !important;
-  color: #000000;
-}
-
+/* 删除 .CodeMirror-scroll 的 max-height 限制，让它跟着父容器走 */
 .page-source-edit-editor .CodeMirror-scroll {
-  min-height: 500px !important;
-  max-height: 500px !important;
-  scrollbar-width: thin; /* Firefox */
-  scrollbar-color: var(--border-light) transparent; /* Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-light) transparent;
 }
 
 /* ===== 2. 彻底干掉全站白条 ===== */
@@ -2153,14 +2096,6 @@ html, body, .CodeMirror-vscrollbar, .CodeMirror-hscrollbar, .CodeMirror-scroll {
   color: var(--text-primary);
   border-color: var(--border-hover);
   background: var(--nav-active-bg);
-}
-
-/* 移动端：预览矮一点，优先给编辑区 */
-@media (max-width: 768px) {
-  .page-source-edit-preview {
-    height: 40vh;
-    min-height: 240px;
-  }
 }
 
 /* --- 标签面板 --- */
@@ -4869,16 +4804,6 @@ li.CodeMirror-hint-active {
   transition: top 0.1s ease, left 0.1s ease;
 }
 
-/* ===== 移动端编辑器高度适配 ===== */
-@media (max-width: 768px) {
-  .page-source-edit-editor,
-  .page-source-edit-editor .CodeMirror,
-  .page-source-edit-editor .CodeMirror-scroll {
-    height: 60vh !important;
-    min-height: 300px !important;
-  }
-}
-
 /* ==========================================
    VS Code 同款：搜索框与高亮体验
    ========================================== */
@@ -5155,12 +5080,6 @@ kbd {
   margin: 0 2px;
 }
 
-/* ===== 移动端 CodeMirror 全屏适配 ===== */
-.CodeMirror-fullscreen {
-  z-index: 99999 !important; /* 盖住所有元素，包括侧边栏 */
-  background: var(--bg-body) !important;
-}
-
 /* 确保全屏下的行号背景色不会缺失 */
 [data-theme="dark"] .CodeMirror-fullscreen .CodeMirror-gutters {
   background: #1e1e1e !important;
@@ -5305,82 +5224,6 @@ kbd {
   margin: 4px 0;
 }
 
-/* ===== 编辑器全屏模式 ===== */
-
-/* 当进入全屏时，强行把包含编辑器的所有父级层级拉到最高 */
-body.editor-fullscreen-active .wiki-wrapper,
-body.editor-fullscreen-active .page-container {
-  z-index: 2147483647 !important;
-}
-
-/* 当进入全屏时，强制隐藏左上角的全局侧栏按钮，防止遮挡 */
-body.editor-fullscreen-active .sidebar-toggle {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  z-index: -1 !important;
-}
-
-.page-source-edit-panel.is-fullscreen {
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  z-index: 2147483647 !important; 
-  background: var(--bg-body) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  border-radius: 0 !important;
-  margin: 0 !important;
-}
-
-/* 确保头部和底栏永远不会被挤压消失 */
-.page-source-edit-panel.is-fullscreen .page-source-edit-header {
-  display: flex !important;
-  flex-shrink: 0 !important;
-}
-
-.page-source-edit-panel.is-fullscreen .page-source-edit-stats {
-  display: flex !important;
-  flex-shrink: 0 !important;
-}
-
-/* 中间主体填满剩余高度 */
-.page-source-edit-panel.is-fullscreen .page-source-edit-body {
-  flex: 1 !important;
-  min-height: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
-
-.page-source-edit-panel.is-fullscreen .page-source-edit-main {
-  flex: 1 !important;
-  display: flex !important;
-  min-height: 0 !important;
-  width: 100% !important;
-}
-
-.page-source-edit-panel.is-fullscreen .page-source-edit-editor {
-  flex: 1 !important;
-  height: 100% !important;
-}
-
-.page-source-edit-panel.is-fullscreen .CodeMirror {
-  height: 100% !important;
-}
-
-.page-source-edit-panel.is-fullscreen .CodeMirror-scroll {
-  max-height: none !important;
-  height: 100% !important;
-}
-
-.page-source-edit-panel.is-fullscreen #paShortcutBtn,
-.page-source-edit-panel.is-fullscreen #paFullScreenBtn {
-  display: none !important;
-}
-
 /* ===== 分屏水平拖拽条（上下拖动，模仿 VS Code） ===== */
 .pseh-resizer {
   height: 4px; /* 从 6px 改为 4px，更细 */
@@ -5483,4 +5326,36 @@ body.editor-fullscreen-active .sidebar-toggle {
 
 [data-theme="light"] .pseh-tab .tab-close:hover {
   background: rgba(0, 0, 0, 0.1);
+}
+
+/* ==========================================
+   独立编辑器页面专属布局
+   ========================================== */
+body.editor-page {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-body);
+}
+
+#editorApp {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* 接管原本的面板样式，让它铺满整个屏幕 */
+.page-source-edit-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  border: none; /* 独立页面不需要四周的边框 */
+  border-radius: 0;
+  margin: 0;
 }
