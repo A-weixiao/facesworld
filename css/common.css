@@ -5386,3 +5386,75 @@ body.editor-page .page-source-edit-editor .CodeMirror {
 body.editor-page .page-source-edit-editor .CodeMirror-gutters {
   background: #1e1e1e !important;
 }
+
+/* ==========================================
+   Web IDE 左侧资源管理器
+   ========================================== */
+.ed-layout {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.ed-sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+}
+
+.ed-sidebar-header {
+  padding: 10px 16px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ed-draft-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.ed-draft-item {
+  display: flex;
+  align-items: center;
+  padding: 6px 16px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s;
+  border-left: 2px solid transparent;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ed-draft-item:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-primary);
+}
+
+.ed-draft-item.active {
+  background: var(--nav-active-bg);
+  color: var(--text-primary);
+  border-left-color: var(--text-link);
+}
+
+.ed-main-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}

@@ -26,7 +26,20 @@
   const panel = document.createElement('div');
   panel.className = 'page-source-edit-panel';
   panel.innerHTML = `
-    <div class="page-source-edit-header">
+    <div class="ed-layout">
+      <!-- 左侧资源管理器 -->
+      <div class="ed-sidebar">
+        <div class="ed-sidebar-header">
+          <span>资源管理器</span>
+        </div>
+        <div class="ed-draft-list" id="edDraftList">
+          <div style="padding: 10px; color: var(--text-muted); font-size: 0.8rem;">正在加载…</div>
+        </div>
+      </div>
+
+      <!-- 右侧主编辑器 -->
+      <div class="ed-main-wrapper">
+        <div class="page-source-edit-header">
       <div class="pseh-left">
         <span class="page-source-edit-title" title="${fw.esc(pagePath)}">${fw.esc(pagePath.split('/').pop())}</span>
         <span class="page-source-edit-status" id="edStatus">已加载</span>
@@ -91,9 +104,11 @@
         <span class="vsb-item" title="文件类型">HTML</span>
         <button type="button" class="page-source-edit-shortcut-btn" id="edShortcutBtn">⌨ 快捷键</button>
       </div>
-    </div>
+        </div> <!-- 结束 page-source-edit-panel -->
+      </div> <!-- 结束 ed-main-wrapper -->
+    </div> <!-- 结束 ed-layout -->
 
-    <!-- 快捷键弹窗 -->
+    <!-- 快捷键弹窗放外面 -->
     <div class="shortcut-modal" id="edShortcutModal" tabindex="-1" hidden>
       <div class="shortcut-box">
         <div class="shortcut-header">
@@ -175,6 +190,7 @@
     // 绑定菜单和 UI 交互
     bindUI();
     bindMenus();
+    loadDraftList();
 
     // 加载 CodeMirror 和文件内容
     statusEl.textContent = '正在加载…';
@@ -186,6 +202,54 @@
     } catch (e) {
       statusEl.textContent = '加载失败';
       fw.ui.alert('初始化失败：' + e.message, { type: 'error' });
+    }
+  }
+
+  // ==========================================
+  // 左侧资源管理器：加载草稿列表
+  // ==========================================
+  async function loadDraftList() {
+    const listEl = document.getElementById('edDraftList');
+    if (!listEl) return;
+
+    try {
+      const cu = fw.getCurrentUser && fw.getCurrentUser();
+      if (!cu) {
+        listEl.innerHTML = '<div style="padding: 10px; color: var(--text-muted); font-size: 0.8rem;">请先登录</div>';
+        return;
+      }
+
+      const res = await fetch('/api/drafts', { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('获取列表失败');
+      
+      const drafts = await res.json();
+      // 过滤：只显示当前登录用户的草稿
+      const myDrafts = drafts.filter(d => d.authorId === cu.id);
+
+      if (myDrafts.length === 0) {
+        listEl.innerHTML = '<div style="padding: 10px; color: var(--text-muted); font-size: 0.8rem; font-style: italic;">暂无草稿</div>';
+        return;
+      }
+
+      // 按日期倒序排列
+      myDrafts.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      listEl.innerHTML = myDrafts.map(d => {
+        // 获取文件名作为显示，如果 path 是 drafts/xxx.html，显示 xxx
+        const displayName = String(d.path).replace(/^drafts\//, '').replace(/\.html?$/i, '');
+        // 判断是否为当前正在编辑的文件
+        const isActive = pagePath === d.path ? ' active' : '';
+        
+        return `
+          <a href="/sandbox/editor.html?path=${encodeURIComponent(d.path)}" class="ed-draft-item${isActive}" title="${fw.esc(d.title || d.path)}">
+            <span style="margin-right: 8px; opacity: 0.7;">📄</span>
+            ${fw.esc(displayName)}
+          </a>
+        `;
+      }).join('');
+
+    } catch (e) {
+      listEl.innerHTML = `<div style="padding: 10px; color: #e05050; font-size: 0.8rem;">加载失败: ${e.message}</div>`;
     }
   }
 
