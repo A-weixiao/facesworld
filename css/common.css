@@ -5171,8 +5171,14 @@ kbd {
 /* ===== 编辑器真·全屏模式 ===== */
 .page-source-edit-panel.is-fullscreen {
   position: fixed !important;
-  inset: 0 !important;
-  z-index: 99999 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  /* 确保层级碾压左上角的侧栏按钮和所有弹窗 */
+  z-index: 2147483647 !important; 
   background: var(--bg-body) !important;
   display: flex !important;
   flex-direction: column !important;
@@ -5180,13 +5186,21 @@ kbd {
   margin: 0 !important;
 }
 
+/* 确保头部和底栏永远不会被挤压消失 */
 .page-source-edit-panel.is-fullscreen .page-source-edit-header {
-  flex-shrink: 0; /* 保护头部不被挤压 */
+  display: flex !important;
+  flex-shrink: 0 !important;
 }
 
+.page-source-edit-panel.is-fullscreen .page-source-edit-stats {
+  display: flex !important;
+  flex-shrink: 0 !important;
+}
+
+/* 中间主体填满剩余高度 */
 .page-source-edit-panel.is-fullscreen .page-source-edit-body {
   flex: 1 !important;
-  min-height: 0 !important;
+  min-height: 0 !important; /* 极其重要：防止 Flex 子元素撑爆父容器 */
   display: flex !important;
   flex-direction: column !important;
 }
@@ -5198,7 +5212,6 @@ kbd {
   width: 100% !important;
 }
 
-/* 确保 CodeMirror 填满剩余空间 */
 .page-source-edit-panel.is-fullscreen .page-source-edit-editor {
   flex: 1 !important;
   height: 100% !important;

@@ -1856,8 +1856,6 @@
               "Cmd-F": "findPersistent",
               "Ctrl-H": "replace",
               "Alt-G": "jumpToLine",
-              "F11": function(cm) { cm.setOption("fullScreen", !cm.getOption("fullScreen")); },
-              "Esc": function(cm) { if (cm.getOption("fullScreen")) cm.setOption("fullScreen", false); },
               "Ctrl-S": function() { save(); return false; },
               "Cmd-S": function() { save(); return false; },
               
@@ -2293,14 +2291,14 @@
           if (!isFull) {
             // --- 进入全屏 ---
             panel.classList.add('is-fullscreen');
+            document.documentElement.classList.add('sidebar-collapsed'); // 强制收起侧栏
+            
             fullScreenBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>退出';
             fullScreenBtn.title = '退出全屏';
             
-            // 显示头部的退出按钮和快捷键按钮
             if (headerExitFullBtn) headerExitFullBtn.style.display = 'inline-block';
             if (headerShortcutBtn && !isTouchDevice) headerShortcutBtn.style.display = 'inline-block';
             
-            // 尝试锁横屏
             try {
               if (screen.orientation && screen.orientation.lock) {
                 await screen.orientation.lock('landscape');
@@ -2309,14 +2307,13 @@
           } else {
             // --- 退出全屏 ---
             panel.classList.remove('is-fullscreen');
+            
             fullScreenBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>全屏';
             fullScreenBtn.title = '全屏';
             
-            // 隐藏头部的退出按钮和快捷键按钮
             if (headerExitFullBtn) headerExitFullBtn.style.display = 'none';
             if (headerShortcutBtn) headerShortcutBtn.style.display = 'none';
             
-            // 解锁横屏
             try {
               if (screen.orientation && screen.orientation.unlock) {
                 screen.orientation.unlock();
@@ -2324,7 +2321,6 @@
             } catch (e) {}
           }
           
-          // 切换全屏会导致尺寸变化，必须刷新编辑器
           setTimeout(() => { if (cm) cm.refresh(); }, 300);
         });
       }
