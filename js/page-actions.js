@@ -1377,28 +1377,48 @@
       panel.hidden = true;
       panel.innerHTML = `
         <div class="page-source-edit-header">
+          <!-- 左侧：文件信息 -->
           <div class="pseh-left">
             <span class="page-source-edit-title" title="${esc(pagePath)}">${esc(pagePath.split('/').pop())}</span>
             <span class="page-source-edit-status" id="paSourceEditStatus">已加载</span>
           </div>
-          
+
+          <!-- 中间偏左：VS Code 风格菜单栏 -->
+          <div class="pseh-menu-bar">
+            <div class="pseh-menu-item" data-menu="file">
+              <span>文件</span>
+              <div class="pseh-menu-dropdown">
+                <button type="button" class="pseh-menu-btn" id="menuSave">保存</button>
+                <button type="button" class="pseh-menu-btn danger" id="menuDelete">删除草稿</button>
+                <div class="pseh-menu-sep"></div>
+                <button type="button" class="pseh-menu-btn" id="menuClose">关闭</button>
+              </div>
+            </div>
+            <div class="pseh-menu-item" data-menu="view">
+              <span>视图</span>
+              <div class="pseh-menu-dropdown">
+                <button type="button" class="pseh-menu-btn" id="menuPreview">分屏预览</button>
+                <button type="button" class="pseh-menu-btn" id="menuFullScreen">切换全屏</button>
+                <button type="button" class="pseh-menu-btn" id="menuShortcut">快捷键</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 中间偏右：编辑摘要 -->
           <div class="pseh-center">
             <input type="text" class="page-source-edit-summary" id="paSourceEditSummary" placeholder="编辑摘要（可选）" maxlength="80" autocomplete="off">
           </div>
 
-          <div class="pseh-right">
-            <button type="button" class="page-source-edit-btn" id="paHeaderShortcutBtn" style="display:none;">⌨ 快捷键</button>
-            <button type="button" class="page-source-edit-btn" id="paSourceEditPreview">分屏预览</button>
-            <button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>
-            <button type="button" class="page-source-edit-btn" id="paHeaderExitFullBtn" style="display:none;">✕ 退出全屏</button>
-            
-            <div class="pseh-more-wrapper" style="position: relative;">
-              <button type="button" class="page-source-edit-btn" id="paMoreBtn" style="padding: 4px 10px;">⋯</button>
-              <div class="pseh-dropdown" id="paMoreMenu" hidden style="position: absolute; right: 0; top: 100%; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px; padding: 4px; z-index: 10; min-width: 120px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
-                <button type="button" class="page-source-edit-btn" id="paSourceEditClose" style="display:block; width:100%; text-align:left; border:none; background:transparent; margin-bottom: 2px;">关闭编辑器</button>
-                <button type="button" class="page-source-edit-btn danger" id="paSourceEditDelete" style="display:block; width:100%; text-align:left; border:none; background:transparent;">删除草稿</button>
-              </div>
-            </div>
+          <!-- 右侧：保留一个极简的图标占位，或留空。这里我们用隐藏按钮挂载原有逻辑 -->
+          <div class="pseh-right" style="display: none;">
+            <button type="button" id="paSourceEditPreview"></button>
+            <button type="button" id="paSourceEditSave"></button>
+            <button type="button" id="paSourceEditClose"></button>
+            <button type="button" id="paSourceEditDelete"></button>
+            <button type="button" id="paHeaderShortcutBtn"></button>
+            <button type="button" id="paHeaderExitFullBtn"></button>
+            <button type="button" id="paShortcutBtn"></button>
+            <button type="button" id="paFullScreenBtn"></button>
           </div>
         </div>
         <div class="page-source-edit-recovery" id="paSourceEditRecovery" hidden>
@@ -1469,8 +1489,44 @@
       const previewBtn   = panel.querySelector('#paSourceEditPreview');
       const previewFrame = panel.querySelector('#paSourceEditIframe');
       const statusEl     = panel.querySelector('#paSourceEditStatus');
-      // ===== 更多菜单逻辑 =====
-      const moreBtn = panel.querySelector('#paMoreBtn');
+      // ===== 菜单栏交互逻辑 =====
+      const menuItems = panel.querySelectorAll('.pseh-menu-item');
+      
+      menuItems.forEach(item => {
+        const title = item.querySelector('span');
+        const dropdown = item.querySelector('.pseh-menu-dropdown');
+        
+        // 点击菜单标题展开/收起
+        title.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const isOpen = item.classList.contains('open');
+          // 先关掉所有其他菜单
+          menuItems.forEach(i => i.classList.remove('open'));
+          // 切换当前菜单
+          if (!isOpen) item.classList.add('open');
+        });
+
+        // 鼠标悬停在菜单项时自动切换（模仿 VS Code）
+        title.addEventListener('mouseenter', function() {
+          if (document.querySelector('.pseh-menu-item.open')) {
+            menuItems.forEach(i => i.classList.remove('open'));
+            item.classList.add('open');
+          }
+        });
+      });
+
+      // 点击外部关闭菜单
+      document.addEventListener('click', function() {
+        menuItems.forEach(i => i.classList.remove('open'));
+      });
+
+      // 绑定菜单项事件到隐藏的原有按钮
+      panel.querySelector('#menuSave').addEventListener('click', () => panel.querySelector('#paSourceEditSave').click());
+      panel.querySelector('#menuDelete').addEventListener('click', () => panel.querySelector('#paSourceEditDelete').click());
+      panel.querySelector('#menuClose').addEventListener('click', () => panel.querySelector('#paSourceEditClose').click());
+      panel.querySelector('#menuPreview').addEventListener('click', () => panel.querySelector('#paSourceEditPreview').click());
+      panel.querySelector('#menuFullScreen').addEventListener('click', () => panel.querySelector('#paFullScreenBtn').click());
+      panel.querySelector('#menuShortcut').addEventListener('click', () => panel.querySelector('#paShortcutBtn').click());
       const moreMenu = panel.querySelector('#paMoreMenu');
       
       if (moreBtn && moreMenu) {
