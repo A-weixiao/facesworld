@@ -5315,58 +5315,30 @@ kbd {
 }
 
 /* ==========================================
-   终极 VS Code 布局接管 (editor.html 专用)
+   编辑器强制布局 (绝对接管)
    ========================================== */
 
-/* 1. 最外层容器强制撑满全屏 */
-body.editor-page {
-  margin: 0 !important;
-  padding: 0 !important;
-  height: 100vh !important;
-  width: 100vw !important;
-  overflow: hidden !important;
-  display: flex !important;
-  flex-direction: column !important;
-  background: #1e1e1e !important;
-}
-
-#editorApp {
-  display: flex !important;
-  flex-direction: column !important;
-  height: 100% !important;
-  width: 100% !important;
-}
-
-.page-source-edit-panel {
-  display: flex !important;
-  flex-direction: column !important;
-  height: 100% !important;
-  width: 100% !important;
-  border: none !important;
-  border-radius: 0 !important;
-  margin: 0 !important;
-}
-
-/* 2. 顶栏和底栏强制全宽 */
-.page-source-edit-header,
-.vscode-statusbar {
+/* 1. 顶栏和底栏强制占满全宽 */
+.page-source-edit-panel .page-source-edit-header,
+.page-source-edit-panel .vscode-statusbar {
   width: 100% !important;
   flex-shrink: 0 !important;
   box-sizing: border-box !important;
+  border-radius: 0 !important;
 }
 
-/* 3. 中间工作区（左右分栏） */
-.ed-layout {
+/* 2. 左右分栏工作区 */
+.page-source-edit-panel .ed-layout {
   display: flex !important;
   flex-direction: row !important;
-  flex: 1 !important; /* 撑满剩余高度 */
+  flex: 1 !important;
   min-height: 0 !important;
   width: 100% !important;
   overflow: hidden !important;
 }
 
-/* 左侧资源管理器 */
-.ed-sidebar {
+/* 3. 左侧侧边栏 */
+.page-source-edit-panel .ed-sidebar {
   width: 220px !important;
   flex-shrink: 0 !important;
   background: var(--bg-sidebar) !important;
@@ -5376,8 +5348,8 @@ body.editor-page {
   height: 100% !important;
 }
 
-/* 右侧主容器 */
-.ed-main-wrapper {
+/* 4. 右侧主区域 */
+.page-source-edit-panel .ed-main-wrapper {
   display: flex !important;
   flex-direction: column !important;
   flex: 1 !important;
@@ -5386,8 +5358,9 @@ body.editor-page {
   height: 100% !important;
 }
 
-/* 4. 编辑器代码区强制撑满 */
-.page-source-edit-body {
+/* 5. 编辑器代码区自适应 */
+.page-source-edit-panel .page-source-edit-body,
+.page-source-edit-panel .page-source-edit-main {
   display: flex !important;
   flex-direction: column !important;
   flex: 1 !important;
@@ -5395,101 +5368,91 @@ body.editor-page {
   height: 100% !important;
 }
 
-.page-source-edit-main {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 !important;
-  min-height: 0 !important;
-  height: 100% !important;
-}
-
-.page-source-edit-editor {
+.page-source-edit-panel .page-source-edit-editor {
   flex: 1 !important;
   height: 100% !important;
   min-height: 0 !important;
   background: #1e1e1e !important;
 }
 
-.page-source-edit-editor .CodeMirror {
-  height: 100% !important;
-  background: #1e1e1e !important;
-  color: #d4d4d4 !important;
-}
-
-.page-source-edit-editor .CodeMirror-scroll {
+.page-source-edit-panel .CodeMirror,
+.page-source-edit-panel .CodeMirror-scroll {
   height: 100% !important;
   max-height: none !important;
-  min-height: none !important;
+  background: #1e1e1e !important;
 }
 
 /* ==========================================
-   VS Code 风格 Tab 栏 (完美贴合)
+   VS Code 极简平铺 Tab 栏
    ========================================== */
-.pseh-tabs-bar {
+.page-source-edit-panel .pseh-tabs-bar {
   display: flex !important;
   align-items: stretch !important;
-  background: #1e1e1e !important; /* 和代码区背景一致 */
+  background: #1e1e1e !important;
   border-bottom: 1px solid #2a2a2a !important;
   height: 35px !important;
   flex-shrink: 0 !important;
   width: 100% !important;
   overflow-x: auto !important;
   overflow-y: hidden !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
-.pseh-tabs-bar::-webkit-scrollbar { display: none; }
+.page-source-edit-panel .pseh-tabs-bar::-webkit-scrollbar { display: none; }
 
-.pseh-tab {
+.page-source-edit-panel .pseh-tab {
   display: inline-flex !important;
   align-items: center !important;
   gap: 8px !important;
   padding: 0 14px !important;
   height: 100% !important;
   background: #1e1e1e !important;
+  border: none !important;
   border-right: 1px solid #2a2a2a !important;
+  border-radius: 0 !important;
   color: #888 !important;
   font-size: 13px !important;
   cursor: pointer !important;
   white-space: nowrap !important;
   box-sizing: border-box !important;
-  border-top: 1px solid transparent !important;
+  outline: none !important;
+  margin: 0 !important;
   transition: background 0.1s !important;
 }
 
-.pseh-tab:hover {
+.page-source-edit-panel .pseh-tab:hover {
   background: #2d2d2d !important;
   color: #ccc !important;
 }
 
-.pseh-tab.active {
+.page-source-edit-panel .pseh-tab.active {
   background: #1e1e1e !important;
   color: #fff !important;
-  border-top: 1px solid #007acc !important; /* VS Code 标志性蓝条 */
+  border-top: 1px solid #007acc !important; /* VS Code 蓝条 */
   border-right: 1px solid #2a2a2a !important;
 }
 
-.pseh-tab .tab-icon {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-.pseh-tab .tab-close {
+/* ==========================================
+   修复鼠标拖拽选中问题
+   ========================================== */
+.page-source-edit-panel .pseh-resizer {
+  height: 4px !important;
   background: transparent !important;
-  border: none !important;
-  color: #888 !important;
-  cursor: pointer !important;
-  padding: 2px !important;
-  border-radius: 3px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  margin-left: 4px !important;
-  font-size: 14px !important;
+  cursor: row-resize !important;
+  user-select: none !important; /* 禁止选中 */
+  touch-action: none !important; /* 防止浏览器接管拖拽 */
+  flex-shrink: 0 !important;
+  position: relative !important;
+  z-index: 10 !important;
 }
-
-.pseh-tab .tab-close:hover {
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #fff !important;
+.page-source-edit-panel .pseh-resizer:hover,
+.page-source-edit-panel .pseh-resizer.is-dragging {
+  background: #007acc !important;
+}
+.page-source-edit-panel .pseh-resizer::after {
+  content: '' !important;
+  position: absolute !important;
+  top: -4px; bottom: -4px; left: 0; right: 0;
 }
 
 /* ==========================================

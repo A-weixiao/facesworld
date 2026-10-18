@@ -22,6 +22,7 @@
   const panel = document.createElement('div');
   panel.className = 'page-source-edit-panel';
   panel.innerHTML = `
+    <div class="page-source-edit-panel" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 99999; display: flex; flex-direction: column; background: #1e1e1e; overflow: hidden; margin: 0; border: none;">
     <!-- 顶部：菜单栏（全宽） -->
     <div class="page-source-edit-header">
       <div class="pseh-left">
