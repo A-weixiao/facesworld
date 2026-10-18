@@ -2275,18 +2275,6 @@
       
       const fullScreenBtn = panel.querySelector('#paFullScreenBtn');
       const shortcutBtnEl = panel.querySelector('#paShortcutBtn');
-      
-      // ===== 设备检测 =====
-      const ua = navigator.userAgent.toLowerCase();
-      const isMobileUA = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile/i.test(ua);
-      
-      const isTouch = (navigator.maxTouchPoints > 0) || ('ontouchstart' in window);
-      const isTouchScreen = isTouch && window.innerWidth <= 1024;
-      
-      const isTouchDevice = isMobileUA || isTouchScreen;
-
-      const fullScreenBtn = panel.querySelector('#paFullScreenBtn');
-      const shortcutBtnEl = panel.querySelector('#paShortcutBtn');
       const headerShortcutBtn = panel.querySelector('#paHeaderShortcutBtn');
       const headerExitFullBtn = panel.querySelector('#paHeaderExitFullBtn');
       headerExitFullBtn.addEventListener('click', function() {
