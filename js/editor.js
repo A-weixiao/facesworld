@@ -227,7 +227,7 @@
     try {
       const cu = fw.getCurrentUser && fw.getCurrentUser();
       if (!cu) {
-        listEl.innerHTML = '<div style="padding: 10px; color: var(--text-muted); font-size: 0.8rem;">请先登录</div>';
+        listEl.innerHTML = '<div style="padding: 10px 16px; color: var(--text-muted); font-size: 0.8rem;">请先登录</div>';
         return;
       }
 
@@ -235,33 +235,40 @@
       if (!res.ok) throw new Error('获取列表失败');
       
       const drafts = await res.json();
-      // 过滤：只显示当前登录用户的草稿
       const myDrafts = drafts.filter(d => d.authorId === cu.id);
 
+      // 公共 SVG 图标
+      const folderSvg = `<svg class="folder-icon" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>`;
+      const htmlSvg = `<svg class="file-icon" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>`;
+
+      let html = `
+        <div class="ed-folder">
+          ${folderSvg}
+          <span>drafts</span>
+        </div>
+      `;
+
       if (myDrafts.length === 0) {
-        listEl.innerHTML = '<div style="padding: 10px; color: var(--text-muted); font-size: 0.8rem; font-style: italic;">暂无草稿</div>';
-        return;
+        html += '<div style="padding: 4px 8px 4px 32px; color: var(--text-muted); font-size: 0.8rem; font-style: italic;">暂无文件</div>';
+      } else {
+        myDrafts.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        html += myDrafts.map(d => {
+          const displayName = String(d.path).replace(/^drafts\//, '').replace(/\.html?$/i, '');
+          const isActive = pagePath === d.path ? ' active' : '';
+          
+          return `
+            <a href="/sandbox/editor.html?path=${encodeURIComponent(d.path)}" class="ed-draft-item${isActive}" title="${fw.esc(d.title || d.path)}">
+              ${htmlSvg}
+              <span>${fw.esc(displayName)}</span>
+            </a>
+          `;
+        }).join('');
       }
 
-      // 按日期倒序排列
-      myDrafts.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-
-      listEl.innerHTML = myDrafts.map(d => {
-        // 获取文件名作为显示，如果 path 是 drafts/xxx.html，显示 xxx
-        const displayName = String(d.path).replace(/^drafts\//, '').replace(/\.html?$/i, '');
-        // 判断是否为当前正在编辑的文件
-        const isActive = pagePath === d.path ? ' active' : '';
-        
-        return `
-          <a href="/sandbox/editor.html?path=${encodeURIComponent(d.path)}" class="ed-draft-item${isActive}" title="${fw.esc(d.title || d.path)}">
-            <span style="margin-right: 8px; opacity: 0.7;">📄</span>
-            ${fw.esc(displayName)}
-          </a>
-        `;
-      }).join('');
+      listEl.innerHTML = html;
 
     } catch (e) {
-      listEl.innerHTML = `<div style="padding: 10px; color: #e05050; font-size: 0.8rem;">加载失败: ${e.message}</div>`;
+      listEl.innerHTML = `<div style="padding: 10px 16px; color: #e05050; font-size: 0.8rem;">加载失败: ${e.message}</div>`;
     }
   }
 
