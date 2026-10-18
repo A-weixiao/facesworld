@@ -1434,20 +1434,20 @@
         </div>
         <div class="page-source-edit-body" id="paSourceEditBody">
           <!-- 左右弹性布局容器 -->
-          <div class="page-source-edit-main" id="paSourceEditMain">
+          <div class="page-source-edit-main" id="paSourceEditMain" style="display: flex; flex-direction: column; width: 100%; height: 100%;">
             
-            <!-- 左侧：代码区 -->
-            <div class="page-source-edit-editor" id="paSourceEditEditor" style="flex: none; width: 100%; min-width: 0;"></div>
-            
-            <!-- 中间：拖拽分隔条（默认隐藏，分屏时显示） -->
-            <div class="pseh-resizer" id="paResizer" style="display: none;"></div>
-            
-            <!-- 右侧：预览区 -->
-            <div class="page-source-edit-preview" id="paSourceEditPreviewBox" style="display: none; flex: 1; border-left: none;">
+            <!-- 上方：预览区 -->
+            <div class="page-source-edit-preview" id="paSourceEditPreviewBox" style="display: none; flex: none; height: 50%; border-bottom: 1px solid var(--border-light);">
               <iframe class="page-source-edit-iframe" id="paSourceEditIframe"
                       sandbox="allow-scripts"
                       title="预览"></iframe>
             </div>
+            
+            <!-- 中间：水平拖拽分隔条 -->
+            <div class="pseh-resizer" id="paResizer" style="display: none;"></div>
+            
+            <!-- 下方：代码区 -->
+            <div class="page-source-edit-editor" id="paSourceEditEditor" style="flex: 1; min-height: 0;"></div>
             
           </div>
         </div>
@@ -1553,7 +1553,6 @@
       safeMenuBind('menuFullScreen', 'paFullScreenBtn');
       safeMenuBind('menuShortcut', 'paShortcutBtn');
 
-      const closeBtn     = panel.querySelector('#paSourceEditClose');
       const saveBtn      = panel.querySelector('#paSourceEditSave');
 
       const recoveryBox     = panel.querySelector('#paSourceEditRecovery');
@@ -1818,65 +1817,53 @@
 
       // 获取拖拽相关 DOM
       const resizerEl = panel.querySelector('#paResizer');
-      const editorEl = panel.querySelector('#paSourceEditEditor');
 
       previewBtn.addEventListener('click', function() {
         previewOpen = !previewOpen;
         
         if (previewOpen) {
-          // 开启分屏
           previewBox.style.display = 'block';
           resizerEl.style.display = 'block';
-          editorEl.style.width = '50%'; // 默认一半
+          previewBox.style.height = '50%'; // 默认占上半屏 50% 高度
           previewBtn.classList.add('active');
         } else {
-          // 关闭分屏
           previewBox.style.display = 'none';
           resizerEl.style.display = 'none';
-          editorEl.style.width = '100%'; // 恢复全宽
           previewBtn.classList.remove('active');
         }
-
-        if (previewOpen) refreshPreview();
         
-        // 布局变化，强制刷新 CodeMirror
-        requestAnimationFrame(() => {
-          if (cm) cm.refresh();
-        });
+        if (previewOpen) refreshPreview();
+        requestAnimationFrame(() => { if (cm) cm.refresh(); });
       });
 
-      // ===== 拖拽逻辑 =====
+      // ===== 上下拖拽逻辑 =====
       let isDragging = false;
 
       resizerEl.addEventListener('pointerdown', function(e) {
         isDragging = true;
         resizerEl.classList.add('is-dragging');
-        // 阻止默认行为，防止拖拽时选中文字
         e.preventDefault(); 
-        // 捕获指针，防止鼠标移出拖拽条时丢失焦点
         resizerEl.setPointerCapture(e.pointerId);
       });
 
       resizerEl.addEventListener('pointermove', function(e) {
         if (!isDragging) return;
         
-        // 获取父容器的尺寸
         const containerRect = panel.querySelector('.page-source-edit-main').getBoundingClientRect();
         
-        // 计算鼠标相对于容器的 X 坐标
-        let newWidth = e.clientX - containerRect.left;
+        // 计算鼠标距离容器顶部的距离，作为预览区的高度
+        let newHeight = e.clientY - containerRect.top;
         
-        // 左右限制（防止拖拽过度导致某一边消失）
-        const minWidth = 200;
-        const maxWidth = containerRect.width - 200;
+        // 上下限制：防止预览区太大或太小
+        const minHeight = 100;
+        const maxHeight = containerRect.height - 100;
         
-        if (newWidth < minWidth) newWidth = minWidth;
-        if (newWidth > maxWidth) newWidth = maxWidth;
+        if (newHeight < minHeight) newHeight = minHeight;
+        if (newHeight > maxHeight) newHeight = maxHeight;
 
-        // 设置左侧编辑区的宽度
-        editorEl.style.width = newWidth + 'px';
+        previewBox.style.height = newHeight + 'px';
         
-        // 拖拽过程高度敏感，必须实时刷新 CodeMirror 防止文字错位
+        // 高度变化，实时刷新 CodeMirror
         if (cm) cm.refresh();
       });
 

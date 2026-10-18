@@ -5381,27 +5381,30 @@ body.editor-fullscreen-active .sidebar-toggle {
   display: none !important;
 }
 
-/* ===== 分屏拖拽条 ===== */
+/* ===== 分屏水平拖拽条（上下拖动） ===== */
 .pseh-resizer {
-  width: 6px;
-  cursor: col-resize;
+  height: 6px;
+  width: 100%;
+  cursor: row-resize; /* 上下箭头 */
   background: var(--bg-sidebar);
-  border-left: 1px solid var(--border-light);
-  border-right: 1px solid var(--border-light);
+  border-top: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
   flex-shrink: 0;
   transition: background 0.2s;
   position: relative;
   z-index: 10;
-  /* 扩大热区，方便鼠标抓取 */
 }
+
+/* 扩大热区，方便鼠标抓取 */
 .pseh-resizer::after {
   content: '';
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -4px;
-  right: -4px;
+  top: -4px;
+  bottom: -4px;
+  left: 0;
+  right: 0;
 }
+
 .pseh-resizer:hover, .pseh-resizer.is-dragging {
   background: var(--border-hover);
 }
