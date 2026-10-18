@@ -5411,3 +5411,76 @@ body.editor-fullscreen-active .sidebar-toggle {
   background: var(--text-link);
   border-color: var(--text-link);
 }
+
+/* ===== 编辑器标签页（Tabs） ===== */
+.pseh-tabs-bar {
+  display: flex;
+  align-items: center;
+  background: var(--bg-body); /* 比头部稍微深一点 */
+  border-bottom: 1px solid var(--border-light);
+  height: 35px;
+  flex-shrink: 0;
+  user-select: none;
+  overflow-x: auto;
+}
+
+/* 隐藏滚动条 */
+.pseh-tabs-bar::-webkit-scrollbar { display: none; }
+
+.pseh-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 100%;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-light);
+  border-top: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.pseh-tab:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-secondary);
+}
+
+.pseh-tab.active {
+  background: var(--bg-body);
+  color: var(--text-primary);
+  border-top-color: var(--text-link); /* VS Code 蓝条指示器 */
+}
+
+.pseh-tab .tab-icon {
+  width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pseh-tab .tab-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  line-height: 1;
+  transition: background 0.15s, color 0.15s;
+}
+
+.pseh-tab .tab-close:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--text-primary);
+}
+
+[data-theme="light"] .pseh-tab .tab-close:hover {
+  background: rgba(0, 0, 0, 0.1);
+}

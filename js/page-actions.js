@@ -1425,6 +1425,8 @@
             <button type="button" id="paFullScreenBtn"></button>
           </div>
         </div>
+        <!-- 新增：VS Code 风格 Tab 栏 -->
+        <div class="pseh-tabs-bar" id="paTabsBar"></div>
         <div class="page-source-edit-recovery" id="paSourceEditRecovery" hidden>
           <span>发现未保存的本地内容（<span id="paSourceEditRecoveryTime"></span>）</span>
           <div class="page-source-edit-recovery-actions">
@@ -1583,6 +1585,47 @@
 
       const AUTOSAVE_KEY = 'fw:autosave:' + pagePath;
       const AUTOSAVE_DEBOUNCE = 3000;
+
+      const tabsBar = panel.querySelector('#paTabsBar');
+
+      function renderTabs() {
+        if (!tabsBar) return;
+        
+        let html = '';
+        
+        // 1. 永远存在的主动文件 Tab（不需要关闭按钮）
+        html += `
+          <div class="pseh-tab active" title="${esc(pagePath)}">
+            <span class="tab-icon">📄</span>
+            <span>${esc(pagePath.split('/').pop())}</span>
+          </div>
+        `;
+
+        // 2. 按需出现的预览 Tab
+        if (previewOpen) {
+          html += `
+            <div class="pseh-tab" id="tabPreview">
+              <span class="tab-icon">👁️</span>
+              <span>预览</span>
+              <button type="button" class="tab-close" id="tabClosePreview" title="关闭预览">×</button>
+            </div>
+          `;
+        }
+
+        // 3. 未来如果你加了“组件库”或者“反向链接”，可以在这里继续加 if (...)
+        
+        tabsBar.innerHTML = html;
+
+        // 绑定预览 Tab 的关闭按钮事件
+        const closeBtn = document.getElementById('tabClosePreview');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            // 模拟点击菜单里的“分屏预览”来关闭它
+            previewBtn.click(); 
+          });
+        }
+      }
 
       let cm = null;                 // CodeMirror 实例
       let cmMarks = [];              // 只读区标记
@@ -1842,17 +1885,23 @@
         if (previewOpen) {
           previewBox.style.display = 'block';
           resizerEl.style.display = 'block';
-          previewBox.style.height = '50%'; // 默认占上半屏 50% 高度
+          previewBox.style.height = '50%';
           previewBtn.classList.add('active');
         } else {
           previewBox.style.display = 'none';
           resizerEl.style.display = 'none';
           previewBtn.classList.remove('active');
         }
-        
+
+        // 【新增】重新渲染 Tabs
+        renderTabs();
+
         if (previewOpen) refreshPreview();
         requestAnimationFrame(() => { if (cm) cm.refresh(); });
       });
+
+      // 初始化时渲染一次
+      renderTabs();
 
       // ===== 上下拖拽逻辑 =====
       let isDragging = false;
