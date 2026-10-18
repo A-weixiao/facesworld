@@ -5335,10 +5335,15 @@ body.editor-page {
   margin: 0;
   padding: 0;
   height: 100vh;
+  width: 100vw;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   background: var(--bg-body);
+  
+  /* 覆盖全局 body 的对齐方式，让内容撑满全屏 */
+  justify-content: flex-start !important;
+  align-items: stretch !important;
 }
 
 #editorApp {
@@ -5346,6 +5351,19 @@ body.editor-page {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  width: 100%;
+}
+
+body.editor-page .page-source-edit-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  margin: 0;
 }
 
 /* 接管原本的面板样式，让它铺满整个屏幕 */
