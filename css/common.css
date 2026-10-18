@@ -5563,3 +5563,45 @@ body.editor-page .page-source-edit-editor .CodeMirror {
   background: var(--border-light);
   margin: 4px 0;
 }
+
+/* ==========================================
+   终极强制暗黑覆盖 (修复 CodeMirror 白底)
+   ========================================== */
+.page-source-edit-editor,
+.page-source-edit-editor .CodeMirror {
+  background: #1e1e1e !important;
+  color: #d4d4d4 !important;
+}
+
+/* 行号栏背景和文字 */
+.page-source-edit-editor .CodeMirror-gutters {
+  background: #1e1e1e !important;
+  border-right: 1px solid #333 !important;
+}
+.page-source-edit-editor .CodeMirror-linenumber {
+  color: #858585 !important;
+}
+
+/* 当前行高亮背景 */
+.page-source-edit-editor .CodeMirror-activeline-background {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+/* 选中文字的深蓝色背景 */
+.page-source-edit-editor .CodeMirror-selected,
+.page-source-edit-editor .CodeMirror-focused .CodeMirror-selected {
+  background: #264f78 !important;
+}
+
+/* 光标颜色 */
+.page-source-edit-editor .CodeMirror-cursor {
+  border-left: 2px solid #aeafad !important;
+}
+
+/* 滚动条防白块 */
+.page-source-edit-editor .CodeMirror-vscrollbar,
+.page-source-edit-editor .CodeMirror-hscrollbar,
+.page-source-edit-editor .CodeMirror-scrollbar-filler,
+.page-source-edit-editor .CodeMirror-gutter-filler {
+  background-color: #1e1e1e !important;
+}
