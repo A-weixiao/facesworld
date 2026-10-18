@@ -16,7 +16,7 @@
 
   // ================= HTML 骨架注入 =================
   app.innerHTML = `
-    <div class="page-source-edit-panel">
+    <div class="page-source-edit-panel" style="position: relative !important; padding-bottom: 26px !important;">
       <!-- 顶栏 -->
       <div class="page-source-edit-header">
         <div class="pseh-left">
@@ -81,7 +81,7 @@
       </div>
 
       <!-- 底栏 -->
-      <div class="page-source-edit-stats vscode-statusbar">
+      <div class="page-source-edit-stats vscode-statusbar" style="position: absolute !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100vw !important; height: 26px !important; display: flex !important; justify-content: space-between !important; align-items: center !important; background: var(--bg-sidebar) !important; border-top: 1px solid var(--border-light) !important; z-index: 999 !important; padding: 0 12px !important;">
         <div class="vsb-left">
           <span class="vsb-item">行 <span id="edStatsLines">1</span></span>
           <span class="vsb-item">字符 <span id="edStatsChars">0</span></span>
