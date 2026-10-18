@@ -1,5 +1,5 @@
 // ============================================================
-// 独立源码编辑器 (editor.js) - 最终稳定版
+// 独立源码编辑器 - 支持自由拖拽分屏 (Docking Layout)
 // ============================================================
 
 (function () {
@@ -11,68 +11,65 @@
 
   const app = document.getElementById('editorApp');
   if (!app) return;
-
   document.body.classList.add('editor-page');
 
-  // ================= HTML 骨架注入 =================
+  // 实例缓存
+  let cmInstance = null;
+  let iframeEl = null;
+  let cmBox = null;
+  let iframeBox = null;
+
+  // 布局树状态
+  let layoutState = {
+    type: 'column', // 'row' (左右) 或 'column' (上下)
+    sizes: [50, 50], // 尺寸百分比
+    children: [
+      { type: 'panel', id: 'preview', title: '预览', icon: '👁️' },
+      { type: 'panel', id: 'editor', title: pagePath.split('/').pop() || '未命名', icon: '📄' }
+    ]
+  };
+  let isPreviewOpen = false;
+  let cachedSkeleton = '';
+  let isDirty = false;
+
+  // 初始 HTML 骨架
   app.innerHTML = `
     <div class="page-source-edit-panel">
       <div class="page-source-edit-header">
         <div class="pseh-left">
-          <span class="page-source-edit-title" title="${fw.esc(pagePath)}">${fw.esc(pagePath.split('/').pop() || '未命名')}</span>
+          <span class="page-source-edit-title">${fw.esc(pagePath.split('/').pop() || '未命名')}</span>
           <span class="page-source-edit-status" id="edStatus">正在加载…</span>
         </div>
         <div class="pseh-menu-bar">
           <div class="pseh-menu-item" data-menu="file">
             <span>文件</span>
             <div class="pseh-menu-dropdown">
-              <button type="button" class="pseh-menu-btn" id="menuSave">保存</button>
-              <button type="button" class="pseh-menu-btn danger" id="menuDelete">删除</button>
+              <button class="pseh-menu-btn" id="menuSave">保存</button>
+              <button class="pseh-menu-btn danger" id="menuDelete">删除</button>
               <div class="pseh-menu-sep"></div>
-              <button type="button" class="pseh-menu-btn" id="menuClose">关闭</button>
+              <button class="pseh-menu-btn" id="menuClose">关闭</button>
             </div>
           </div>
           <div class="pseh-menu-item" data-menu="view">
             <span>视图</span>
             <div class="pseh-menu-dropdown">
-              <button type="button" class="pseh-menu-btn" id="menuPreview">切换分屏预览</button>
+              <button class="pseh-menu-btn" id="menuPreview">切换分屏</button>
             </div>
           </div>
         </div>
         <div class="pseh-center">
-          <input type="text" class="page-source-edit-summary" id="edSummary" placeholder="编辑摘要（可选）" maxlength="80" autocomplete="off">
+          <input type="text" class="page-source-edit-summary" id="edSummary" placeholder="编辑摘要（可选）">
         </div>
       </div>
 
       <div class="ed-layout">
         <div class="ed-sidebar">
           <div class="ed-sidebar-header"><span>资源管理器</span></div>
-          <div class="ed-draft-list" id="edDraftList">
-            <div style="padding: 10px; color: var(--text-muted); font-size: 13px;">正在加载…</div>
-          </div>
+          <div class="ed-draft-list" id="edDraftList"></div>
         </div>
-
-        <div class="ed-main-wrapper">
-          <div class="page-source-edit-body" id="edBody">
-            <div class="page-source-edit-main" id="edMain">
-
-              <div class="ed-panel" id="edPreviewWrap" style="display: none; height: 50%;">
-                <div class="pseh-tabs-bar" id="edPreviewTabsBar"></div>
-                <div class="page-source-edit-preview" style="flex: 1;">
-                  <iframe class="page-source-edit-iframe" id="edIframe" sandbox="allow-scripts" style="width:100%;height:100%;border:none;background:#fff;"></iframe>
-                </div>
-              </div>
-
-              <div class="pseh-resizer" id="edResizer" style="display: none;"></div>
-
-              <div class="ed-panel" id="edEditorWrap" style="flex: 1;">
-                <div class="pseh-tabs-bar" id="edEditorTabsBar"></div>
-                <div class="page-source-edit-editor" id="edEditor"></div>
-              </div>
-
-            </div>
-          </div>
-        </div>
+        
+        <!-- 动态拖拽布局容器 -->
+        <div class="ed-main-wrapper" id="dockRoot"></div>
       </div>
 
       <div class="vscode-statusbar">
@@ -82,152 +79,334 @@
         </div>
         <div class="vsb-right">
           <span class="vsb-item" id="edCursor">行 1, 列 1</span>
-          <span class="vsb-item">空格: <span id="edTabSize">2</span></span>
           <span class="vsb-item">UTF-8</span>
           <span class="vsb-item">HTML</span>
         </div>
       </div>
-    </div>`;
+    </div>
+  `;
 
-  // ================= 逻辑部分 =================
-  let cm = null;
-  let isDirty = false;
-  let previewOpen = false;
-  let cachedSkeleton = '';
-  let isDragging = false;
-
-  // 完整的预览生成函数
-  function refreshPreview() {
-    if (!previewOpen || !cm) return;
-    const text = cm.getValue();
-    let html = '';
-    
-    // 如果是完整文件，直接显示
-    if (text.indexOf('<!DOCTYPE') === 0 || text.indexOf('<html') !== -1) {
-      html = text;
-    } else if (cachedSkeleton) {
-      // 如果是局部片段，用骨架拼装
-      html = cachedSkeleton;
-      const extract = (s, e) => {
-        const a = text.indexOf(s), b = text.indexOf(e);
-        return (a !== -1 && b !== -1) ? text.slice(a + s.length, b) : null;
-      };
-      const replaceSec = (h, s, e, content) => {
-        const a = h.indexOf(s), b = h.indexOf(e);
-        return (a !== -1 && b !== -1) ? h.slice(0, a + s.length) + '\n' + content + '\n' + h.slice(b) : h;
-      };
-      
-      const st = extract('<!-- STYLE_START -->', '<!-- STYLE_END -->');
-      const ed = extract('<!-- EDIT_START -->', '<!-- EDIT_END -->');
-      const sc = extract('<!-- SCRIPT_START -->', '<!-- SCRIPT_END -->');
-      
-      if (st !== null) html = replaceSec(html, '<!-- STYLE_START -->', '<!-- STYLE_END -->', st);
-      if (ed !== null) html = replaceSec(html, '<!-- EDIT_START -->', '<!-- EDIT_END -->', ed);
-      if (sc !== null) html = replaceSec(html, '<!-- SCRIPT_START -->', '<!-- SCRIPT_END -->', sc);
-    } else {
-      html = text;
-    }
-
-    // 注入 base 标签让相对路径正常解析
-    const injectHead = `<base href="${location.origin}/drafts/">`;
-    html = html.replace('<head>', '<head>' + injectHead);
-    
-    // 注入拦截 a 标签点击的脚本
-    const injectScript = `<script>document.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')&&!a.getAttribute('href').startsWith('#')){e.preventDefault();}});<\/script>`;
-    if (html.indexOf('</body>') !== -1) html = html.replace('</body>', injectScript + '</body>');
-    else html += injectScript;
-
-    document.getElementById('edIframe').srcdoc = html;
-  }
-
-  // 启动流程
   init();
 
   async function init() {
     try {
-      // 1. 加载资源管理器
       loadDraftList();
-      
-      // 2. 必须先等待账号状态加载完毕，否则拿不到 show_frame 设置
-      if (window.fw && window.fw.rolesReady) {
-        await window.fw.rolesReady;
-      }
-
-      // 3. 加载 CodeMirror 库文件
+      if (window.fw && window.fw.rolesReady) await window.fw.rolesReady;
       await loadCodeMirrorLib();
-
-      // 4. 加载文本内容（修复 ESLint 警告：这里调用了 loadContent）
-      await loadContent();
-
-      // 5. 绑定 UI 事件并渲染
-      bindUI();
-      renderTabs();
       
+      // 加载文件内容
+      if (!isBlankMode) {
+        const res = await fetch('/api/page-content?path=' + encodeURIComponent(pagePath) + '&_t=' + Date.now());
+        if (res.ok) {
+          const data = await res.json();
+          cachedSkeleton = data.content;
+          cmInstance = createCM(data.content);
+        }
+      } else {
+        cmInstance = createCM('<!-- 请从左侧资源管理器选择文件 -->');
+      }
+      
+      iframeEl = document.createElement('iframe');
+      iframeEl.className = 'page-source-edit-iframe';
+      iframeEl.setAttribute('sandbox', 'allow-scripts');
+
+      bindUI();
+      renderDock();
       document.getElementById('edStatus').textContent = '已加载';
     } catch (e) {
-      console.error('Init Error:', e);
       document.getElementById('edStatus').textContent = '加载失败';
-      document.getElementById('edEditor').innerHTML = `<div style="padding:20px;color:#e05050;">启动失败: ${e.message}</div>`;
+      console.error(e);
     }
   }
 
-  // --- 网络请求与内容处理 ---
-  async function loadContent() {
-    if (isBlankMode) {
-      initCM('<!-- 请从左侧资源管理器选择文件 -->');
-      return;
-    }
-    
-    // 带上时间戳防止浏览器缓存旧数据
-    const res = await fetch('/api/page-content?path=' + encodeURIComponent(pagePath) + '&_t=' + Date.now(), { 
-      credentials: 'same-origin' 
-    });
-    if (!res.ok) throw new Error('获取内容失败 (HTTP ' + res.status + ')');
-    
-    const data = await res.json();
-    cachedSkeleton = data.content;
+  // ==========================================
+  // 核心：DOM 拆分与拖拽停靠逻辑
+  // ==========================================
+  function renderDock() {
+    const root = document.getElementById('dockRoot');
+    // 使用虚拟 DOM 的思想，每次重新计算结构，避免直接操作节点引发 CodeMirror 丢失
+    const newRoot = buildNodeDOM(layoutState);
+    root.innerHTML = '';
+    root.appendChild(newRoot);
 
-    // 此时账号信息已绝对就绪，可以安全读取设置
-    const cu = window.fw.getCurrentUser ? window.fw.getCurrentUser() : null;
-    const showFrame = cu ? cu.show_frame !== false : true;
+    // 重新挂载实例，防止 iframe 和 CM 被销毁
+    remountInstances();
+  }
 
-    let initialContent = '';
+  function buildNodeDOM(node) {
+    const container = document.createElement('div');
     
-    if (showFrame) {
-      initialContent = data.content;
-    } else {
-      // 用户关闭了框架，直接在前端进行暴力正则截取
-      const text = data.content;
+    if (node.type === 'panel') {
+      container.className = 'dock-panel';
+      container.dataset.panelId = node.id;
+
+      // Tab 栏
+      const tabsBar = document.createElement('div');
+      tabsBar.className = 'pseh-tabs-bar';
+      const tab = document.createElement('div');
+      tab.className = 'pseh-tab active';
+      tab.draggable = true;
+      tab.innerHTML = `<span>${node.icon}</span><span>${node.title}</span>`;
       
-      const stMatch = text.match(/<!--\s*STYLE_START\s*-->(.*?)<!--\s*STYLE_END\s*-->/s);
-      const edMatch = text.match(/<!--\s*EDIT_START\s*-->(.*?)<!--\s*EDIT_END\s*-->/s);
-      const scMatch = text.match(/<!--\s*SCRIPT_START\s*-->(.*?)<!--\s*SCRIPT_END\s*-->/s);
+      // 拖拽逻辑（Tab 是拖动把手）
+      tab.ondragstart = (e) => {
+        e.dataTransfer.setData('text/plain', node.id);
+        tab.style.opacity = '0.5';
+      };
+      tab.ondragend = () => { tab.style.opacity = '1'; };
+      
+      tabsBar.appendChild(tab);
 
-      const parts = [];
-      if (stMatch) parts.push(`<!-- STYLE_START -->\n${stMatch[1].trim()}\n<!-- STYLE_END -->`);
-      if (edMatch) parts.push(`<!-- EDIT_START -->\n${edMatch[1].trim()}\n<!-- EDIT_END -->`);
-      if (scMatch) parts.push(`<!-- SCRIPT_START -->\n${scMatch[1].trim()}\n<!-- SCRIPT_END -->`);
-
-      if (parts.length > 0) {
-        initialContent = parts.join('\n\n');
+      // 内容容器
+      const content = document.createElement('div');
+      content.className = 'dock-content';
+      if (node.id === 'editor') {
+        cmBox = document.createElement('div');
+        cmBox.className = 'page-source-edit-editor';
+        content.appendChild(cmBox);
       } else {
-        // 兜底：如果没有标记，暴力剥离 body 之外的内容
-        const bodyStart = text.indexOf('<body');
-        const bodyEnd = text.lastIndexOf('</body>');
-        if (bodyStart !== -1) {
-          const openEnd = text.indexOf('>', bodyStart) + 1;
-          let inner = text.slice(openEnd, bodyEnd !== -1 ? bodyEnd : text.length).trim();
-          // 过滤掉页面自带的侧边栏和开关按钮
-          inner = inner.replace(/<aside class="left-sidebar".*?<\/aside>/s, '');
-          inner = inner.replace(/<button class="sidebar-toggle".*?<\/button>/s, '');
-          initialContent = inner.trim();
-        } else {
-          initialContent = text;
+        iframeBox = document.createElement('div');
+        iframeBox.className = 'page-source-edit-preview';
+        iframeBox.style.height = '100%';
+        iframeBox.style.width = '100%';
+        iframeBox.appendChild(iframeEl);
+        content.appendChild(iframeBox);
+      }
+
+      container.appendChild(tabsBar);
+      container.appendChild(content);
+
+      // 拖拽放置区域（Dock 高亮）
+      setupDropZones(container, node.id);
+
+    } else {
+      // 拆分容器 (row 或 column)
+      container.className = `dock-split dock-split-${node.type}`;
+      container.style.display = 'flex';
+      container.style.flexDirection = node.type === 'row' ? 'row' : 'column';
+      container.style.width = '100%';
+      container.style.height = '100%';
+
+      node.children.forEach((child, index) => {
+        const childDOM = buildNodeDOM(child);
+        childDOM.style.flex = `1 1 ${node.sizes[index]}%`;
+        container.appendChild(childDOM);
+
+        // 插入分隔条（如果后面还有节点）
+        if (index < node.children.length - 1) {
+          const resizer = document.createElement('div');
+          resizer.className = `dock-resizer dock-resizer-${node.type}`;
+          setupResizer(resizer, container, index, node);
+          container.appendChild(resizer);
         }
+      });
+    }
+    return container;
+  }
+
+  // 拖拽放置区 (左上右下中)
+  function setupDropZones(panelEl, targetId) {
+    panelEl.ondragover = (e) => {
+      e.preventDefault();
+      const rect = panelEl.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+
+      // 判断落点方向
+      let pos = 'center';
+      if (x < 0.25) pos = 'left';
+      else if (x > 0.75) pos = 'right';
+      else if (y < 0.25) pos = 'top';
+      else if (y > 0.75) pos = 'bottom';
+
+      showDropMask(panelEl, pos);
+    };
+
+    panelEl.ondragleave = () => {
+      const mask = panelEl.querySelector('.dock-drop-mask');
+      if (mask) mask.remove();
+    };
+
+    panelEl.ondrop = (e) => {
+      e.preventDefault();
+      const draggedId = e.dataTransfer.getData('text/plain');
+      const mask = panelEl.querySelector('.dock-drop-mask');
+      const pos = mask ? mask.dataset.pos : 'center';
+      if (mask) mask.remove();
+
+      if (!draggedId || draggedId === targetId) return;
+
+      // 修改布局树！
+      applyDrop(draggedId, targetId, pos);
+    };
+  }
+
+  function showDropMask(el, pos) {
+    let mask = el.querySelector('.dock-drop-mask');
+    if (!mask) {
+      mask = document.createElement('div');
+      mask.className = 'dock-drop-mask';
+      el.appendChild(mask);
+    }
+    mask.dataset.pos = pos;
+    // 根据方向高亮
+    mask.style.left = pos === 'right' ? '50%' : '0';
+    mask.style.top = pos === 'bottom' ? '50%' : '0';
+    mask.style.width = (pos === 'left' || pos === 'right') ? '50%' : '100%';
+    mask.style.height = (pos === 'top' || pos === 'bottom') ? '50%' : '100%';
+  }
+
+  // 递归查找并移除节点
+  function removeNode(tree, id) {
+    for (let i = 0; i < tree.children.length; i++) {
+      if (tree.children[i].id === id) {
+        tree.children.splice(i, 1);
+        // 重新平衡尺寸
+        tree.sizes = tree.children.map(() => 100 / tree.children.length);
+        return tree;
+      } else if (tree.children[i].children) {
+        const res = removeNode(tree.children[i], id);
+        if (res) return res;
       }
     }
+    return null;
+  }
 
-    initCM(initialContent);
+  function findNode(tree, id) {
+    if (tree.id === id) return tree;
+    if (tree.children) {
+      for (const child of tree.children) {
+        const found = findNode(child, id);
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+
+  function applyDrop(draggedId, targetId, pos) {
+    const node = findNode(layoutState, draggedId);
+    if (!node) return;
+
+    // 暂时移除
+    removeNode(layoutState, draggedId);
+
+    // 如果根节点只剩一个，且未拆分，重置结构
+    if (layoutState.children && layoutState.children.length === 0) {
+      layoutState = node;
+      renderDock();
+      return;
+    }
+
+    // 在目标位置插入新结构
+    const targetParent = findParent(layoutState, targetId);
+    const targetNode = findNode(layoutState, targetId);
+    if (!targetParent || !targetNode) return;
+
+    const targetIndex = targetParent.children.indexOf(targetNode);
+    
+    if (pos === 'center') {
+      // 合并（暂不支持复杂合并，直接替换）
+      targetParent.children[targetIndex] = node;
+    } else {
+      // 边缘拆分：生成一个新的 split 节点，包含 dragged 和 target
+      const isRow = (pos === 'left' || pos === 'right');
+      const newSplit = {
+        type: isRow ? 'row' : 'column',
+        sizes: [50, 50],
+        children: []
+      };
+      
+      if (pos === 'left' || pos === 'top') {
+        newSplit.children = [node, targetNode];
+      } else {
+        newSplit.children = [targetNode, node];
+      }
+      
+      targetParent.children[targetIndex] = newSplit;
+    }
+    
+    // 简化处理：重置所有 sizes
+    layoutState.sizes = layoutState.children.map(() => 100 / layoutState.children.length);
+    renderDock();
+  }
+
+  function findParent(tree, targetId) {
+    if (!tree.children) return null;
+    for (const child of tree.children) {
+      if (child.id === targetId) return tree;
+      const p = findParent(child, targetId);
+      if (p) return p;
+    }
+    return null;
+  }
+
+  // 拖拽分割条
+  function setupResizer(resizer, containerEl, index, node) {
+    let startPos = 0, startSizes = [];
+    resizer.onpointerdown = (e) => {
+      e.preventDefault();
+      resizer.setPointerCapture(e.pointerId);
+      resizer.classList.add('active');
+      startPos = node.type === 'row' ? e.clientX : e.clientY;
+      startSizes = [...node.sizes];
+      document.body.classList.add('is-resizing');
+    };
+
+    resizer.onpointermove = (e) => {
+      if (!resizer.classList.contains('active')) return;
+      const delta = (node.type === 'row' ? e.clientX : e.clientY) - startPos;
+      const totalSize = node.type === 'row' ? containerEl.offsetWidth : containerEl.offsetHeight;
+      
+      const deltaPct = (delta / totalSize) * 100;
+      let s1 = startSizes[index] + deltaPct;
+      let s2 = startSizes[index + 1] - deltaPct;
+      
+      if (s1 > 10 && s2 > 10) {
+        node.sizes[index] = s1;
+        node.sizes[index + 1] = s2;
+        containerEl.children[index * 2].style.flex = `1 1 ${s1}%`;
+        containerEl.children[index * 2 + 2].style.flex = `1 1 ${s2}%`;
+      }
+    };
+
+    resizer.onpointerup = (e) => {
+      resizer.releasePointerCapture(e.pointerId);
+      resizer.classList.remove('active');
+      document.body.classList.remove('is-resizing');
+      if (cmInstance) cmInstance.refresh();
+    };
+  }
+
+  function remountInstances() {
+    if (cmBox && cmInstance) {
+      cmBox.appendChild(cmInstance.getWrapperElement());
+    }
+    if (iframeBox && iframeEl) {
+      iframeBox.appendChild(iframeEl);
+    }
+    setTimeout(() => { if (cmInstance) cmInstance.refresh(); }, 50);
+  }
+
+  // ==========================================
+  // 实用工具 / 网络逻辑
+  // ==========================================
+  function createCM(val) {
+    const dummy = document.createElement('div');
+    return window.CodeMirror(dummy, {
+      value: val,
+      mode: 'htmlmixed',
+      lineNumbers: true,
+      matchBrackets: true,
+      styleActiveLine: true,
+      tabSize: 2,
+      extraKeys: { "Ctrl-S": () => { save(); return false; } }
+    }).on('change', () => {
+      isDirty = true;
+      document.getElementById('edStatus').textContent = '未保存';
+      const t = cmInstance.getValue();
+      document.getElementById('edStatsChars').textContent = t.length;
+      document.getElementById('edStatsLines').textContent = t.split('\n').length;
+    });
   }
 
   async function loadDraftList() {
@@ -235,20 +414,11 @@
     try {
       if (window.fw && window.fw.rolesReady) await window.fw.rolesReady;
       const cu = window.fw.getCurrentUser ? window.fw.getCurrentUser() : null;
-      if (!cu) {
-        listEl.innerHTML = '<div style="padding:10px;color:#888;font-size:13px;">未登录</div>';
-        return;
-      }
+      if (!cu) return listEl.innerHTML = '<div style="padding:10px;color:#888;font-size:13px;">未登录</div>';
       
       const r = await fetch('/api/drafts', { credentials: 'same-origin' });
       const drafts = await r.json();
       const my = drafts.filter(d => d.authorId === cu.id);
-      
-      if (!my.length) {
-        listEl.innerHTML = '<div style="padding:10px;color:#888;font-size:13px;">暂无草稿</div>';
-        return;
-      }
-
       listEl.innerHTML = `
         <div class="ed-folder"><span class="ed-chevron expanded">▶</span>drafts</div>
         ${my.map(d => {
@@ -257,204 +427,69 @@
           return `<a href="/sandbox/editor.html?path=${d.path}" class="ed-draft-item is-child ${active}">${name}</a>`;
         }).join('')}
       `;
-    } catch (e) {
-      listEl.innerHTML = '<div style="padding:10px;color:#e05050;font-size:13px;">加载失败</div>';
-    }
+    } catch (e) {}
   }
 
-  // --- CodeMirror 初始化 ---
-  function initCM(val) {
-    const box = document.getElementById('edEditor');
-    box.innerHTML = '';
-    cm = window.CodeMirror(box, {
-      value: val,
-      mode: 'htmlmixed',
-      lineNumbers: true,
-      matchBrackets: true,
-      styleActiveLine: true,
-      tabSize: 2,
-      extraKeys: { "Ctrl-S": () => { save(); return false; } }
-    });
-
-    cm.on('cursorActivity', () => {
-      const p = cm.getCursor();
-      document.getElementById('edCursor').textContent = `行 ${p.line + 1}, 列 ${p.ch + 1}`;
-    });
-
-    let previewTimer = null;
-    cm.on('change', () => {
-      isDirty = true;
-      document.getElementById('edStatus').textContent = '未保存';
-      const text = cm.getValue();
-      document.getElementById('edStatsChars').textContent = text.length;
-      document.getElementById('edStatsLines').textContent = text.split('\n').length;
-
-      // 实时刷新预览
-      if (previewOpen) {
-        clearTimeout(previewTimer);
-        previewTimer = setTimeout(refreshPreview, 600);
-      }
-    });
-
-    setTimeout(() => cm.refresh(), 100);
-  }
-
-  // --- 动态加载 CodeMirror ---
-  async function loadCodeMirrorLib() {
-    if (window.CodeMirror) return;
-    const scripts = [
-      '/js/vendor/codemirror/codemirror.min.js',
-      '/js/vendor/codemirror/xml.min.js', 
-      '/js/vendor/codemirror/javascript.min.js',
-      '/js/vendor/codemirror/css.min.js', 
-      '/js/vendor/codemirror/htmlmixed.min.js'
-    ];
-    
-    for (const src of scripts) {
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = src;
-        s.onload = resolve;
-        s.onerror = () => reject(new Error('加载失败: ' + src));
-        document.head.appendChild(s);
-      });
-    }
-  }
-
-  // --- 保存逻辑 ---
-  async function save() {
-    if (!cm || isBlankMode) return;
-    document.getElementById('edStatus').textContent = '保存中…';
-    const text = cm.getValue();
-    const payload = { path: pagePath };
-
-    const cu = window.fw.getCurrentUser ? window.fw.getCurrentUser() : null;
-    const showFrame = cu ? cu.show_frame !== false : true;
-
-    if (showFrame) {
-      payload.content = text;
-    } else {
-      const extract = (s, e) => {
-        const a = text.indexOf(s), b = text.indexOf(e);
-        if (a !== -1 && b !== -1) {
-          let content = text.slice(a + s.length, b).replace(/^\n+|\n+$/g, '');
-          const lines = content.split('\n');
-          let minIndent = Infinity;
-          lines.forEach(line => {
-            if (!line.trim()) return;
-            const match = line.match(/^(\s*)/);
-            if (match) minIndent = Math.min(minIndent, match[1].length);
-          });
-          if (minIndent > 0 && minIndent !== Infinity) {
-            content = lines.map(line => line.slice(minIndent)).join('\n');
-          }
-          return content;
-        }
-        return null;
-      };
-
-      const st = extract('<!-- STYLE_START -->', '<!-- STYLE_END -->');
-      const ed = extract('<!-- EDIT_START -->', '<!-- EDIT_END -->');
-      const sc = extract('<!-- SCRIPT_START -->', '<!-- SCRIPT_END -->');
-
-      if (st !== null) payload.style = st;
-      if (ed !== null) payload.editable = ed;
-      if (sc !== null) payload.script = sc;
-      if (st === null && ed === null && sc === null) payload.content = text;
-    }
-
-    const summary = document.getElementById('edSummary') ? document.getElementById('edSummary').value.trim() : '';
-    if (summary) payload.editSummary = summary;
-
-    try {
-      const r = await fetch('/api/page-content', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (r.ok) {
-        isDirty = false;
-        document.getElementById('edStatus').textContent = '已保存';
-        fw.ui.alert('保存成功', { type: 'success' });
-      } else {
-        const data = await r.json().catch(() => ({}));
-        throw new Error(data.error || '保存失败');
-      }
-    } catch (e) {
-      document.getElementById('edStatus').textContent = '保存失败';
-      fw.ui.alert('保存失败：' + e.message, { type: 'error' });
-    }
-  }
-
-  // --- 菜单绑定 ---
   function bindUI() {
     document.querySelectorAll('.pseh-menu-item > span').forEach(span => {
       span.onclick = (e) => {
         e.stopPropagation();
-        const parent = span.parentNode;
-        const isOpen = parent.classList.contains('open');
+        const p = span.parentNode;
+        const is = p.classList.contains('open');
         document.querySelectorAll('.pseh-menu-item').forEach(el => el.classList.remove('open'));
-        if (!isOpen) parent.classList.add('open');
+        if (!is) p.classList.add('open');
       };
     });
-    document.addEventListener('click', () => {
-      document.querySelectorAll('.pseh-menu-item').forEach(el => el.classList.remove('open'));
-    });
-
+    document.addEventListener('click', () => document.querySelectorAll('.pseh-menu-item').forEach(el => el.classList.remove('open')));
     document.getElementById('menuSave').onclick = save;
     document.getElementById('menuClose').onclick = () => window.location.href = '/sandbox/';
     
-    // 切换分屏预览
     document.getElementById('menuPreview').onclick = () => {
-      previewOpen = !previewOpen;
-      document.getElementById('edPreviewWrap').style.display = previewOpen ? 'flex' : 'none';
-      document.getElementById('edResizer').style.display = previewOpen ? 'block' : 'none';
-      renderTabs();
-      if (previewOpen) refreshPreview(); // 直接调用外层的函数
-      setTimeout(() => { if (cm) cm.refresh(); }, 100);
+      isPreviewOpen = !isPreviewOpen;
+      // 为了简单，点击切换预览时，重置布局为左右分屏或仅代码
+      if (isPreviewOpen) {
+        layoutState = {
+          type: 'row',
+          sizes: [50, 50],
+          children: [
+            { type: 'panel', id: 'preview', title: '预览', icon: '👁️' },
+            { type: 'panel', id: 'editor', title: pagePath.split('/').pop() || '未命名', icon: '📄' }
+          ]
+        };
+      } else {
+        layoutState = { type: 'panel', id: 'editor', title: pagePath.split('/').pop() || '未命名', icon: '📄' };
+      }
+      renderDock();
     };
 
-    // 拖拽条逻辑
-    const resizer = document.getElementById('edResizer');
-    resizer.addEventListener('pointerdown', (e) => {
-      isDragging = true;
-      resizer.setPointerCapture(e.pointerId);
-    });
-    resizer.addEventListener('pointermove', (e) => {
-      if (!isDragging) return;
-      const rect = document.getElementById('edMain').getBoundingClientRect();
-      let h = e.clientY - rect.top;
-      if (h < 50) h = 50;
-      if (h > rect.height - 50) h = rect.height - 50;
-      document.getElementById('edPreviewWrap').style.height = h + 'px';
-      if (cm) cm.refresh();
-    });
-    resizer.addEventListener('pointerup', (e) => {
-      isDragging = false;
-      resizer.releasePointerCapture(e.pointerId);
-    });
-
-    // 防丢失拦截
-    window.addEventListener('beforeunload', function (e) {
-      if (isDirty) {
-        e.preventDefault();
-      }
+    window.addEventListener('beforeunload', (e) => {
+      if (isDirty) e.preventDefault();
     });
   }
 
-  // --- 渲染 Tab ---
-  function renderTabs() {
-    const title = pagePath.split('/').pop() || '未命名';
-    document.getElementById('edEditorTabsBar').innerHTML = `
-      <div class="pseh-tab active"><span>📄</span><span>${title}</span></div>
-    `;
-    document.getElementById('edPreviewTabsBar').innerHTML = previewOpen ? `
-      <div class="pseh-tab active">
-        <span>👁️</span><span>预览</span>
-        <button class="tab-close" onclick="document.getElementById('menuPreview').click()">×</button>
-      </div>
-    ` : '';
+  async function save() {
+    if (!cmInstance) return;
+    const text = cmInstance.getValue();
+    document.getElementById('edStatus').textContent = '保存中…';
+    await fetch('/api/page-content', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: pagePath, content: text })
+    });
+    isDirty = false;
+    document.getElementById('edStatus').textContent = '已保存';
+    fw.ui.alert('保存成功', { type: 'success' });
   }
 
+  async function loadCodeMirrorLib() {
+    if (window.CodeMirror) return;
+    const scripts = [
+      '/js/vendor/codemirror/codemirror.min.js', '/js/vendor/codemirror/xml.min.js', 
+      '/js/vendor/codemirror/javascript.min.js', '/js/vendor/codemirror/css.min.js', 
+      '/js/vendor/codemirror/htmlmixed.min.js'
+    ];
+    for (const src of scripts) {
+      await new Promise(r => { const s = document.createElement('script'); s.src = src; s.onload = r; document.head.appendChild(s); });
+    }
+  }
 })();

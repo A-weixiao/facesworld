@@ -206,6 +206,72 @@
     .ed-chevron.expanded { transform: rotate(90deg); }
     .ed-folder svg, .ed-draft-item svg { width: 14px; height: 14px; margin-right: 6px; }
     .ed-draft-item svg { color: #e34c26; }
+
+    .ed-main-wrapper {
+      flex: 1;
+      display: flex;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .dock-split {
+      overflow: hidden;
+    }
+
+    .dock-panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: #1e1e1e;
+      position: relative;
+    }
+
+    .dock-content {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+      display: flex;
+    }
+
+    .dock-resizer {
+      background: transparent;
+      z-index: 10;
+      flex-shrink: 0;
+      position: relative;
+      transition: background 0.1s;
+    }
+    .dock-resizer-row {
+      width: 4px;
+      cursor: col-resize;
+      border-left: 1px solid #333;
+      border-right: 1px solid #333;
+    }
+    .dock-resizer-column {
+      height: 4px;
+      cursor: row-resize;
+      border-top: 1px solid #333;
+      border-bottom: 1px solid #333;
+    }
+    .dock-resizer:hover, .dock-resizer.active {
+      background: #007acc;
+    }
+
+    .dock-drop-mask {
+      position: absolute;
+      background: rgba(0, 122, 204, 0.3);
+      border: 2px solid #007acc;
+      z-index: 1000;
+      pointer-events: none;
+      transition: all 0.1s ease;
+    }
+
+    .pseh-tab[draggable="true"] {
+      cursor: grab;
+    }
+    .pseh-tab[draggable="true"]:active {
+      cursor: grabbing;
+    }
   </style>
 </head>
 <body class="editor-page">
