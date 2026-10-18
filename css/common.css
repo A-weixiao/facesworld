@@ -1755,6 +1755,8 @@ img.acc-avatar {
 .page-source-edit-toggle[hidden] { display: none; }
 
 .page-source-edit-panel {
+  position: relative;
+  z-index: 300;
   margin-top: 16px;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -5178,39 +5180,35 @@ kbd {
   margin: 0 !important;
 }
 
-/* 全屏下让代码区域填满剩余空间 */
+.page-source-edit-panel.is-fullscreen .page-source-edit-header {
+  flex-shrink: 0; /* 保护头部不被挤压 */
+}
+
 .page-source-edit-panel.is-fullscreen .page-source-edit-body {
   flex: 1 !important;
   min-height: 0 !important;
   display: flex !important;
+  flex-direction: column !important;
 }
+
 .page-source-edit-panel.is-fullscreen .page-source-edit-main {
   flex: 1 !important;
   display: flex !important;
+  min-height: 0 !important;
   width: 100% !important;
 }
+
+/* 确保 CodeMirror 填满剩余空间 */
 .page-source-edit-panel.is-fullscreen .page-source-edit-editor {
   flex: 1 !important;
   height: 100% !important;
-  max-height: none !important;
 }
+
 .page-source-edit-panel.is-fullscreen .CodeMirror {
   height: 100% !important;
 }
+
 .page-source-edit-panel.is-fullscreen .CodeMirror-scroll {
   max-height: none !important;
   height: 100% !important;
-}
-
-/* 全屏时预览区边框调整 */
-.page-source-edit-panel.is-fullscreen .page-source-edit-preview {
-  height: 100% !important;
-  max-height: none !important;
-  border-left: 1px solid var(--border-light);
-}
-
-/* 全屏时，收起原来的底部状态栏里的多余元素（或调整布局） */
-.page-source-edit-panel.is-fullscreen .page-source-edit-stats {
-  background: var(--bg-sidebar);
-  border-top: 1px solid var(--border-light);
 }
