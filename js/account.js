@@ -10,15 +10,18 @@
   const esc = window.fw.esc;
 
   const header = document.querySelector('.site-header');
-  if (!header) return;
-
+  
   let currentUser = null;
   let authMode = 'login';
 
   const accountArea = document.createElement('div');
   accountArea.className = 'account-area';
   accountArea.id = 'accountArea';
-  header.appendChild(accountArea);
+  
+  // 只有存在 .site-header 时才挂载 UI，但不 return，继续执行后面的数据拉取
+  if (header) {
+    header.appendChild(accountArea);
+  }
 
   if (!document.getElementById('authModal')) {
     const modalHTML = `
@@ -66,6 +69,11 @@
   const authSubmit = document.getElementById('authSubmit');
 
   function renderAccountArea() {
+    // 如果页面没有 header，跳过 UI 渲染，但依然要派发 authchange 事件
+    if (!header) {
+      window.dispatchEvent(new CustomEvent('authchange', { detail: { user: currentUser } }));
+      return;
+    }
     if (currentUser) {
       let avatarHtml;
       if (currentUser.avatar_url) {
