@@ -134,7 +134,31 @@
     
     const data = await res.json();
     cachedSkeleton = data.content;
-    initCM(data.content);
+
+    const cu = window.fw.getCurrentUser ? window.fw.getCurrentUser() : null;
+    const showFrame = !cu || cu.show_frame !== false;
+
+    let initialContent = '';
+    if (showFrame) {
+      // 显示完整框架
+      initialContent = data.content;
+    } else {
+      // 仅显示可编辑区域
+      const parts = [];
+      const indent = (txt, sp) => (txt || '').trim().split('\n').map(l => l ? ' '.repeat(sp) + l : '').join('\n');
+      if (data.hasStyleBoundary) {
+        parts.push('<!-- STYLE_START -->\n' + indent(data.style, 2) + '\n<!-- STYLE_END -->');
+      }
+      if (data.hasEditBoundary) {
+        parts.push('<!-- EDIT_START -->\n' + indent(data.editable, 2) + '\n<!-- EDIT_END -->');
+      }
+      if (data.hasScriptBoundary) {
+        parts.push('<!-- SCRIPT_START -->\n' + indent(data.script, 2) + '\n<!-- SCRIPT_END -->');
+      }
+      initialContent = parts.join('\n\n');
+    }
+
+    initCM(initialContent);
   }
 
   async function loadDraftList() {
