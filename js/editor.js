@@ -22,7 +22,7 @@
   const panel = document.createElement('div');
   panel.className = 'page-source-edit-panel';
   panel.innerHTML = `
-    <!-- 顶部：全宽 -->
+    <!-- 顶部：菜单栏（全宽） -->
     <div class="page-source-edit-header">
       <div class="pseh-left">
         <span class="page-source-edit-title" title="${fw.esc(pagePath)}">${fw.esc(pagePath.split('/').pop())}</span>
@@ -53,18 +53,7 @@
       </div>
     </div>
 
-    <!-- Tab 栏：全宽 -->
-    <div class="pseh-tabs-bar" id="edTabsBar"></div>
-
-    <div class="page-source-edit-recovery" id="edRecovery" hidden>
-      <span>发现未保存的本地内容（<span id="edRecoveryTime"></span>）</span>
-      <div class="page-source-edit-recovery-actions">
-        <button type="button" class="page-source-edit-btn" id="edRecoveryDiscard">忽略</button>
-        <button type="button" class="page-source-edit-btn primary" id="edRecoveryRestore">恢复</button>
-      </div>
-    </div>
-
-    <!-- 中间工作区：左树 + 右编辑器 -->
+    <!-- 中间主体工作区（左右分栏） -->
     <div class="ed-layout">
       <!-- 左侧资源管理器 -->
       <div class="ed-sidebar">
@@ -76,9 +65,22 @@
         </div>
       </div>
 
-      <!-- 右侧主编辑器 -->
+      <!-- 右侧主区域 -->
       <div class="ed-main-wrapper">
-        <div class="page-source-edit-body" id="edBody" style="height: 100%;">
+        <!-- Tab 栏（在右侧主区域内部） -->
+        <div class="pseh-tabs-bar" id="edTabsBar"></div>
+
+        <!-- 预览恢复提示 -->
+        <div class="page-source-edit-recovery" id="edRecovery" hidden>
+          <span>发现未保存的本地内容（<span id="edRecoveryTime"></span>）</span>
+          <div class="page-source-edit-recovery-actions">
+            <button type="button" class="page-source-edit-btn" id="edRecoveryDiscard">忽略</button>
+            <button type="button" class="page-source-edit-btn primary" id="edRecoveryRestore">恢复</button>
+          </div>
+        </div>
+
+        <!-- 编辑与预览区 -->
+        <div class="page-source-edit-body" id="edBody">
           <div class="page-source-edit-main" id="edMain" style="display: flex; flex-direction: column; width: 100%; height: 100%;">
             <div class="page-source-edit-preview" id="edPreviewBox" style="display: none; flex: none; height: 50%; border-bottom: 1px solid var(--border-light);">
               <iframe class="page-source-edit-iframe" id="edIframe" sandbox="allow-scripts" title="预览"></iframe>
@@ -114,6 +116,7 @@
           <button type="button" class="shortcut-close" id="edShortcutClose">✕</button>
         </div>
         <div class="shortcut-body">
+          <!-- 内容保持不变 -->
           <div class="shortcut-group">
             <div class="shortcut-title">基础编辑</div>
             <div class="shortcut-row"><span>保存草稿</span> <kbd>Ctrl</kbd> + <kbd>S</kbd></div>

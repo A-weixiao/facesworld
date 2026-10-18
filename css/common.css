@@ -5326,8 +5326,6 @@ body.editor-page {
   display: flex;
   flex-direction: column;
   background: var(--bg-body);
-  
-  /* 覆盖全局 body 的对齐方式，让内容撑满全屏 */
   justify-content: flex-start !important;
   align-items: stretch !important;
 }
@@ -5337,23 +5335,29 @@ body.editor-page {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  width: 100%; /* 确保撑满 */
+  width: 100%;
 }
 
-/* 编辑器最外层 */
 body.editor-page .page-source-edit-panel {
   flex: 1;
   display: flex;
   flex-direction: column;
   height: 100%;
-  width: 100%; /* 关键：占满宽度 */
+  width: 100%;
   min-height: 0;
   border: none;
   border-radius: 0;
   margin: 0;
 }
 
-/* 左右分栏的主容器 */
+/* 顶栏和底栏强制全宽 */
+body.editor-page .page-source-edit-header,
+body.editor-page .vscode-statusbar {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+/* 中间工作区（左右分栏） */
 body.editor-page .ed-layout {
   display: flex;
   width: 100%;
@@ -5361,36 +5365,98 @@ body.editor-page .ed-layout {
   min-height: 0;
 }
 
-/* 右侧主内容区 */
+/* 左侧侧边栏 */
+body.editor-page .ed-sidebar {
+  width: 220px; /* 侧边栏宽度 */
+  flex-shrink: 0;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-light); /* 贯穿的分割线 */
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* 右侧主容器 */
 body.editor-page .ed-main-wrapper {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  width: 100%; /* 确保撑满 */
+  background: var(--bg-body);
 }
 
-/* 中间的编辑区 */
-body.editor-page .page-source-edit-main {
+/* 编辑区 */
+body.editor-page .page-source-edit-body {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  width: 100%;
 }
 
-/* CodeMirror 容器 */
-body.editor-page .page-source-edit-editor {
-  flex: 1;
-  min-height: 0;
+/* ==========================================
+   VS Code 风格 Tab 栏
+   ========================================== */
+.pseh-tabs-bar {
+  display: flex;
+  align-items: flex-end;
+  background: var(--bg-body); /* 背景色 */
+  border-bottom: 1px solid var(--border-light);
+  height: 35px;
+  flex-shrink: 0;
+  user-select: none;
+  overflow-x: auto;
+  padding-left: 8px; /* 左边距 */
   width: 100%;
 }
+.pseh-tabs-bar::-webkit-scrollbar { display: none; }
 
-/* 确保 CodeMirror 自身占满 */
-body.editor-page .page-source-edit-editor .CodeMirror {
-  width: 100% !important;
-  height: 100% !important;
+.pseh-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 100%;
+  background: var(--bg-body); /* 非活动 Tab 背景 */
+  border-right: 1px solid var(--border-light);
+  color: var(--text-muted);
+  font-size: 13px; /* 固定字号 */
+  cursor: pointer;
+  position: relative;
+  min-width: 120px;
+  max-width: 200px;
+  white-space: nowrap;
+}
+
+.pseh-tab:hover {
+  background: var(--nav-hover-bg);
+  color: var(--text-primary);
+}
+
+.pseh-tab.active {
+  background: var(--bg-sidebar); /* 活动 Tab 背景变亮 */
+  color: var(--text-primary);
+  border-top: 2px solid #569cd6; /* VS Code 蓝条指示器 */
+  padding-top: 1px; /* 抵消边框影响 */
+}
+
+.pseh-tab .tab-icon { width: 14px; height: 14px; flex-shrink: 0; }
+.pseh-tab .tab-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  margin-left: auto; /* 靠右 */
+}
+.pseh-tab .tab-close:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--text-primary);
 }
 
 /* ==========================================
