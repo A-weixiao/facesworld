@@ -107,23 +107,6 @@
   loadDraftList();
 
   // 2. 加载编辑器
-  (async function init() {
-    try {
-      // 强依赖：必须等 CodeMirror 完全下载执行完毕
-      await loadCodeMirrorLib();
-      await loadContent();
-      
-      bindUI();
-      renderTabs();
-      document.getElementById('edStatus').textContent = '已加载';
-    } catch (e) {
-      console.error(e);
-      document.getElementById('edStatus').textContent = '加载失败';
-      document.getElementById('edEditor').innerHTML = `<div style="padding:20px;color:#e05050;">启动失败: ${e.message}</div>`;
-    }
-  })();
-
-  // --- 网络请求 ---
   async function loadContent() {
     if (isBlankMode) {
       initCM('<!-- 请从左侧资源管理器选择文件 -->');
@@ -135,17 +118,18 @@
     const data = await res.json();
     cachedSkeleton = data.content;
 
+    // 强制从最新的状态读取，避免页面缓存导致的开关失效
     const cu = window.fw.getCurrentUser ? window.fw.getCurrentUser() : null;
     const showFrame = !cu || cu.show_frame !== false;
 
     let initialContent = '';
     if (showFrame) {
-      // 显示完整框架
       initialContent = data.content;
     } else {
-      // 仅显示可编辑区域
+      // 用户关闭了框架
       const parts = [];
       const indent = (txt, sp) => (txt || '').trim().split('\n').map(l => l ? ' '.repeat(sp) + l : '').join('\n');
+      
       if (data.hasStyleBoundary) {
         parts.push('<!-- STYLE_START -->\n' + indent(data.style, 2) + '\n<!-- STYLE_END -->');
       }
@@ -155,7 +139,24 @@
       if (data.hasScriptBoundary) {
         parts.push('<!-- SCRIPT_START -->\n' + indent(data.script, 2) + '\n<!-- SCRIPT_END -->');
       }
-      initialContent = parts.join('\n\n');
+
+      // 【终极兜底】：如果这个文件里连 EDIT_START 都没有，或者提取为空
+      if (parts.length === 0 || !data.hasEditBoundary) {
+        // 暴力切掉 <head> 和 <body> 标签
+        let raw = data.content;
+        const bodyStart = raw.indexOf('<body');
+        const bodyEnd = raw.lastIndexOf('</body>');
+        
+        if (bodyStart !== -1) {
+          // 找到 <body> 标签闭合的 > 位置
+          const openEnd = raw.indexOf('>', bodyStart) + 1;
+          // 截取 <body> 到 </body> 之间的内容
+          raw = raw.slice(openEnd, bodyEnd !== -1 ? bodyEnd : raw.length);
+        }
+        initialContent = raw.trim();
+      } else {
+        initialContent = parts.join('\n\n');
+      }
     }
 
     initCM(initialContent);
