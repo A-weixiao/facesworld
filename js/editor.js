@@ -145,7 +145,6 @@
   
   let cm = null;
   let isDirty = false;
-  let isLoaded = false;
   let previewOpen = false;
   let cachedSkeleton = '';
   let pendingLocalContent = null;
@@ -184,7 +183,6 @@
       await loadCodeMirror();
       await loadContent();
       statusEl.textContent = '已加载';
-      isLoaded = true;
     } catch (e) {
       statusEl.textContent = '加载失败';
       fw.ui.alert('初始化失败：' + e.message, { type: 'error' });

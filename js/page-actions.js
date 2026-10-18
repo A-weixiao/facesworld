@@ -1226,9 +1226,7 @@
   window.fw.pageActions = window.fw.pageActions || {};
 
   function register(ctx) {
-    const fw = window.fw;
     const pagePath = ctx.pagePath;
-    const esc = ctx.esc;
 
     // 1. 展示源代码逻辑（保持不变）
     const sourceBtn   = document.getElementById('paSource');
