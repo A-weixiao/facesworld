@@ -1478,11 +1478,6 @@
       const previewBtn   = panel.querySelector('#paSourceEditPreview');
       const previewFrame = panel.querySelector('#paSourceEditIframe');
       const statusEl     = panel.querySelector('#paSourceEditStatus');
-      const headerExitFullBtn = panel.querySelector('#paHeaderExitFullBtn');
-      headerExitFullBtn.addEventListener('click', function() {
-        // 模拟点击底部的全屏按钮来触发退出
-        fullScreenBtn.click();
-      });
       // ===== 更多菜单逻辑 =====
       const moreBtn = panel.querySelector('#paMoreBtn');
       const moreMenu = panel.querySelector('#paMoreMenu');
@@ -2294,6 +2289,10 @@
       const shortcutBtnEl = panel.querySelector('#paShortcutBtn');
       const headerShortcutBtn = panel.querySelector('#paHeaderShortcutBtn');
       const headerExitFullBtn = panel.querySelector('#paHeaderExitFullBtn');
+      headerExitFullBtn.addEventListener('click', function() {
+        // 模拟点击底部的全屏按钮来触发退出
+        fullScreenBtn.click();
+      });
 
       // ===== 绑定手写全屏逻辑 =====
       if (fullScreenBtn) {
