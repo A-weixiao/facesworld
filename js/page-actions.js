@@ -1273,7 +1273,7 @@
       editBtn.addEventListener('click', function(e) {
         e.preventDefault();
         // 跳转到独立的编辑器页面
-        window.location.href = '/sandbox/editor.html?path=' + encodeURIComponent(pagePath);
+        window.location.href = 'https://editor.facesworld.gn0.cc/?path=' + encodeURIComponent(pagePath);
       });
     }
   }

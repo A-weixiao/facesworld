@@ -424,7 +424,8 @@
         ${my.map(d => {
           const name = d.path.replace('drafts/', '').replace('.html', '');
           const active = pagePath === d.path ? 'active' : '';
-          return `<a href="/sandbox/editor.html?path=${d.path}" class="ed-draft-item is-child ${active}">${name}</a>`;
+          // 跳转路径换成独立域名
+          return `<a href="https://editor.facesworld.gn0.cc/?path=${d.path}" class="ed-draft-item is-child ${active}">${name}</a>`;
         }).join('')}
       `;
     } catch (e) {}
