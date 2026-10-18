@@ -5225,19 +5225,6 @@ kbd {
 }
 
 /* ===== 分屏水平拖拽条（上下拖动，模仿 VS Code） ===== */
-.pseh-resizer {
-  height: 4px; /* 从 6px 改为 4px，更细 */
-  width: 100%;
-  cursor: row-resize;
-  background: transparent; /* 平时透明 */
-  border-top: 1px solid var(--border-light);
-  border-bottom: 1px solid var(--border-light);
-  flex-shrink: 0;
-  transition: background 0.2s;
-  position: relative;
-  z-index: 10;
-}
-
 /* 扩大热区（视觉上只有4px，但鼠标放上去有12px的感应区） */
 .pseh-resizer::after {
   content: '';
