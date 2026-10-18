@@ -103,17 +103,45 @@
   let cachedSkeleton = '';
   let isDragging = false;
 
-  // 1. 立即加载资源管理器
-  loadDraftList();
+  // 启动流程
+  init();
 
-  // 2. 加载编辑器
+  async function init() {
+    try {
+      // 1. 加载资源管理器
+      loadDraftList();
+      
+      // 2. 必须先等待账号状态加载完毕，否则拿不到 show_frame 设置
+      if (window.fw && window.fw.rolesReady) {
+        await window.fw.rolesReady;
+      }
+
+      // 3. 加载 CodeMirror 库文件
+      await loadCodeMirrorLib();
+
+      // 4. 加载文本内容（修复 ESLint 警告：这里调用了 loadContent）
+      await loadContent();
+
+      // 5. 绑定 UI 事件并渲染
+      bindUI();
+      renderTabs();
+      
+      document.getElementById('edStatus').textContent = '已加载';
+    } catch (e) {
+      console.error('Init Error:', e);
+      document.getElementById('edStatus').textContent = '加载失败';
+      document.getElementById('edEditor').innerHTML = `<div style="padding:20px;color:#e05050;">启动失败: ${e.message}</div>`;
+    }
+  }
+
+  // --- 网络请求与内容处理 ---
   async function loadContent() {
     if (isBlankMode) {
       initCM('<!-- 请从左侧资源管理器选择文件 -->');
       return;
     }
     
-    // 强制带 cache-buster 防止拿到旧数据
+    // 带上时间戳防止浏览器缓存旧数据
     const res = await fetch('/api/page-content?path=' + encodeURIComponent(pagePath) + '&_t=' + Date.now(), { 
       credentials: 'same-origin' 
     });
@@ -122,7 +150,7 @@
     const data = await res.json();
     cachedSkeleton = data.content;
 
-    // 获取用户设置，如果拿不到用户（未登录或网络慢），默认显示框架
+    // 此时账号信息已绝对就绪，可以安全读取设置
     const cu = window.fw.getCurrentUser ? window.fw.getCurrentUser() : null;
     const showFrame = cu ? cu.show_frame !== false : true;
 
@@ -131,7 +159,7 @@
     if (showFrame) {
       initialContent = data.content;
     } else {
-      // 关闭了框架。直接在全文里正则切割，不依赖后端返回的 hasBoundary
+      // 用户关闭了框架，直接在前端进行暴力正则截取
       const text = data.content;
       
       const stMatch = text.match(/<!--\s*STYLE_START\s*-->(.*?)<!--\s*STYLE_END\s*-->/s);
@@ -146,15 +174,15 @@
       if (parts.length > 0) {
         initialContent = parts.join('\n\n');
       } else {
-        // 如果没有任何标记，直接强行砍掉 <body> 以上的内容
+        // 兜底：如果没有标记，暴力剥离 body 之外的内容
         const bodyStart = text.indexOf('<body');
         const bodyEnd = text.lastIndexOf('</body>');
         if (bodyStart !== -1) {
           const openEnd = text.indexOf('>', bodyStart) + 1;
           let inner = text.slice(openEnd, bodyEnd !== -1 ? bodyEnd : text.length).trim();
-          // 切掉左侧侧边栏
-          inner = inner.replace(/<aside class="left-sidebar".*?<\/aside>/, '');
-          inner = inner.replace(/<button class="sidebar-toggle".*?<\/button>/, '');
+          // 过滤掉页面自带的侧边栏和开关按钮
+          inner = inner.replace(/<aside class="left-sidebar".*?<\/aside>/s, '');
+          inner = inner.replace(/<button class="sidebar-toggle".*?<\/button>/s, '');
           initialContent = inner.trim();
         } else {
           initialContent = text;
@@ -254,7 +282,45 @@
     if (!cm || isBlankMode) return;
     document.getElementById('edStatus').textContent = '保存中…';
     const text = cm.getValue();
-    const payload = { path: pagePath, content: text };
+    const payload = { path: pagePath };
+
+    const cu = window.fw.getCurrentUser ? window.fw.getCurrentUser() : null;
+    const showFrame = cu ? cu.show_frame !== false : true;
+
+    if (showFrame) {
+      payload.content = text;
+    } else {
+      const extract = (s, e) => {
+        const a = text.indexOf(s), b = text.indexOf(e);
+        if (a !== -1 && b !== -1) {
+          let content = text.slice(a + s.length, b).replace(/^\n+|\n+$/g, '');
+          const lines = content.split('\n');
+          let minIndent = Infinity;
+          lines.forEach(line => {
+            if (!line.trim()) return;
+            const match = line.match(/^(\s*)/);
+            if (match) minIndent = Math.min(minIndent, match[1].length);
+          });
+          if (minIndent > 0 && minIndent !== Infinity) {
+            content = lines.map(line => line.slice(minIndent)).join('\n');
+          }
+          return content;
+        }
+        return null;
+      };
+
+      const st = extract('<!-- STYLE_START -->', '<!-- STYLE_END -->');
+      const ed = extract('<!-- EDIT_START -->', '<!-- EDIT_END -->');
+      const sc = extract('<!-- SCRIPT_START -->', '<!-- SCRIPT_END -->');
+
+      if (st !== null) payload.style = st;
+      if (ed !== null) payload.editable = ed;
+      if (sc !== null) payload.script = sc;
+      if (st === null && ed === null && sc === null) payload.content = text;
+    }
+
+    const summary = document.getElementById('edSummary') ? document.getElementById('edSummary').value.trim() : '';
+    if (summary) payload.editSummary = summary;
 
     try {
       const r = await fetch('/api/page-content', {
@@ -268,7 +334,8 @@
         document.getElementById('edStatus').textContent = '已保存';
         fw.ui.alert('保存成功', { type: 'success' });
       } else {
-        throw new Error('保存失败');
+        const data = await r.json().catch(() => ({}));
+        throw new Error(data.error || '保存失败');
       }
     } catch (e) {
       document.getElementById('edStatus').textContent = '保存失败';
@@ -278,7 +345,6 @@
 
   // --- 菜单绑定 ---
   function bindUI() {
-    // 菜单栏点击
     document.querySelectorAll('.pseh-menu-item > span').forEach(span => {
       span.onclick = (e) => {
         e.stopPropagation();
@@ -292,11 +358,9 @@
       document.querySelectorAll('.pseh-menu-item').forEach(el => el.classList.remove('open'));
     });
 
-    // 菜单项
     document.getElementById('menuSave').onclick = save;
     document.getElementById('menuClose').onclick = () => window.location.href = '/sandbox/';
     
-    // 分屏预览
     document.getElementById('menuPreview').onclick = () => {
       previewOpen = !previewOpen;
       document.getElementById('edPreviewWrap').style.display = previewOpen ? 'flex' : 'none';
@@ -308,7 +372,6 @@
       setTimeout(() => { if (cm) cm.refresh(); }, 100);
     };
 
-    // 拖拽条
     const resizer = document.getElementById('edResizer');
     resizer.addEventListener('pointerdown', (e) => {
       isDragging = true;
