@@ -5168,7 +5168,21 @@ kbd {
   background: rgba(224, 80, 80, 0.1) !important;
 }
 
-/* ===== 编辑器真·全屏模式 ===== */
+/* ===== 编辑器全屏模式 ===== */
+
+/* 当进入全屏时，强行把包含编辑器的所有父级层级拉到最高 */
+body.editor-fullscreen-active .wiki-wrapper,
+body.editor-fullscreen-active .page-container {
+  z-index: 2147483647 !important;
+}
+
+/* 当进入全屏时，强制隐藏左上角的全局侧栏按钮，防止遮挡 */
+body.editor-fullscreen-active .sidebar-toggle {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+
 .page-source-edit-panel.is-fullscreen {
   position: fixed !important;
   top: 0 !important;
@@ -5177,7 +5191,6 @@ kbd {
   bottom: 0 !important;
   width: 100vw !important;
   height: 100vh !important;
-  /* 确保层级碾压左上角的侧栏按钮和所有弹窗 */
   z-index: 2147483647 !important; 
   background: var(--bg-body) !important;
   display: flex !important;
@@ -5200,7 +5213,7 @@ kbd {
 /* 中间主体填满剩余高度 */
 .page-source-edit-panel.is-fullscreen .page-source-edit-body {
   flex: 1 !important;
-  min-height: 0 !important; /* 极其重要：防止 Flex 子元素撑爆父容器 */
+  min-height: 0 !important;
   display: flex !important;
   flex-direction: column !important;
 }

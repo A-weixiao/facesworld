@@ -2289,6 +2289,8 @@
           const isFull = panel.classList.contains('is-fullscreen');
           
           if (!isFull) {
+            // 给 body 加标记，用于控制全局层级
+            document.body.classList.add('editor-fullscreen-active');
             // --- 进入全屏 ---
             panel.classList.add('is-fullscreen');
             document.documentElement.classList.add('sidebar-collapsed'); // 强制收起侧栏
@@ -2305,6 +2307,8 @@
               }
             } catch (e) {}
           } else {
+            // 移除 body 标记
+            document.body.classList.remove('editor-fullscreen-active');
             // --- 退出全屏 ---
             panel.classList.remove('is-fullscreen');
             
