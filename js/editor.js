@@ -182,7 +182,12 @@
   init();
 
   async function init() {
-    // 显示缩进配置
+    // 等待账号模块（rolesReady）加载完毕
+    if (fw.rolesReady) {
+      await fw.rolesReady.catch(() => {});
+    }
+
+    // 现在可以安全获取当前用户了
     const cu = fw.getCurrentUser && fw.getCurrentUser();
     const tabSize = (cu && cu.tab_size) || 2;
     if (tabSizeEl) tabSizeEl.textContent = tabSize;
@@ -190,7 +195,9 @@
     // 绑定菜单和 UI 交互
     bindUI();
     bindMenus();
-    loadDraftList();
+    
+    // 加载左侧草稿列表
+    loadDraftList(); 
 
     // 加载 CodeMirror 和文件内容
     statusEl.textContent = '正在加载…';
