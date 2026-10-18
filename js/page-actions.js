@@ -2026,6 +2026,9 @@
 
       // ===== 打开面板 =====
       async function openPanel() {
+        // 自动折叠左侧边栏，给编辑器腾出最大空间
+        document.documentElement.classList.add('sidebar-collapsed');
+
         panel.hidden = false;
 
         // ===== 1.6 移动端体验优化弹窗 =====
