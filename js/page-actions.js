@@ -1498,19 +1498,17 @@
       
       menuItems.forEach(item => {
         const title = item.querySelector('span');
-        const dropdown = item.querySelector('.pseh-menu-dropdown');
-        
+        if (!title) return;
+
         // 点击菜单标题展开/收起
         title.addEventListener('click', function(e) {
           e.stopPropagation();
           const isOpen = item.classList.contains('open');
-          // 先关掉所有其他菜单
           menuItems.forEach(i => i.classList.remove('open'));
-          // 切换当前菜单
           if (!isOpen) item.classList.add('open');
         });
 
-        // 鼠标悬停在菜单项时自动切换（模仿 VS Code）
+        // 鼠标悬停时自动切换
         title.addEventListener('mouseenter', function() {
           if (document.querySelector('.pseh-menu-item.open')) {
             menuItems.forEach(i => i.classList.remove('open'));
@@ -1524,7 +1522,7 @@
         menuItems.forEach(i => i.classList.remove('open'));
       });
 
-      // 绑定菜单项事件到隐藏的原有按钮（加安全判断，防止 DOM 节点缺失导致全盘崩溃）
+      // 绑定菜单项事件
       function safeMenuBind(menuId, targetId) {
         const menuBtn = panel.querySelector('#' + menuId);
         const targetBtn = panel.querySelector('#' + targetId);
@@ -1532,8 +1530,7 @@
           menuBtn.addEventListener('click', function(e) {
             e.stopPropagation();
             targetBtn.click();
-            // 点击后收起菜单
-            panel.querySelectorAll('.pseh-menu-item').forEach(i => i.classList.remove('open'));
+            menuItems.forEach(i => i.classList.remove('open'));
           });
         }
       }
@@ -1544,21 +1541,7 @@
       safeMenuBind('menuPreview', 'paSourceEditPreview');
       safeMenuBind('menuFullScreen', 'paFullScreenBtn');
       safeMenuBind('menuShortcut', 'paShortcutBtn');
-      const moreMenu = panel.querySelector('#paMoreMenu');
-      
-      if (moreBtn && moreMenu) {
-        moreBtn.addEventListener('click', function(e) {
-          e.stopPropagation();
-          moreMenu.hidden = !moreMenu.hidden;
-        });
-        
-        // 点击外部关闭菜单
-        document.addEventListener('click', function(e) {
-          if (!moreMenu.hidden && !moreMenu.contains(e.target) && e.target !== moreBtn) {
-            moreMenu.hidden = true;
-          }
-        });
-      }
+
       const closeBtn     = panel.querySelector('#paSourceEditClose');
       const saveBtn      = panel.querySelector('#paSourceEditSave');
 
