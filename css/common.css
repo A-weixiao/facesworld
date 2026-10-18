@@ -5165,3 +5165,52 @@ kbd {
 .pseh-dropdown .danger:hover {
   background: rgba(224, 80, 80, 0.1) !important;
 }
+
+/* ===== 编辑器真·全屏模式 ===== */
+.page-source-edit-panel.is-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+  background: var(--bg-body) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+}
+
+/* 全屏下让代码区域填满剩余空间 */
+.page-source-edit-panel.is-fullscreen .page-source-edit-body {
+  flex: 1 !important;
+  min-height: 0 !important;
+  display: flex !important;
+}
+.page-source-edit-panel.is-fullscreen .page-source-edit-main {
+  flex: 1 !important;
+  display: flex !important;
+  width: 100% !important;
+}
+.page-source-edit-panel.is-fullscreen .page-source-edit-editor {
+  flex: 1 !important;
+  height: 100% !important;
+  max-height: none !important;
+}
+.page-source-edit-panel.is-fullscreen .CodeMirror {
+  height: 100% !important;
+}
+.page-source-edit-panel.is-fullscreen .CodeMirror-scroll {
+  max-height: none !important;
+  height: 100% !important;
+}
+
+/* 全屏时预览区边框调整 */
+.page-source-edit-panel.is-fullscreen .page-source-edit-preview {
+  height: 100% !important;
+  max-height: none !important;
+  border-left: 1px solid var(--border-light);
+}
+
+/* 全屏时，收起原来的底部状态栏里的多余元素（或调整布局） */
+.page-source-edit-panel.is-fullscreen .page-source-edit-stats {
+  background: var(--bg-sidebar);
+  border-top: 1px solid var(--border-light);
+}

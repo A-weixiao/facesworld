@@ -1383,8 +1383,13 @@
           </div>
           
           <div class="pseh-right">
+            <!-- 全屏时显示快捷键按钮，但移动端已经隐藏了全屏，所以这里在桌面端全屏时展示 -->
+            <button type="button" class="page-source-edit-btn" id="paHeaderShortcutBtn" style="display:none;">⌨ 快捷键</button>
             <button type="button" class="page-source-edit-btn" id="paSourceEditPreview">分屏预览</button>
             <button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>
+            
+            <!-- 全屏专用退出按钮（放在头部） -->
+            <button type="button" class="page-source-edit-btn" id="paHeaderExitFullBtn" style="display:none;">✕ 退出全屏</button>
             
             <div class="pseh-more-wrapper" style="position: relative;">
               <button type="button" class="page-source-edit-btn" id="paMoreBtn" style="padding: 4px 10px;">⋯</button>
@@ -1473,6 +1478,11 @@
       const previewBtn   = panel.querySelector('#paSourceEditPreview');
       const previewFrame = panel.querySelector('#paSourceEditIframe');
       const statusEl     = panel.querySelector('#paSourceEditStatus');
+      const headerExitFullBtn = panel.querySelector('#paHeaderExitFullBtn');
+      headerExitFullBtn.addEventListener('click', function() {
+        // 模拟点击底部的全屏按钮来触发退出
+        fullScreenBtn.click();
+      });
       // ===== 更多菜单逻辑 =====
       const moreBtn = panel.querySelector('#paMoreBtn');
       const moreMenu = panel.querySelector('#paMoreMenu');
@@ -2271,28 +2281,52 @@
       const fullScreenBtn = panel.querySelector('#paFullScreenBtn');
       const shortcutBtnEl = panel.querySelector('#paShortcutBtn');
       
-      if (isTouchDevice) {
-        // 手机/平板：显示全屏按钮，隐藏快捷键
-        fullScreenBtn.style.display = 'inline-flex';
-        fullScreenBtn.style.alignItems = 'center';
-        if (shortcutBtnEl) shortcutBtnEl.style.display = 'none';
-        
+      // ===== 设备检测 =====
+      const ua = navigator.userAgent.toLowerCase();
+      const isMobileUA = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile/i.test(ua);
+      
+      const isTouch = (navigator.maxTouchPoints > 0) || ('ontouchstart' in window);
+      const isTouchScreen = isTouch && window.innerWidth <= 1024;
+      
+      const isTouchDevice = isMobileUA || isTouchScreen;
+
+      const fullScreenBtn = panel.querySelector('#paFullScreenBtn');
+      const shortcutBtnEl = panel.querySelector('#paShortcutBtn');
+      const headerShortcutBtn = panel.querySelector('#paHeaderShortcutBtn');
+      const headerExitFullBtn = panel.querySelector('#paHeaderExitFullBtn');
+
+      // ===== 绑定手写全屏逻辑 =====
+      if (fullScreenBtn) {
         fullScreenBtn.addEventListener('click', async function() {
-          if (!cm) return;
-          const isFullScreen = cm.getOption("fullScreen");
-          cm.setOption("fullScreen", !isFullScreen);
+          const isFull = panel.classList.contains('is-fullscreen');
           
-          if (!isFullScreen) {
-            // 进入全屏：尝试锁定横屏
+          if (!isFull) {
+            // --- 进入全屏 ---
+            panel.classList.add('is-fullscreen');
+            fullScreenBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>退出';
+            fullScreenBtn.title = '退出全屏';
+            
+            // 显示头部的退出按钮和快捷键按钮
+            if (headerExitFullBtn) headerExitFullBtn.style.display = 'inline-block';
+            if (headerShortcutBtn && !isTouchDevice) headerShortcutBtn.style.display = 'inline-block';
+            
+            // 尝试锁横屏
             try {
               if (screen.orientation && screen.orientation.lock) {
                 await screen.orientation.lock('landscape');
               }
-            } catch (e) {
-              console.warn('横屏锁定失败（可能是 iOS 或用户关闭了方向锁定）:', e);
-            }
+            } catch (e) {}
           } else {
-            // 退出全屏：解除横屏锁定
+            // --- 退出全屏 ---
+            panel.classList.remove('is-fullscreen');
+            fullScreenBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>全屏';
+            fullScreenBtn.title = '全屏';
+            
+            // 隐藏头部的退出按钮和快捷键按钮
+            if (headerExitFullBtn) headerExitFullBtn.style.display = 'none';
+            if (headerShortcutBtn) headerShortcutBtn.style.display = 'none';
+            
+            // 解锁横屏
             try {
               if (screen.orientation && screen.orientation.unlock) {
                 screen.orientation.unlock();
@@ -2300,16 +2334,45 @@
             } catch (e) {}
           }
           
-          // 旋转屏幕会导致尺寸剧烈变化，必须延迟刷新 CodeMirror
-          setTimeout(() => { cm.refresh(); }, 300);
+          // 切换全屏会导致尺寸变化，必须刷新编辑器
+          setTimeout(() => { if (cm) cm.refresh(); }, 300);
         });
+      }
+
+      // ===== 绑定头部退出全屏按钮 =====
+      if (headerExitFullBtn) {
+        headerExitFullBtn.addEventListener('click', function() {
+          if (panel.classList.contains('is-fullscreen')) {
+            fullScreenBtn.click();
+          }
+        });
+      }
+
+      // ===== 绑定头部快捷键按钮（触发底部的弹窗） =====
+      if (headerShortcutBtn) {
+        headerShortcutBtn.addEventListener('click', function() {
+          if (shortcutBtnEl) shortcutBtnEl.click();
+        });
+      }
+
+      // ===== 根据设备决定底部按钮的显示状态 =====
+      if (isTouchDevice) {
+        // 手机/平板：显示全屏按钮，隐藏快捷键
+        if (fullScreenBtn) {
+          fullScreenBtn.style.display = 'inline-flex';
+          fullScreenBtn.style.alignItems = 'center';
+        }
+        if (shortcutBtnEl) shortcutBtnEl.style.display = 'none';
       } else {
-        // 桌面设备：显示快捷键，隐藏全屏按钮
+        // 桌面设备：显示全屏按钮，也显示快捷键按钮
+        if (fullScreenBtn) {
+          fullScreenBtn.style.display = 'inline-flex';
+          fullScreenBtn.style.alignItems = 'center';
+        }
         if (shortcutBtnEl) {
           shortcutBtnEl.style.display = 'inline-flex';
           shortcutBtnEl.style.alignItems = 'center';
         }
-        fullScreenBtn.style.display = 'none';
       }
 
       // ===== 快捷键弹窗逻辑 =====
