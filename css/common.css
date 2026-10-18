@@ -5388,7 +5388,7 @@ body.editor-page .page-source-edit-editor .CodeMirror-gutters {
 }
 
 /* ==========================================
-   Web IDE 左侧资源管理器
+   Web IDE 左侧资源管理器 (VS Code 紧凑版)
    ========================================== */
 .ed-layout {
   display: flex;
@@ -5398,7 +5398,7 @@ body.editor-page .page-source-edit-editor .CodeMirror-gutters {
 }
 
 .ed-sidebar {
-  width: 240px; /* 标准 IDE 侧边栏宽度 */
+  width: 200px; /* 收窄侧边栏 */
   flex-shrink: 0;
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border-light);
@@ -5407,10 +5407,10 @@ body.editor-page .page-source-edit-editor .CodeMirror-gutters {
 }
 
 .ed-sidebar-header {
-  padding: 10px 16px;
-  font-size: 0.72rem;
+  padding: 8px 12px;
+  font-size: 11px;
   color: var(--text-muted);
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
   text-transform: uppercase;
   display: flex;
   justify-content: space-between;
@@ -5424,96 +5424,75 @@ body.editor-page .page-source-edit-editor .CodeMirror-gutters {
   padding-bottom: 16px;
 }
 
-/* 文件夹行 */
-.ed-folder {
+/* 公共基础行样式 */
+.ed-folder, .ed-parent-file, .ed-draft-item {
   display: flex;
   align-items: center;
-  padding: 4px 8px 4px 12px;
-  font-size: 0.85rem;
-  color: var(--text-primary);
-  font-weight: bold;
-  cursor: pointer;
-  user-select: none;
-}
-.ed-folder:hover {
-  background: var(--nav-hover-bg);
-}
-.ed-folder .folder-icon {
-  margin-right: 4px;
-  opacity: 0.7;
-}
-
-/* 文件行 */
-.ed-draft-item {
-  display: flex;
-  align-items: center;
-  padding: 4px 8px 4px 32px; /* 缩进显示层级 */
-  font-size: 0.85rem;
+  padding: 3px 8px; /* 极小上下间距 */
+  font-size: 13px; /* 固定字号，防止全局缩放 */
   color: var(--text-secondary);
   cursor: pointer;
-  text-decoration: none;
-  transition: background 0.1s;
+  user-select: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-decoration: none;
   border-left: 2px solid transparent;
+  line-height: 1.4;
 }
-
-.ed-draft-item:hover {
+.ed-folder:hover, .ed-parent-file:hover, .ed-draft-item:hover {
   background: var(--nav-hover-bg);
   color: var(--text-primary);
 }
-
 .ed-draft-item.active {
   background: var(--nav-active-bg);
   color: var(--text-primary);
-  border-left-color: #569cd6; /* VS Code 蓝 */
+  border-left-color: #569cd6;
 }
 
-.ed-draft-item .file-icon {
-  margin-right: 6px;
-  color: #e34c26; /* HTML 橘色 */
-  opacity: 0.9;
-}
-
-.ed-main-wrapper {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-/* 资源管理器树形结构 */
-.ed-folder, .ed-parent-file {
-  display: flex;
-  align-items: center;
-  padding: 4px 8px;
-  font-size: 0.85rem;
+/* 缩进层级 */
+.ed-folder {
+  padding-left: 8px;
   color: var(--text-primary);
-  cursor: pointer;
-  user-select: none;
+  font-weight: normal; /* 取消加粗，VS Code 文件夹不总是加粗 */
 }
-.ed-folder:hover, .ed-parent-file:hover {
-  background: var(--nav-hover-bg);
+.ed-parent-file {
+  padding-left: 20px;
+}
+.ed-draft-item.is-child {
+  padding-left: 38px; /* 迭代子文件缩进 */
 }
 
-/* 折叠箭头 */
+/* 图标与折叠箭头 */
 .ed-chevron {
   width: 16px;
   height: 16px;
-  margin-right: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s;
+  margin-right: 2px;
+  transition: transform 0.15s;
   opacity: 0.6;
+  flex-shrink: 0;
 }
 .ed-chevron.expanded {
   transform: rotate(90deg);
 }
 .ed-chevron.hidden-chevron {
   visibility: hidden;
+}
+
+.ed-folder svg.folder-icon,
+.ed-parent-file svg.file-icon,
+.ed-draft-item svg.file-icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+.ed-draft-item svg.file-icon {
+  color: #e34c26; /* HTML 橘色 */
+  opacity: 0.9;
 }
 
 /* 子级容器 */
@@ -5524,11 +5503,6 @@ body.editor-page .page-source-edit-editor .CodeMirror-gutters {
   display: block;
 }
 
-/* 迭代（子文件）缩进 */
-.ed-draft-item.is-child {
-  padding-left: 44px;
-}
-
 /* ===== 右键菜单 ===== */
 .ed-context-menu {
   position: fixed;
@@ -5537,7 +5511,7 @@ body.editor-page .page-source-edit-editor .CodeMirror-gutters {
   border-radius: 4px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   padding: 4px 0;
-  min-width: 160px;
+  min-width: 140px;
   z-index: 100000;
   display: none;
   flex-direction: column;
@@ -5546,8 +5520,8 @@ body.editor-page .page-source-edit-editor .CodeMirror-gutters {
   display: flex;
 }
 .ed-context-item {
-  padding: 6px 16px;
-  font-size: 0.82rem;
+  padding: 4px 12px;
+  font-size: 13px;
   color: var(--text-secondary);
   cursor: pointer;
   display: flex;

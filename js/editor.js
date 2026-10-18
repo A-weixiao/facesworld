@@ -291,7 +291,7 @@
           const displayName = node.baseName;
 
           html += `
-            <div class="ed-draft-item ed-parent-file${isActive}" data-path="${node.path}"${isVirtual} style="padding-left: 24px;">
+            <div class="ed-draft-item ed-parent-file${isActive}" data-path="${node.path}"${isVirtual}>
               <div class="ed-chevron ${hasChildren ? 'expanded' : 'hidden-chevron'}">${chevronSvg}</div>
               ${htmlSvg}
               <span>${fw.esc(displayName)}</span>
