@@ -5380,3 +5380,28 @@ body.editor-fullscreen-active .sidebar-toggle {
 .page-source-edit-panel.is-fullscreen #paFullScreenBtn {
   display: none !important;
 }
+
+/* ===== 分屏拖拽条 ===== */
+.pseh-resizer {
+  width: 6px;
+  cursor: col-resize;
+  background: var(--bg-sidebar);
+  border-left: 1px solid var(--border-light);
+  border-right: 1px solid var(--border-light);
+  flex-shrink: 0;
+  transition: background 0.2s;
+  position: relative;
+  z-index: 10;
+  /* 扩大热区，方便鼠标抓取 */
+}
+.pseh-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  right: -4px;
+}
+.pseh-resizer:hover, .pseh-resizer.is-dragging {
+  background: var(--border-hover);
+}

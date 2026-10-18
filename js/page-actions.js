@@ -1433,12 +1433,23 @@
           </div>
         </div>
         <div class="page-source-edit-body" id="paSourceEditBody">
-          <div class="page-source-edit-preview" id="paSourceEditPreviewBox" hidden>
-            <iframe class="page-source-edit-iframe" id="paSourceEditIframe"
-                    sandbox="allow-scripts"
-                    title="预览"></iframe>
+          <!-- 左右弹性布局容器 -->
+          <div class="page-source-edit-main" id="paSourceEditMain">
+            
+            <!-- 左侧：代码区 -->
+            <div class="page-source-edit-editor" id="paSourceEditEditor" style="flex: none; width: 100%; min-width: 0;"></div>
+            
+            <!-- 中间：拖拽分隔条（默认隐藏，分屏时显示） -->
+            <div class="pseh-resizer" id="paResizer" style="display: none;"></div>
+            
+            <!-- 右侧：预览区 -->
+            <div class="page-source-edit-preview" id="paSourceEditPreviewBox" style="display: none; flex: 1; border-left: none;">
+              <iframe class="page-source-edit-iframe" id="paSourceEditIframe"
+                      sandbox="allow-scripts"
+                      title="预览"></iframe>
+            </div>
+            
           </div>
-          <div class="page-source-edit-editor" id="paSourceEditEditor"></div>
         </div>
         <div class="page-source-edit-stats vscode-statusbar" id="paStatusBar">
           <div class="vsb-left">
@@ -1805,17 +1816,76 @@
         previewTimer = setTimeout(refreshPreview, 600);
       }
 
+      // 获取拖拽相关 DOM
+      const resizerEl = panel.querySelector('#paResizer');
+      const editorEl = panel.querySelector('#paSourceEditEditor');
+
       previewBtn.addEventListener('click', function() {
         previewOpen = !previewOpen;
-        previewBox.hidden = !previewOpen;
-        previewBtn.textContent = previewOpen ? '关闭预览' : '预览';
-        previewBtn.classList.toggle('active', previewOpen);
+        
+        if (previewOpen) {
+          // 开启分屏
+          previewBox.style.display = 'block';
+          resizerEl.style.display = 'block';
+          editorEl.style.width = '50%'; // 默认一半
+          previewBtn.classList.add('active');
+        } else {
+          // 关闭分屏
+          previewBox.style.display = 'none';
+          resizerEl.style.display = 'none';
+          editorEl.style.width = '100%'; // 恢复全宽
+          previewBtn.classList.remove('active');
+        }
+
         if (previewOpen) refreshPreview();
         
-        // 预览开关导致高度变化后，必须通知 CodeMirror 重新计算尺寸
-        requestAnimationFrame(function() {
+        // 布局变化，强制刷新 CodeMirror
+        requestAnimationFrame(() => {
           if (cm) cm.refresh();
         });
+      });
+
+      // ===== 拖拽逻辑 =====
+      let isDragging = false;
+
+      resizerEl.addEventListener('pointerdown', function(e) {
+        isDragging = true;
+        resizerEl.classList.add('is-dragging');
+        // 阻止默认行为，防止拖拽时选中文字
+        e.preventDefault(); 
+        // 捕获指针，防止鼠标移出拖拽条时丢失焦点
+        resizerEl.setPointerCapture(e.pointerId);
+      });
+
+      resizerEl.addEventListener('pointermove', function(e) {
+        if (!isDragging) return;
+        
+        // 获取父容器的尺寸
+        const containerRect = panel.querySelector('.page-source-edit-main').getBoundingClientRect();
+        
+        // 计算鼠标相对于容器的 X 坐标
+        let newWidth = e.clientX - containerRect.left;
+        
+        // 左右限制（防止拖拽过度导致某一边消失）
+        const minWidth = 200;
+        const maxWidth = containerRect.width - 200;
+        
+        if (newWidth < minWidth) newWidth = minWidth;
+        if (newWidth > maxWidth) newWidth = maxWidth;
+
+        // 设置左侧编辑区的宽度
+        editorEl.style.width = newWidth + 'px';
+        
+        // 拖拽过程高度敏感，必须实时刷新 CodeMirror 防止文字错位
+        if (cm) cm.refresh();
+      });
+
+      resizerEl.addEventListener('pointerup', function(e) {
+        if (isDragging) {
+          isDragging = false;
+          resizerEl.classList.remove('is-dragging');
+          resizerEl.releasePointerCapture(e.pointerId);
+        }
       });
 
       // ===== 状态标记 =====
