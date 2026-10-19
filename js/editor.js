@@ -759,9 +759,7 @@
   async function loadCodeMirrorLib() {
     if (window.CodeMirror) return;
     const scripts = [
-      '/js/vendor/codemirror/codemirror.min.js', '/js/vendor/codemirror/xml.min.js', 
-      '/js/vendor/codemirror/javascript.min.js', '/js/vendor/codemirror/css.min.js', 
-      '/js/vendor/codemirror/htmlmixed.min.js'
+      '/js/vendor/codemirror-all.min.js'
     ];
     for (const src of scripts) {
       await new Promise(r => { const s = document.createElement('script'); s.src = src; s.onload = r; document.head.appendChild(s); });

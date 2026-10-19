@@ -13,9 +13,6 @@
   Content-Type: text/css; charset=utf-8
   Cache-Control: public, max-age=0, stale-while-revalidate=86400
 
-/js/vendor/codemirror/*.css
-  Content-Type: text/css; charset=utf-8
-
 /js/*
   Content-Type: application/javascript; charset=utf-8
   Cache-Control: public, max-age=0, stale-while-revalidate=86400
