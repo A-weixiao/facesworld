@@ -14,6 +14,9 @@
   <link rel="manifest" href="/site.webmanifest">
 
   <style>
+    /* ==========================================
+       1. 基础重置与主题变量
+       ========================================== */
     :root {
       --bg-body: #0b0b0b;
       --bg-sidebar: #111;
@@ -25,128 +28,170 @@
       --nav-hover-bg: #2d2d2d;
       --nav-active-bg: #3a3a3a;
       --font-sans: 'Inter', 'SimSun', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Courier New', monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body.editor-page {
-      width: 100vw;
-      height: 100vh;
-      overflow: hidden;
-      background: var(--bg-body);
-      color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 13px;
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: var(--bg-body); color: var(--text-secondary);
+      font-family: var(--font-sans); font-size: 13px;
     }
 
-    #editorApp {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100%;
-    }
-
-    .page-source-edit-panel {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100%;
-    }
-
-    .page-source-edit-header,
-    .vscode-statusbar {
-      flex-shrink: 0;
+    /* ==========================================
+       2. 主框架：Flex 层层嵌套，防止任何溢出
+       ========================================== */
+    #editorApp, .page-source-edit-panel {
+      display: flex; flex-direction: column;
+      width: 100%; height: 100%;
     }
 
     .ed-layout {
-      display: flex;
-      flex-direction: row;
-      flex: 1;
-      min-height: 0;
-      min-width: 0;
-    }
-
-    .ed-sidebar {
-      width: 220px;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg-sidebar);
-      border-right: 1px solid #333;
-    }
-
-    .ed-main-wrapper {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      min-height: 0;
-    }
-
-    .dock-split {
-      display: flex;
-      flex: 1;
-      min-width: 0;
-      min-height: 0;
-    }
-
-    .dock-panel {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      min-width: 0;
-      min-height: 0;
-    }
-
-    .dock-tabs-bar {
-      flex-shrink: 0;
-    }
-
-    .dock-content {
-      display: flex;
-      flex: 1;
-      position: relative;
-      min-width: 0;
-      min-height: 0;
+      display: flex; flex-direction: row;
+      flex: 1; min-height: 0; min-width: 0;
       overflow: hidden;
     }
 
+    /* ==========================================
+       3. 顶部菜单栏
+       ========================================== */
+    .page-source-edit-header {
+      display: flex; align-items: center; flex-shrink: 0;
+      height: 40px; padding: 0 16px; gap: 16px;
+      background: #1e1e1e; border-bottom: 1px solid #333;
+    }
+    .pseh-left { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+    .page-source-edit-title { font-weight: bold; color: #fff; font-size: 14px; }
+    .page-source-edit-status { font-size: 12px; color: var(--text-muted); }
+    
+    .pseh-menu-bar { display: flex; gap: 4px; }
+    .pseh-menu-item { position: relative; cursor: pointer; padding: 4px 10px; border-radius: 4px; color: var(--text-secondary); }
+    .pseh-menu-item:hover { background: var(--nav-hover-bg); color: #fff; }
+    .pseh-menu-dropdown {
+      position: absolute; top: 100%; left: 0; margin-top: 4px;
+      background: #252526; border: 1px solid #333; border-radius: 4px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5); padding: 4px 0;
+      min-width: 140px; display: none; flex-direction: column; z-index: 100;
+    }
+    .pseh-menu-item.open .pseh-menu-dropdown { display: flex; }
+    .pseh-menu-btn {
+      background: transparent; border: none; text-align: left; padding: 6px 16px;
+      color: var(--text-secondary); font-size: 13px; cursor: pointer; width: 100%;
+    }
+    .pseh-menu-btn:hover { background: #04395e; color: #fff; }
+    .pseh-menu-btn.danger:hover { background: rgba(224,80,80,0.2); color: #e05050; }
+    .pseh-menu-sep { height: 1px; background: #333; margin: 4px 0; }
+    
+    .pseh-center { flex: 1; min-width: 0; display: flex; justify-content: flex-end; }
+    .page-source-edit-summary {
+      width: 100%; max-width: 400px; padding: 6px 12px; background: #111;
+      border: 1px solid #333; color: #ccc; font-size: 12px; border-radius: 4px; outline: none;
+    }
+    .page-source-edit-summary:focus { border-color: #007acc; }
+
+    /* ==========================================
+       4. 底部状态栏
+       ========================================== */
+    .vscode-statusbar {
+      display: flex; justify-content: space-between; align-items: center;
+      height: 24px; padding: 0 16px; flex-shrink: 0;
+      background: #1e1e1e; border-top: 1px solid #333;
+      color: var(--text-muted); font-size: 12px;
+    }
+    .vsb-left, .vsb-right { display: flex; gap: 16px; align-items: center; }
+    .vsb-item { display: inline-flex; align-items: center; }
+
+    /* ==========================================
+       5. 左侧资源管理器
+       ========================================== */
+    .ed-sidebar {
+      width: 220px; flex-shrink: 0; display: flex; flex-direction: column;
+      background: var(--bg-sidebar); border-right: 1px solid #333;
+    }
+    .ed-sidebar-header {
+      padding: 10px 16px; font-size: 12px; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .ed-draft-list { flex: 1; overflow-y: auto; padding-bottom: 16px; }
+    
+    /* 树形列表项样式 */
+    .ed-folder, .ed-draft-item {
+      display: flex; align-items: center; padding: 4px 8px; font-size: 13px;
+      color: var(--text-secondary); cursor: pointer; user-select: none;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      border-left: 2px solid transparent;
+    }
+    .ed-folder:hover, .ed-draft-item:hover { background: var(--nav-hover-bg); color: #fff; }
+    .ed-draft-item.active { background: var(--nav-active-bg); color: #fff; border-left-color: #007acc; }
+    .ed-folder { padding-left: 8px; color: #fff; }
+    .ed-draft-item.is-child { padding-left: 32px; }
+    .ed-chevron { width: 16px; text-align: center; margin-right: 4px; opacity: 0.6; }
+    .ed-folder svg, .ed-draft-item svg { width: 14px; height: 14px; margin-right: 6px; }
+    .ed-draft-item svg { color: #e34c26; }
+
+    /* ==========================================
+       6. 右侧工作区 (Dock 系统核心)
+       ========================================== */
+    .ed-main-wrapper {
+      flex: 1; display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+    }
+
+    .dock-split { display: flex; flex: 1; min-width: 0; min-height: 0; }
+    .dock-panel { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+
+    .dock-tabs-bar {
+      display: flex; align-items: flex-end; flex-shrink: 0;
+      height: 35px; background: #1e1e1e; border-bottom: 1px solid #333; padding-left: 8px;
+      overflow-x: auto;
+    }
+    .dock-tabs-bar::-webkit-scrollbar { display: none; }
+    .dock-tab {
+      display: inline-flex; align-items: center; gap: 8px; padding: 0 12px;
+      height: 34px; background: #2d2d2d; color: #888; font-size: 13px;
+      border-right: 1px solid #1e1e1e; border-radius: 4px 4px 0 0;
+      margin-right: 2px; cursor: pointer; white-space: nowrap; border-top: 1px solid transparent;
+    }
+    .dock-tab:hover { background: #3c3c3c; color: #ccc; }
+    .dock-tab.active { background: #1e1e1e; color: #fff; border-top: 1px solid #007acc; }
+    
+    .dock-content {
+      flex: 1; display: flex; position: relative;
+      min-width: 0; min-height: 0; overflow: hidden;
+    }
+
+    /* 绝对定位撑满核心 */
     .dock-tab-content {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      min-height: 0;
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; min-width: 0; min-height: 0;
     }
 
+    /* ==========================================
+       7. 编辑器与预览
+       ========================================== */
     .page-source-edit-editor {
-      flex: 1;
-      position: relative;
-      min-height: 0;
-      background: #1e1e1e;
+      flex: 1; width: 100%; height: 100%;
+      position: relative; background: #1e1e1e; min-height: 0;
     }
-
+    /* 强制 CodeMirror 撑满 */
     .page-source-edit-editor .CodeMirror {
-      position: absolute;
-      inset: 0;
-      height: 100% !important;
-      width: 100% !important;
+      position: absolute; inset: 0;
+      height: 100% !important; width: 100% !important;
+      font-family: var(--font-mono); font-size: 14px; line-height: 1.6;
     }
-
     .page-source-edit-editor .CodeMirror-scroll {
-      height: 100% !important;
-      max-height: none !important;
-      min-height: none !important;
+      height: 100% !important; max-height: none !important; min-height: none !important;
+    }
+    .page-source-edit-iframe {
+      width: 100%; height: 100%; border: none; background: #fff; flex: 1;
     }
 
-    .page-source-edit-iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #fff;
-      flex: 1;
-    }
+    /* 分割线 */
+    .dock-resizer { background: #333; z-index: 10; position: relative; transition: background 0.1s; }
+    .dock-resizer-row { width: 4px; cursor: col-resize; }
+    .dock-resizer-column { height: 4px; cursor: row-resize; }
+    .dock-resizer:hover, .dock-resizer.active { background: #007acc; }
   </style>
 </head>
 <body class="editor-page">

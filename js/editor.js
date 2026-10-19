@@ -50,29 +50,31 @@
       <div class="page-source-edit-header">
         <div class="pseh-left">
           <span class="page-source-edit-title" style="display: flex; align-items: center; gap: 8px;">
-            <span class="inline-smile" style="font-size: 1.5em; margin-right: 4px; vertical-align: -2px;"><span class="eq">=</span><span class="paren">)</span></span>
+            <span class="inline-smile" style="transform: scale(1.5); margin-right: 4px;"><span class="eq">=</span><span class="paren">)</span></span>
             Face's World 页面编辑器
           </span>
-          <span class="page-source-edit-status" id="edStatus">已加载</span>
+          <span class="page-source-edit-status" id="edStatus">已就绪</span>
         </div>
+        
         <div class="pseh-menu-bar">
           <div class="pseh-menu-item" data-menu="file">
             <span>文件</span>
             <div class="pseh-menu-dropdown">
-              <button class="pseh-menu-btn" id="menuSave">保存 (Ctrl+S)</button>
-              <button class="pseh-menu-btn danger" id="menuDelete">删除当前文件</button>
+              <button class="pseh-menu-btn" id="menuSave">保存</button>
+              <button class="pseh-menu-btn danger" id="menuDelete">删除</button>
               <div class="pseh-menu-sep"></div>
-              <button class="pseh-menu-btn" id="menuClose">关闭编辑器</button>
+              <button class="pseh-menu-btn" id="menuClose">关闭</button>
             </div>
           </div>
-          <div class="pseh-menu-item" data-menu="page">
+          <div class="pseh-menu-item" data-menu="view">
             <span>页面</span>
             <div class="pseh-menu-dropdown">
-              <button class="pseh-menu-btn" id="menuPreview">预览</button>
+              <button class="pseh-menu-btn" id="menuPreview">分屏预览</button>
               <button class="pseh-menu-btn" id="menuComponents">组件库</button>
             </div>
           </div>
         </div>
+
         <div class="pseh-center">
           <input type="text" class="page-source-edit-summary" id="edSummary" placeholder="编辑摘要（可选）">
         </div>
