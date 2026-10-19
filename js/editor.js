@@ -78,14 +78,12 @@
         </div>
       </div>
 
-      <div class="ed-layout">
         <div class="ed-sidebar">
           <div class="ed-sidebar-header"><span>资源管理器</span></div>
           <div class="ed-draft-list" id="edDraftList"></div>
         </div>
 
         <div class="ed-main-wrapper" id="dockRoot"></div>
-
       </div>
 
       <div class="vscode-statusbar">
@@ -568,8 +566,11 @@
       const deltaPct = (delta / totalSize) * 100;
       let s1 = startSizes[index] + deltaPct;
       let s2 = startSizes[index + 1] - deltaPct;
+      
       if (s1 > 10 && s2 > 10) {
-        node.sizes[index] = s1; node.sizes[index + 1] = s2;
+        node.sizes[index] = s1; 
+        node.sizes[index + 1] = s2;
+        // 使用 flexBasis 和 flexGrow 来控制比例
         containerEl.children[index * 2].style.flex = `1 1 ${s1}%`;
         containerEl.children[index * 2 + 2].style.flex = `1 1 ${s2}%`;
       }
