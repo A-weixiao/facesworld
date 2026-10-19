@@ -14,36 +14,15 @@
   <link rel="manifest" href="/site.webmanifest">
 
   <style>
-    :root {
-      --bg-body: #0b0b0b;
-      --bg-sidebar: #111;
-      --bg-card: #1a1a1a;
-      --text-primary: #d4d4d4;
-      --text-secondary: #c0c0c0;
-      --text-muted: #888;
-      --border-light: #2a2a2a;
-      --nav-hover-bg: #2d2d2d;
-      --nav-active-bg: #3a3a3a;
-      --font-sans: 'Inter', 'SimSun', sans-serif;
-      --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+    html, body.editor-page {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      overflow: hidden !important;
     }
 
     * { box-sizing: border-box; }
-    
-    body.editor-page {
-      margin: 0; padding: 0;
-      width: 100vw; height: 100vh;
-      overflow: hidden;
-      background: var(--bg-body);
-      font-family: var(--font-sans);
-      color: var(--text-secondary);
-      display: flex;
-    }
-
-    #editorApp {
-      display: flex; flex-direction: column;
-      width: 100%; height: 100%;
-    }
 
     .page-source-edit-panel {
       display: flex;
@@ -52,56 +31,17 @@
       height: 100%;
     }
 
-    .page-source-edit-header {
-      display: flex;
-      align-items: center;
-      height: 52px;
-      background: #1e1e1e;
-      border-bottom: 1px solid #333;
-      padding: 0 16px;
-      flex-shrink: 0;
-    }
-    .pseh-left { display: flex; align-items: center; gap: 14px; }
-    .page-source-edit-title { font-weight: bold; color: #fff; font-size: 15px; }
-    .page-source-edit-status { font-size: 13px; color: var(--text-muted); }
-
-    .pseh-menu-bar { display: flex; gap: 6px; margin-left: 24px; }
-    .pseh-menu-item { position: relative; cursor: pointer; font-size: 14px; padding: 6px 10px; border-radius: 4px; color: var(--text-secondary); }
-    .pseh-menu-item:hover { background: var(--nav-hover-bg); color: #fff; }
-    .pseh-menu-dropdown {
-      position: absolute; top: 100%; left: 0; margin-top: 6px;
-      background: #252526; border: 1px solid #333; border-radius: 4px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5); padding: 6px 0;
-      min-width: 160px; display: none; flex-direction: column; z-index: 100;
-    }
-    .pseh-menu-item.open .pseh-menu-dropdown { display: flex; }
-    .pseh-menu-btn {
-      background: transparent; border: none; text-align: left; padding: 8px 16px;
-      color: var(--text-secondary); font-size: 14px; cursor: pointer; width: 100%;
-    }
-    .pseh-menu-btn:hover { background: #04395e; color: #fff; }
-    .pseh-menu-btn.danger:hover { background: rgba(224,80,80,0.2); color: #e05050; }
-    .pseh-menu-sep { height: 1px; background: #333; margin: 4px 0; }
-
-    .pseh-center { flex: 1; padding: 0 24px; display: flex; align-items: center; }
-    .page-source-edit-summary {
-      width: 100%; padding: 8px 14px; background: #111;
-      border: 1px solid #333; color: #ccc; font-size: 14px;
-      border-radius: 4px; outline: none;
-    }
-    .page-source-edit-summary:focus { border-color: #007acc; }
-
     .ed-layout {
       display: flex;
       flex: 1;
       min-height: 0;
+      width: 100%;
+      overflow: hidden;
     }
 
     .ed-sidebar {
       width: 220px;
       flex-shrink: 0;
-      background: #1e1e1e;
-      border-right: 1px solid #333;
       display: flex;
       flex-direction: column;
     }
@@ -112,324 +52,66 @@
       flex-direction: column;
       min-width: 0;
       min-height: 0;
-    }
-
-    .page-source-edit-body { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-    .page-source-edit-main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-    .ed-panel { display: flex; flex-direction: column; min-height: 0; }
-
-    .vscode-statusbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      height: 36px;
-      background: #1e1e1e;
-      border-top: 1px solid #333;
-      padding: 0 16px;
-      color: var(--text-muted);
-      font-size: 13px;
-      flex-shrink: 0;
-    }
-    .vsb-left, .vsb-right { display: flex; gap: 12px; align-items: center; }
-    .vsb-item { display: inline-flex; align-items: center; height: 100%; }
-
-    body.editor-page .pseh-tabs-bar {
-      display: flex; align-items: flex-end; background: #1e1e1e;
-      border-bottom: 1px solid #333; height: 40px;
-      flex-shrink: 0; padding-left: 12px; overflow-x: auto;
-    }
-    body.editor-page .pseh-tabs-bar::-webkit-scrollbar { display: none; }
-    body.editor-page .pseh-tab {
-      display: inline-flex; align-items: center; gap: 8px; padding: 0 16px;
-      height: 39px; background: #2d2d2d; color: #888; font-size: 14px;
-      border-right: 1px solid #1e1e1e; border-radius: 4px 4px 0 0;
-      margin-right: 2px; cursor: pointer; white-space: nowrap;
-      border-top: 1px solid transparent;
-    }
-    body.editor-page .pseh-tab:hover { background: #3c3c3c; color: #ccc; }
-    body.editor-page .pseh-tab.active { background: #1e1e1e; color: #fff; border-top: 1px solid #007acc; }
-
-    body.editor-page .page-source-edit-editor {
-      flex: 1; height: 100%; min-height: 0; background: #1e1e1e;
-    }
-    body.editor-page .CodeMirror,
-    body.editor-page .CodeMirror-scroll {
-      height: 100%; max-height: none; min-height: none;
-      background: #1e1e1e; color: #d4d4d4;
-    }
-    body.editor-page .CodeMirror-gutters {
-      background: #1e1e1e; border-right: 1px solid #333;
-    }
-    body.editor-page .CodeMirror-linenumber { color: #858585; }
-    body.editor-page .CodeMirror-activeline-background { background: rgba(255, 255, 255, 0.04); }
-    body.editor-page .CodeMirror-selected,
-    body.editor-page .CodeMirror-focused .CodeMirror-selected { background: #264f78; }
-    body.editor-page .CodeMirror-cursor { border-left: 2px solid #aeafad; }
-    body.editor-page .CodeMirror-vscrollbar,
-    body.editor-page .CodeMirror-hscrollbar,
-    body.editor-page .CodeMirror-scrollbar-filler,
-    body.editor-page .CodeMirror-gutter-filler { background-color: #1e1e1e; }
-    body.editor-page .CodeMirror { font-variant-ligatures: contextual; font-feature-settings: "calt" 1; }
-    body.editor-page .cm-trailingspace { background: rgba(255, 0, 0, 0.2); border-bottom: 1px dotted #ff6060; }
-    body.editor-page .CodeMirror-selectedtext { background: rgba(86, 156, 214, 0.3); border-radius: 2px; }
-    body.editor-page .CodeMirror .cm-indent-guides {
-      background-image: linear-gradient(to right, rgba(255, 255, 255, 0.15) 1px, transparent 1px);
-      background-size: 2ch 100%; background-repeat: repeat-x;
-    }
-    body.editor-page .CodeMirror-matchingbracket {
-      background: rgba(100, 200, 255, 0.2); outline: 1px solid rgba(100, 200, 255, 0.5); color: inherit;
-    }
-    body.editor-page .CodeMirror-foldgutter { width: 16px; opacity: 0.4; transition: opacity 0.2s; }
-    body.editor-page .CodeMirror-foldgutter:hover { opacity: 1; }
-
-    body.editor-page .pseh-resizer {
-      height: 4px; background: transparent; cursor: row-resize;
-      user-select: none; touch-action: none; z-index: 100; position: relative;
-    }
-    body.editor-page .pseh-resizer::after { content: ''; position: absolute; top: -2px; bottom: -2px; left: 0; right: 0; }
-    body.editor-page .pseh-resizer:hover, body.editor-page .pseh-resizer.is-dragging { background: #007acc; }
-    body.editor-page.is-resizing, body.editor-page.is-resizing * { user-select: none; pointer-events: none; }
-
-    .ed-sidebar-header { padding: 8px 12px; font-size: 12px; color: var(--text-muted); text-transform: uppercase; }
-    .ed-draft-list { flex: 1; overflow-y: auto; }
-    .ed-folder, .ed-parent-file, .ed-draft-item {
-      display: flex; align-items: center; padding: 4px 8px; font-size: 13px;
-      color: var(--text-secondary); cursor: pointer; text-decoration: none; border-left: 2px solid transparent;
-    }
-    .ed-folder:hover, .ed-parent-file:hover, .ed-draft-item:hover { background: var(--nav-hover-bg); color: #fff; }
-    .ed-draft-item.active { background: var(--nav-active-bg); color: #fff; border-left-color: #569cd6; }
-    .ed-folder { padding-left: 8px; color: #fff; }
-    .ed-parent-file { padding-left: 20px; }
-    .ed-draft-item.is-child { padding-left: 32px; }
-    .ed-chevron { width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; margin-right: 4px; }
-    .ed-chevron.expanded { transform: rotate(90deg); }
-    .ed-folder svg, .ed-draft-item svg { width: 14px; height: 14px; margin-right: 6px; }
-    .ed-draft-item svg { color: #e34c26; }
-
-    .ed-main-wrapper {
-      flex: 1;
-      display: flex;
-      min-width: 0;
-      min-height: 0;
-    }
-
-    .dock-split {
       overflow: hidden;
     }
 
-    .dock-panel {
+    .dock-split {
       display: flex;
-      flex-direction: column;
-      min-width: 0;
-      min-height: 0;
-      background: #1e1e1e;
-      position: relative;
-    }
-
-    .dock-content {
-      flex: 1;
-      position: relative;
-      min-height: 0;
-      display: flex;
-    }
-
-    .dock-resizer {
-      background: transparent;
-      z-index: 10;
-      flex-shrink: 0;
-      position: relative;
-      transition: background 0.1s;
-    }
-    .dock-resizer-row {
-      width: 4px;
-      cursor: col-resize;
-      border-left: 1px solid #333;
-      border-right: 1px solid #333;
-    }
-    .dock-resizer-column {
-      height: 4px;
-      cursor: row-resize;
-      border-top: 1px solid #333;
-      border-bottom: 1px solid #333;
-    }
-    .dock-resizer:hover, .dock-resizer.active {
-      background: #007acc;
-    }
-
-    .dock-drop-mask {
-      position: absolute;
-      background: rgba(0, 122, 204, 0.3);
-      border: 2px solid #007acc;
-      z-index: 1000;
-      pointer-events: none;
-      transition: all 0.1s ease;
-    }
-
-    .pseh-tab[draggable="true"] {
-      cursor: grab;
-    }
-    .pseh-tab[draggable="true"]:active {
-      cursor: grabbing;
-    }
-
-    .inline-smile, .inline-cry, .inline-flat, .inline-joycry {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.8em;
-      line-height: 1;
-      vertical-align: middle;
-      height: 0.9em;
-      margin: 0 2px;
-    }
-    .inline-smile, .inline-cry, .inline-flat { width: 0.6em; }
-    .inline-joycry { width: 1.2em; }
-
-    .inline-smile .eq, .inline-cry .eq, .inline-flat .eq, .inline-joycry .eq {
-      display: block;
-      transform: rotate(90deg);
-      transform-origin: center center;
-      line-height: 1;
-      margin-bottom: -0.2em;
-    }
-    .inline-smile .paren, .inline-cry .paren {
-      display: block;
-      transform: rotate(90deg);
-      transform-origin: center center;
-      line-height: 1;
-      margin-top: -0.2em;
-    }
-    .inline-flat .pipe {
-      display: block;
-      transform: rotate(90deg);
-      transform-origin: center center;
-      line-height: 1;
-      margin-top: -0.2em;
-    }
-    .inline-joycry .mouth-char {
-      display: block;
-      font-size: inherit;
-      line-height: 1;
-      transform: rotate(90deg);
-      transform-origin: center center;
-      margin-top: -0.2em;
-      font-family: serif;
-    }
-
-    .pseh-left .page-source-edit-title {
-      font-weight: bold;
-      color: #fff;
-      font-size: 18px;
-    }
-    .pseh-left .page-source-edit-title .inline-smile {
-      transform: scale(0.9);
-      transform-origin: left center;
-      margin-right: 5px;
-      display: inline-flex;
-    }
-
-    .ed-activity-bar {
-      width: 48px;
-      background: #333333;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding-top: 8px;
-      flex-shrink: 0;
-    }
-    .ed-activity-item {
-      width: 48px;
-      height: 48px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      color: #858585;
-      cursor: pointer;
-      border-left: 2px solid transparent;
-      transition: color 0.2s;
-    }
-    .ed-activity-item:hover {
-      color: #fff;
-    }
-    .ed-activity-item.active {
-      color: #fff;
-      border-left-color: #007acc;
-    }
-
-    .ed-sidebar-view { display: none; flex-direction: column; height: 100%; }
-    .ed-sidebar-view.active { display: flex; }
-
-    .ed-comp-group {
-      padding: 12px 16px 4px;
-      font-size: 11px;
-      color: #888;
-      text-transform: uppercase;
-      font-weight: bold;
-    }
-    .ed-comp-btn {
-      display: block;
       width: 100%;
-      text-align: left;
-      background: transparent;
-      border: none;
-      padding: 8px 16px;
-      color: #ccc;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .ed-comp-btn:hover {
-      background: #2d2d2d;
-      color: #fff;
-    }
-
-    .ed-right-sidebar {
-      width: 260px;
-      flex-shrink: 0;
-      background: #1e1e1e;
-      border-left: 1px solid #333;
-      display: none;
-      transition: width 0.2s;
-    }
-    .ed-right-sidebar.open {
-      display: block;
-    }
-    .dock-split {
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
       overflow: hidden;
-      display: flex;
     }
 
     .dock-panel {
       display: flex;
       flex-direction: column;
+      width: 100%;
       height: 100%;
+      min-width: 0;
       min-height: 0;
-      background: #1e1e1e;
-      position: relative;
+      overflow: hidden;
     }
 
     .dock-content {
       flex: 1;
       display: flex;
-      min-height: 0;
       position: relative;
+      min-width: 0;
+      min-height: 0;
     }
 
     .dock-tab-content {
+      position: absolute;
+      inset: 0; 
       display: flex;
       flex-direction: column;
-      width: 100%;
-      height: 100%;
+      min-width: 0;
       min-height: 0;
     }
 
-    .page-source-edit-editor,
-    .page-source-edit-editor .CodeMirror,
-    .page-source-edit-editor .CodeMirror-scroll {
+    .page-source-edit-editor {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      min-height: 0;
+      background: #1e1e1e;
+    }
+
+    .page-source-edit-editor .CodeMirror {
+      flex: 1;
+      width: 100% !important;
       height: 100% !important;
-      min-height: 0 !important;
+      min-width: 0;
+    }
+
+    .page-source-edit-editor .CodeMirror-scroll {
+      width: 100% !important;
+      height: 100% !important;
       max-height: none !important;
+      min-height: none !important;
     }
   </style>
 </head>
