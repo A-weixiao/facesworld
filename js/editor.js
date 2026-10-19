@@ -588,8 +588,7 @@
     if (compBox) {
       if (!compIframeEl) {
         compIframeEl = document.createElement('iframe');
-        // 注意路径，如果在独立域名下，这里用绝对路径 /components.html 也可以，但请确保路径正确
-        compIframeEl.src = '/editor/components.html'; 
+        compIframeEl.src = '/components'; 
         compIframeEl.style.width = '100%'; 
         compIframeEl.style.height = '100%'; 
         compIframeEl.style.border = 'none';
