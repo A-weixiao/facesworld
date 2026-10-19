@@ -33,17 +33,12 @@ const SITES = {
   'facesworld.gn0.cc': {
     envKey: 'MAIN_HOST',
     type: 'main',
-    excludes: ['sandbox', 'drafts', 'editor']
+    excludes: ['sandbox', 'drafts']
   },
   'sandbox.facesworld.gn0.cc': {
     envKey: 'SANDBOX_HOST',
     type: 'sub',
     dir: 'sandbox'
-  },
-  'editor.facesworld.gn0.cc': {
-    envKey: 'EDITOR_HOST',
-    type: 'sub',
-    dir: 'editor' 
   }
 };
 

@@ -1220,44 +1220,80 @@
 // 子模块：源代码展示 + 编辑器跳转
 // ============================================================
 
+// js/page-actions.js 里的 source 模块
 (function() {
   'use strict';
   window.fw = window.fw || {};
   window.fw.pageActions = window.fw.pageActions || {};
 
   function register(ctx) {
+    const fw = window.fw;
+    const container = ctx.container;
     const pagePath = ctx.pagePath;
+    const closeAllBlocks = ctx.closeAllBlocks;
 
-    // 1. 展示源代码逻辑（保持不变）
-    const sourceBtn   = document.getElementById('paSource');
-    const sourceBlock = document.getElementById('paSourceBlock');
-    const sourcePre   = document.getElementById('paSourcePre');
+    const btnSource = document.getElementById('paSource');     // 展示源代码按钮
+    const btnEdit = document.getElementById('paSourceEdit');   // 编辑源代码按钮（如果是草稿）
+
+    // ==========================================
+    // 1. 展示源代码面板 (只读)
+    // ==========================================
+    const sourceBlock = document.createElement('div');
+    sourceBlock.className = 'page-source-block';
+    sourceBlock.id = 'paSourceBlock';
+    sourceBlock.hidden = true;
+    sourceBlock.innerHTML = `
+      <div class="page-source-header">
+        <span>页面源代码</span>
+        <div class="page-source-actions">
+          <button type="button" class="page-source-copy" id="paSourceCopy">复制</button>
+          <button type="button" class="page-source-close" id="paSourceClose">✕</button>
+        </div>
+      </div>
+      <pre class="page-source-pre" id="paSourcePre">正在加载…</pre>
+    `;
+    container.appendChild(sourceBlock);
+
+    const sourcePre = document.getElementById('paSourcePre');
+    const sourceCopy = document.getElementById('paSourceCopy');
     const sourceClose = document.getElementById('paSourceClose');
     let sourceLoaded = false;
 
-    if (sourceBtn) {
-      sourceBtn.addEventListener('click', function() {
+    if (btnSource) {
+      btnSource.addEventListener('click', async function() {
         const willOpen = sourceBlock.hidden;
-        ctx.closeAllBlocks('paSourceBlock');
-        if (!willOpen) {
-          sourceBlock.hidden = true;
+        closeAllBlocks('paSourceBlock');
+        if (!willOpen) { sourceBlock.hidden = true; return; }
+        sourceBlock.hidden = false;
+
+        if (sourceLoaded) return;
+        sourcePre.textContent = '正在加载…';
+        
+        try {
+          const r = await fetch('/api/page-source?path=' + encodeURIComponent(pagePath));
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const text = await r.text();
+          sourcePre.textContent = text;
+          sourceLoaded = true;
+        } catch (e) {
+          sourcePre.textContent = '加载失败：' + e.message;
+        }
+      });
+    }
+
+    if (sourceCopy) {
+      sourceCopy.addEventListener('click', function() {
+        const text = sourcePre.textContent || '';
+        if (!text || text === '正在加载…') {
+          fw.ui.alert('暂无内容可复制', { type: 'warn' });
           return;
         }
-        sourceBlock.hidden = false;
-        if (sourceLoaded) return;
-
-        sourcePre.textContent = '正在加载…';
-        (async function() {
-          try {
-            const r = await fetch('/api/page-source?path=' + encodeURIComponent(pagePath));
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            const text = await r.text();
-            sourcePre.textContent = text;
-            sourceLoaded = true;
-          } catch (e) {
-            sourcePre.textContent = '加载失败：' + e.message;
-          }
-        })();
+        fw.util.copyText(text).then(() => {
+          sourceCopy.textContent = '已复制';
+          setTimeout(() => { sourceCopy.textContent = '复制'; }, 1500);
+        }).catch(() => {
+          fw.ui.alert('复制失败，请手动选中复制', { type: 'error' });
+        });
       });
     }
 
@@ -1267,15 +1303,92 @@
       });
     }
 
-    // 2. 编辑源代码逻辑（改为跳转）
-    const editBtn = document.getElementById('paSourceEdit');
-    if (editBtn) {
-      editBtn.addEventListener('click', function(e) {
-        e.preventDefault();
-        // 跳转到独立的编辑器页面
-        window.location.href = 'https://editor.facesworld.gn0.cc/?path=' + encodeURIComponent(pagePath);
-      });
-    }
+    // ==========================================
+    // 2. 极简编辑面板 (草稿专属)
+    // ==========================================
+    if (!btnEdit) return; // 如果没有编辑按钮（比如在正式页面），就结束
+
+    const editPanel = document.createElement('div');
+    editPanel.className = 'page-source-edit-panel';
+    editPanel.id = 'paSourceEditPanel';
+    editPanel.hidden = true;
+    editPanel.innerHTML = `
+      <div class="page-source-edit-header">
+        <span class="page-source-edit-title">轻量编辑 · ${fw.esc(pagePath)}</span>
+        <div class="page-source-edit-actions">
+          <span class="page-source-edit-status" id="paSourceEditStatus"></span>
+          <button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>
+          <button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>
+        </div>
+      </div>
+      <textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false" style="min-height: 500px; width: 100%; font-family: monospace; font-size: 14px; padding: 10px;"></textarea>
+    `;
+    container.appendChild(editPanel);
+
+    const textarea = document.getElementById('paSourceEditTextarea');
+    const statusEl = document.getElementById('paSourceEditStatus');
+    const closeBtn = document.getElementById('paSourceEditClose');
+    const saveBtn = document.getElementById('paSourceEditSave');
+
+    let isLoaded = false;
+
+    btnEdit.addEventListener('click', async function() {
+      const willOpen = editPanel.hidden;
+      closeAllBlocks('paSourceEditPanel');
+      if (!willOpen) { editPanel.hidden = true; return; }
+      editPanel.hidden = false;
+
+      if (isLoaded) return;
+      
+      statusEl.textContent = '加载中…';
+      try {
+        const res = await fetch('/api/page-content?path=' + encodeURIComponent(pagePath), { credentials: 'same-origin' });
+        const data = await res.json();
+        if (res.ok) {
+          // 对于编辑模式，我们只提取可编辑区域，或者直接显示全文
+          // 这里为了极简，直接显示返回的 content（这由用户设置决定是否带框架）
+          textarea.value = data.content;
+          statusEl.textContent = '已加载';
+          isLoaded = true;
+        } else {
+          statusEl.textContent = '加载失败';
+        }
+      } catch (e) {
+        statusEl.textContent = '网络错误';
+      }
+    });
+
+    closeBtn.addEventListener('click', () => { editPanel.hidden = true; });
+
+    saveBtn.addEventListener('click', async function() {
+      saveBtn.disabled = true;
+      saveBtn.textContent = '保存中…';
+      statusEl.textContent = '';
+      
+      try {
+        const res = await fetch('/api/page-content', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: pagePath, content: textarea.value })
+        });
+        
+        const data = await res.json();
+        if (res.ok) {
+          statusEl.textContent = '已保存';
+          fw.ui.alert('保存成功。约 1 分钟后重新部署生效。', { type: 'success' });
+        } else {
+          statusEl.textContent = '保存失败';
+          fw.ui.alert('保存失败：' + (data.error || '未知错误'), { type: 'error' });
+        }
+      } catch (e) {
+        statusEl.textContent = '网络错误';
+        fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '保存';
+      }
+    });
   }
 
   window.fw.pageActions.source = { register: register };
