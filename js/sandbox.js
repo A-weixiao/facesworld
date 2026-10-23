@@ -14,6 +14,20 @@
   const esc = fw.esc;
   const statsEl     = document.getElementById('sbStats');
   const searchInput = document.getElementById('sbSearch');
+  const targetSelect = document.getElementById('sbTarget');
+  const targetRow    = document.getElementById('sbTargetRow');
+
+  function initTargetSelect() {
+    if (!targetSelect || !targetRow) return;
+    const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+    if (cu && cu.is_owner) {
+      targetRow.hidden = false;
+    }
+  }
+  if (window.fw.rolesReady) {
+    window.fw.rolesReady.then(initTargetSelect);
+  }
+  window.addEventListener('authchange', initTargetSelect);
 
   const STATUS_LABEL = {
     pending:  '待审',

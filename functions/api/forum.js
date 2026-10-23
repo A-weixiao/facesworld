@@ -31,7 +31,7 @@ function normalizePath(p) {
 }
 
 function isValidPath(p) {
-  return /^(?:drafts\/|sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
+  return /^(?:drafts\/|sandbox\/|download\/|admin\/|other\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
 }
 
 // 从评论内容提取 @ 提及，去重后最多返回 MAX_MENTION_NOTIFY 个用户名

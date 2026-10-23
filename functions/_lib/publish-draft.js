@@ -59,7 +59,12 @@ export async function publishDraft(env, token, draftPath, user, context) {
   const isEditCopy = !!editMatch;
 
   const fileName = isEditCopy ? editMatch[1] + '.html' : rawName;
-  const targetPath = fileName;
+
+  // 目标站。main 写根目录，子站写对应前缀。编辑副本不写入子站——
+  // 目前 edit-copy 流程只从主站页面创建，target 恒为 main。
+  const targetSite = record.target || 'main';
+  const targetPrefix = (targetSite === 'main') ? '' : (targetSite + '/');
+  const targetPath = targetPrefix + fileName;
   const targetFullPath = '/' + targetPath;
 
   const targetMeta = await getFileMeta(token, targetPath);

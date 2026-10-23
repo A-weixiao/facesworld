@@ -28,6 +28,7 @@
   const themeTitleInput    = document.getElementById('sbThemeTitle');
   const themeSubtitleInput = document.getElementById('sbThemeSubtitle');
   const themeSelect        = document.getElementById('sbTheme');
+  const targetSelect       = document.getElementById('sbTarget');
 
   function api(path, opts) {
     opts = opts || {};
@@ -60,6 +61,21 @@
       .catch(function () {});
   }
   loadThemes();
+
+  // 目标站下拉仅站长可见。非站长保持 hidden。
+  function initTargetSelect() {
+    if (!targetSelect) return;
+    const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+    if (cu && cu.is_owner) {
+      targetSelect.hidden = false;
+      const wrap = targetSelect.closest('.sb-form-row');
+      if (wrap) wrap.hidden = false;
+    }
+  }
+  if (window.fw.rolesReady) {
+    window.fw.rolesReady.then(initTargetSelect);
+  }
+  window.addEventListener('authchange', initTargetSelect);
 
   // 类型切换
   sbTypeRadios.forEach(function (r) {
@@ -174,6 +190,10 @@
       title: title,
       tags: tags
     }, themePayload);
+
+    if (type === 'page' && targetSelect && !targetSelect.hidden) {
+      payload.target = targetSelect.value || 'main';
+    }
 
     if (type === 'page' && themeSelect) {
       payload.theme = themeSelect.value;

@@ -478,6 +478,17 @@ export async function onRequest(context) {
         return json({ error: '文件名不合法' }, 400, cors);
       }
 
+      // 目标站。仅站长可指定子站，普通用户固定为 main。
+      // 子站页面在发布时写入对应目录前缀，草稿文件本身仍保存在 drafts/。
+      const VALID_TARGETS = ['main', 'sandbox', 'download', 'admin', 'other'];
+      let targetSite = String(body.target || 'main').trim();
+      if (VALID_TARGETS.indexOf(targetSite) === -1) {
+        return json({ error: '目标站不合法' }, 400, cors);
+      }
+      if (targetSite !== 'main' && !user.is_owner) {
+        return json({ error: '只有站长可以指定子站' }, 403, cors);
+      }
+
       const finalName = /\.html?$/i.test(fileName) ? fileName : fileName + '.html';
       const draftPath = DRAFTS_DIR + '/' + finalName;
       const baseName  = finalName.replace(/\.html?$/i, '');
@@ -516,7 +527,8 @@ export async function onRequest(context) {
         status: 'revision',
         author: user.username,
         authorId: user.id,
-        theme: theme
+        theme: theme,
+        target: targetSite
       };
 
       await upsertDraft(env, entry);
