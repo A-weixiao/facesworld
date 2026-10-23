@@ -1,5 +1,5 @@
-// GET /api/review-list —— 待审核项（草稿 + 图片 + 举报）
-// 仅管理员 / 站长可见
+// GET /api/review-list —— 待审核项汇总（草稿 / 图片 / 标签 / 举报）
+// 权限：仅管理员 / 站长
 
 import { json, requireModerator } from '../_lib/auth.js';
 import { listDrafts } from '../_lib/drafts.js';
@@ -12,6 +12,9 @@ export async function onRequestGet(context) {
 
   try {
     // 草稿审核
+    //
+    // draft_reviews 表仅存路径与作者，标题与标签存于 drafts 表。此处先
+    // 拉取待审记录，再一次性查出对应标题，避免逐条查询。
     let drafts = [];
     try {
       const rows = await env.DB.prepare(

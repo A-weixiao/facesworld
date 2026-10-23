@@ -1,7 +1,7 @@
 // POST /api/review-decision
-// { type: 'draft'|'file', path, decision: 'approve'|'reject', reason? }
-// 审核员通过或拒绝草稿 / 上传的图片
-// 原 file-review-decision.js 已合并到此
+//   { type: 'draft'|'file', path, decision: 'approve'|'reject', reason? }
+// 权限：管理员 / 站长
+// 用途：通过或拒绝草稿审核与图片审核
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
@@ -36,8 +36,8 @@ export async function onRequestPost(context) {
     return json({ error: 'decision 必须是 approve 或 reject' }, 400);
   }
 
-  // draft: path = drafts/xxx.html
-  // file:  path = local--files-pending/xxx
+  // 草稿 path 形如 drafts/xxx.html，图片 path 形如
+  // local--files-pending/xxx
   const rawPath = String(body.path || body.pendingPath || '').trim().replace(/^\//, '');
 
   if (type === 'draft') {
@@ -71,12 +71,12 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
     if (!isOwner && !isAdmin) {
       return json({ error: '只有管理员或站长可以审核' }, 403);
     }
-    // 不能审核自己的（站长例外）
+    // 不能审核自己的草稿，站长例外
     if (review.author_id === user.id && !isOwner) {
       return json({ error: '不能审核自己的草稿' }, 403);
     }
 
-    // 标题去掉"（编辑副本）"后缀
+    // 标题去掉"（编辑副本）"后缀，供通知与日志展示
     let draftTitle = draftPath;
     try {
       const rec = await getDraft(env, draftPath);
@@ -108,7 +108,7 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
       return json({ success: true, decision: 'reject' });
     }
 
-    // approve
+    // approve：调用 publishDraft 完成发布
     const token = await getInstallationToken(env);
 
     const authorRow = await env.DB.prepare(
@@ -145,7 +145,7 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
         overwrite: result.overwrite || false
       });
     } catch (err) {
-      // 发布失败：审核记录回滚为 pending
+      // 发布失败时，审核记录回滚至 pending，允许再次审核
       await env.DB.prepare(
         'UPDATE draft_reviews SET status = ?, decided_by = NULL, decided_at = NULL WHERE draft_path = ?'
       ).bind('pending', draftPath).run();
@@ -188,6 +188,7 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
     const now = Date.now();
 
     if (decision === 'reject') {
+      // 拒绝时删除待审文件
       try {
         const pm = await getFileMeta(token, pendingPath);
         if (pm) await deleteFile(token, pendingPath, 'Reject: ' + pendingPath, pm.sha);
@@ -220,8 +221,8 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
       return json({ error: '正式目录已有同名文件，无法通过' }, 409);
     }
 
-    // 用 Contents API 返回的 base64 content 搬运
-    // 上传上限 5MB，GitHub 会在 meta.content 里返回完整 base64
+    // 以 Contents API 返回的 base64 内容搬运文件。
+    // 上传上限 5MB，GitHub 在 meta.content 中返回完整 base64。
     const meta = await getFileMeta(token, pendingPath);
     if (!meta || !meta.content) {
       return json({ error: '无法读取待审核文件' }, 500);
@@ -235,7 +236,7 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
       'Approve file: ' + review.final_name + ' (by ' + user.username + ')'
     );
 
-    // 记录文件归属（用于"我的图片"、图片举报、批量清理等）
+    // 记录文件归属，供"我的图片"、图片举报、批量清理等功能使用
     try {
       await env.DB.prepare(
         'INSERT OR REPLACE INTO local_files ' +
@@ -268,8 +269,8 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
       targetName: review.final_name
     });
 
-    // 清掉当前边缘节点的图片列表缓存
-    // 注意：只清本节点，其他节点要等 TTL 过期（15 秒）
+    // 清除当前边缘节点的图片列表缓存。
+    // 仅清当前节点，其他节点待 15 秒 TTL 过期后刷新。
     try {
       const cache = caches.default;
       const origin = new URL(request.url).origin;

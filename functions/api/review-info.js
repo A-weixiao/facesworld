@@ -1,9 +1,8 @@
 // GET /api/review-info?type=draft|file&path=xxx
-// 返回审核详情
-//   · 站长 / 管理员：完整信息 + canReview
-//   · 作者 / 上传者本人（非管理员）：只看状态
-//   · 其他登录用户：无权限
-// 原 image-review-info.js 已合并到此
+// 权限：登录用户。按角色返回不同视图：
+//   · 站长 / 管理员        完整信息 + canReview 标记
+//   · 作者 / 上传者本人     仅返回状态
+//   · 其他登录用户          无权限
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getDraft } from '../_lib/drafts.js';
@@ -51,9 +50,11 @@ async function handleDraftInfo(context, user, draftPath) {
     const status = review ? review.status : null;
     const pending = status === 'pending';
 
+    // 审核权限：审核员，且不能审核自己的草稿（站长例外）
     const canReview = pending && isModerator && (!isAuthor || isOwner);
 
     if (isModerator) {
+      // 标题与标签需从 drafts 表查询
       let title = draftPath;
       let tags = [];
       if (review) {

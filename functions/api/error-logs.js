@@ -1,5 +1,6 @@
 // GET /api/error-logs?source=xxx&limit=100
 // 权限：仅站长
+// 用途：查询服务端错误日志，并返回最近 24 小时按来源统计的分布
 
 import { json, requireOwner } from '../_lib/auth.js';
 
@@ -41,7 +42,7 @@ export async function onRequestGet(context) {
       };
     });
 
-    // 顺便统计每个 source 最近 24 小时的条数
+    // 最近 24 小时各来源的错误条数
     const stats = await env.DB.prepare(
       'SELECT source, COUNT(*) AS c FROM error_logs ' +
       'WHERE created_at > ? GROUP BY source ORDER BY c DESC LIMIT 20'

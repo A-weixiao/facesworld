@@ -1,5 +1,6 @@
 // GET /api/admin-logs?action=xxx&actorId=123&limit=100
 // 权限：管理员 / 站长
+// 用途：查询管理员操作日志
 
 import { json, requireModerator } from '../_lib/auth.js';
 
