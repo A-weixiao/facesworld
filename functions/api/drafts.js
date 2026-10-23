@@ -1,6 +1,6 @@
 // GET  /api/drafts  列出所有草稿（D1）
 // POST /api/drafts  创建草稿（D1 + GitHub 文件）
-// 草稿 HTML 文件仍写 GitHub drafts/ 目录
+// 权限：GET 公开；POST 需登录（指定非 main 目标站时需站长）
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
@@ -12,8 +12,12 @@ import {
 
 const DRAFTS_DIR = 'drafts';
 
+// 目标站白名单。main 写根目录，其余写对应前缀目录。
+// 子站页面仅站长可创建。
+const VALID_TARGETS = ['main', 'sandbox', 'download', 'admin', 'other'];
+
 // ============================================================
-// 板式 CSS / 预览页生成器
+// HTML 工具
 // ============================================================
 
 function escHtml(s) {
@@ -22,87 +26,114 @@ function escHtml(s) {
   });
 }
 
-// 生成 xxx.css 初始内容：元数据注释头 + 空主题块
-function buildThemeCss(themeId, meta) {
-  return [
-    '/*',
-    ' * @theme-image: ' + meta.themeImage,
-    ' * @theme-category: ' + meta.themeCategory,
-    ' * @theme-desc: ' + (meta.themeDesc || ''),
-    ' * @theme-title: ' + meta.themeTitle,
-    ' * @theme-subtitle: ' + (meta.themeSubtitle || ''),
-    ' */',
-    '',
-    '[data-theme="' + themeId + '"] {',
-    '  /* 请输入文本 */',
-    '}'
-  ].join('\n');
+// 把标题中的 =) =( =| =∫ 转为内联表情 HTML
+//
+// 仅用于 <page-title> 内部。<title> 标签内不能放 HTML，因此 <title>
+// 使用纯文本转义后的标题。
+function renderFaceInTitle(escapedTitle) {
+  return escapedTitle.replace(/=(\)|\(|\||∫)/g, function(m, sym) {
+    if (sym === ')') {
+      return '<span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span>';
+    }
+    if (sym === '(') {
+      return '<span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span>';
+    }
+    if (sym === '|') {
+      return '<span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span>';
+    }
+    if (sym === '∫') {
+      return '<span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span>';
+    }
+    return m;
+  });
 }
 
-// 生成 xxx.css.html 预览页
+// ============================================================
+// 板式相关文件的生成
+// ============================================================
+
+// 生成板式 CSS 的初始内容：元数据注释头 + 空主题块
+function buildThemeCss(themeId, meta) {
+  return `/*
+ * @theme-image: ${meta.themeImage}
+ * @theme-category: ${meta.themeCategory}
+ * @theme-desc: ${meta.themeDesc || ''}
+ * @theme-title: ${meta.themeTitle}
+ * @theme-subtitle: ${meta.themeSubtitle || ''}
+ */
+
+[data-theme="${themeId}"] {
+  /* 请输入文本 */
+}
+`;
+}
+
+// 生成板式预览页（drafts/xxx.css.html）
+//
+// 预览页供作者编辑 CSS 时实时查看效果。作者访问时渲染编辑器，
+// 非作者访问时仅显示 CSS 源码。
 function buildThemePreviewHtml(themeId, meta) {
   const titleEsc = escHtml(meta.themeTitle);
   const subtitleEsc = escHtml(meta.themeSubtitle || '');
-  const S = '<' + 'script';
-  const E = '<' + '/' + 'script' + '>';
 
-  return [
-    '<!DOCTYPE html>',
-    '<html lang="zh-CN" data-theme="' + themeId + '"',
-    '      data-header-title="' + titleEsc + '"',
-    '      data-header-subtitle="' + subtitleEsc + '">',
-    '<head>',
-    '  <meta charset="UTF-8">',
-    '  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">',
-    '  <title>' + titleEsc + ' · Face\'s World维基</title>',
-    '  ' + S + ' src="/js/theme-init.js">' + E,
-    '  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>',
-    '  <link rel="stylesheet" href="/css/common.css">',
-    '  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
-    '  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">',
-    '  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">',
-    '  <link rel="manifest" href="/site.webmanifest">',
-    '  <link rel="stylesheet" href="/css/' + themeId + '.css">',
-    '</head>',
-    '<body>',
-    '  <aside class="left-sidebar" id="leftSidebar"></aside>',
-    '  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">',
-    '    <span class="hamburger-box">',
-    '      <span class="hamburger-line"></span>',
-    '      <span class="hamburger-line"></span>',
-    '      <span class="hamburger-line"></span>',
-    '    </span>',
-    '  </button>',
-    '  <div class="wiki-wrapper">',
-    '    <header class="site-header"></header>',
-    '    <div class="page-container">',
-    '      <div class="region-content" id="themeContent">',
-    '        <div class="page-title">' + titleEsc + '</div>',
-    '        <p>正在加载…</p>',
-    '      </div>',
-    '    </div>',
-    '    <footer class="site-footer"></footer>',
-    '  </div>',
-    '  ' + S + ' src="/js/core.js">' + E,
-    '  ' + S + ' src="/js/layout-sites.js">' + E,
-    '  ' + S + ' src="/js/layout.js">' + E,
-    '  ' + S + ' src="/js/content.js">' + E,
-    '  ' + S + ' src="/js/account.js">' + E,
-    '  ' + S + ' src="/js/theme-editor.js">' + E,
-    '</body>',
-    '</html>',
-  ].join('\n');
+  return `<!DOCTYPE html>
+<html lang="zh-CN" data-theme="${themeId}"
+      data-header-title="${titleEsc}"
+      data-header-subtitle="${subtitleEsc}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>${titleEsc} · Face's World维基</title>
+  <script src="/js/theme-init.js"></script>
+  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/css/${themeId}.css">
+</head>
+<body>
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+    <div class="page-container">
+      <div class="region-content" id="themeContent">
+        <div class="page-title">${titleEsc}</div>
+        <p>正在加载…</p>
+      </div>
+    </div>
+    <footer class="site-footer"></footer>
+  </div>
+  <script src="/js/core.js"></script>
+  <script src="/js/layout-sites.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/content.js"></script>
+  <script src="/js/account.js"></script>
+  <script src="/js/theme-editor.js"></script>
+</body>
+</html>
+`;
 }
 
-// 生成 drafts/theme-xxx —— 板式展示页
-// 正文是固定模板，作者不能改
+// 生成板式展示页（drafts/theme-xxx.html）
+//
+// 展示页正文为固定模板，作者不可修改。上线后该页面被复制到根目录，
+// 作为板式总览中的预览页。
 function buildThemeShowcaseHtml(themeId, meta) {
   const titleEsc = escHtml(meta.themeTitle);
   const subtitleEsc = escHtml(meta.themeSubtitle || '');
   const imageEsc = escHtml(meta.themeImage);
-  const S = '<' + 'script';
-  const E = '<' + '/' + 'script' + '>';
 
+  // 展示页正文为 100 余行纯静态 HTML，无变量插值。此处保留数组 join
+  // 而非模板字符串，以便逐行阅读与修改。
   const bodyContent = [
     '        <div class="scp-image-block block-right">',
     '          <div class="image-wrap">',
@@ -205,87 +236,66 @@ function buildThemeShowcaseHtml(themeId, meta) {
     '        </div>'
   ].join('\n');
 
-  return [
-    '<!DOCTYPE html>',
-    '<html lang="zh-CN" data-theme="' + themeId + '"',
-    '      data-header-title="' + titleEsc + '"',
-    '      data-header-subtitle="' + subtitleEsc + '">',
-    '<head>',
-    '  <meta charset="UTF-8">',
-    '  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">',
-    '  <title>' + titleEsc + '板式 · Face\'s World维基</title>',
-    '  ' + S + ' src="/js/theme-init.js">' + E,
-    '  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>',
-    '  <link rel="stylesheet" href="/css/common.css">',
-    '  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
-    '  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">',
-    '  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">',
-    '  <link rel="manifest" href="/site.webmanifest">',
-    '  <link rel="stylesheet" href="/css/' + themeId + '.css">',
-    '</head>',
-    '<body>',
-    '  <aside class="left-sidebar" id="leftSidebar"></aside>',
-    '  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">',
-    '    <span class="hamburger-box">',
-    '      <span class="hamburger-line"></span>',
-    '      <span class="hamburger-line"></span>',
-    '      <span class="hamburger-line"></span>',
-    '    </span>',
-    '  </button>',
-    '  <div class="wiki-wrapper">',
-    '    <header class="site-header"></header>',
-    '    <div class="page-container">',
-    '      <div class="region-content">',
-    bodyContent,
-    '      </div>',
-    '    </div>',
-    '    <footer class="site-footer"></footer>',
-    '  </div>',
-    '  ' + S + ' src="/js/core.js">' + E,
-    '  ' + S + ' src="/js/layout-sites.js">' + E,
-    '  ' + S + ' src="/js/layout.js">' + E,
-    '  ' + S + ' src="/js/content.js">' + E,
-    '  ' + S + ' src="/js/account.js">' + E,
-    '</body>',
-    '</html>'
-  ].join('\n');
+  return `<!DOCTYPE html>
+<html lang="zh-CN" data-theme="${themeId}"
+      data-header-title="${titleEsc}"
+      data-header-subtitle="${subtitleEsc}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>${titleEsc}板式 · Face's World维基</title>
+  <script src="/js/theme-init.js"></script>
+  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/css/${themeId}.css">
+</head>
+<body>
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+    <div class="page-container">
+      <div class="region-content">
+${bodyContent}
+      </div>
+    </div>
+    <footer class="site-footer"></footer>
+  </div>
+  <script src="/js/core.js"></script>
+  <script src="/js/layout-sites.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/content.js"></script>
+  <script src="/js/account.js"></script>
+</body>
+</html>
+`;
 }
 
-// 把标题里的 =) =( =| =∫ 转成脸图案的 HTML
-// 只在 <page-title> 里用 —— <title> 标签里不能放 HTML
-function renderFaceInTitle(escapedTitle) {
-  return escapedTitle.replace(/=(\)|\(|\||∫)/g, function(m, sym) {
-    if (sym === ')') {
-      return '<span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span>';
-    }
-    if (sym === '(') {
-      return '<span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span>';
-    }
-    if (sym === '|') {
-      return '<span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span>';
-    }
-    if (sym === '∫') {
-      return '<span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span>';
-    }
-    return m;
-  });
-}
+// ============================================================
+// 普通草稿的生成
+// ============================================================
 
+// 生成草稿页 HTML。title 中的 HTML 标签先被剥离，再转义。
+// theme 为空时使用默认板式（data-theme="dark"，允许用户切换深浅）。
+// theme 非空时写入 data-theme 并加载对应 CSS。
 function buildDraftHtml(title, theme) {
   const plainTitle = String(title || '').replace(/<[^>]*>/g, '');
-  const titleEsc = plainTitle.replace(/[&<>"']/g, function(c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-  });
+  const titleEsc = escHtml(plainTitle);
 
-  // theme 为空 → 默认板式（data-theme="dark"，允许用户切深浅）
-  // theme 非空 → 特殊板式，写 data-theme 并加载对应 CSS
   const themeId = theme ? String(theme).trim() : 'dark';
   const themeLink = theme
     ? `  <link rel="stylesheet" href="/css/${themeId}.css">\n`
     : '';
-
-  const S = '<' + 'script';
-  const E = '<' + '/' + 'script' + '>';
 
   return `<!DOCTYPE html>
 <html lang="zh-CN" data-theme="${themeId}">
@@ -294,7 +304,7 @@ function buildDraftHtml(title, theme) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>${titleEsc} · Face's World维基</title>
   <meta name="description" content="Face's World维基 - ${titleEsc}">
-  ${S} src="/js/theme-init.js">${E}
+  <script src="/js/theme-init.js"></script>
   <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/common.css">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -330,17 +340,21 @@ ${themeLink}  <!-- STYLE_START -->
     <footer class="site-footer"></footer>
   </div>
 
-  ${S} src="/js/core.js">${E}
-  ${S} src="/js/layout-sites.js">${E}
-  ${S} src="/js/layout.js">${E}
-  ${S} src="/js/content.js">${E}
-  ${S} src="/js/account.js">${E}
-  ${S} src="/js/page-actions.js">${E}
+  <script src="/js/core.js"></script>
+  <script src="/js/layout-sites.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/content.js"></script>
+  <script src="/js/account.js"></script>
+  <script src="/js/page-actions.js"></script>
   <!-- SCRIPT_START -->
   <!-- SCRIPT_END -->
 </body>
 </html>`;
 }
+
+// ============================================================
+// 工具
+// ============================================================
 
 function formatDate(d) {
   const pad = function(n) { return String(n).padStart(2, '0'); };
@@ -348,7 +362,6 @@ function formatDate(d) {
          ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 
-// CORS 头（sandbox 同源用不上，保留以防跨域调试）
 function corsHeaders(env) {
   return {
     'Access-Control-Allow-Origin': env.SANDBOX_ORIGIN || '*',
@@ -356,6 +369,10 @@ function corsHeaders(env) {
     'Access-Control-Allow-Headers': 'Content-Type'
   };
 }
+
+// ============================================================
+// 主流程
+// ============================================================
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -365,7 +382,6 @@ export async function onRequest(context) {
     return new Response(null, { headers: cors });
   }
 
-  // GET 不需要登录；POST 需要
   const user = await getUserFromRequest(request, env);
   if (request.method !== 'GET' && !user) {
     return json({ error: '请先登录' }, 401, cors);
@@ -435,7 +451,7 @@ export async function onRequest(context) {
 
         const now = formatDate(new Date());
 
-        // 预览页：临时物，不挂标签
+        // 预览页为临时物，不挂标签
         const entry = {
           id: 'draft-' + themeId,
           path: htmlPath,
@@ -448,7 +464,7 @@ export async function onRequest(context) {
         };
         await upsertDraft(env, entry);
 
-        // 板式展示页：正式草稿，挂标签
+        // 展示页为正式草稿，挂标签
         const showcaseEntry = {
           id: 'draft-theme-showcase-' + themeId,
           path: showcasePath,
@@ -479,9 +495,7 @@ export async function onRequest(context) {
       }
 
       // 目标站。仅站长可指定子站，普通用户固定为 main。
-      // 子站页面在发布时写入对应目录前缀，草稿文件本身仍保存在 drafts/。
-      const VALID_TARGETS = ['main', 'sandbox', 'download', 'admin', 'other'];
-      let targetSite = String(body.target || 'main').trim();
+      const targetSite = String(body.target || 'main').trim();
       if (VALID_TARGETS.indexOf(targetSite) === -1) {
         return json({ error: '目标站不合法' }, 400, cors);
       }
@@ -494,12 +508,11 @@ export async function onRequest(context) {
       const baseName  = finalName.replace(/\.html?$/i, '');
       const title     = (body.title || '').trim();
 
-      // 板式：只允许小写字母、数字、连字符；空串表示默认板式
+      // 板式名称仅允许小写字母、数字、连字符；空串表示默认板式
       let theme = String(body.theme || '').trim().toLowerCase();
       if (theme && !/^[a-z0-9-]+$/.test(theme)) {
         return json({ error: '板式名称不合法' }, 400, cors);
       }
-      // "dark" / "light" 是默认板式的内部值，不应作为 theme 传入
       if (theme === 'dark' || theme === 'light') theme = '';
 
       const token = await getInstallationToken(env);
@@ -540,6 +553,6 @@ export async function onRequest(context) {
     return json({ error: 'Method not allowed' }, 405, cors);
 
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500, cors);
+    return json({ error: e.message || String(e) }, 500);
   }
 }

@@ -1,22 +1,21 @@
-// 页面底部工具卡片：编辑 / 讨论 / 评分 / 反向链接 / 作者 / 展示源代码
-// 依赖：core.js / account.js（提供 fw.esc 等）
-// 本文件自包含三个子模块：author / source / rating
-// （原 js/page-actions/* 已合并到此，无需单独引入）
-//
-// 流程：location.pathname → /xxx → 查 /api/pages?path=
-//       D1 里找不到记录时静默退出（用于用户页 / 讨论页 / 搜索页等）
+// 页面底部工具卡片
+// 依赖 core.js / account.js
+// 职责：路径识别、黑名单过滤、卡片容器渲染、迭代导航、编辑与管理员面板
+// 子模块（author / source / rating / tags / rename / history）通过
+// window.fw.pageActions 注册表各自挂载
 
 (function M9_pageActions() {
   'use strict';
 
-  // 【核心修复】如果是被嵌套在 iframe 里（比如实时预览框），直接退出！
-  // 防止预览页面里再次生成“编辑源代码”按钮，造成无限套娃和事件失效。
-  if (window.self !== window.top) {
-    return;
-  }
+  // iframe 中不运行，避免嵌套预览时重复生成按钮
+  if (window.self !== window.top) return;
 
   const esc = window.fw.esc;
   const escapeAttr = window.fw.escapeAttr;
+
+  // ============================================================
+  // 路径计算
+  // ============================================================
 
   let pagePath = location.pathname;
   if (pagePath === '/' || pagePath === '') {
@@ -25,9 +24,9 @@
     pagePath = pagePath + '.html';
   }
 
-  // 沙盒域名下：URL 简洁（/tutorial.html），实际文件在 /sandbox/tutorial.html
-  // 把 API 请求的路径映射回 D1 里的真实路径
-  // 例外：草稿（/drafts/*）已完整，已带 /sandbox/ 的不再映射
+  // 沙盒域名下 URL 采用简洁形态（/tutorial.html），实际文件位于
+  // /sandbox/tutorial.html。此处把 API 请求路径映射回 D1 中的真实路径。
+  // 草稿（/drafts/*）与已带 /sandbox/ 前缀的路径不再映射。
   const isSandboxHost = location.hostname.indexOf('sandbox.') === 0;
   const isDraftPath = /^\/drafts\//.test(pagePath);
   const isSandboxPrefixed = /^\/sandbox\//.test(pagePath);
@@ -35,29 +34,64 @@
     pagePath = '/sandbox' + pagePath;
   }
 
-  // 补上缺失的变量定义
   const isDraft = isDraftPath;
   const fetchUrl = isDraft
     ? '/api/draft-meta?path=' + encodeURIComponent(pagePath.replace(/^\//, ''))
     : '/api/pages?path=' + encodeURIComponent(pagePath);
 
-  // ===== 迭代导航 =====
-  // 命名约定：xxx-1.html / xxx-2.html / xxx-3.html
-  // 检测到当前页是迭代页 → 找到同组的所有页 → 顶部/底部注入导航
+  // ============================================================
+  // 黑名单
+  // ============================================================
+  //
+  // 命中黑名单的路径不显示底部工具卡片与迭代导航。内容由站长维护。
+  // 判断支持精确匹配与前缀匹配。
+  const PAGE_ACTIONS_BLACKLIST = {
+    // 站长自行填写。例：
+    // '/forum.html': 1,
+    // '/search.html': 1,
+    // '/review.html': 1,
+    // '/users/': 'prefix',
+  };
+
+  function isBlacklisted(p) {
+    if (!p) return false;
+    if (PAGE_ACTIONS_BLACKLIST[p] === 1) return true;
+    for (const key in PAGE_ACTIONS_BLACKLIST) {
+      if (PAGE_ACTIONS_BLACKLIST[key] === 'prefix' && p.indexOf(key) === 0) return true;
+    }
+    return false;
+  }
+
+  // ============================================================
+  // 依赖 pages / drafts 记录的按钮
+  // ============================================================
+  //
+  // 页面未收录到索引（record 为空）时，这些按钮统一禁用。其余按钮
+  // （讨论、反向链接、展示源代码）不依赖索引记录，保留可用。
+  const RECORD_DEPENDENT_BUTTONS = [
+    'paRate', 'paEdit', 'paTags', 'paRename', 'paAuthor', 'paHistory'
+  ];
+
+  // ============================================================
+  // 迭代导航
+  // ============================================================
+  //
+  // 命名约定：xxx-part1.html / xxx-part2.html。当前页面匹配该模式时，
+  // 查询同组的所有页面，并在正文顶部与底部注入导航。
+
   function detectIteration() {
-    // 匹配 xxx-part1.html / xxx-part2.html
     const m = pagePath.match(/^(.*?)-part(\d+)\.html?$/i);
     if (!m) return null;
 
-    const base = m[1];          // "xxx"
-    const num = parseInt(m[2], 10); // 1
+    const base = m[1];
+    const num = parseInt(m[2], 10);
     if (!isFinite(num) || num < 1) return null;
 
     return { base: base, num: num };
   }
 
-  // 简单加个内存缓存，防止同一个页面刷新反复查
   const siblingCache = {};
+
   function findSiblings(base) {
     if (siblingCache[base]) return Promise.resolve(siblingCache[base]);
 
@@ -81,7 +115,7 @@
           if (!match) return null;
           return { num: parseInt(match[1], 10), path: item.path, title: item.title || item.path };
         }).filter(Boolean).sort(function (a, b) { return a.num - b.num; });
-        
+
         siblingCache[base] = result;
         return result;
       })
@@ -102,7 +136,6 @@
 
     const nav = '<nav class="iteration-nav" aria-label="迭代导航">' + items + '</nav>';
 
-    // 插到 page-container 顶部
     const container = document.querySelector('.page-container');
     if (container) {
       const region = container.querySelector('.region-content');
@@ -112,7 +145,6 @@
         container.insertAdjacentHTML('afterbegin', nav);
       }
 
-      // 底部也放一份（镜像）
       const footerNav = '<nav class="iteration-nav iteration-nav-bottom" aria-label="迭代导航">' + items + '</nav>';
       if (region) {
         region.insertAdjacentHTML('beforeend', footerNav);
@@ -122,7 +154,12 @@
     }
   }
 
-  // 只在非草稿页跑迭代导航（草稿在沙盒里也生效）
+  // ============================================================
+  // 主流程
+  // ============================================================
+
+  if (isBlacklisted(pagePath)) return;
+
   const iterInfo = detectIteration();
   if (iterInfo) {
     findSiblings(iterInfo.base).then(function (siblings) {
@@ -133,8 +170,28 @@
   fetch(fetchUrl)
     .then(function(r) { return r.json(); })
     .then(function(resp) {
+      // API 返回 4xx 时视为该路径不适合显示工具卡片，静默退出。
+      // 覆盖 /users/*、/forum 等被 path 正则拒绝的路径。
+      if (resp && resp.error) return;
+
       const record = isDraft ? (resp && resp.record) : (resp && resp.page);
-      if (!record) return;
+      const recordIsEmpty = !record;
+
+      // 页面未收录时以空壳记录兜底，避免后续代码访问 undefined 字段。
+      // _isEmpty 字段标记该状态，主入口据此禁用依赖记录的操作按钮。
+      const safeRecord = record || {
+        path: pagePath,
+        title: '',
+        tags: [],
+        author: '',
+        authorId: null,
+        coAuthors: [],
+        moveVotes: [],
+        moveVoteTarget: null,
+        allowMoveByAdmin: false,
+        lastMovedAt: 0,
+        _isEmpty: true
+      };
 
       const container = document.querySelector('.page-container');
       if (!container) return;
@@ -216,6 +273,7 @@
 
       container.insertAdjacentHTML('beforeend', html);
 
+      // 其他脚本可注册额外的编辑操作按钮。当前无调用方，保留扩展点。
       (function injectExtraEditActions() {
         const extra = window.fw.pageExtraEditActions;
         if (!Array.isArray(extra) || !extra.length) return;
@@ -247,15 +305,28 @@
         });
       }
 
-      // 派发到各子模块
+      // record 为空时禁用依赖记录的按钮。disabled 的 button 不触发
+      // click，因此子模块绑定的事件监听器不会被调用。
+      if (recordIsEmpty) {
+        RECORD_DEPENDENT_BUTTONS.forEach(function(id) {
+          const btn = document.getElementById(id);
+          if (btn) {
+            btn.disabled = true;
+            btn.title = '该页面尚未收录到索引';
+          }
+        });
+      }
+
       const ctx = {
         container: container,
-        record: record,
+        record: safeRecord,
         pagePath: pagePath,
         esc: esc,
         escapeAttr: escapeAttr,
         closeAllBlocks: closeAllBlocks
       };
+
+      // 派发到各子模块。单个子模块失败不影响其余模块。
       if (window.fw.pageActions) {
         const modules = ['author', 'source', 'rating', 'tags', 'rename', 'history'];
         modules.forEach(m => {
@@ -263,13 +334,16 @@
             try {
               window.fw.pageActions[m].register(ctx);
             } catch (e) {
-              console.error(`[page-actions] 模块 ${m} 初始化失败，但这不会影响其他功能:`, e);
+              console.error('[page-actions] 模块 ' + m + ' 初始化失败:', e);
             }
           }
         });
       }
 
-      // 编辑按钮
+      // ============================================================
+      // 编辑面板
+      // ============================================================
+
       const editBtn = document.getElementById('paEdit');
       const editPanel = document.getElementById('paEditPanel');
 
@@ -279,7 +353,7 @@
           if (window.fw.openAuth) window.fw.openAuth('login');
           return;
         }
-        const isAuthor = record.authorId != null && record.authorId === cu.id;
+        const isAuthor = safeRecord.authorId != null && safeRecord.authorId === cu.id;
         const isOwner = cu.is_owner === true;
         if (!isAuthor && !isOwner) {
           await window.fw.ui.alert('只有页面作者本人或站长可以编辑此页面。', { type: 'warn' });
@@ -290,6 +364,7 @@
         editPanel.hidden = !willOpen;
       });
 
+      // 在沙盒站内编辑：调用 edit-copy 接口创建草稿副本
       const editInSandboxBtn = document.getElementById('paEditInSandbox');
       if (editInSandboxBtn) {
         editInSandboxBtn.addEventListener('click', async function() {
@@ -328,12 +403,12 @@
         });
       }
 
-      // 归档按钮
+      // 归档：将页面移至旧页面
       const authorArchiveBtn = document.getElementById('paAuthorArchive');
       authorArchiveBtn.addEventListener('click', async function() {
         const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
         if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
-        const isAuthor = record.authorId != null && record.authorId === cu.id;
+        const isAuthor = safeRecord.authorId != null && safeRecord.authorId === cu.id;
         const isOwner = cu.is_owner === true;
         if (!isAuthor && !isOwner) {
           await window.fw.ui.alert('只有页面作者本人或站长可以操作。', { type: 'warn' });
@@ -384,7 +459,10 @@
         authorArchiveBtn.textContent = oldText;
       });
 
+      // ============================================================
       // 管理员面板
+      // ============================================================
+
       const adminOptionsBtn = document.getElementById('paAdminOptions');
       const adminPanel = document.getElementById('paAdminPanel');
 
@@ -394,14 +472,14 @@
 
         const isOwner = cu.is_owner === true;
         const isAdmin = cu.is_admin === true;
-        const isAuthor = record.authorId != null && record.authorId === cu.id;
+        const isAuthor = safeRecord.authorId != null && safeRecord.authorId === cu.id;
 
         document.getElementById('paMoveToTrimmed').hidden = !(isOwner || isAdmin);
         document.getElementById('paMoveToOld').hidden = !(isOwner || isAdmin);
         document.getElementById('paDeleteForever').hidden = !isOwner;
 
         const allowMoveBtn = document.getElementById('paAllowMove');
-        if (isOwner && isAuthor && !record.allowMoveByAdmin) {
+        if (isOwner && isAuthor && !safeRecord.allowMoveByAdmin) {
           allowMoveBtn.hidden = false;
         } else {
           allowMoveBtn.hidden = true;
@@ -537,7 +615,7 @@
 
           if (r.ok) {
             await window.fw.ui.alert('已授权。管理员现在可以移动此页面。', { type: 'success' });
-            record.allowMoveByAdmin = true;
+            safeRecord.allowMoveByAdmin = true;
             refreshAdminPanel();
             return;
           }
@@ -554,1484 +632,4 @@
     .catch(function(e) {
       console.error('[initPageActions] 失败:', e);
     });
-})();
-
-// ============================================================
-// 子模块：修订历史
-// ============================================================
-
-(function() {
-  'use strict';
-  window.fw = window.fw || {};
-  window.fw.pageActions = window.fw.pageActions || {};
-
-  function register(ctx) {
-    const fw = window.fw;
-    const record = ctx.record;
-    const pagePath = ctx.pagePath;
-    const esc = ctx.esc;
-    const closeAllBlocks = ctx.closeAllBlocks;
-
-    const btn = document.getElementById('paHistory');
-    const panel = document.getElementById('paHistoryPanel');
-    if (!btn || !panel) return;
-
-    let loaded = false;
-
-    function formatTime(iso) {
-      if (!iso) return '';
-      const d = new Date(iso);
-      const pad = function(n) { return String(n).padStart(2, '0'); };
-      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
-             ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-    }
-
-    function renderList(revisions) {
-      if (!revisions.length) {
-        panel.innerHTML =
-          '<div class="backlinks-title">修订历史</div>' +
-          '<div class="backlinks-empty">还没有历史记录</div>';
-        return;
-      }
-
-      // 权限判断：只有作者和站长能回滚
-      const cu = fw.getCurrentUser && fw.getCurrentUser();
-      const isAuthor = cu && record.authorId != null && record.authorId === cu.id;
-      const isOwner = cu && cu.is_owner === true;
-      const canRevert = isAuthor || isOwner;
-
-      // 当前版本 = 第一条（最新的）
-      const currentSha = revisions[0].sha;
-
-      panel.innerHTML =
-        '<div class="backlinks-title">修订历史（' + revisions.length + '）</div>' +
-        '<ul class="history-list">' +
-          revisions.map(function(r, i) {
-            const isCurrent = r.sha === currentSha;
-            const authorHtml = r.user ? esc(r.user) : '<span class="deleted-user">系统</span>';
-            return '<li class="history-item' + (isCurrent ? ' is-current' : '') + '">' +
-              '<div class="history-head">' +
-                '<span class="history-time">' + esc(formatTime(r.committedAt)) + '</span>' +
-                '<span class="history-user">' + authorHtml + '</span>' +
-                (isCurrent ? '<span class="history-badge">当前版本</span>' : '') +
-              '</div>' +
-              '<div class="history-action">' + esc(r.action || '') + '</div>' +
-              '<div class="history-ops">' +
-                '<button type="button" class="history-view-btn" data-sha="' + esc(r.sha) + '">查看</button>' +
-                (canRevert && !isCurrent
-                  ? '<button type="button" class="history-revert-btn" data-sha="' + esc(r.sha) + '" data-index="' + i + '">回滚到此版本</button>'
-                  : '') +
-              '</div>' +
-            '</li>';
-          }).join('') +
-        '</ul>';
-
-      // 查看版本内容
-      panel.querySelectorAll('.history-view-btn').forEach(function(b) {
-        b.addEventListener('click', function() {
-          openViewModal(b.getAttribute('data-sha'), revisions);
-        });
-      });
-
-      // 回滚
-      panel.querySelectorAll('.history-revert-btn').forEach(function(b) {
-        b.addEventListener('click', async function() {
-          const sha = b.getAttribute('data-sha');
-          const idx = Number(b.getAttribute('data-index'));
-          const rev = revisions[idx] || {};
-          const ok = await fw.ui.confirm(
-            '将页面回滚到 ' + formatTime(rev.committedAt) + ' 的版本？\n\n' +
-            '这会创建一个新的"回滚"提交，当前版本不会丢失。',
-            { title: '回滚', type: 'warn' }
-          );
-          if (!ok) return;
-
-          b.disabled = true;
-          b.textContent = '回滚中…';
-
-          try {
-            const resp = await fetch('/api/page-revert', {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: pagePath, sha: sha })
-            });
-            const data = await resp.json();
-            if (resp.ok && data.success) {
-              await fw.ui.alert(
-                '已回滚到 ' + data.revertedTo + '。\n\n页面将刷新。',
-                { type: 'success' }
-              );
-              location.reload();
-              return;
-            }
-            await fw.ui.alert('回滚失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
-            b.disabled = false;
-            b.textContent = '回滚到此版本';
-          } catch (e) {
-            await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-            b.disabled = false;
-            b.textContent = '回滚到此版本';
-          }
-        });
-      });
-    }
-
-    function openViewModal(sha, _revisions) {
-      const old = document.getElementById('paHistoryViewModal');
-      if (old) old.parentNode.removeChild(old);
-
-      const overlay = document.createElement('div');
-      overlay.className = 'ui-modal';
-      overlay.id = 'paHistoryViewModal';
-      overlay.innerHTML =
-        '<div class="ui-modal-box" style="max-width:900px;">' +
-          '<div class="ui-modal-title">版本 ' + esc(sha.slice(0, 7)) + '</div>' +
-          '<div class="history-view-content" id="paHistoryViewContent">正在加载…</div>' +
-          '<div class="ui-modal-actions">' +
-            '<button type="button" class="ui-modal-btn" id="paHistoryViewClose">关闭</button>' +
-          '</div>' +
-        '</div>';
-
-      document.body.appendChild(overlay);
-      requestAnimationFrame(function() { overlay.classList.add('show'); });
-
-      function close() {
-        overlay.classList.remove('show');
-        setTimeout(function() {
-          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-        }, 200);
-      }
-
-      document.getElementById('paHistoryViewClose').addEventListener('click', close);
-      overlay.addEventListener('click', function(e) {
-        if (e.target === overlay) close();
-      });
-
-      // 拉内容
-      (async function() {
-        const box = document.getElementById('paHistoryViewContent');
-        try {
-          const resp = await fetch(
-            '/api/page-revision-content?path=' +
-            encodeURIComponent(pagePath) + '&sha=' + encodeURIComponent(sha),
-            { credentials: 'same-origin' }
-          );
-          const data = await resp.json();
-          if (resp.ok && typeof data.content === 'string') {
-            const pre = document.createElement('pre');
-            pre.className = 'history-view-pre';
-            pre.textContent = data.content;
-            box.innerHTML = '';
-            box.appendChild(pre);
-          } else {
-            box.textContent = '加载失败：' + ((data && data.error) || '未知错误');
-          }
-        } catch (e) {
-          box.textContent = '网络错误：' + e.message;
-        }
-      })();
-    }
-
-    btn.addEventListener('click', function() {
-      const willOpen = panel.hidden;
-      closeAllBlocks('paHistoryPanel');
-      if (!willOpen) { panel.hidden = true; return; }
-      panel.hidden = false;
-      if (loaded) return;
-
-      panel.innerHTML =
-        '<div class="backlinks-title">修订历史</div>' +
-        '<div class="backlinks-loading">正在加载…</div>';
-
-      (async function() {
-        try {
-          const resp = await fetch(
-            '/api/page-history?path=' + encodeURIComponent(pagePath),
-            { credentials: 'same-origin' }
-          );
-          const data = await resp.json();
-          if (!resp.ok) {
-            panel.innerHTML =
-              '<div class="backlinks-title">修订历史</div>' +
-              '<div class="backlinks-error">加载失败：' + esc((data && data.error) || '未知错误') + '</div>';
-            return;
-          }
-          renderList(data.revisions || []);
-          loaded = true;
-        } catch (e) {
-          panel.innerHTML =
-            '<div class="backlinks-title">修订历史</div>' +
-            '<div class="backlinks-error">网络错误：' + esc(e.message) + '</div>';
-        }
-      })();
-    });
-  }
-
-  window.fw.pageActions.history = { register: register };
-})();
-
-// ============================================================
-// 子模块：作者块 + 共同创作者
-// ============================================================
-
-(function() {
-  'use strict';
-  window.fw = window.fw || {};
-  window.fw.pageActions = window.fw.pageActions || {};
-
-  function register(ctx) {
-    const fw = window.fw;
-    const record = ctx.record;
-    const pagePath = ctx.pagePath;
-    const esc = ctx.esc;
-    const escapeAttr = ctx.escapeAttr;
-    const closeAllBlocks = ctx.closeAllBlocks;
-
-    const authorBtn = document.getElementById('paAuthor');
-    const authorBlock = document.getElementById('paAuthorBlock');
-
-    // URL 白名单：只允许 http(s):// 或（可选）站内相对路径
-    function safeUrl(url, allowRelative) {
-      const s = String(url == null ? '' : url).trim();
-      if (!s) return '';
-      if (/^https?:\/\//i.test(s)) return s;
-      if (allowRelative && /^\/[a-zA-Z0-9_\-\.\/]+$/.test(s)) return s;
-      return '';
-    }
-
-    function renderAuthorBlock() {
-      try {
-        const authors = [];
-        if (record.author) {
-          authors.push({
-            name: record.author,
-            primary: true,
-            label: '原作者',
-            id: record.authorId
-          });
-        }
-        if (Array.isArray(record.coAuthors)) {
-          record.coAuthors.forEach(function(ca) {
-            if (!ca) return;
-            let n, l, id;
-            let isExt = false;
-            let extAvatar = '';
-            const extLinks = [];
-            if (typeof ca === 'string') {
-              n = ca; l = '共同创作者'; id = null;
-            } else if (ca && ca.name) {
-              n = ca.name;
-              l = ca.label || '共同创作者';
-              id = (ca.id != null) ? ca.id : null;
-              isExt = ca.external === true;
-              if (isExt) {
-                extAvatar = safeUrl(ca.avatar, true);
-                if (Array.isArray(ca.links)) {
-                  ca.links.forEach(function(lk) {
-                    if (!lk || !lk.url) return;
-                    const u = safeUrl(lk.url, false);
-                    if (!u) return;
-                    extLinks.push({
-                      platform: String(lk.platform || '').trim() || '主页',
-                      url: u
-                    });
-                  });
-                }
-              }
-            } else {
-              return;
-            }
-            if (n && n !== record.author) {
-              authors.push({
-                name: n,
-                primary: false,
-                label: l,
-                id: id,
-                external: isExt,
-                extAvatar: extAvatar,
-                extLinks: extLinks
-              });
-            }
-          });
-        }
-
-        if (!authors.length) {
-          authorBlock.innerHTML =
-            '<div class="page-author-header"><span>本页作者</span></div>' +
-            '<div class="page-author-empty">暂无作者信息</div>';
-          return;
-        }
-
-        const cu = fw.getCurrentUser && fw.getCurrentUser();
-        const isAuthor = cu && record.authorId != null && record.authorId === cu.id;
-
-        const rolesLoadFailed = fw.rolesLoadFailed === true;
-
-        const entries = authors.map(function(a) {
-          let isDeleted = false;
-          if (!a.external && !rolesLoadFailed && fw.rolesLoaded) {
-            let isAlive;
-            if (a.primary) {
-              isAlive = fw.authorIsAlive({
-                authorId: record.authorId,
-                author: a.name
-              });
-            } else if (a.id != null) {
-              const rr = fw.roles || { activeUserIds: [] };
-              isAlive = rr.activeUserIds.indexOf(a.id) !== -1;
-            } else {
-              const rr2 = fw.roles || { activeUsernames: [] };
-              isAlive = rr2.activeUsernames.indexOf(a.name) !== -1;
-            }
-            isDeleted = !isAlive;
-          }
-          return Object.assign({}, a, { isDeleted: isDeleted });
-        });
-
-        const primaryIsDeleted = entries.some(function(e) {
-          return e.primary && e.isDeleted;
-        });
-        const hasCoAuthors = entries.some(function(e) { return !e.primary; });
-        const canManage = isAuthor && !primaryIsDeleted;
-
-        const removeMode = authorBlock.classList.contains('author-remove-mode');
-
-        let headerRight = '';
-        if (canManage && hasCoAuthors) {
-          headerRight = `<button type="button" class="page-author-remove-toggle${removeMode ? ' active' : ''}" id="paRemoveToggle">${removeMode ? '完成' : '删除共同创作者'}</button>`;
-        }
-
-        let html = `
-          <div class="page-author-header">
-            <span>本页作者</span>
-            ${headerRight}
-          </div>
-          <div class="page-author-list${removeMode ? ' remove-mode' : ''}">`;
-
-        entries.forEach(function(a) {
-          const liveName = (typeof fw.liveUsername === 'function')
-            ? fw.liveUsername(a.id, a.name)
-            : a.name;
-
-          const nameHtml = a.isDeleted ? 'de-registered' : esc(liveName);
-
-          let avatarHtml;
-          if (a.external && a.extAvatar) {
-            avatarHtml = `<img class="page-author-avatar" src="${esc(a.extAvatar)}" alt="">`;
-          } else if (typeof fw.renderAvatar === 'function') {
-            avatarHtml = fw.renderAvatar(liveName, 'page-author-avatar', a.isDeleted, a.id);
-          } else {
-            avatarHtml = `<div class="page-author-avatar">${esc((liveName || '?').charAt(0).toUpperCase())}</div>`;
-          }
-
-          const innerContent = `${avatarHtml}<span class="page-author-name${a.isDeleted ? ' deleted-user' : ''}">${nameHtml}</span><span class="page-author-badge ${a.primary ? 'primary' : 'co'}">${esc(a.primary ? '原作者' : (a.label || '共同创作者'))}</span>`;
-
-          if (a.isDeleted) {
-            html += `<span class="page-author-item is-deleted" title="作者已注销"><span class="page-author-inner">${innerContent}</span></span>`;
-          } else if (a.external) {
-            const extLinkCount = Array.isArray(a.extLinks) ? a.extLinks.length : 0;
-
-            html += `<span class="page-author-item is-external${extLinkCount > 0 ? ' is-clickable' : ''}"${extLinkCount === 0 ? ' title="未注册贡献者"' : ''}>`;
-
-            if (extLinkCount === 1) {
-              html += `<a class="page-author-inner" href="${escapeAttr(a.extLinks[0].url)}" target="_blank" rel="noopener noreferrer" title="前往 ${escapeAttr(a.extLinks[0].platform)}">${innerContent}</a>`;
-            } else if (extLinkCount > 1) {
-              html += `<button type="button" class="page-author-inner page-author-inner-btn" data-ext-name="${esc(a.name)}" title="查看 TA 的主页">${innerContent}</button>`;
-            } else {
-              html += `<span class="page-author-inner">${innerContent}</span>`;
-            }
-
-            // 外部协作者不支持通过前端移除 —— 只能由站长在 GitHub 上
-            // 手动编辑 pages.json。故意不渲染移除按钮，避免误导。
-            html += '</span>';
-          } else {
-            html += `<span class="page-author-item"><a class="page-author-inner" href="/users/${encodeURIComponent(liveName)}">${innerContent}</a>`;
-            if (!a.primary) {
-              html += `<button type="button" class="page-author-remove" data-name="${esc(a.name)}"${a.id != null ? ' data-id="' + a.id + '"' : ''} title="移除共同创作者">−</button>`;
-            }
-            html += '</span>';
-          }
-        });
-
-        if (canManage) {
-          html += `<button type="button" class="page-author-add" id="paAddCoauthor"${removeMode ? ' hidden' : ''} title="添加共同创作者">+</button>`;
-        }
-
-        html += '</div>';
-        authorBlock.innerHTML = html;
-
-        const addBtn = document.getElementById('paAddCoauthor');
-        if (addBtn) {
-          addBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            openCoauthorModal();
-          });
-        }
-
-        const removeToggle = document.getElementById('paRemoveToggle');
-        const listEl = authorBlock.querySelector('.page-author-list');
-        if (removeToggle && listEl) {
-          removeToggle.addEventListener('click', function() {
-            const nowRemove = !authorBlock.classList.contains('author-remove-mode');
-            authorBlock.classList.toggle('author-remove-mode', nowRemove);
-            listEl.classList.toggle('remove-mode', nowRemove);
-            removeToggle.textContent = nowRemove ? '完成' : '删除共同创作者';
-            removeToggle.classList.toggle('active', nowRemove);
-            if (addBtn) addBtn.hidden = nowRemove;
-          });
-        }
-
-        const removeBtns = authorBlock.querySelectorAll('.page-author-remove');
-        for (let ri = 0; ri < removeBtns.length; ri++) {
-          removeBtns[ri].addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const name = this.getAttribute('data-name');
-            const idStr = this.getAttribute('data-id');
-            const isExt = this.getAttribute('data-external') === '1';
-            let uid = idStr ? parseInt(idStr, 10) : null;
-            if (uid != null && !Number.isFinite(uid)) uid = null;
-            removeCoauthor(name, uid, this, isExt);
-          });
-        }
-
-        const extBtns = authorBlock.querySelectorAll('.page-author-inner-btn');
-        for (let ei = 0; ei < extBtns.length; ei++) {
-          extBtns[ei].addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const extName = this.getAttribute('data-ext-name');
-            let target = null;
-            for (let k = 0; k < entries.length; k++) {
-              if (entries[k].external && entries[k].name === extName) {
-                target = entries[k];
-                break;
-              }
-            }
-            if (target) openExternalModal(target);
-          });
-        }
-
-        function removeCoauthor(name, uid, btn, isExternal) {
-          if (!name) return;
-          btn.disabled = true;
-          const oldText = btn.textContent;
-          btn.textContent = '…';
-
-          if (isExternal) {
-            record.coAuthors = (record.coAuthors || []).filter(function(ca) {
-              const n = typeof ca === 'string' ? ca : (ca && ca.name);
-              return n !== name;
-            });
-            renderAuthorBlock();
-            return;
-          }
-
-          fetch('/api/coauthor', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'remove', path: pagePath, name: name, userId: uid })
-          })
-          .then(function(r) {
-            return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-          })
-          .then(function(res) {
-            if (res.ok && res.data.success) {
-              record.coAuthors = (record.coAuthors || []).filter(function(ca) {
-                const n = typeof ca === 'string' ? ca : (ca && ca.name);
-                return n !== name;
-              });
-              renderAuthorBlock();
-            } else {
-              fw.ui.alert('移除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
-              btn.disabled = false;
-              btn.textContent = oldText;
-            }
-          })
-          .catch(function(e) {
-            fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-            btn.disabled = false;
-            btn.textContent = oldText;
-          });
-        }
-      } catch (e) {
-        console.error('[renderAuthorBlock] 渲染失败:', e);
-        authorBlock.innerHTML =
-          '<div class="page-author-header"><span>本页作者</span></div>' +
-          '<div class="page-author-empty">渲染失败：' + esc(e.message || String(e)) + '</div>';
-      }
-    }
-
-    function openExternalModal(entry) {
-      const old = document.getElementById('paExternalModal');
-      if (old) old.parentNode.removeChild(old);
-
-      let avatarHtml;
-      if (entry.extAvatar) {
-        avatarHtml = `<img class="ext-avatar" src="${esc(entry.extAvatar)}" alt="">`;
-      } else {
-        const initial = (entry.name || '?').charAt(0).toUpperCase();
-        avatarHtml = `<div class="ext-avatar ext-avatar-placeholder">${esc(initial)}</div>`;
-      }
-
-      const linksHtml = entry.extLinks.map(function(lk) {
-        return `<a class="ext-link" href="${escapeAttr(lk.url)}" target="_blank" rel="noopener noreferrer">${esc(lk.platform)}<span class="ext-link-arrow">↗</span></a>`;
-      }).join('');
-
-      const overlay = document.createElement('div');
-      overlay.className = 'ext-modal';
-      overlay.id = 'paExternalModal';
-      overlay.innerHTML = `
-        <div class="ext-box">
-          ${avatarHtml}
-          <div class="ext-name">${esc(entry.name)}</div>
-          <div class="ext-label">${esc(entry.label || '贡献者')}</div>
-          <div class="ext-links">${linksHtml}</div>
-          <button type="button" class="ext-close" id="paExtClose">关闭</button>
-        </div>`;
-
-      document.body.appendChild(overlay);
-      requestAnimationFrame(function() { overlay.classList.add('show'); });
-
-      function close() {
-        overlay.classList.remove('show');
-        setTimeout(function() {
-          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-        }, 200);
-      }
-
-      document.getElementById('paExtClose').addEventListener('click', close);
-      overlay.addEventListener('click', function(e) {
-        if (e.target === overlay) close();
-      });
-      const onEsc = function(e) {
-        if (e.key === 'Escape') {
-          document.removeEventListener('keydown', onEsc);
-          close();
-        }
-      };
-      document.addEventListener('keydown', onEsc);
-    }
-
-    authorBtn.addEventListener('click', function() {
-      const willOpen = authorBlock.hidden;
-      closeAllBlocks('paAuthorBlock');
-      if (!willOpen) {
-        authorBlock.hidden = true;
-        return;
-      }
-      authorBlock.hidden = false;
-
-      renderAuthorBlock();
-
-      if (fw.rolesReady && !fw.rolesLoaded) {
-        fw.rolesReady.then(function() {
-          if (!authorBlock.hidden) renderAuthorBlock();
-        }).catch(function(e) { console.error('[fw] 页面数据加载失败:', e); });
-      }
-    });
-
-    const coauthorModal  = document.getElementById('paCoauthorModal');
-    const coauthorInput  = document.getElementById('paCoauthorInput');
-    const coauthorLabel  = document.getElementById('paCoauthorLabel');
-    const coauthorError  = document.getElementById('paCoauthorError');
-    const coauthorCancel = document.getElementById('paCoauthorCancel');
-    const coauthorSubmit = document.getElementById('paCoauthorSubmit');
-
-    function openCoauthorModal() {
-      coauthorInput.value = '';
-      coauthorLabel.value = '';
-      coauthorError.textContent = '';
-      coauthorModal.hidden = false;
-      coauthorInput.focus();
-    }
-    function closeCoauthorModal() { coauthorModal.hidden = true; }
-
-    coauthorCancel.addEventListener('click', closeCoauthorModal);
-    coauthorModal.addEventListener('click', function(e) {
-      if (e.target === coauthorModal) closeCoauthorModal();
-    });
-
-    coauthorSubmit.addEventListener('click', function() {
-      const input = coauthorInput.value.trim();
-      const label = coauthorLabel.value.trim();
-
-      if (!input) { coauthorError.textContent = '请输入用户名或用户 ID'; return; }
-      const labelLen = Array.from(label).length;
-      if (label && (labelLen < 2 || labelLen > 5)) {
-        coauthorError.textContent = '标签长度为 2-5 个字';
-        return;
-      }
-
-      let payload;
-      if (/^\d+$/.test(input)) {
-        payload = { action: 'add', path: pagePath, userId: parseInt(input, 10), label: label };
-      } else {
-        payload = { action: 'add', path: pagePath, username: input, label: label };
-      }
-
-      coauthorSubmit.disabled = true;
-      coauthorSubmit.textContent = '添加中…';
-      coauthorError.textContent = '';
-
-      fetch('/api/coauthor', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      })
-      .then(function(r) {
-        return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-      })
-      .then(function(res) {
-        if (res.ok && res.data.success) {
-          if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
-          const newName = res.data.username;
-          const newLabel = res.data.label || '共同创作者';
-          const exists = record.coAuthors.some(function(ca) {
-            const n = typeof ca === 'string' ? ca : (ca && ca.name);
-            return n === newName;
-          });
-          if (!exists) {
-            record.coAuthors.push({ name: newName, label: newLabel });
-          }
-          closeCoauthorModal();
-          renderAuthorBlock();
-        } else {
-          coauthorError.textContent = (res.data && res.data.error) || '添加失败';
-        }
-      })
-      .catch(function(e) {
-        coauthorError.textContent = '网络错误：' + e.message;
-      })
-      .finally(function() {
-        coauthorSubmit.disabled = false;
-        coauthorSubmit.textContent = '添加';
-      });
-    });
-  }
-
-  window.fw.pageActions.author = { register: register };
-})();
-
-// ============================================================
-// 子模块：源代码展示 + 编辑器跳转
-// ============================================================
-
-// js/page-actions.js 里的 source 模块
-(function() {
-  'use strict';
-  window.fw = window.fw || {};
-  window.fw.pageActions = window.fw.pageActions || {};
-
-  function register(ctx) {
-    const fw = window.fw;
-    const container = ctx.container;
-    const pagePath = ctx.pagePath;
-    const closeAllBlocks = ctx.closeAllBlocks;
-
-    const btnSource = document.getElementById('paSource');     // 展示源代码按钮
-    const btnEdit = document.getElementById('paSourceEdit');   // 编辑源代码按钮（如果是草稿）
-
-    // ==========================================
-    // 1. 展示源代码面板 (只读)
-    // ==========================================
-    const sourceBlock = document.createElement('div');
-    sourceBlock.className = 'page-source-block';
-    sourceBlock.id = 'paSourceBlock';
-    sourceBlock.hidden = true;
-    sourceBlock.innerHTML = `
-      <div class="page-source-header">
-        <span>页面源代码</span>
-        <div class="page-source-actions">
-          <button type="button" class="page-source-copy" id="paSourceCopy">复制</button>
-          <button type="button" class="page-source-close" id="paSourceClose">✕</button>
-        </div>
-      </div>
-      <pre class="page-source-pre" id="paSourcePre">正在加载…</pre>
-    `;
-    container.appendChild(sourceBlock);
-
-    const sourcePre = document.getElementById('paSourcePre');
-    const sourceCopy = document.getElementById('paSourceCopy');
-    const sourceClose = document.getElementById('paSourceClose');
-    let sourceLoaded = false;
-
-    if (btnSource) {
-      btnSource.addEventListener('click', async function() {
-        const willOpen = sourceBlock.hidden;
-        closeAllBlocks('paSourceBlock');
-        if (!willOpen) { sourceBlock.hidden = true; return; }
-        sourceBlock.hidden = false;
-
-        if (sourceLoaded) return;
-        sourcePre.textContent = '正在加载…';
-        
-        try {
-          const r = await fetch('/api/page-source?path=' + encodeURIComponent(pagePath));
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          const text = await r.text();
-          sourcePre.textContent = text;
-          sourceLoaded = true;
-        } catch (e) {
-          sourcePre.textContent = '加载失败：' + e.message;
-        }
-      });
-    }
-
-    if (sourceCopy) {
-      sourceCopy.addEventListener('click', function() {
-        const text = sourcePre.textContent || '';
-        if (!text || text === '正在加载…') {
-          fw.ui.alert('暂无内容可复制', { type: 'warn' });
-          return;
-        }
-        fw.util.copyText(text).then(() => {
-          sourceCopy.textContent = '已复制';
-          setTimeout(() => { sourceCopy.textContent = '复制'; }, 1500);
-        }).catch(() => {
-          fw.ui.alert('复制失败，请手动选中复制', { type: 'error' });
-        });
-      });
-    }
-
-    if (sourceClose) {
-      sourceClose.addEventListener('click', function() {
-        sourceBlock.hidden = true;
-      });
-    }
-
-    // ==========================================
-    // 2. 极简编辑面板 (草稿专属)
-    // ==========================================
-    if (!btnEdit) return; // 如果没有编辑按钮（比如在正式页面），就结束
-
-    const editPanel = document.createElement('div');
-    editPanel.className = 'page-source-edit-panel';
-    editPanel.id = 'paSourceEditPanel';
-    editPanel.hidden = true;
-    editPanel.innerHTML = `
-      <div class="page-source-edit-header">
-        <span class="page-source-edit-title">轻量编辑 · ${fw.esc(pagePath)}</span>
-        <div class="page-source-edit-actions">
-          <span class="page-source-edit-status" id="paSourceEditStatus"></span>
-          <button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>
-          <button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>
-        </div>
-      </div>
-      <textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false" style="min-height: 500px; width: 100%; font-family: monospace; font-size: 14px; padding: 10px;"></textarea>
-    `;
-    container.appendChild(editPanel);
-
-    const textarea = document.getElementById('paSourceEditTextarea');
-    const statusEl = document.getElementById('paSourceEditStatus');
-    const closeBtn = document.getElementById('paSourceEditClose');
-    const saveBtn = document.getElementById('paSourceEditSave');
-
-    let isLoaded = false;
-
-    btnEdit.addEventListener('click', async function() {
-      const willOpen = editPanel.hidden;
-      closeAllBlocks('paSourceEditPanel');
-      if (!willOpen) { editPanel.hidden = true; return; }
-      editPanel.hidden = false;
-
-      if (isLoaded) return;
-      
-      statusEl.textContent = '加载中…';
-      try {
-        const res = await fetch('/api/page-content?path=' + encodeURIComponent(pagePath), { credentials: 'same-origin' });
-        const data = await res.json();
-        if (res.ok) {
-          // 对于编辑模式，我们只提取可编辑区域，或者直接显示全文
-          // 这里为了极简，直接显示返回的 content（这由用户设置决定是否带框架）
-          textarea.value = data.content;
-          statusEl.textContent = '已加载';
-          isLoaded = true;
-        } else {
-          statusEl.textContent = '加载失败';
-        }
-      } catch (e) {
-        statusEl.textContent = '网络错误';
-      }
-    });
-
-    closeBtn.addEventListener('click', () => { editPanel.hidden = true; });
-
-    saveBtn.addEventListener('click', async function() {
-      saveBtn.disabled = true;
-      saveBtn.textContent = '保存中…';
-      statusEl.textContent = '';
-      
-      try {
-        const res = await fetch('/api/page-content', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: pagePath, content: textarea.value })
-        });
-        
-        const data = await res.json();
-        if (res.ok) {
-          statusEl.textContent = '已保存';
-          fw.ui.alert('保存成功。约 1 分钟后重新部署生效。', { type: 'success' });
-        } else {
-          statusEl.textContent = '保存失败';
-          fw.ui.alert('保存失败：' + (data.error || '未知错误'), { type: 'error' });
-        }
-      } catch (e) {
-        statusEl.textContent = '网络错误';
-        fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-      } finally {
-        saveBtn.disabled = false;
-        saveBtn.textContent = '保存';
-      }
-    });
-  }
-
-  window.fw.pageActions.source = { register: register };
-})();
-
-
-// ============================================================
-// 子模块：评分面板 + 反向链接
-// ============================================================
-
-(function() {
-  'use strict';
-  window.fw = window.fw || {};
-  window.fw.pageActions = window.fw.pageActions || {};
-
-  function register(ctx) {
-    const fw = window.fw;
-    const pagePath = ctx.pagePath;
-    const esc = ctx.esc;
-    const closeAllBlocks = ctx.closeAllBlocks;
-
-    // 草稿页没有评分按钮 → 整个评分模块跳过初始化（含 rate panel）
-    const _rateBtnProbe = document.getElementById('paRate');
-    if (!_rateBtnProbe) {
-      // 但 backlinks 仍需初始化（草稿页隐藏了按钮，但函数调用不冲突）
-      initBacklinks();
-      return;
-    }
-
-    const rateBtn = _rateBtnProbe;
-    const ratePanel = document.getElementById('paRatePanel');
-    const rateScoreEl = document.getElementById('paRateScore');
-    const rateUpBtn = document.getElementById('paRateUp');
-    const rateDownBtn = document.getElementById('paRateDown');
-    const rateNoneBtn = document.getElementById('paRateNone');
-    const rateRatersToggle = document.getElementById('paRateRatersToggle');
-    const rateRatersBox = document.getElementById('paRateRaters');
-
-    let rateData = null;
-    let rateLoaded = false;
-    let ratersOpen = false;
-
-    function renderRate() {
-      if (!rateData) { rateScoreEl.textContent = '…'; return; }
-
-      const s = Number(rateData.score) || 0;
-      const count = Number(rateData.count) || 0;
-
-      // 分数：无人评分 → "无"；否则显示带符号的总分
-      if (count === 0) {
-        rateScoreEl.textContent = '无';
-      } else {
-        rateScoreEl.textContent = s > 0 ? '+' + s : String(s);
-      }
-
-      // 我的评分状态：null 未评 / 1 / 0 / -1
-      const my = rateData.myRating;
-      rateUpBtn.classList.toggle('active', my === 1);
-      rateUpBtn.classList.toggle('up', my === 1);
-      rateDownBtn.classList.toggle('active', my === -1);
-      rateDownBtn.classList.toggle('down', my === -1);
-      rateNoneBtn.classList.toggle('active', my === 0);
-
-      const raters = Array.isArray(rateData.raters) ? rateData.raters : [];
-      const label = ' 为此页评分的人（' + raters.length + '）';
-      rateRatersToggle.textContent = (ratersOpen ? '−' : '+') + label;
-
-      if (!ratersOpen) return;
-
-      if (!raters.length) {
-        rateRatersBox.innerHTML = '<div class="rate-raters-empty">还没有人评分</div>';
-        return;
-      }
-
-      rateRatersBox.innerHTML = raters.map(function(r) {
-        let cls, display;
-        if (r.rating === 1)       { cls = 'up';      display = '+1'; }
-        else if (r.rating === -1) { cls = 'down';    display = '-1'; }
-        else                      { cls = 'neutral'; display = '✕';  }
-
-        let nameHtml;
-        if (r.username && typeof window.fw.displayName === 'function') {
-          nameHtml = window.fw.displayName(r.username, r.userId);
-        } else if (r.username) {
-          nameHtml = esc(r.username);
-        } else {
-          nameHtml = '<span class="deleted-user">de-registered</span>';
-        }
-        return `<div class="rate-rater"><span class="rate-rater-name">${nameHtml}</span><span class="rate-rater-score ${cls}">${display}</span></div>`;
-      }).join('');
-    }
-
-    async function loadRateData() {
-      rateScoreEl.textContent = '…';
-      try {
-        const r = await fetch('/api/page-ratings?path=' + encodeURIComponent(pagePath), {
-          credentials: 'same-origin'
-        });
-        const d = await r.json();
-        if (r.ok) {
-          rateData = d;
-          rateLoaded = true;
-          renderRate();
-        } else {
-          rateScoreEl.textContent = '—';
-        }
-      } catch (e) {
-        rateScoreEl.textContent = '—';
-      }
-    }
-
-    rateBtn.addEventListener('click', function() {
-      const willOpen = ratePanel.hidden;
-      closeAllBlocks('paRatePanel');
-      if (!willOpen) { ratePanel.hidden = true; return; }
-      ratePanel.hidden = false;
-      if (!rateLoaded) loadRateData();
-      else renderRate();
-    });
-
-    function submitRating(rating) {
-      const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-      if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
-
-      // 点已选中的评分 → 取消（发 null）
-      // 点未选中的 → 设置该评分（+1 / 0 / -1 都是有效评分）
-      const send = (rateData && rateData.myRating === rating) ? null : rating;
-
-      (async function() {
-        try {
-          const r = await fetch('/api/page-ratings', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: pagePath, rating: send })
-          });
-          const data = await r.json();
-          if (r.ok) {
-            rateData = {
-              score: data.score,
-              count: data.count,
-              myRating: data.myRating,
-              raters: data.raters
-            };
-            rateLoaded = true;
-            renderRate();
-          } else {
-            fw.ui.alert('评分失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
-          }
-        } catch (e) {
-          fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-        }
-      })();
-    }
-
-    rateUpBtn.addEventListener('click', function() { submitRating(1); });
-    rateDownBtn.addEventListener('click', function() { submitRating(-1); });
-    rateNoneBtn.addEventListener('click', function() { submitRating(0); });
-
-    rateRatersToggle.addEventListener('click', function() {
-      ratersOpen = !ratersOpen;
-      rateRatersBox.hidden = !ratersOpen;
-
-      const n = rateData && Array.isArray(rateData.raters) ? rateData.raters.length : 0;
-      rateRatersToggle.textContent =
-        (ratersOpen ? '−' : '+') + ' 为此页评分的人（' + n + '）';
-
-      if (ratersOpen) renderRate();
-    });
-
-    function initBacklinks() {
-    const backlinksBtn = document.getElementById('paBacklinks');
-    const backlinksPanel = document.getElementById('paBacklinksPanel');
-    if (!backlinksBtn || !backlinksPanel) return;
-    let backlinksLoaded = false;
-
-    function renderBacklinks(links) {
-      const head = '<div class="backlinks-title">反向链接（' + links.length + '）</div>';
-
-      if (!links.length) {
-        backlinksPanel.innerHTML = head +
-          '<div class="backlinks-empty">暂无页面链接到本页</div>';
-        return;
-      }
-
-      backlinksPanel.innerHTML = head +
-        '<ul class="backlinks-list">' +
-          links.map(function(l) {
-            const p = String(l.path || '').replace(/^\//, '');
-            const title = fw.util.stripHtml(l.title || p);
-            let authorHtml = '';
-            if (l.authorDeleted) {
-              authorHtml = '<span class="backlink-author deleted-user">de-registered</span>';
-            } else if (l.author) {
-              const nameHtml = (typeof window.fw.displayName === 'function')
-                ? window.fw.displayName(l.author, l.authorId)
-                : esc(l.author);
-              authorHtml = '<span class="backlink-author">' + nameHtml + '</span>';
-            }
-            return `<li><a href="/${esc(p)}"><span class="backlink-title">${esc(title)}</span>${authorHtml}</a></li>`;
-          }).join('') +
-        '</ul>';
-    }
-
-    backlinksBtn.addEventListener('click', function() {
-      const willOpen = backlinksPanel.hidden;
-      closeAllBlocks('paBacklinksPanel');
-      if (!willOpen) { backlinksPanel.hidden = true; return; }
-      backlinksPanel.hidden = false;
-      if (backlinksLoaded) return;
-
-      backlinksPanel.innerHTML =
-        '<div class="backlinks-title">反向链接</div>' +
-        '<div class="backlinks-loading">正在加载…</div>';
-
-      (async function() {
-        try {
-          const r = await fetch('/api/backlinks?path=' + encodeURIComponent(pagePath), {
-            credentials: 'same-origin'
-          });
-          const data = await r.json();
-          if (!r.ok) throw new Error((data && data.error) || '加载失败');
-          renderBacklinks(data.backlinks || []);
-          backlinksLoaded = true;
-        } catch (e) {
-          backlinksPanel.innerHTML =
-            '<div class="backlinks-title">反向链接</div>' +
-            '<div class="backlinks-error">加载失败：' + esc(e.message) + '</div>';
-        }
-      })();
-    });
-    }
-
-    // 走到这里说明 rateBtn 存在，正常初始化 backlinks
-    initBacklinks();
-  }
-
-  window.fw.pageActions.rating = { register: register };
-})();
-
-// ============================================================
-// 子模块：标签管理
-// ============================================================
-
-(function() {
-  'use strict';
-  window.fw = window.fw || {};
-  window.fw.pageActions = window.fw.pageActions || {};
-
-  function register(ctx) {
-    const fw = window.fw;
-    const record = ctx.record;
-    const pagePath = ctx.pagePath;
-    const esc = ctx.esc;
-    const closeAllBlocks = ctx.closeAllBlocks;
-
-    const tagsBtn = document.getElementById('paTags');
-    const tagsPanel = document.getElementById('paTagsPanel');
-    if (!tagsBtn || !tagsPanel) return;
-
-    let localTags = Array.isArray(record.tags) ? record.tags.slice() : [];
-
-    function currentUser() {
-      return fw.getCurrentUser && fw.getCurrentUser();
-    }
-
-    function canManage() {
-      const cu = currentUser();
-      if (!cu) return false;
-      const isAuthor = record.authorId != null && record.authorId === cu.id;
-      const isOwner = cu.is_owner === true;
-      return isAuthor || isOwner;
-    }
-
-    function render() {
-      const manageable = canManage();
-      const tags = localTags;
-
-      let html = '<div class="page-tags-header"><span>本页标签</span>';
-      if (manageable) {
-        html += '<button type="button" class="page-tags-add" id="paTagsAdd" title="添加标签">+</button>';
-      }
-      html += '</div>';
-
-      if (!tags.length) {
-        html += '<div class="page-tags-empty">暂无标签</div>';
-      } else {
-        html += '<div class="page-tags-list">';
-        tags.forEach(function (t) {
-          const href = '/search?tag=' + encodeURIComponent(t);
-          html += '<span class="page-tag">' +
-            '<a href="' + esc(href) + '" class="page-tag-link">' + esc(t) + '</a>';
-          if (manageable) {
-            html += '<button type="button" class="page-tag-remove" data-tag="' + esc(t) + '" title="移除">−</button>';
-          }
-          html += '</span>';
-        });
-        html += '</div>';
-      }
-
-      if (manageable) {
-        html += '<div class="page-tags-add-row" id="paTagsAddRow" hidden>' +
-          '<input type="text" id="paTagsInput" placeholder="输入标签，回车添加" autocomplete="off">' +
-          '<button type="button" class="acc-btn primary" id="paTagsSubmit">添加</button>' +
-          '<button type="button" class="acc-btn" id="paTagsCancel">取消</button>' +
-          '<div class="auth-error" id="paTagsError"></div>' +
-        '</div>';
-      }
-
-      tagsPanel.innerHTML = html;
-
-      // 绑定事件
-      const addBtn = document.getElementById('paTagsAdd');
-      const addRow = document.getElementById('paTagsAddRow');
-      const input = document.getElementById('paTagsInput');
-      const submit = document.getElementById('paTagsSubmit');
-      const cancel = document.getElementById('paTagsCancel');
-      const errEl = document.getElementById('paTagsError');
-
-      if (addBtn && addRow) {
-        addBtn.addEventListener('click', function () {
-          const willOpen = addRow.hidden;
-          addRow.hidden = !willOpen;
-          if (willOpen) input.focus();
-        });
-      }
-
-      if (cancel && addRow) {
-        cancel.addEventListener('click', function () {
-          addRow.hidden = true;
-          input.value = '';
-          errEl.textContent = '';
-        });
-      }
-
-      if (input) {
-        input.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            submit.click();
-          }
-        });
-        input.addEventListener('input', function () {
-          errEl.textContent = '';
-        });
-      }
-
-      if (submit) {
-        submit.addEventListener('click', function () {
-          const t = input.value.trim();
-          if (!t) { errEl.textContent = '请输入标签'; return; }
-          if (t.length > 30) { errEl.textContent = '标签不能超过 30 个字'; return; }
-          if (/[旧保留]/.test(t)) { errEl.textContent = '标签不能包含"旧"或"保留"'; return; }
-          if (localTags.indexOf(t) !== -1) { errEl.textContent = '该标签已存在'; return; }
-          if (localTags.length >= 20) { errEl.textContent = '标签数量已达上限'; return; }
-
-          submit.disabled = true;
-          submit.textContent = '提交中…';
-          errEl.textContent = '';
-
-          fetch('/api/set-tags', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: pagePath, addTags: [t] })
-          })
-          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-          .then(function (res) {
-            if (res.ok && res.data.success) {
-              localTags = res.data.tags || localTags;
-              input.value = '';
-              const pending = res.data.pending || [];
-              const isDraft = pagePath.indexOf('/drafts/') === 0;
-              if (isDraft) {
-                fw.ui.alert('已添加。\n\n草稿的标签不单独审核——提交审核时，标签会连同页面一起被审核员看到。', { type: 'info' });
-              } else if (pending.length) {
-                fw.ui.alert('标签「' + pending[0] + '」是新标签，已提交审核。\n\n管理员通过后生效。', { type: 'info' });
-              }
-              render();
-              document.getElementById('paTagsAddRow').hidden = true;
-            } else {
-              errEl.textContent = (res.data && res.data.error) || '提交失败';
-            }
-          })
-          .catch(function (e) { errEl.textContent = '网络错误：' + e.message; })
-          .finally(function () {
-            submit.disabled = false;
-            submit.textContent = '添加';
-          });
-        });
-      }
-
-      const removeBtns = tagsPanel.querySelectorAll('.page-tag-remove');
-      for (let i = 0; i < removeBtns.length; i++) {
-        removeBtns[i].addEventListener('click', function (e) {
-          e.preventDefault();
-          e.stopPropagation();
-          const t = this.getAttribute('data-tag');
-          if (!t) return;
-          this.disabled = true;
-
-          fetch('/api/set-tags', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: pagePath, removeTags: [t] })
-          })
-          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-          .then(function (res) {
-            if (res.ok && res.data.success) {
-              localTags = res.data.tags || [];
-              render();
-            } else {
-              fw.ui.alert('移除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
-              this.disabled = false;
-            }
-          })
-          .catch(function (e) {
-            fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          });
-        });
-      }
-    }
-
-    tagsBtn.addEventListener('click', function () {
-      const willOpen = tagsPanel.hidden;
-      closeAllBlocks('paTagsPanel');
-      if (!willOpen) { tagsPanel.hidden = true; return; }
-      tagsPanel.hidden = false;
-      render();
-    });
-  }
-
-  window.fw.pageActions.tags = { register: register };
-})();
-
-
-// ============================================================
-// 子模块：重命名（标题 + 文件名）
-// ============================================================
-
-(function() {
-  'use strict';
-  window.fw = window.fw || {};
-  window.fw.pageActions = window.fw.pageActions || {};
-
-  function register(ctx) {
-    const fw = window.fw;
-    const record = ctx.record;
-    const pagePath = ctx.pagePath;
-    const esc = ctx.esc;
-    const closeAllBlocks = ctx.closeAllBlocks;
-
-    const renameBtn = document.getElementById('paRename');
-    const renamePanel = document.getElementById('paRenamePanel');
-    if (!renameBtn || !renamePanel) return;
-
-    const oldPathOnly = pagePath.replace(/^\//, '');
-    const oldPathNoExt = oldPathOnly.replace(/\.html?$/i, '');
-
-    function canManage() {
-      const cu = fw.getCurrentUser && fw.getCurrentUser();
-      if (!cu) return false;
-      const isAuthor = record.authorId != null && record.authorId === cu.id;
-      const isOwner = cu.is_owner === true;
-      return isAuthor || isOwner;
-    }
-
-    function render() {
-      const manageable = canManage();
-      const isDraftPath = pagePath.indexOf('/drafts/') === 0;
-
-      if (!manageable) {
-        renamePanel.innerHTML =
-          '<div class="page-rename-header"><span>重命名</span></div>' +
-          '<div class="page-rename-empty">只有原作者或站长可以重命名</div>';
-        return;
-      }
-
-      // 草稿：只改标题（不改文件名 —— 路径变动会影响审核记录）
-      if (isDraftPath) {
-        renamePanel.innerHTML =
-          '<div class="page-rename-header"><span>重命名标题</span></div>' +
-          '<div class="page-rename-row">' +
-            '<label class="page-rename-label">标题</label>' +
-            '<input type="text" id="paRenameTitle" value="' + esc(record.title || '') + '" autocomplete="off">' +
-          '</div>' +
-          '<div class="page-rename-hint">草稿只支持改标题。文件名创建后不可改。</div>' +
-          '<div class="auth-error" id="paRenameError"></div>' +
-          '<div class="page-rename-actions">' +
-            '<button type="button" class="acc-btn primary" id="paRenameSubmit">保存</button>' +
-          '</div>';
-      } else {
-        renamePanel.innerHTML =
-          '<div class="page-rename-header"><span>重命名</span></div>' +
-          '<div class="page-rename-row">' +
-            '<label class="page-rename-label">标题</label>' +
-            '<input type="text" id="paRenameTitle" value="' + esc(record.title || '') + '" autocomplete="off">' +
-          '</div>' +
-          '<div class="page-rename-row">' +
-            '<label class="page-rename-label">文件名</label>' +
-            '<input type="text" id="paRenamePath" value="' + esc(oldPathNoExt) + '" autocomplete="off">' +
-            '<span class="page-rename-suffix">.html</span>' +
-          '</div>' +
-          '<div class="page-rename-hint">只能包含小写字母、数字、连字符、点；不能以 trimmed- 或 old- 开头</div>' +
-          '<div class="auth-error" id="paRenameError"></div>' +
-          '<div class="page-rename-actions">' +
-            '<button type="button" class="acc-btn primary" id="paRenameSubmit">保存</button>' +
-          '</div>';
-      }
-
-      const titleInput = document.getElementById('paRenameTitle');
-      const pathInput = document.getElementById('paRenamePath');
-      const errEl = document.getElementById('paRenameError');
-      const submitBtn = document.getElementById('paRenameSubmit');
-
-      titleInput.addEventListener('input', function () { errEl.textContent = ''; });
-      if (pathInput) {
-        pathInput.addEventListener('input', function () { errEl.textContent = ''; });
-      }
-
-      submitBtn.addEventListener('click', async function () {
-        const newTitle = titleInput.value.trim();
-        const isDraftPath = pagePath.indexOf('/drafts/') === 0;
-
-        // 草稿：只处理标题
-        if (isDraftPath) {
-          if (!newTitle) { errEl.textContent = '标题不能为空'; return; }
-          if (newTitle === record.title) { errEl.textContent = '没有变化'; return; }
-
-          submitBtn.disabled = true;
-          submitBtn.textContent = '保存中…';
-          errEl.textContent = '';
-
-          try {
-            const r = await fetch('/api/rename-draft', {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: pagePath, title: newTitle })
-            });
-            const data = await r.json();
-
-            if (r.ok && data.success) {
-              await fw.ui.alert('已保存。', { type: 'success' });
-              record.title = newTitle;
-              render();
-            } else {
-              errEl.textContent = (data && data.error) || '保存失败';
-            }
-          } catch (e) {
-            errEl.textContent = '网络错误：' + e.message;
-          } finally {
-            submitBtn.disabled = false;
-            submitBtn.textContent = '保存';
-          }
-          return;
-        }
-
-        // 正式页面：现有逻辑
-        const newPathNoExt = pathInput.value.trim().replace(/\.html?$/i, '');
-
-        if (!newTitle) { errEl.textContent = '标题不能为空'; return; }
-        if (!newPathNoExt) { errEl.textContent = '文件名不能为空'; return; }
-
-        if (!/^[a-zA-Z0-9_\-\.]+$/.test(newPathNoExt)) {
-          errEl.textContent = '文件名只能包含字母、数字、下划线、连字符和点';
-          return;
-        }
-        if (/^(trimmed-|old-)/i.test(newPathNoExt)) {
-          errEl.textContent = '文件名称不能以 trimmed- 或 old- 开头';
-          return;
-        }
-
-        const newPath = newPathNoExt + '.html';
-        const pathChanged = newPath !== oldPathOnly;
-        const titleChanged = newTitle !== record.title;
-
-        if (!pathChanged && !titleChanged) {
-          errEl.textContent = '没有变化';
-          return;
-        }
-
-        if (pathChanged) {
-          const ok = await fw.ui.confirm(
-            '文件名将从：\n  ' + oldPathOnly + '\n改为：\n  ' + newPathNoExt +
-            '\n\n页面 URL 会改变。旧链接将失效。确定继续？',
-            { title: '重命名', type: 'warn' }
-          );
-          if (!ok) return;
-        }
-
-        submitBtn.disabled = true;
-        submitBtn.textContent = '保存中…';
-        errEl.textContent = '';
-
-        try {
-          const payload = { path: pagePath };
-          if (titleChanged) payload.newTitle = newTitle;
-          if (pathChanged) payload.newPath = newPath;
-
-          const r = await fetch('/api/rename-page', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          const data = await r.json();
-
-          if (r.ok && data.success) {
-            if (pathChanged) {
-              await fw.ui.alert(
-                '重命名成功。\n\n页面已移至：/' + data.to + '\n\n即将跳转到新地址。',
-                { type: 'success' }
-              );
-              // 【修复】确保不会出现双斜杠 //
-              const targetPath = data.to.startsWith('/') ? data.to : '/' + data.to;
-              location.href = targetPath;
-              return;
-            }
-            await fw.ui.alert('已保存。', { type: 'success' });
-            record.title = newTitle;
-            render();
-          } else {
-            errEl.textContent = (data && data.error) || '保存失败';
-          }
-        } catch (e) {
-          errEl.textContent = '网络错误：' + e.message;
-        } finally {
-          submitBtn.disabled = false;
-          submitBtn.textContent = '保存';
-        }
-      });
-    }
-
-    renameBtn.addEventListener('click', function () {
-      const willOpen = renamePanel.hidden;
-      closeAllBlocks('paRenamePanel');
-      if (!willOpen) { renamePanel.hidden = true; return; }
-      renamePanel.hidden = false;
-      render();
-    });
-  }
-
-  window.fw.pageActions.rename = { register: register };
 })();
