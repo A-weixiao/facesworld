@@ -1,4 +1,5 @@
 // POST /api/logout
+// 权限：需登录（未登录时静默成功）
 
 import { json, getCookie, deleteSession, makeClearCookie } from '../_lib/auth.js';
 

@@ -1,4 +1,6 @@
 // POST /api/change-password  { oldPassword, newPassword }
+// 权限：登录用户
+// 限流：按用户，每小时 5 次
 
 import {
   json, requireLogin, readJsonBody, hashPassword, randomHex, validatePassword
@@ -12,7 +14,6 @@ export async function onRequestPost(context) {
   if (r.error) return r.error;
   const user = r.user;
 
-  // 按用户，1 小时 5 次
   const rl = await checkRateLimit(env, 'chpwd:' + user.id, 60 * 60 * 1000, 5);
   if (!rl.ok) {
     return json({ error: '操作过于频繁，请 1 小时后再试' }, 429);
@@ -45,6 +46,7 @@ export async function onRequestPost(context) {
       return json({ error: '当前密码错误' }, 401);
     }
 
+    // 每次修改密码均重新生成盐，避免新密码与旧密码共享同一盐
     const newSalt = randomHex(16);
     const newHash = await hashPassword(newPassword, newSalt);
 

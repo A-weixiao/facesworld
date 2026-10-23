@@ -1,11 +1,15 @@
 // GET  /api/page-ratings?path=/xxx   读取页面评分
-// POST /api/page-ratings  { path, rating } rating: 1 / -1 / 0（取消）
+// POST /api/page-ratings  { path, rating }   rating: 1 / -1 / 0 / null（取消）
+// 权限：GET 公开；POST 需登录
+//
+// 支持路径：根目录、sandbox/、download/、admin/、other/。
+// 草稿页（drafts/）不支持评分——评分不会随发布迁移至正式页面，
+// 会产生孤儿记录。
 
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 import { getPage } from '../_lib/pages.js';
 
-// 草稿页不支持评分 —— 评分发布时不会迁移到正式页面，会造成孤儿记录
 function isValidPath(p) {
   return /^(?:sandbox\/|download\/|admin\/|other\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
 }
@@ -22,7 +26,7 @@ async function loadRatings(env, fullPath) {
   const rows = res.results || [];
   const userIds = rows.map(function(r) { return r.user_id; });
 
-const userMap = {};
+  const userMap = {};
   if (userIds.length) {
     const placeholders = userIds.map(function() { return '?'; }).join(',');
     const uRes = await env.DB.prepare(
@@ -55,12 +59,12 @@ export async function onRequestGet(context) {
   try {
     const data = await loadRatings(env, fullPath);
 
-  // myRating 的语义：
-  //   null → 从未评分
-  //   1    → 评了 +1
-  //   0    → 评了 0（✕）
-  //  -1    → 评了 -1
-  let myRating = null;
+    // myRating 语义：
+    //   null  从未评分
+    //   1     评了 +1
+    //   0     评了 0（✕）
+    //  -1     评了 -1
+    let myRating = null;
     const user = await getUserFromRequest(request, env);
     if (user) {
       const mine = await env.DB.prepare(
@@ -94,9 +98,9 @@ export async function onRequestPost(context) {
   if (!isValidPath(path)) return json({ error: '路径不合法' }, 400);
   const fullPath = '/' + path;
 
-  // body.rating 的取值：
-  //   null / undefined → 取消评分（删除记录）
-  //   1 / 0 / -1       → 设置评分（0 是有效评分，不是取消）
+  // rating 取值：
+  //   null / undefined   取消评分（删除记录）
+  //   1 / 0 / -1         设置评分（0 是有效评分，不是取消）
   const ratingRaw = body.rating;
   let rating;
   if (ratingRaw === null || ratingRaw === undefined) {
@@ -110,14 +114,13 @@ export async function onRequestPost(context) {
 
   try {
     if (rating === null) {
-      // 取消评分
       await env.DB.prepare(
         'DELETE FROM page_ratings WHERE path = ? AND user_id = ?'
       ).bind(fullPath, user.id).run();
     } else {
       const now = Date.now();
 
-      // 先查有没有旧评分 —— 只有"首次评分"才发通知
+      // 仅"首次评分"发送通知
       const existing = await env.DB.prepare(
         'SELECT rating FROM page_ratings WHERE path = ? AND user_id = ?'
       ).bind(fullPath, user.id).first();
@@ -128,8 +131,8 @@ export async function onRequestPost(context) {
         'ON CONFLICT(path, user_id) DO UPDATE SET rating = excluded.rating, updated_at = excluded.updated_at'
       ).bind(fullPath, user.id, rating, now, now).run();
 
-      // 通知：只在首次评分、且评分非中性（0）时发
-      // 评 0 是"表态但无倾向"，不该惊动作者
+      // 通知条件：首次评分，且评分非中性（0）。
+      // 评 0 是"表态但无倾向"，不应惊动作者。
       if (!existing && (rating === 1 || rating === -1)) {
         try {
           const page = await getPage(env, path);
@@ -160,7 +163,7 @@ export async function onRequestPost(context) {
       success: true,
       score: data.score,
       count: data.count,
-      myRating: rating,   // null | 1 | 0 | -1
+      myRating: rating,
       raters: data.raters
     });
   } catch (e) {

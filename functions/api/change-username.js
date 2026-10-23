@@ -1,7 +1,10 @@
 // POST /api/change-username  { newUsername, password }
+// 权限：登录用户
+// 限流：按用户，24 小时内 2 次
 //
-// 只更新 users 表。前端渲染时一律用 authorId 查 D1 取当前用户名，
-// pages / drafts / forum_comments 里的 author 降级为历史快照，不参与显示判断
+// 仅更新 users 表。前端渲染时一律以 authorId 查询 D1 获取当前用户名，
+// pages / drafts / forum_comments 中的 author 字段降级为历史快照，
+// 不参与显示判断。
 
 import {
   json, requireLogin, readJsonBody, hashPassword, validateUsername
@@ -15,7 +18,6 @@ export async function onRequestPost(context) {
   if (r.error) return r.error;
   const user = r.user;
 
-  // 24 小时 2 次
   const rl = await checkRateLimit(env, 'chuname:' + user.id, 24 * 60 * 60 * 1000, 2);
   if (!rl.ok) {
     return json({ error: '改用户名过于频繁，24 小时内最多 2 次' }, 429);
@@ -34,9 +36,9 @@ export async function onRequestPost(context) {
     return json({ error: '新用户名和当前用户名相同' }, 400);
   }
 
-  // 校验新用户名格式（长度 3-20、只含字母/数字/下划线、非纯数字）
-  // 旧密码只做哈希比对，不走 validatePassword（用户已有的旧密码
-  // 不需要满足新密码规则；否则规则变更后老用户会永远改不了名）
+  // 校验新用户名格式：长度 3-20，仅含字母、数字、下划线，且非纯数字。
+  // 旧密码仅做哈希比对，不走 validatePassword。原因：已有用户的旧密码
+  // 不需要满足当前新密码规则；否则规则变更后老用户将永远无法改名。
   const uErr = validateUsername(newUsername);
   if (uErr) return json({ error: uErr }, 400);
 

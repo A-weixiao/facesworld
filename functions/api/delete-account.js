@@ -1,9 +1,13 @@
 // POST /api/delete-account  { password }
-// 注销账号：删 users + sessions，用户名立即释放
+// 权限：登录用户
+// 限流：按用户，每小时 5 次
 //
-// pages / drafts 索引记录不删，保留 authorId 和 author 快照。
-// 前端通过 /api/roles 的 activeUserIds 判断用户已注销，渲染成 "de-registered"。
-// 注销后用户名可被新用户重新注册，旧页面的作者不会指向新用户（id 不同）。
+// 注销流程：删除 users 表记录与 sessions 记录，用户名立即释放。
+//
+// pages / drafts 索引记录不删除，保留 authorId 与 author 快照。前端通过
+// /api/roles 的 activeUserIds 判断用户已注销，渲染为 de-registered。
+// 注销后用户名可被新用户重新注册；旧页面的作者不会指向新用户
+// （id 不同）。
 
 import {
   json, requireLogin, readJsonBody, hashPassword, makeClearCookie
@@ -20,7 +24,6 @@ export async function onRequestPost(context) {
   if (r.error) return r.error;
   const user = r.user;
 
-  // 按用户，1 小时 5 次
   const rl = await checkRateLimit(env, 'delacct:' + user.id, 60 * 60 * 1000, 5);
   if (!rl.ok) {
     return json({ error: '操作过于频繁，请稍后再试' }, 429);
@@ -53,7 +56,7 @@ export async function onRequestPost(context) {
     }, 400);
   }
 
-  // 兜底：is_owner 被异常改成 0 时，只要站点还没其他站长就拒绝
+  // 兜底：is_owner 被异常置 0 时，若站点已无任何站长则拒绝
   const ownerCount = await env.DB.prepare(
     'SELECT COUNT(*) AS c FROM users WHERE is_owner = 1'
   ).first();
@@ -79,10 +82,10 @@ export async function onRequestPost(context) {
     return json({ error: '注销失败：' + e.message }, 500);
   }
 
-  // 删头像文件（失败不影响注销）
+  // 删除头像文件，失败不影响注销流程
   if (avatarUrl) {
     try {
-      // 只接受 avatars/user-{id}.{ext}，不接受 .. 等
+      // 仅接受 avatars/user-{id}.{ext} 格式，拒绝任何包含 .. 的路径
       const clean = avatarUrl.replace(/^\//, '').split('?')[0];
       const expectedPrefix = 'avatars/user-' + user.id + '.';
       if (clean.indexOf(expectedPrefix) === 0 &&

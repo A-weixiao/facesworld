@@ -1,6 +1,8 @@
 // POST /api/update-preferences
-//   { tabSize?, notifyLike?, notifyReply?, notifyMention? }
-// 只更新传入的字段，其余保持不变。
+//   { tabSize?, notifyLike?, notifyReply?, notifyMention?, showFrame? }
+// 权限：登录用户
+//
+// 仅更新请求体中出现的字段，未出现的字段保持不变。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 

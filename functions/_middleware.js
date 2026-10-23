@@ -1,21 +1,35 @@
-// ============================================================
-// 根级 middleware：基于主域名动态解析子站
-// ============================================================
+// 根级中间件：基于主域名动态解析子站
+// 职责：识别请求属于主站还是子站，并对子站请求做路径重写
+//
+// 域名规则：
+//   <baseDomain>            主站
+//   <prefix>.<baseDomain>   子站（prefix 见 SUB_SITES）
+//   其他域名                 返回 404
+//
+// 子站重写规则：
+//   请求 /sandbox 前缀的路径直接放行
+//   其余路径重写为 /<主目录>/<原路径>
+//   例如 sandbox.<baseDomain>/tutorial → /sandbox/tutorial
+//   该行为依赖 Pages 的 clean URL 能力（无扩展名请求自动匹配 .html）
 
 const COMMON = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$)/;
 
-// 子站配置表（只需配前缀和目录，无需配全域名）
+// 子站配置。仅需配置前缀与目录，无需配置完整域名。
+// 新增子站时，在此表中追加一行，并同步更新 js/layout-sites.js。
 const SUB_SITES = {
   'sandbox': { dirs: ['sandbox', 'drafts'] },
   'download': { dirs: ['download'] },
   'admin': { dirs: ['admin'] },
   'other': { dirs: ['other'] }
-  // 以后加新子站，这里加一行即可
 };
 
-// 主站的黑名单目录
+// 主站禁止访问的目录
 const MAIN_EXCLUDES = ['sandbox', 'admin', 'drafts', 'download', 'other'];
 
+// 通过内部标记触发 404 响应
+//
+// 将请求重写至不存在的路径，由 Pages 返回 404.html，同时把状态码
+// 强制设为 404。x-internal-404 标记用于防止递归。
 function render404(context, request) {
   const url = new URL(request.url);
   url.pathname = '/__internal_never_exists_404__';
@@ -29,39 +43,37 @@ function render404(context, request) {
 export async function onRequest(context) {
   const { request, env, next } = context;
 
-  // 防止内部 404 死循环
+  // 防止内部 404 递归
   if (request.headers.get('x-internal-404') === '1') return next();
 
   const url = new URL(request.url);
   const host = url.hostname;
   const path = url.pathname;
 
-  // 1. 确定基础域名 (Base Domain)
-  // 如果后台配了 BASE_DOMAIN 就用后天的；否则（如本地预览）用硬编码兜底
+  // 1. 确定基础域名
+  //
+  // 优先使用环境变量 BASE_DOMAIN；未配置时（如本地预览）使用硬编码兜底。
   const baseDomain = env.BASE_DOMAIN || 'facesworld.gn0.cc';
 
-  // 2. 识别当前是主站还是哪个子站
+  // 2. 识别当前请求属于主站还是子站
   let currentSite = null;
   let siteType = 'unknown';
 
   if (host === baseDomain) {
     siteType = 'main';
   } else if (host.endsWith('.' + baseDomain)) {
-    // 提取前缀，例如 sandbox.facesworld.gn0.cc -> sandbox
     const prefix = host.replace('.' + baseDomain, '');
     if (SUB_SITES[prefix]) {
       siteType = 'sub';
       currentSite = { prefix, ...SUB_SITES[prefix] };
     }
   } else if (host.endsWith('.pages.dev') || host === 'localhost' || host.startsWith('127.0.0.1')) {
-    // 兼容 Cloudflare 预览环境和本地开发环境
-    // 这里默认把预览/本地环境当主站处理
+    // 兼容 Cloudflare 预览环境与本地开发环境，按主站处理
     siteType = 'main';
   }
 
-  // 3. 主站逻辑
+  // 3. 主站逻辑：拦截敏感目录
   if (siteType === 'main') {
-    // 拦截主站的敏感目录
     for (const dir of MAIN_EXCLUDES) {
       if (path === `/${dir}` || path === `/${dir}/` || path.startsWith(`/${dir}/`)) {
         return render404(context, request);
@@ -71,29 +83,27 @@ export async function onRequest(context) {
   // 4. 子站逻辑
   else if (siteType === 'sub') {
     const allowedDirs = currentSite.dirs;
-    const primaryDir = allowedDirs[0]; // 第一个是主目录
+    const primaryDir = allowedDirs[0];
 
-    // 放行白名单目录
+    // 白名单目录直接放行
     for (const dir of allowedDirs) {
       if (path === `/${dir}` || path.startsWith(`/${dir}/`)) {
         return next();
       }
     }
-    
-    // 其他请求重写到主目录下
-    // 保留原 path（含 .html），不依赖 Pages 的 clean URL 行为。
-    // 例：/tutorial.html → /sandbox/tutorial.html；/tutorial → /sandbox/tutorial
-    let rewritten;
-    if (path === '/') {
-      rewritten = `/${primaryDir}/`;
-    } else {
-      rewritten = `/${primaryDir}${path}`;
-    }
+
+    // 其余路径重写至主目录。保留原路径，不主动去除 .html 扩展名，
+    // 由 Pages 的 clean URL 能力处理无扩展名请求。
+    // 例：/tutorial.html → /sandbox/tutorial.html
+    //     /tutorial      → /sandbox/tutorial
+    let rewritten = path === '/'
+      ? `/${primaryDir}/`
+      : `/${primaryDir}${path.replace(/\.html?$/i, '')}`;
     const newUrl = new URL(request.url);
     newUrl.pathname = rewritten;
     return context.next(new Request(newUrl.toString(), request));
   }
-  // 5. 未知域名一律 404
+  // 5. 未知域名返回 404
   else {
     return render404(context, request);
   }

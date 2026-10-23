@@ -1,7 +1,12 @@
 // POST /api/update-profile  { bio?, bio_css?, avatar? }
-//   bio     — 已转成 HTML（<p>…</p>）的简介正文
-//   bio_css — 只作用于 .user-bio 内的自定义 CSS
-//   avatar  — data:image/png;base64,...
+// 权限：登录用户
+//
+//   bio     已转换为 HTML（<p>…</p>）的简介正文
+//   bio_css 仅作用于 .user-bio 内的自定义 CSS
+//   avatar  data:image/xxx;base64,... 格式的头像
+//
+// 普通用户的 HTML 与 CSS 经过白名单过滤。站长、管理员、被信任用户
+// 跳过过滤。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import {
@@ -13,9 +18,9 @@ const MAX_AVATAR_BYTES = 200 * 1024;
 const MAX_BIO_LENGTH = 20000;
 const MAX_CSS_LENGTH = 20000;
 
-// HTML 白名单：p / br / b / i / u / s / strong / em，全部不允许属性
-// 白名单外的标签整体转义为字面文本（用户能看到自己写了什么）
-// 逐字符状态机，不依赖正则回溯
+// HTML 白名单：p / br / b / i / u / s / strong / em，全部不允许属性。
+// 白名单外的标签整体转义为字面文本，使用户能看到自己写了什么。
+// 采用逐字符状态机，不依赖正则回溯。
 const ALLOWED_BIO_TAGS = { p: 1, br: 1, b: 1, i: 1, u: 1, s: 1, strong: 1, em: 1 };
 const VOID_BIO_TAGS = { br: 1 };
 
@@ -39,7 +44,7 @@ function sanitizeBioHtml(html) {
 
     out += escBioText(src.slice(i, lt));
 
-    // HTML 注释：整段丢弃
+    // HTML 注释整段丢弃
     if (src.slice(lt, lt + 4) === '<!--') {
       const commentEnd = src.indexOf('-->', lt + 4);
       if (commentEnd === -1) {
@@ -68,7 +73,7 @@ function sanitizeBioHtml(html) {
       continue;
     }
 
-    // 标签名之后还有内容 → 有属性 → 整段转义（不允许属性）
+    // 标签名之后仍有内容，说明带有属性。属性一律不允许，整段转义。
     const rest = body.slice(nameMatch[1].length);
     if (rest.length > 0) {
       out += escBioText(src.slice(lt, gt + 1));
@@ -85,7 +90,7 @@ function sanitizeBioHtml(html) {
     }
 
     if (isClose) {
-      // <br> 无闭合，用户写 </br> 当普通文本
+      // br 为自闭合标签，用户写入 </br> 时按普通文本处理
       if (VOID_BIO_TAGS[lower]) {
         out += escBioText(src.slice(lt, gt + 1));
       } else {
@@ -104,10 +109,12 @@ function sanitizeBioHtml(html) {
   return out;
 }
 
-// CSS 白名单：只允许单层选择器 .user-bio { ... }
-// 不支持后代选择器（整段丢弃）
-// 属性名 + 值都必须在白名单内，否则该声明整体丢弃
-// 用无原型对象，从根上杜绝 constructor / __proto__ / toString 等键
+// CSS 白名单：仅允许单层选择器 .user-bio { ... }。
+// 不支持后代选择器，包含后代选择器的整段丢弃。
+// 属性名与值均须在白名单内，否则该声明整体丢弃。
+//
+// 使用无原型对象，从根源上杜绝 constructor / __proto__ / toString
+// 等键被用作属性名。
 const ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
   'color': /^(#[0-9a-f]{3,8}|rgba?\([\d,.\s%]+\)|hsla?\([\d,.\s%]+\)|[a-z]+)$/i,
   'font-size': /^[\d.]+(px|em|rem|%|pt)$|^[a-z]+$/i,
@@ -135,25 +142,23 @@ function sanitizeBioCss(css) {
       const prop = d.slice(0, idx).trim().toLowerCase();
       const val  = d.slice(idx + 1).trim();
 
-      // 防原型链击穿：只查自有属性
+      // 防止原型链击穿：仅查自有属性
       if (!Object.prototype.hasOwnProperty.call(ALLOWED_CSS_PROPS, prop)) return;
 
       const pattern = ALLOWED_CSS_PROPS[prop];
       if (!(pattern instanceof RegExp)) return;
       if (!pattern.test(val)) return;
 
-      // 挡能"逃出 style 上下文"的字符：
+      // 拦截可"逃出 style 上下文"的字符：
       //   ; { } 声明分隔，\ 转义，< > 构造 </style>，
-      //   & HTML 实体，/* */ CSS 注释可能藏 token
-      // 引号 " ' 会逃逸属性值 —— 但对 font-family 是合法的
-      // （包裹含空格的字体名，如 'Courier New'），单独处理。
+      //   & HTML 实体，/* */ CSS 注释可能藏 token。
+      // 引号 " 与 ' 用于包裹含空格的字体名（如 'Courier New'），
+      // 对 font-family 合法，单独处理。
       if (prop === 'font-family') {
-        // 引号必须成对，且不允许两种引号混用
         const dq = (val.match(/"/g) || []).length;
         const sq = (val.match(/'/g) || []).length;
         if (dq % 2 !== 0 || sq % 2 !== 0) return;
         if (dq > 0 && sq > 0) return;
-        // 白名单字符集已排除危险字符（见 ALLOWED_CSS_PROPS），无需重复检查
       } else {
         if (/[;{}\\"'<>&]/.test(val)) return;
       }
@@ -172,7 +177,7 @@ export async function onRequestPost(context) {
   if (r.error) return r.error;
   const user = r.user;
 
-  // 站长 / 管理员 / 被信任用户 → 跳过 bio HTML / CSS 过滤
+  // 站长、管理员、被信任用户跳过 HTML / CSS 过滤
   const trustRow = await env.DB.prepare(
     'SELECT is_owner, is_admin, trusted FROM users WHERE id = ?'
   ).bind(user.id).first();
@@ -228,7 +233,7 @@ export async function onRequestPost(context) {
     if (avatarBase64) {
       const token = await getInstallationToken(env);
 
-      // 查当前头像，扩展名变了要删旧文件
+      // 查询当前头像。扩展名变化时需删除旧文件。
       const currentRow = await env.DB.prepare(
         'SELECT avatar_url FROM users WHERE id = ?'
       ).bind(user.id).first();
@@ -243,7 +248,7 @@ export async function onRequestPost(context) {
 
       const filePath = 'avatars/user-' + user.id + '.' + avatarExt;
 
-      // 扩展名相同 → 覆盖（带 sha）；不同 → 新建
+      // 扩展名相同时覆盖（需 sha），不同时新建
       let sha = null;
       if (oldAvatarClean === filePath) {
         const existing = await getFileMeta(token, filePath);

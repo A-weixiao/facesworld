@@ -1,5 +1,10 @@
 // POST /api/register  { username, password, website, turnstileToken }
-// website 是蜜罐字段，真人留空
+// 权限：公开
+// 限流：按 IP，每小时 5 次
+//
+// 反自动化措施：
+//   website 为蜜罐字段，正常用户留空
+//   turnstileToken 为 Cloudflare Turnstile 的验证令牌
 
 import {
   json, makeSetCookie, hashPassword, randomHex,
@@ -17,7 +22,7 @@ export async function onRequestPost(context) {
     return json({ error: '请求过大' }, 413);
   }
 
-  // 限流放在 Turnstile 之前 —— 避免攻击者反复消耗 Turnstile 配额
+  // 限流置于 Turnstile 之前，避免攻击者反复消耗 Turnstile 配额
   const ip = getClientIP(request);
   const rl = await checkRateLimit(env, 'register:' + ip, 60 * 60 * 1000, 5);
   if (!rl.ok) {
@@ -76,8 +81,8 @@ export async function onRequestPost(context) {
     ).bind(username, hash, salt, now).run();
     userId = result.meta.last_row_id;
   } catch (e) {
-    // 并发注册同名用户会命中 UNIQUE 约束 —— 前面 SELECT 已做检查，
-    // 但两次请求之间有时间差（TOCTOU）。识别 UNIQUE 冲突返回 409。
+    // 并发注册同名用户会命中 UNIQUE 约束。前置 SELECT 已做检查，
+    // 但两次请求之间存在时间差（TOCTOU）。识别 UNIQUE 冲突后返回 409。
     const msg = String(e && e.message || e);
     if (/UNIQUE constraint failed/i.test(msg)) {
       return json({ error: '用户名已被占用' }, 409);
@@ -91,24 +96,24 @@ export async function onRequestPost(context) {
     'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame FROM users WHERE id = ?'
   ).bind(userId).first();
 
-// 发送欢迎消息 —— 顺带告诉新人个人主页的存在
-  // 失败不影响注册
+  // 发送欢迎消息，失败不影响注册。
+  // 欢迎语中包含个人主页地址，引导新人了解个人页面。
   try {
-    // 查站点当前页面数（失败时降级为"不少"，不影响欢迎消息发送）
+    // 站点页面数查询失败时降级为"不少"，不阻断欢迎消息发送
     let pagesRow = null;
     try {
       pagesRow = await env.DB.prepare(
         'SELECT COUNT(*) AS c FROM pages'
       ).first();
     } catch (e) {
-      // 忽略：COUNT 失败不应该阻断注册流程
+      // 忽略：COUNT 失败不应阻断注册流程
     }
 
     const welcome =
       '# Face\'s World 维基欢迎你，' + full.username + '=）\n\n' +
-      '别误会啊，这可不是我特意来欢迎你的，只是欢迎的模板而已，不要想多了！\n'
+      '别误会啊，这可不是我特意来欢迎你的，只是欢迎的模板而已，不要想多了！\n' +
       '就在你登进来的这一刻，已经有 ' + (pagesRow?.c || '不少') + ' 篇条目待在这里了。 乱七八糟什么题材都有。\n' +
-      '才、才不是给你看的呢！\n' +
+      '不过才、才不是给你看的呢！\n' +
       '随便逛随便逛，爱看哪篇是你的自由，不过…我、我才不想让你看我的网站呢！\n\n' +
       '要是脑子一热，打算写点东西留在这里，[沙盒站](/sandbox)倒是还有空位。\n' +
       '…… 才不是专门留给你的！只是刚好空着而已！\n\n' +

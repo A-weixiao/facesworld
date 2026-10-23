@@ -1,11 +1,14 @@
 // POST /api/login  { username, password }
+// 权限：公开
+// 限流：按 IP 每分钟 30 次；按 IP + 用户名 每分钟 3 次
 
 import {
   json, makeSetCookie, hashPassword, createSession, SESSION_DAYS
 } from '../_lib/auth.js';
 import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
 
-// 用户不存在时跑的假盐，消除时间差防用户名枚举（32 hex = 16 bytes）
+// 用户不存在时执行的假盐，用于消除时间差，防止用户名枚举。
+// 32 位十六进制 = 16 字节。
 const DUMMY_SALT = '00000000000000000000000000000000';
 
 export async function onRequestPost(context) {
@@ -34,8 +37,8 @@ export async function onRequestPost(context) {
   const ip = getClientIP(request);
 
   // 两层限流：
-  // 按 IP 防"换用户名遍历"，NAT 后多人共享出口 IP 阈值放宽到 30
-  // 按 IP+用户名 防单账号爆破
+  //   按 IP 防止换用户名遍历，NAT 后多人共享出口 IP，阈值放宽至 30。
+  //   按 IP + 用户名防止单账号爆破。
   const rlIp = await checkRateLimit(env, 'login-ip:' + ip, 60 * 1000, 30);
   if (!rlIp.ok) {
     return json({ error: '尝试次数过多，请 1 分钟后再试' }, 429);
@@ -54,7 +57,7 @@ export async function onRequestPost(context) {
     'FROM users WHERE username = ?'
   ).bind(username).first();
 
-  // 用户不存在时也跑一次假 PBKDF2，消除时间差
+  // 用户不存在时同样执行一次假 PBKDF2，消除时间差
   if (!user) {
     try { await hashPassword(password, DUMMY_SALT); } catch (e) {}
     return json({ error: '用户名或密码错误' }, 401);
