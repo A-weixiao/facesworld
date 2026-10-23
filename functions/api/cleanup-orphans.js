@@ -1,25 +1,39 @@
 // POST /api/cleanup-orphans
-// Header: Authorization: Bearer <CLEANUP_TOKEN>
+// 用途：清理孤儿图片、孤儿 edit-copy 草稿、孤儿头像
+// 鉴权：Authorization: Bearer <CLEANUP_TOKEN>（环境变量）
+// 调用方：GitHub Actions 定时任务（每日 UTC 03:00）
 //
-// 清理孤儿图片：
-//   1. 读 forum_comments 收集所有被引用的 /forum-images/xxx
+// 处理流程：
+//   1. 读 forum_comments 收集所有被引用的 /forum-images/ 路径
 //   2. 读 upload_log 逐条判断
-//   3. 未被引用 且 已过 24h 宽限期 → 删 GitHub 文件 + D1 记录
+//   3. 未被引用且已过 24 小时宽限期的记录 → 删 GitHub 文件 + D1 记录
+//   4. 附带清理孤立 edit-copy 草稿与孤儿头像
 
 import { json } from '../_lib/auth.js';
 import {
   getInstallationToken, getFileMeta, deleteFile, listDir
 } from '../_lib/github.js';
 
+// 上传后 24 小时内不清理，避免"上传成功但用户尚未发表评论"时被误删
 const GRACE_MS = 24 * 60 * 60 * 1000;
-const MAX_DELETE_PER_RUN = 200;   // 单次上限，防超时
+
+// 单次运行最多删除的文件数，防止任务超时
+const MAX_DELETE_PER_RUN = 200;
+
+// 并发删除的分组大小
 const DELETE_CONCURRENCY = 8;
 
+// 从评论内容提取站内图片引用路径
+//
+// 前导字符限定为"字符串开头或非字母数字字符"。该选择的原因：
+//
+//   - 允许中文、标点、括号、空白等字符紧邻路径。原实现使用
+//     lookbehind 要求前导为引号或空白，会漏掉中文语境下的引用。
+//
+//   - 排除域名后缀场景（例如 https://x.com/forum-images/... 中的
+//     路径）。误匹配只会让更多路径被判定为"已引用"，属保守方向的
+//     错误，不会导致有效图片被误删。
 function extractForumImageUrls(text) {
-  // 匹配站内图片引用。前导限定为"字符串开头或非字母数字字符"：
-  //   - 允许中文/标点/括号/空白紧邻（原实现用 lookbehind 要求引号或空白，会漏中文）
-  //   - 排除域名后缀（如 https://x.com/forum-images/... 中的路径）
-  // 误匹配只会让更多路径被标记为"已引用"——保守方向的错误，不会误删有效图片。
   const re = /(?:^|[^a-zA-Z0-9])(\/forum-images\/[a-zA-Z0-9_\-\.]+\.(?:png|jpe?g|gif|webp))/gi;
   const seen = {};
   let m;
@@ -41,8 +55,10 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    // 1. 收集所有被引用的图片路径（keyset 分页，按 id 递增）
-    // 大表上 OFFSET 会越翻越慢，keyset 只看 id > lastId
+    // 步骤 1：收集所有被引用的图片路径
+    //
+    // 采用 keyset 分页（按 id 递增）而非 OFFSET。在较大的表上 OFFSET
+    // 随页数增加而变慢，keyset 分页每次只看 id > lastId 的记录，开销恒定。
     const referenced = {};
     try {
       const PAGE_SIZE = 500;
@@ -69,7 +85,7 @@ export async function onRequestPost(context) {
       return json({ error: '读取 forum_comments 失败：' + e.message }, 500);
     }
 
-    // 2. 读 upload_log
+    // 步骤 2：读 upload_log
     let rows = [];
     try {
       const res = await env.DB.prepare(
@@ -80,7 +96,7 @@ export async function onRequestPost(context) {
       return json({ error: '读取 upload_log 失败：' + e.message }, 500);
     }
 
-    // 3. 判断每条记录
+    // 步骤 3：判断每条记录
     const now = Date.now();
     const toDelete = [];
     let deleted = 0;
@@ -98,7 +114,10 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 3.5 清理孤立的 drafts/*-edit-*.html
+    // 步骤 3.5：清理孤立的 drafts/*-edit-*.html
+    //
+    // 判定依据：文件名匹配 edit-copy 命名规则，且不在 drafts 表中。
+    // 所有正常创建的 edit-copy 都会写入 drafts 表，因此表外记录可视为孤儿。
     const orphanDrafts = [];
     try {
       let draftsLoaded = false;
@@ -113,20 +132,18 @@ export async function onRequestPost(context) {
         console.warn('[cleanup] 读 drafts 表失败:', e.message);
       }
 
-      // drafts 表读失败时跳过 edit-copy 清理 —— 否则 officialDrafts 为空，
-      // 所有 edit-copy 都会被当成孤儿删掉。宁可漏清理一轮，不可误删。
+      // drafts 表读取失败时跳过 edit-copy 清理。否则 officialDrafts
+      // 为空，所有 edit-copy 都会被判定为孤儿而删除。宁可漏清理一轮，
+      // 不可误删。
       const files = draftsLoaded ? await listDir(token, 'drafts') : null;
       if (Array.isArray(files)) {
         for (let fi = 0; fi < files.length; fi++) {
           const f = files[fi];
           if (!f || f.type !== 'file') continue;
-          // 匹配新旧两种 edit-copy 命名
           if (!/-edit-[a-z0-9]+\.html?$/i.test(f.name)) continue;
-          // 已在 drafts 表里 → 是活跃草稿，不删
           if (officialDrafts['drafts/' + f.name]) continue;
-          // 不在 drafts 表里 → 孤儿。
-          // 不再依赖文件名里的时间戳判断年龄 —— UUID 格式没有时间信息。
-          // 表里查不到就删，安全：所有正常创建的 edit-copy 都会写进 drafts 表。
+          // 不再依赖文件名中的时间戳判断年龄——UUID 格式无时间信息。
+          // 表外记录即视为孤儿。
           orphanDrafts.push({ path: 'drafts/' + f.name, sha: f.sha });
         }
       }
@@ -148,14 +165,16 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 3.6 清理孤儿头像（avatars/user-{id}.{ext}）
-    // 场景：用户替换头像时扩展名变化（png → jpg）→ 旧文件变孤儿；
-    //      上传新头像成功但删旧文件失败 → 旧文件残留。
+    // 步骤 3.6：清理孤儿头像（avatars/user-{id}.{ext}）
+    //
+    // 常见成因：
+    //   - 用户替换头像时扩展名变化（png → jpg），旧文件变为孤儿
+    //   - 上传新头像成功但删除旧文件失败，旧文件残留
     const orphanAvatars = [];
     try {
       const avatarFiles = await listDir(token, 'avatars');
       if (Array.isArray(avatarFiles)) {
-        // 拿所有用户仍在使用中的头像路径
+        // 读取所有用户当前仍在使用的头像路径
         const avatarRows = await env.DB.prepare(
           'SELECT avatar_url FROM users WHERE avatar_url IS NOT NULL'
         ).all();
@@ -195,7 +214,7 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 4. 执行删除
+    // 步骤 4：执行删除
     const slice = toDelete.slice(0, MAX_DELETE_PER_RUN);
 
     for (let start = 0; start < slice.length; start += DELETE_CONCURRENCY) {

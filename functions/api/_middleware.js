@@ -1,29 +1,32 @@
-// /api/* 写操作前统一拦截被禁言/封禁用户（GET / HEAD / OPTIONS 放行）
+// /api/* 写操作前统一拦截被禁言 / 封禁用户（GET / HEAD / OPTIONS 放行）
+// 职责：CSRF 同源校验 + 禁言 / 封禁拦截。业务逻辑不在此处理。
 
 import { json, getUserFromRequest } from '../_lib/auth.js';
 
-// ============================================================
-// 禁言 / 封禁期间的路径白名单，分两组：
+// 禁言与封禁的边界
 //
-//   ACCOUNT_PATHS    —— 禁言和封禁都放行
-//                       原则：不改动公开内容，只是账号管理
-//                       例如：改密码、改偏好、标记消息已读、注销
+// 禁言指禁止发表与修改内容，并非冻结账号。用户被禁言时，仍应能够
+// 修改自身密码、处理站内消息、表达轻量态度（评分与点赞）。否则
+// "禁言七日"实际上等同于"账号被锁七日"。
 //
-//   MUTE_ONLY_PATHS  —— 仅禁言期间放行，封禁期间不放行
-//                       原则：属于"表态"而不属于"说话"
-//                       例如：评分、点赞、举报
-//                       封禁比禁言更严，连表态也不允许
+// 路径分为三组：
 //
-// 禁言的定义是"禁止发表 / 修改内容"，不是"冻结账号"。
-// 用户被禁言时，仍然要能保护自己的账号（改密码）、处理自己的消息、
-// 表达轻量态度（评分点赞）。否则"禁言 7 天"就变成了"账号被锁 7 天"。
+//   ACCOUNT_PATHS   禁言和封禁均放行。原则是不改动公开内容，仅涉及
+//                   账号管理，例如修改密码、修改偏好、标记消息已读、
+//                   注销账号。
 //
-// 关于"封禁用户也能注销"的取舍：
-//   风险：封禁期间注销，账号数据立即清除，惩罚随之作废。
-//   权衡：封禁本来就有时间上限（最长 7 天），而"被惩罚就不能离开"
-//        对用户不公平，也容易被滥用为"扣账号"。
-//        若未来需要更严，可在 delete-account 里检查 ban_until > now 时拒绝。
-// ============================================================
+//   MUTE_ONLY_PATHS 仅禁言期间放行，封禁期间拦截。原则是"表态"而非
+//                   "发言"，例如评分、点赞、举报。
+//
+//   其余路径         禁言和封禁均拦截。
+//
+// 关于封禁用户可注销的取舍：
+//
+//   风险：封禁期间注销将立即清除账号数据，惩罚随之作废。
+//
+//   权衡：封禁本身存在时间上限（最长七日），而"被惩罚即不得离开"对
+//   用户不公平，也容易被滥用为扣留账号。若未来需要更严格，可在
+//   delete-account 中检查 ban_until > now 后予以拒绝。
 const ACCOUNT_PATHS = {
   '/api/login': 1,
   '/api/register': 1,
@@ -42,8 +45,10 @@ const MUTE_ONLY_PATHS = {
 };
 
 // 同源校验（仅对写操作生效）
-// 基础域名硬编码 production，自定义域名走 env.ALLOWED_ORIGINS 环境变量
-// 环境变量格式：逗号分隔的完整 origin，如 "https://a.com,https://b.com"
+//
+// 基础域名硬编码为生产环境；自定义域名通过环境变量 ALLOWED_ORIGINS
+// 追加，格式为逗号分隔的完整 origin，例如：
+//   "https://a.com,https://b.com"
 const BASE_ORIGINS = [
   'https://facesworld.pages.dev',
   'https://facesworld.gn0.cc',
@@ -70,8 +75,8 @@ export async function onRequest(context) {
     return next();
   }
 
-  // 写操作校验 Origin
-  // 没有 Origin 头的请求（curl、服务端到服务端）放行 —— 它们不受浏览器 CSRF 影响
+  // 写操作校验 Origin。无 Origin 头的请求（curl、服务端到服务端）放行，
+  // 因为它们不受浏览器 CSRF 影响。
   const origin = request.headers.get('Origin');
   if (origin) {
     const allowedOrigins = getAllowedOrigins(env);
@@ -79,9 +84,9 @@ export async function onRequest(context) {
     for (let i = 0; i < allowedOrigins.length; i++) {
       if (origin === allowedOrigins[i]) { allowed = true; break; }
     }
-    // 预览部署兼容：<hash>.facesworld.pages.dev / <branch>.facesworld.pages.dev
-    // 必须是 facesworld.pages.dev 的子域，不能是 facesworld-xxx.pages.dev
-    // （后者可被任意人注册）
+    // 预览部署兼容：<hash>.facesworld.pages.dev 与 <branch>.facesworld.pages.dev
+    // 必须严格是 facesworld.pages.dev 的子域，不得为
+    // facesworld-xxx.pages.dev（该形态可被任意人注册）。
     if (!allowed && /^https:\/\/[a-z0-9-]+\.facesworld\.pages\.dev$/.test(origin)) {
       allowed = true;
     }
@@ -92,7 +97,7 @@ export async function onRequest(context) {
 
   const url = new URL(request.url);
 
-  // 账号管理类路径：禁言和封禁都放行
+  // 账号管理类路径：禁言和封禁均放行
   if (ACCOUNT_PATHS[url.pathname]) {
     return next();
   }
@@ -103,8 +108,8 @@ export async function onRequest(context) {
     if (user.banned) {
       return json({ error: '你的账号已被封禁，暂时无法执行此操作' }, 403);
     }
-    // 禁言：只拦"发表 / 修改内容"的路径
-    // "表态"类路径（评分、点赞、举报）走 MUTE_ONLY_PATHS 放行
+    // 禁言仅拦截"发表 / 修改内容"的路径；"表态"类路径（评分、点赞、
+    // 举报）由 MUTE_ONLY_PATHS 放行。
     if (user.muted && !MUTE_ONLY_PATHS[url.pathname]) {
       return json({ error: '你已被禁言，暂时无法执行此操作' }, 403);
     }

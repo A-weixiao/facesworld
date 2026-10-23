@@ -1,8 +1,7 @@
-// 账号系统 + 角色缓存
-// 提供：fw.getCurrentUser / openAuth / roles / rolesReady / rolesLoaded
-//       fw.authorIsAlive / renderAvatar / displayName / liveUsername / displayNameById
-// 依赖：fw.esc（core.js）
-// 副作用：在 .site-header 内注入 .account-area，注册 window authchange 事件
+// 账号系统与全站角色缓存
+// 依赖 core.js，向 .site-header 注入账号区并广播 authchange 事件
+// 导出 fw.getCurrentUser / openAuth / roles / rolesReady / authorIsAlive /
+//      renderAvatar / displayName / liveUsername / displayNameById
 
 (function M8_account() {
   'use strict';
@@ -18,7 +17,8 @@
   accountArea.className = 'account-area';
   accountArea.id = 'accountArea';
   
-  // 只有存在 .site-header 时才挂载 UI，但不 return，继续执行后面的数据拉取
+  // 仅在 .site-header 存在时挂载账号区 UI。不提前 return，
+  // 后续的数据拉取仍需执行。
   if (header) {
     header.appendChild(accountArea);
   }
@@ -69,7 +69,7 @@
   const authSubmit = document.getElementById('authSubmit');
 
   function renderAccountArea() {
-    // 如果页面没有 header，跳过 UI 渲染，但依然要派发 authchange 事件
+    // 页面无 header 时跳过 UI 渲染，但 authchange 事件仍需派发
     if (!header) {
       window.dispatchEvent(new CustomEvent('authchange', { detail: { user: currentUser } }));
       return;
@@ -82,7 +82,7 @@
         avatarHtml = window.fw.renderAvatar(currentUser.username, 'acc-avatar', false);
       }
 
-      // 沙盒域名下，用户主页在主站——用绝对地址
+      // 沙盒域名下用户主页位于主站，需使用绝对地址
       const isSandbox = location.hostname.indexOf('sandbox.') === 0;
       const profileUrl = (isSandbox ? 'https://facesworld.gn0.cc' : '') +
                          '/users/' + encodeURIComponent(currentUser.username);
@@ -105,8 +105,8 @@
     window.dispatchEvent(new CustomEvent('authchange', { detail: { user: currentUser } }));
   }
 
-  // 拉取未读数，显示在账号区用户名旁边。
-  // 全局暴露 fw.refreshUnreadBadge() —— 消息页读消息后可主动触发更新。
+  // 读取未读消息数并显示于账号区。全局暴露 fw.refreshUnreadBadge()，
+  // 供消息页读取消息后主动刷新。
   function refreshUnreadBadge() {
     if (!currentUser) return;
     fetch('/api/messages?count=1', { credentials: 'same-origin' })
@@ -158,7 +158,7 @@
     if (passwordHint) passwordHint.hidden = (mode !== 'register');
 
     if (mode === 'register') {
-      // Turnstile 脚本只在注册时加载
+      // Turnstile 脚本仅在注册模式下按需加载
       if (!document.getElementById('cf-turnstile-script')) {
         const s = document.createElement('script');
         s.id = 'cf-turnstile-script';
@@ -200,7 +200,7 @@
     authUser.focus();
   }
 
-  // 注册时勾选 + Turnstile 状态控制提交按钮
+  // 注册模式下，提交按钮的可用性由协议勾选与 Turnstile 验证共同决定
   (function bindRegisterControls() {
     const agreeCheck = document.getElementById('authAgreeCheck');
 
@@ -316,7 +316,7 @@
   window.fw.openAuth = openAuth;
   window.fw.getCurrentUser = function() { return currentUser; };
 
-  // 全局角色缓存 —— rolesReady 是并行拉取 bootstrap + roles 的 Promise
+  // 全局角色缓存。rolesReady 是并行拉取 bootstrap 与 roles 的 Promise。
   window.fw.roles = {
     activeUserIds: [], activeUsernames: [], usernamesById: {}, avatars: {},
     owners: [], admins: [], formerOwners: [],
@@ -367,9 +367,10 @@
       window.fw.rolesLoadFailed = true;
     });
 
-  // 判断记录的作者是否还活着
-  //   record.authorId 存在 → 查 activeUserIds
-  //   record.author 存在 → 查 activeUsernames（旧数据无 id）
+  // 判断记录的作者账号是否仍存在
+  //
+  // 记录含 authorId 时查询 activeUserIds，否则查询 activeUsernames
+  // （旧数据无 id）。
   window.fw.authorIsAlive = function(record) {
     if (!record) return false;
     const r = window.fw.roles || { activeUserIds: [], activeUsernames: [] };
@@ -382,7 +383,7 @@
     return false;
   };
 
-  // 渲染头像：优先按 id 查；没有 id 再按用户名
+  // 渲染头像。优先以 userId 查询，缺失时回退至用户名。
   window.fw.renderAvatar = function(name, cssClass, isDeleted, userId) {
     const r = window.fw.roles || { avatars: {}, avatarsById: {} };
 
@@ -411,7 +412,7 @@
     return '<div class="' + cssClass + '" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>';
   };
 
-  // 用户名 + 角色标签：有 id 优先按 id 匹配（避免同名误伤）
+  // 渲染用户名与角色标签。存在 userId 时优先以 id 匹配，避免同名误伤。
   window.fw.displayName = function(name, userId) {
     if (!name) return '';
     const r = window.fw.roles || {
@@ -442,8 +443,9 @@
     return esc(name) + tag;
   };
 
-  // 取当前用户名（纯文本，用于拼链接）
-  // 有 id 且能查到 → 返回当前名；否则返回 fallback（快照名）
+  // 取当前用户名（纯文本，用于拼接链接）
+  //
+  // 存在 id 且可查询时返回当前名，否则返回 fallback（快照名）。
   window.fw.liveUsername = function(userId, fallbackName) {
     if (userId == null) return fallbackName || '';
     const r = window.fw.roles || {};
@@ -451,11 +453,13 @@
     return m[userId] || fallbackName || '';
   };
 
-  // 按 userId 渲染显示名：查 roles.usernamesById 拿实时用户名
-  // 这是"改名无需同步历史数据"的基础设施
-  //   有 id 且查到 → 当前名 + 角色标签
-  //   有 id 但查不到 → 视为已注销，用 fallbackName 快照 + de-registered 样式
-  //   无 id → 退回用 fallbackName（老数据）
+  // 按 userId 渲染显示名。查询 roles.usernamesById 以获得实时用户名。
+  // 该函数是"改名无需同步历史数据"的基础设施。
+  //
+  // 三分支：
+  //   有 id 且可查到   当前名 + 角色标签
+  //   有 id 但查不到   视为已注销，以 fallbackName 快照显示，附 de-registered 样式
+  //   无 id            回退至 fallbackName（旧数据）
   window.fw.displayNameById = function(userId, fallbackName) {
     if (userId == null) {
       return fallbackName ? esc(fallbackName) : '';
