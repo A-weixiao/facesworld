@@ -415,6 +415,44 @@
       });
     }
   };
+
+// 放在 js/core.js 的 M1_core 里
+window.fw.getDomain = function(subdomain) {
+  const h = location.hostname;
+  
+  // 1. 本地开发环境
+  if (h === 'localhost' || h === '127.0.0.1' || h.startsWith('192.168.')) {
+    // 返回本地端口映射（你可以根据实际情况调整）
+    if (subdomain === 'sandbox') return 'http://localhost:8788';
+    if (subdomain === 'download') return 'http://localhost:8789';
+    return 'http://localhost:8788';
+  }
+
+  // 2. Cloudflare Pages 预览环境 (例如：facesworld.pages.dev 或 sandbox.facesworld.pages.dev)
+  if (h.endsWith('.pages.dev')) {
+    if (subdomain) {
+      // 假设预览环境也是按前缀区分
+      return `https://${subdomain}.${h.replace(/^[^.]+\./, '')}`; 
+    }
+    return `https://${h}`;
+  }
+
+  // 3. 正式环境推导
+  // 假设当前域名是 sandbox.facesworld.com 或 download.facesworld.com 或 facesworld.com
+  let baseDomain = h;
+  
+  // 如果当前包含子域名，剥离掉子域名
+  const parts = h.split('.');
+  if (parts.length > 2 && ['sandbox', 'download'].includes(parts[0])) {
+    baseDomain = parts.slice(1).join('.'); // 剩下 facesworld.com
+  }
+
+  // 拼接
+  if (subdomain) {
+    return `${location.protocol}//${subdomain}.${baseDomain}`;
+  }
+  return `${location.protocol}//${baseDomain}`;
+};
 })();
 
 

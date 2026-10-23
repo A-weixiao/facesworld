@@ -39,8 +39,9 @@
           <div class="section-title">站点导航</div>
           <ul data-grid="6">
             <li data-span="3"><a href="/">主页</a></li>
-            <li data-span="3"><a href="https://sandbox.facesworld.gn0.cc/">沙盒站</a></li>
-            <li data-span="6"><a href="https://admin.facesworld.gn0.cc/">职员站</a></li>
+            <li data-span="3"><a data-host="sandbox" data-path="/" href="#">沙盒站</a></li>
+            <li data-span="3"><a data-host="admin" data-path="/" href="#">职员站</a></li>
+            <li data-span="3"><a data-host="sandbox" data-path="/" href="#">职员站</a></li>
           </ul>
         </div>
         <div class="sidebar-section">

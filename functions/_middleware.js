@@ -1,118 +1,99 @@
 // ============================================================
-// 根级 middleware：按 host 分发到不同"站点"
+// 根级 middleware：基于主域名动态解析子站
 // ============================================================
 
-// 所有站点共享的公共资源
 const COMMON = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$)/;
 
-const SITES = {
-  'facesworld.gn0.cc': {
-    envKey: 'MAIN_HOST',
-    type: 'main',
-    excludes: ['sandbox', 'drafts', 'download']
-  },
-  'sandbox.facesworld.gn0.cc': {
-    envKey: 'SANDBOX_HOST',
-    type: 'sub',
-    dirs: ['sandbox', 'drafts']
-  },
-  'download.facesworld.gn0.cc': {
-    envKey: 'DOWNLOAD_HOST',
-    type: 'sub',
-    dirs: ['download']
-  }
+// 子站配置表（只需配前缀和目录，无需配全域名）
+const SUB_SITES = {
+  'sandbox': { dirs: ['sandbox', 'drafts'] },
+  'download': { dirs: ['download'] },
+  'admin': { dirs: ['admin'] },
+  'other': { dirs: ['other'] }
+  // 以后加新子站，这里加一行即可
 };
 
-function resolveSite(host, env) {
-  for (const defaultHost in SITES) {
-    const site = SITES[defaultHost];
-    if (site.envKey && env[site.envKey] === host) return site;
-  }
-  return SITES[host] || null;
-}
+// 主站的黑名单目录
+const MAIN_EXCLUDES = ['sandbox', 'admin', 'drafts', 'download', 'other'];
 
-async function render404(context, request) {
-  // 构造一个必然 404 的路径，让 Cloudflare 返回 404.html
+function render404(context, request) {
   const url = new URL(request.url);
   url.pathname = '/__internal_never_exists_404__';
-  
   const newReq = new Request(url.toString(), request);
-  // 打上标记，防止再次进入 middleware 造成死循环
   newReq.headers.set('x-internal-404', '1');
-
-  const resp = await context.next(newReq);
-  return new Response(resp.body, {
-    status: 404,
-    headers: resp.headers
+  return context.next(newReq).then(resp => {
+    return new Response(resp.body, { status: 404, headers: resp.headers });
   });
 }
 
 export async function onRequest(context) {
   const { request, env, next } = context;
 
-  // 【新增】内部 404 请求直接放行，避免死循环
-  if (request.headers.get('x-internal-404') === '1') {
-    return next();
-  }
+  // 防止内部 404 死循环
+  if (request.headers.get('x-internal-404') === '1') return next();
 
   const url = new URL(request.url);
-  const host = url.host;
+  const host = url.hostname;
   const path = url.pathname;
 
-  const site = resolveSite(host, env);
+  // 1. 确定基础域名 (Base Domain)
+  // 如果后台配了 BASE_DOMAIN 就用后天的；否则（如本地预览）用硬编码兜底
+  const baseDomain = env.BASE_DOMAIN || 'facesworld.gn0.cc';
 
-  // 1. 主站黑名单拦截
-  if (site && site.type === 'main') {
-    const excludes = site.excludes || [];
-    for (let i = 0; i < excludes.length; i++) {
-      const dir = excludes[i];
-      if (path === '/' + dir ||
-          path === '/' + dir + '/' ||
-          path.indexOf('/' + dir + '/') === 0) {
+  // 2. 识别当前是主站还是哪个子站
+  let currentSite = null;
+  let siteType = 'unknown';
+
+  if (host === baseDomain) {
+    siteType = 'main';
+  } else if (host.endsWith('.' + baseDomain)) {
+    // 提取前缀，例如 sandbox.facesworld.gn0.cc -> sandbox
+    const prefix = host.replace('.' + baseDomain, '');
+    if (SUB_SITES[prefix]) {
+      siteType = 'sub';
+      currentSite = { prefix, ...SUB_SITES[prefix] };
+    }
+  } else if (host.endsWith('.pages.dev') || host === 'localhost' || host.startsWith('127.0.0.1')) {
+    // 兼容 Cloudflare 预览环境和本地开发环境
+    // 这里默认把预览/本地环境当主站处理
+    siteType = 'main';
+  }
+
+  // 3. 主站逻辑
+  if (siteType === 'main') {
+    // 拦截主站的敏感目录
+    for (const dir of MAIN_EXCLUDES) {
+      if (path === `/${dir}` || path === `/${dir}/` || path.startsWith(`/${dir}/`)) {
         return render404(context, request);
       }
     }
   }
+  // 4. 子站逻辑
+  else if (siteType === 'sub') {
+    const allowedDirs = currentSite.dirs;
+    const primaryDir = allowedDirs[0]; // 第一个是主目录
 
-  // 2. 公共资源放行
-  if (COMMON.test(path)) {
-    return next();
-  }
-
-  // 【核心修改】未知域名一律 404（不再泄漏任何内容）
-  if (!site) {
-    return render404(context, request);
-  }
-
-  // 3. 主站其余请求放行
-  if (site.type === 'main') {
-    return next();
-  }
-
-  // 4. 子站处理
-  if (site.type === 'sub') {
-    const allowedDirs = site.dirs || [];
-    const primaryDir = allowedDirs[0];
-
-    for (let i = 0; i < allowedDirs.length; i++) {
-      const dir = allowedDirs[i];
-      const dirPrefix = '/' + dir;
-      if (path === dirPrefix || path.indexOf(dirPrefix + '/') === 0) {
+    // 放行白名单目录
+    for (const dir of allowedDirs) {
+      if (path === `/${dir}` || path.startsWith(`/${dir}/`)) {
         return next();
       }
     }
-
-    let rewritten;
-    if (path === '/' || path === '') {
-      rewritten = '/' + primaryDir + '/';
-    } else {
-      const stripped = path.replace(/\.html?$/i, '');
-      rewritten = '/' + primaryDir + stripped;
-    }
-
+    
+    // 其他请求重写到主目录下
+    let rewritten = path === '/' ? `/${primaryDir}/` : `/${primaryDir}${path.replace(/\.html?$/i, '')}`;
     const newUrl = new URL(request.url);
     newUrl.pathname = rewritten;
     return context.next(new Request(newUrl.toString(), request));
+  }
+  // 5. 未知域名一律 404
+  else {
+    return render404(context, request);
+  }
+
+  // 6. 公共资源放行
+  if (COMMON.test(path)) {
+    return next();
   }
 
   return next();

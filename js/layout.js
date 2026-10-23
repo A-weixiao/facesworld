@@ -126,6 +126,14 @@
   if (footerEl && !footerEl.innerHTML.trim()) {
     footerEl.innerHTML = SITE.footer || DEFAULT_FOOTER;
   }
+
+  // 动态替换所有带 data-host 属性的链接
+  setTimeout(() => {
+    document.querySelectorAll('[data-host]').forEach(el => {
+      const host = el.getAttribute('data-host');
+      el.href = window.fw.getDomain(host === 'main' ? '' : host) + el.getAttribute('data-path');
+    });
+  }, 100);
 })();
 
 
