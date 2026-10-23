@@ -1,6 +1,7 @@
 // POST /api/edit-copy  { path: "/xxx" }
-// 权限：页面作者本人 或 站长
-// 在 drafts/ 下创建副本并写入 drafts 表 → 副本会出现在沙盒站
+// 权限：页面作者本人 / 站长
+// 用途：在 drafts/ 下创建页面副本并写入 drafts 表，副本会出现在沙盒站，
+//       用于向原作者提交修改建议
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { getInstallationToken, getFileRaw, putFile } from '../_lib/github.js';
@@ -28,7 +29,7 @@ export async function onRequestPost(context) {
     const record = await getPage(env, srcPath);
     if (!record) return json({ error: '该页面不在索引中' }, 404);
 
-    // 沙盒页不需要编辑副本（它本身就在沙盒站）
+    // 沙盒页本身即位于沙盒站，无需创建编辑副本
     if (srcPath.indexOf('sandbox/') === 0) {
       return json({ error: '沙盒站页面无需创建编辑副本，直接编辑即可' }, 400);
     }
@@ -49,8 +50,9 @@ export async function onRequestPost(context) {
     const srcContent = await getFileRaw(token, srcPath);
     if (srcContent === null) return json({ error: '源文件不存在' }, 404);
 
-    // 用随机 ID 做唯一键：双击按钮时两次请求不会撞车。
-    // 旧数据用毫秒时间戳，新数据用 12 位 hex —— 下游正则都兼容 [a-z0-9]+
+    // 以随机 ID 作为唯一键，双击按钮时两次请求不会撞车。
+    // 旧数据使用毫秒时间戳，新数据使用 12 位十六进制。
+    // 下游正则均兼容 [a-z0-9]+。
     const uniq = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     const baseName = srcPath.replace(/\.html?$/i, '');
     const draftName = baseName + '-edit-' + uniq + '.html';
@@ -63,7 +65,8 @@ export async function onRequestPost(context) {
       'Edit copy of ' + srcPath + ' (by ' + user.username + ')'
     );
 
-    // 从原页面 HTML 里解析 theme —— 把 dark/light 归一化为空串
+    // 从原页面 HTML 解析板式。dark / light 为默认板式的内部值，
+    // 写入草稿时归一化为空串。
     let theme = '';
     const themeMatch = srcContent.match(/<html[^>]*\sdata-theme="([^"]+)"/);
     if (themeMatch) {

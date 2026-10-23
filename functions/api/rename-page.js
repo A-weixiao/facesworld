@@ -1,8 +1,11 @@
 // POST /api/rename-page  { path, newTitle?, newPath? }
-// 页面作者本人或站长可操作。
-// - 只改 newTitle → 直接更新 pages.title + list-names.json
-// - 同时改 newPath → GitHub 重命名 + D1 更新 path + 评论/评分跟随 + 反链重建
-// - newPath 禁止 trimmed- 或 old- 前缀
+// 权限：页面作者本人 / 站长
+//
+// 只改 newTitle：更新 pages.title
+// 同时改 newPath：GitHub 重命名文件 + D1 更新 path + 评论与评分跟随 +
+//                 异步重算反链
+//
+// newPath 禁止以 trimmed- 或 old- 开头。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import {
@@ -35,14 +38,13 @@ export async function onRequestPost(context) {
 
   let newPath = null;
   if (rawNewPath !== null && rawNewPath && rawNewPath !== oldPath) {
-    // 补 .html 后缀
+    // 补全 .html 后缀
     let p = rawNewPath;
     if (!/\.html?$/i.test(p)) p += '.html';
 
-    // 如果原路径在 sandbox/ 下，新路径也要在同一目录（不能跨目录移动）
+    // 沙盒页面的新路径必须仍在 sandbox/ 目录下，不允许跨目录移动
     if (oldPath.indexOf('sandbox/') === 0) {
       if (p.indexOf('/') !== -1) {
-        // 用户输入了目录，拒绝
         return json({ error: '沙盒站页面不能跨目录重命名' }, 400);
       }
       p = 'sandbox/' + p;
@@ -76,7 +78,7 @@ export async function onRequestPost(context) {
       return json({ error: '只有原作者或站长可以重命名' }, 403);
     }
 
-    // === 情况 1：只改标题 ===
+    // 情况一：仅修改标题
     if (newPath === null) {
       page.title = newTitle;
       await upsertPage(env, page);
@@ -84,7 +86,7 @@ export async function onRequestPost(context) {
       return json({ success: true, titleOnly: true, title: newTitle });
     }
 
-    // === 情况 2：改文件名（可能同时改标题） ===
+    // 情况二：修改文件名（可能同时修改标题）
     const oldFull = '/' + oldPath;
     const newFull = '/' + newPath;
 
@@ -99,7 +101,7 @@ export async function onRequestPost(context) {
     const targetMeta = await getFileMeta(token, newPath);
     if (targetMeta) return json({ error: '目标文件已存在' }, 409);
 
-    // 1) 写新文件
+    // 1. 写入新文件
     await putFile(
       token,
       newPath,
@@ -107,7 +109,8 @@ export async function onRequestPost(context) {
       'Rename: ' + oldPath + ' → ' + newPath + ' (by ' + user.username + ')'
     );
 
-    // 2) 更新 D1（原子）
+    // 2. 更新 D1（batch 保证原子性）
+    //    评论与评分通过 path 关联页面，需跟随路径变更。
     const updates = [
       env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(newFull, oldFull),
       env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?').bind(newFull, oldFull),
@@ -120,7 +123,8 @@ export async function onRequestPost(context) {
     }
     await env.DB.batch(updates);
 
-    // 3) 删旧文件
+    // 3. 删除旧文件。失败时仅留下一个内容相同的孤儿 HTML，
+    //    不影响功能。
     try {
       await deleteFile(token, oldPath, 'Rename: remove ' + oldPath, srcMeta.sha);
     } catch (e) {
@@ -129,7 +133,7 @@ export async function onRequestPost(context) {
 
     scheduleMirror(token, env, context);
 
-    // 4) 异步重算反链
+    // 4. 异步重算反链
     if (context && typeof context.waitUntil === 'function') {
       context.waitUntil(
         (async function () {

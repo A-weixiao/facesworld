@@ -1,6 +1,8 @@
-// GET  /api/draft-content?path=drafts/xxx   读草稿原文
-// POST /api/draft-content  { path, content }     保存草稿
-// 仅草稿作者本人 / 站长可操作。数据源 D1，草稿 HTML 文件仍在 GitHub
+// GET  /api/draft-content?path=drafts/xxx   读取草稿原文
+// POST /api/draft-content  { path, content }  保存草稿
+// 权限：草稿作者本人 / 站长
+//
+// 数据源为 D1；草稿 HTML 文件仍存储于 GitHub。
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
@@ -22,8 +24,8 @@ async function checkDraftAuth(env, draftPath, user) {
 
   const rec = await getDraft(env, draftPath);
 
+  // 不在索引中时仅站长可编辑
   if (!rec) {
-    // 不在索引中：仅站长可编辑
     if (user.is_owner) return { ok: true, record: null };
     return { ok: false, reason: '该草稿不在索引中，仅站长可编辑' };
   }
@@ -89,9 +91,8 @@ export async function onRequestPost(context) {
     const auth = await checkDraftAuth(env, draftPath, user);
     if (!auth.ok) return json({ error: auth.reason }, 403);
 
-    // 审核中 → 自动撤回审核，让作者能改
-    // 理由：作者发现草稿有问题应该能改，否则会卡死。
-    // 撤回后审核员点"通过"会找不到记录（报 404），不会误发布。
+    // 草稿处于审核中时自动撤回审核，允许作者继续修改。
+    // 撤回后审核员点击"通过"时将找不到记录而返回 404，不会误发布。
     let withdrawn = false;
     try {
       const pending = await env.DB.prepare(

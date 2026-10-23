@@ -1,8 +1,15 @@
 // POST /api/move-page  { path, target: 'trimmed' | 'old' }
-// 管理员投票制：满 2 票执行；站长直接执行
-// 站长的页面需 allowMoveByAdmin = true 才允许管理员操作
+// 权限：页面作者本人 / 管理员 / 站长
+//
+// 作者本人直接执行。站长直接执行。管理员需 2 票同意。
+//
+// 站长的页面需 allowMoveByAdmin = true 时管理员才可操作。
+//
+// 移动流程含级联下推：目标文件名已被占用时，将冲突链从最深端开始
+// 依次重命名，为目标位空出位置。级联中途失败时反向回滚已完成步骤；
+// 回滚失败时写入 meta 表供人工排查。
 
-import { getUserFromRequest, json, } from '../_lib/auth.js';
+import { getUserFromRequest, json } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';
 import {
   getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile
@@ -18,6 +25,8 @@ import {
 const REQUIRED_VOTES = 2;
 const MOVE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
+// 计算目标路径。去掉现有前缀后加上目标前缀。
+// 已在目标状态时返回 null。
 function computeNewPath(srcPath, target) {
   if (srcPath.indexOf('drafts/') === 0) return null;
 
@@ -80,7 +89,7 @@ export async function onRequestPost(context) {
       return json({ error: '此页面缺少 authorId，无法验证作者身份' }, 400);
     }
 
-    // 移动冷却 24 小时（站长例外）
+    // 移动冷却 24 小时。站长例外。
     if (!isOwner && record.lastMovedAt) {
       const elapsed = Date.now() - record.lastMovedAt;
       if (elapsed < MOVE_COOLDOWN_MS) {
@@ -100,7 +109,7 @@ export async function onRequestPost(context) {
       return await performMove(token, env, context, pagePath, target, user);
     }
 
-    // 站长的页面：未授权时管理员不能动
+    // 站长的页面：未授权时管理员不能操作
     if (record.authorId != null) {
       const targetUser = await env.DB.prepare(
         'SELECT is_owner FROM users WHERE id = ?'
@@ -112,24 +121,25 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 站长（非作者）：直接执行
+    // 站长（非作者）直接执行
     if (isOwner) {
       return await performMove(token, env, context, pagePath, target, user);
     }
 
-    // 管理员（非作者）：投票
+    // 管理员（非作者）投票
     if (!isAdmin) {
       return json({ error: '只有页面作者、管理员或站长可以操作' }, 403);
     }
 
     if (!Array.isArray(record.moveVotes)) record.moveVotes = [];
 
-    // 目标变了就重置
+    // 目标变化时重置已有投票
     if (record.moveVotes.length > 0 && record.moveVoteTarget !== target) {
       record.moveVotes = [];
     }
 
-    // 一次性归一化字符串票 → id（旧数据兼容）
+    // 一次性将旧的字符串投票转换为用户 ID。
+    // 早期版本使用用户名投票，迁移后统一使用 id。
     const stringVotes = record.moveVotes.filter(function(v) {
       return typeof v === 'string' && v;
     });
@@ -211,7 +221,7 @@ async function performMove(token, env, context, pagePath, target, user) {
     return json({ error: '无法计算目标路径（可能已在目标状态）' }, 400);
   }
 
-  // 级联下推 —— 探测链
+  // 级联下推：探测目标路径已被占用时形成的冲突链
   let cascadeMoves;
   try {
     cascadeMoves = await findCascadeMoves(token, newPath);
@@ -219,8 +229,7 @@ async function performMove(token, env, context, pagePath, target, user) {
     return json({ error: '探测目标路径失败：' + e.message }, 500);
   }
 
-  // 从最深往最浅推 —— 保证每步目标位是空的
-  // 记录已完成步骤，失败时反向回滚
+  // 从最深端开始执行，保证每一步的目标位都为空
   const completed = [];
   for (let ci = cascadeMoves.length - 1; ci >= 0; ci--) {
     const mv = cascadeMoves[ci];
@@ -229,7 +238,7 @@ async function performMove(token, env, context, pagePath, target, user) {
       await renamePageInD1(env, mv.from, mv.to);
       completed.push(mv);
     } catch (e) {
-      // 反向回滚已完成步骤（从最后完成的开始，保证每步源位空出）
+      // 反向回滚已完成的步骤。从最后完成的开始，保证每步源位空出。
       let rollbackFailed = 0;
       for (let k = completed.length - 1; k >= 0; k--) {
         const rb = completed[k];
@@ -246,9 +255,9 @@ async function performMove(token, env, context, pagePath, target, user) {
         : '已回滚 ' + (completed.length - rollbackFailed) + ' 个步骤，' +
           rollbackFailed + ' 个失败（需手动检查）。';
 
-      // 回滚失败 → D1 和 GitHub 可能不一致，记录待处理项供人工修复。
-      // 用时间戳作为 key，每条独立不互相覆盖；
-      // 查询：SELECT * FROM meta WHERE key LIKE 'pending_rollback_%'
+      // 回滚失败时 D1 与 GitHub 可能不一致，写入待处理项供人工排查。
+      // 查询方式：
+      //   SELECT * FROM meta WHERE key LIKE 'pending_rollback_%'
       if (rollbackFailed > 0) {
         try {
           const logKey = 'pending_rollback_' + Date.now();
@@ -280,7 +289,7 @@ async function performMove(token, env, context, pagePath, target, user) {
     }
   }
 
-  // 级联后目标位应为空；并发场景下可能被占 → 保守拒绝
+  // 级联完成后目标位应为空。并发场景下可能已被占用，此时保守拒绝。
   const targetMeta = await getFileMeta(token, newPath);
 
   const srcMeta = await getFileMeta(token, pagePath);
@@ -294,12 +303,12 @@ async function performMove(token, env, context, pagePath, target, user) {
     try {
       targetContent = await getFileRaw(token, newPath);
     } catch (e) {
-      // 网络抖动更接近 500 而不是 409
+      // 网络抖动更接近 500 而非 409
       return json({ error: '目标文件读取失败，请重试' }, 500);
     }
 
     if (targetContent === null) {
-      // 文件在 getFileMeta 和 getFileRaw 之间被删了 → 视为目标不存在
+      // 在 getFileMeta 与 getFileRaw 之间被删除，视为目标不存在
       fileAlreadyAtTarget = false;
     } else if (targetContent === srcContent) {
       fileAlreadyAtTarget = true;
@@ -308,7 +317,7 @@ async function performMove(token, env, context, pagePath, target, user) {
     }
   }
 
-  // 1) 写新文件 —— 只在目标不存在（或不是残留）时
+  // 1. 写入新文件。仅在目标不存在或非残留时执行。
   if (!fileAlreadyAtTarget) {
     try {
       await putFile(
@@ -325,9 +334,10 @@ async function performMove(token, env, context, pagePath, target, user) {
     }
   }
 
-  // 2) 改 D1 记录 —— 用 batch 保证原子性
-  // 重新读一次：中间隔着 GitHub 文件操作和级联重命名，状态可能已变
-  // 这里有意防止 TOCTOU：不用第一次的 record，确保基于最新状态写入
+  // 2. 更新 D1 记录。重新读取一次，避免使用旧快照。
+  //
+  // 此处有意防止 TOCTOU：中间隔着 GitHub 文件操作与级联重命名，
+  // 首次读取的 record 可能已过期。
   const rec = await getPage(env, pagePath);
   if (!rec) {
     return json({ error: '页面记录消失' }, 500);
@@ -347,8 +357,8 @@ async function performMove(token, env, context, pagePath, target, user) {
   rec.moveVoteTarget = null;
   rec.allowMoveByAdmin = false;
 
-  // 用两条 UPDATE：第一条原子改 path，第二条更新其他字段
-  // （不能用 upsertPage —— 它会 INSERT OR REPLACE 留下旧行）
+  // 使用两条 UPDATE 而非 upsertPage。upsertPage 采用 INSERT OR REPLACE，
+  // 在 path 已变更后会留下旧行。
   const oldFull = '/' + pagePath;
   const newFull = '/' + newPath;
 
@@ -375,18 +385,17 @@ async function performMove(token, env, context, pagePath, target, user) {
       .bind(newFull, oldFull)
   ]);
 
-  // 3) 删旧文件
-  //   已知局限：这步失败会留下孤儿 HTML（内容和目标相同），不影响功能
+  // 3. 删除旧文件。失败时仅留下一个内容相同的孤儿 HTML，不影响功能。
   try {
     await deleteFile(token, pagePath, 'Move: remove ' + pagePath, srcMeta.sha);
   } catch (e) {
     console.warn('[move-page] 旧文件删除失败:', pagePath, e.message);
   }
 
-  // 4) 异步镜像 pages.json
+  // 4. 异步镜像 pages.json
   scheduleMirror(token, env, context);
 
-  // 5) 重算反链
+  // 5. 异步重算反链
   if (context && typeof context.waitUntil === 'function') {
     context.waitUntil(
       (async function() {

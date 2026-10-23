@@ -1,5 +1,6 @@
 // GET /api/draft-meta?path=drafts/xxx.html
-// 草稿元数据（page-actions.js 在草稿页显示卡片用）
+// 权限：公开
+// 用途：读取草稿元数据，供 page-actions.js 在草稿页显示工具卡片
 
 import { json } from '../_lib/auth.js';
 import { getDraft } from '../_lib/drafts.js';
@@ -17,6 +18,8 @@ export async function onRequestGet(context) {
     const rec = await getDraft(env, draftPath);
     if (!rec) return json({ record: null });
 
+    // 草稿不设共同创作者，coAuthors 固定返回空数组，
+    // 使前端渲染逻辑与正式页面保持一致。
     return json({
       record: {
         path: '/' + draftPath,
