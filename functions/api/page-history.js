@@ -1,15 +1,16 @@
 // GET /api/page-history?path=xxx.html
-// 返回该页面文件的 commit 历史。
-// 只对正式页面有效，草稿 / 板式不支持。
+// 权限：页面作者本人 / 管理员 / 站长
+// 用途：返回页面文件的 commit 历史。仅对正式页面有效。
 //
-// 权限：作者本人 / 管理员 / 站长。
+// commit message 约定格式：
+//   '<action> <path>: <summary> (by <username>)'
+//   或 '<action> <path> (by <username>)'
+// 从中解析编辑者与编辑摘要。
 
 import { json, requireLogin } from '../_lib/auth.js';
 import { getInstallationToken, listCommits } from '../_lib/github.js';
 import { getPage } from '../_lib/pages.js';
 
-// 从 commit message 里解析编辑者和编辑摘要
-// 格式约定：'<action> <path>: <summary> (by <username>)' 或 '... (by <username>)'
 function parseCommitMessage(message) {
   const text = String(message || '').split('\n')[0].trim();
   const m = text.match(/^(.*?)\s*\(by ([^)]+)\)\s*$/);

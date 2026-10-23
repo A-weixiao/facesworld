@@ -1,6 +1,6 @@
 // GET /api/page-revision-content?path=xxx.html&sha=abc123
-// 读取某个 commit 下的页面内容。
-// 权限：作者本人 / 管理员 / 站长。
+// 权限：页面作者本人 / 管理员 / 站长
+// 用途：读取指定 commit 下的页面内容，供历史面板预览
 
 import { json, requireLogin } from '../_lib/auth.js';
 import { getInstallationToken, getFileAtRef } from '../_lib/github.js';

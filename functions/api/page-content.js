@@ -1,8 +1,12 @@
-// GET  /api/page-content?path=/xxx 或 drafts/xxx.html
-// POST /api/page-content
-// { path, content }               —— 写完整内容
-// { path, style?, editable? }     —— 局部写（服务端拼回骨架）
-// 仅作者 / 站长可操作
+// GET  /api/page-content?path=/xxx 或 drafts/xxx.html   读取页面内容
+// POST /api/page-content                                 写入页面内容
+// 权限：页面作者本人 / 站长
+//
+// POST 两种写法：
+//   { path, content }               完整覆盖整个文件
+//   { path, style?, editable?, script? }  仅覆盖对应标记区段
+//
+// 两种写法互斥，不可同时提交。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import {
@@ -22,7 +26,7 @@ function isValidPath(p) {
   // 板式草稿：drafts/xxx.css.html 或 drafts/theme-xxx.html
   if (/^drafts\/[a-z0-9-]+\.css\.html$/.test(p)) return true;
   if (/^drafts\/theme-[a-z0-9-]+\.html$/.test(p)) return true;
-  // 普通页面/草稿（允许 sandbox/ 前缀）
+  // 普通页面 / 草稿，允许 sandbox/ 前缀
   return /^(drafts\/|sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
 }
 
@@ -91,9 +95,12 @@ export async function onRequestGet(context) {
     const editInner   = extractSection(content, EDIT_RE);
     const scriptInner = extractSection(content, SCRIPT_RE);
 
+    // content 为完整文件，向后兼容。style / editable / script 为
+    // 标记区段内的内容，has*Boundary 表示文件中是否存在对应标记。
+    // editable 在文件无编辑标记时回退为全文，用于纯 HTML 页面。
     return json({
       path: '/' + pagePath,
-      content: content,               // 完整内容（向后兼容）
+      content: content,
       style: styleInner || '',
       editable: editInner !== null ? editInner : content,
       script: scriptInner || '',
@@ -119,8 +126,8 @@ export async function onRequestPost(context) {
   const pagePath = String(body.path || '').trim().replace(/^\//, '');
   if (!isValidPath(pagePath)) return json({ error: '路径不合法' }, 400);
 
-  // 编辑摘要（可选）：会拼进 GitHub commit message
-  // 用于历史面板显示"这次改了什么"
+  // 编辑摘要可选，写入 GitHub commit message，供历史面板展示。
+  // 长度上限 80 字符。
   const editSummary = typeof body.editSummary === 'string'
     ? body.editSummary.trim().slice(0, 80)
     : '';
@@ -134,19 +141,17 @@ export async function onRequestPost(context) {
     return json({ error: '缺少内容' }, 400);
   }
 
-  // 防御：content 与 style/editable/script 是互斥的两种写法。
-  //   content   → 完整覆盖整个文件
-  //   style 等  → 只覆盖对应标记区段，其余保留
-  // 同时传会让调用方误以为 content 也被写入，实际被丢弃。
+  // content 与 style/editable/script 是互斥的两种写法。
+  // 同时传入会让调用方误以为 content 也被写入，实际被丢弃。
   if (hasContent && (hasStyle || hasEditable || hasScript)) {
     return json({
       error: 'content 与 style/editable/script 不能同时提交。完整写入请只传 content；局部写入请只传 style/editable/script。'
     }, 400);
   }
 
-  // 检查所有传入字段的大小，而不只是第一个非空字段。
-  // 原实现只校验 incoming（第一个命中的字段），局部写时如果有多个
-  // 字段（比如 style + editable），第二个字段超限不会被拦截。
+  // 逐个字段校验大小，而非仅校验第一个命中的字段。
+  // 局部写入时可能同时传入多个字段（如 style 与 editable），
+  // 仅校验首个字段会漏掉后续字段的超限。
   const FIELD_NAMES = ['style', 'editable', 'script', 'content'];
   for (let i = 0; i < FIELD_NAMES.length; i++) {
     const name = FIELD_NAMES[i];
@@ -166,17 +171,16 @@ export async function onRequestPost(context) {
 
     let finalContent;
 
-    // 完整内容直接写
     if (hasContent && !hasStyle && !hasEditable && !hasScript) {
-      // 防御：拒绝空内容。完整写入是"覆盖整个文件"，
-      // 传空字符串会把页面清空，且 GitHub commit 后前端无感。
-      // 如果确实要清空页面，应该在编辑器里至少保留骨架。
+      // 完整写入。拒绝空内容——完整写入会覆盖整个文件，传空串会清空
+      // 页面，且 GitHub commit 后前端无感知。确需清空页面时，应在
+      // 编辑器中至少保留页面骨架。
       if (body.content === '') {
         return json({ error: '内容不能为空。如需清空页面，请至少保留页面骨架。' }, 400);
       }
       finalContent = body.content;
     } else {
-      // 局部写：读原文 + 拼接
+      // 局部写入：读取原文后按标记拼接
       const original = await getFileRaw(token, pagePath);
       if (original === null) return json({ error: '读取原文件失败' }, 500);
 

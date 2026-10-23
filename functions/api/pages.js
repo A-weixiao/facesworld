@@ -1,7 +1,10 @@
-// GET /api/pages               全量
-// GET /api/pages?tag=区域       按 tag 过滤
-// GET /api/pages?path=/x   单条
-// 读 D1，不读 pages.json（已降级为镜像文件）。Cache 30 秒
+// GET /api/pages              返回全部页面
+// GET /api/pages?tag=区域      按 tag 过滤
+// GET /api/pages?path=/x      查询单条
+// 权限：公开
+// Cache: 30 秒
+//
+// 数据源为 D1。pages.json 已降级为镜像文件，不参与读取。
 
 import { json } from '../_lib/auth.js';
 import { listPages, getPage } from '../_lib/pages.js';
@@ -27,7 +30,7 @@ export async function onRequestGet(context) {
     });
   }
 
-  // 全量 / 按 tag
+  // 全量查询或按标签过滤
   const cacheKey = '/api/pages' + (tag ? '?tag=' + encodeURIComponent(tag) : '');
   return cachedJson(context, cacheKey, CACHE_TTL, async () => {
     let pages = await listPages(env);

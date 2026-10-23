@@ -1,5 +1,9 @@
 // GET /api/page-source?path=/xxx —— 返回页面源代码（纯文本，原样返回）
-// Cloudflare Cache 60 秒
+// 权限：公开
+// Cache: 60 秒
+//
+// 使用 Cloudflare Cache API 缓存，而非 cachedJson 工具，因为本接口
+// 返回 text/plain 而非 JSON。
 
 import {
   getInstallationToken, getFileRaw

@@ -1,6 +1,9 @@
 // GET /api/page-version?path=/xxx.html
-// 返回页面文件的 GitHub sha —— 用于前端检测页面是否被更新。
-// Cache 20 秒，避免高频请求打爆 GitHub API。
+// 权限：公开
+// Cache: 20 秒
+//
+// 返回页面文件的 GitHub sha，供前端轮询检测页面是否被更新。
+// 缓存用于避免高频轮询触发 GitHub API 限流。
 
 import { json } from '../_lib/auth.js';
 import { getInstallationToken, getFileMeta } from '../_lib/github.js';
@@ -20,7 +23,7 @@ export async function onRequestGet(context) {
     const meta = await getFileMeta(token, path);
     return { sha: meta ? meta.sha : null };
   });
-  
+
   const data = await res.json();
   if (!data.sha) return json({ error: '页面不存在' }, 404);
   return json(data);

@@ -1,6 +1,8 @@
 // POST /api/page-revert  { path, sha }
-// 把页面回滚到指定的历史版本。
-// 权限：作者本人 / 站长。
+// 权限：页面作者本人 / 站长
+// 用途：将页面回滚到指定历史版本
+//
+// 回滚以新 commit 的形式写入，不覆盖历史。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import {
@@ -41,18 +43,17 @@ export async function onRequestPost(context) {
 
     const token = await getInstallationToken(env);
 
-    // 1. 读历史版本内容
+    // 1. 读取历史版本内容
     const oldContent = await getFileAtRef(token, pagePath, sha);
     if (oldContent === null) {
       return json({ error: '该版本不存在' }, 404);
     }
 
-    // 2. 读当前文件 meta（拿 sha 做乐观锁）
+    // 2. 读取当前文件 meta，取得 sha 作为乐观锁
     const meta = await getFileMeta(token, pagePath);
     if (!meta) return json({ error: '当前文件不存在' }, 404);
 
-    // 3. 写回历史内容
-    // commit message 会写明"回滚到某版本"，不覆盖历史
+    // 3. 写回历史内容。commit message 注明回滚目标版本。
     await putFile(
       token,
       pagePath,
