@@ -1,12 +1,13 @@
 // POST /api/warn-user  { targetId, level, reason? }
+//   或 { action: 'revoke', id }
+// 权限：管理员 / 站长。撤销警告仅站长可用。
 //
-// 给用户发警告。level 三选一：
-//   'remind'      提醒（不记录影响账号状态，但写库供管理员查证）
-//   'warn'        警告
-//   'severe_warn' 严重警告
+// level 三选一：
+//   'remind'       提醒。不记录影响账号状态，但写库供管理员查证
+//   'warn'         警告
+//   'severe_warn'  严重警告
 //
-// 权限：管理员 / 站长。不需要投票——警告不是"限制"。
-// 只有站长能撤销警告（对应 POST action: 'revoke'）。
+// 警告不是"限制"，故不需要投票。
 
 import { json, requireModerator, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
@@ -31,7 +32,7 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  // 撤销模式：只站长可用
+  // 撤销模式仅站长可用
   if (body.action === 'revoke') {
     if (!user.is_owner) {
       return json({ error: '只有站长可以撤销警告' }, 403);
@@ -78,7 +79,7 @@ export async function onRequestPost(context) {
       details: { reason: reason || '', warnId: warnId }
     });
 
-    // 站内消息通知
+    // 站内消息通知。发送失败不影响主流程。
     const label = LEVEL_LABEL[level];
     let msg = '你收到一条' + label + '。\n\n';
     if (reason) msg += '原因：' + reason + '\n\n';

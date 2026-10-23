@@ -1,4 +1,6 @@
 // GET /api/tag-review-info?id=tr-xxx
+// 权限：标签申请者本人 / 管理员 / 站长
+// 用途：查询单条标签审核的详情
 
 import { json, requireLogin } from '../_lib/auth.js';
 

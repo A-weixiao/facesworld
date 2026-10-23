@@ -1,5 +1,6 @@
 // POST /api/tag-review-decision  { id, decision: 'approve'|'reject', reason? }
-// 管理员 / 站长处理标签审核
+// 权限：管理员 / 站长
+// 用途：处理一条标签审核。通过后标签写入页面，拒绝时通知申请者
 
 import { json, requireModerator, readJsonBody } from '../_lib/auth.js';
 import { getPage, scheduleMirror } from '../_lib/pages.js';
@@ -57,7 +58,8 @@ export async function onRequestPost(context) {
     // approve
     const pagePath = String(row.page_path).replace(/^\//, '');
 
-    // 乐观锁重试：防止两个管理员同时通过两个标签，互相覆盖
+    // 乐观锁重试：两个管理员同时通过两个标签时，后写者会被拒绝并重试。
+    // 每次重试重新读取最新 tags，以 JSON 全等作为条件更新。
     let added = false;
     let pageMissing = false;
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -66,14 +68,13 @@ export async function onRequestPost(context) {
 
       const tags = Array.isArray(freshPage.tags) ? freshPage.tags.slice() : [];
 
-      // 已经有了 → 不重复添加
+      // 标签已存在时不重复添加
       if (tags.indexOf(row.tag) !== -1) { added = false; break; }
 
       tags.push(row.tag);
       const newTagsJson = JSON.stringify(tags);
       const originalTagsJson = JSON.stringify(freshPage.tags || []);
 
-      // 只改 tags 字段；用 WHERE 做乐观锁
       const r = await env.DB.prepare(
         'UPDATE pages SET tags = ? WHERE path = ? AND tags = ?'
       ).bind(newTagsJson, '/' + pagePath, originalTagsJson).run();
@@ -83,7 +84,7 @@ export async function onRequestPost(context) {
         break;
       }
 
-      // 冲突 → 等一小会儿重试
+      // 冲突时退避一小段随机时间再重试
       await new Promise(function (res) { setTimeout(res, 80 + Math.random() * 120); });
     }
 

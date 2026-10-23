@@ -1,5 +1,10 @@
-// POST /api/punish-user  { targetId, action: 'mute'|'ban'|'unmute'|'unban', durationMs? }
-// 站长直接执行；管理员需 2 票
+// POST /api/punish-user  { targetId, action: 'mute'|'ban'|'unmute'|'unban', durationMs?, permanent? }
+// 权限：管理员 / 站长
+//
+// 站长直接执行。管理员需 2 票同意。
+//
+// 时长范围：1 小时至 7 天。永久封禁仅站长可发起，且仅用于 ban。
+// 永久封禁的 ban_until 存哨兵值，见 _lib/util.js 的 PERMANENT_BAN_UNTIL。
 
 import { json, requireModerator, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
@@ -35,7 +40,7 @@ export async function onRequestPost(context) {
     return json({ error: '不支持的操作' }, 400);
   }
 
-  // 永久封禁只允许站长发起，且只对 "ban" 动作有效
+  // 永久封禁仅站长可发起，且仅用于 ban
   if (permanent) {
     if (!user.is_owner) {
       return json({ error: '只有站长可以执行永久封禁' }, 403);
@@ -46,7 +51,6 @@ export async function onRequestPost(context) {
   }
 
   if (action === 'mute') {
-    // 禁言不设永久
     if (durationMs < MIN_DURATION_MS || durationMs > MAX_DURATION_MS) {
       return json({ error: '时长需在 1 小时到 7 天之间' }, 400);
     }
@@ -92,7 +96,7 @@ export async function onRequestPost(context) {
     });
   }
 
-  // 管理员：投票
+  // 管理员投票。撞唯一键时 changes 为 0，说明该管理员已投票。
   let inserted = null;
   try {
     inserted = await env.DB.prepare(
@@ -102,7 +106,6 @@ export async function onRequestPost(context) {
     return json({ error: '记录投票失败：' + e.message }, 500);
   }
 
-  // 撞唯一键时 changes = 0 → 说明这个管理员已经投过票
   if (!inserted.meta || inserted.meta.changes === 0) {
     return json({
       error: '你已经投过票了',
@@ -117,7 +120,7 @@ export async function onRequestPost(context) {
   const voteCount = cntRow ? cntRow.c : 0;
 
   if (voteCount >= REQUIRED_VOTES) {
-    const result = await applyPunishment(env, targetId, action, durationMs, false);
+    const result = await applyPunishment(context, env, targetId, action, durationMs, false);
 
     await logAction(env, user, {
       action: logActionForPunish(action, false),
@@ -171,7 +174,7 @@ async function applyPunishment(context, env, targetId, action, durationMs, perma
       .bind(targetId).run();
   }
 
-  // 清空该用户的所有投票
+  // 清空该用户的全部投票
   await env.DB.prepare('DELETE FROM punishment_votes WHERE target_id = ?')
     .bind(targetId).run();
 
@@ -179,7 +182,7 @@ async function applyPunishment(context, env, targetId, action, durationMs, perma
     'SELECT mute_until, ban_until FROM users WHERE id = ?'
   ).bind(targetId).first();
 
-  // 给被处理用户发消息（失败不影响主流程）
+  // 通知被处理用户。发送失败不影响主流程。
   try {
     let msg = '';
     if (action === 'mute') {
@@ -208,7 +211,7 @@ async function applyPunishment(context, env, targetId, action, durationMs, perma
     console.warn('[punish-user] 发送通知失败:', e.message);
   }
 
-  // 记日志（不区分是谁触发的；调用方自己已经判断过权限）
+  // 记日志。actor 由调用方传入更合适，此处保留占位以兼容现有日志表结构。
   const actionMap = {
     mute:   'mute',
     ban:    permanent ? 'ban_permanent' : 'ban',
@@ -216,7 +219,6 @@ async function applyPunishment(context, env, targetId, action, durationMs, perma
     unban:  'unban'
   };
   await logAction(env, { id: 0, username: '(system)' }, {
-    // actor 由调用方传入更合适，这里先用占位
     action: actionMap[action] || action,
     targetType: 'user',
     targetId: String(targetId),

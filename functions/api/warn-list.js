@@ -1,5 +1,6 @@
 // GET /api/warn-list?userId=123
 // 权限：本人 / 管理员 / 站长
+// 用途：查询某位用户的警告记录，并统计未撤销的各类警告数量
 
 import { json, requireLogin } from '../_lib/auth.js';
 
@@ -42,7 +43,7 @@ export async function onRequestGet(context) {
       };
     });
 
-    // 统计（仅未撤销的）
+    // 统计仅计算未撤销的记录
     let remindCount = 0, warnCount = 0, severeCount = 0;
     warnings.forEach(function (w) {
       if (w.revokedAt) return;
