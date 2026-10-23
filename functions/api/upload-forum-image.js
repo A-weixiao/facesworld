@@ -1,5 +1,11 @@
 // POST /api/upload-forum-image  { image: 'data:image/png;base64,...' }
-// 上传评论图片到 GitHub，返回可访问 URL
+// 权限：登录用户
+// 用途：上传评论图片至 GitHub，返回可访问 URL
+//
+// 限流：10 分钟内最多 10 张；24 小时内最多 100 张。
+//
+// 并发处理：先 INSERT 占位行，将频率检查置于插入之后。并发请求都会
+// 经过 COUNT 检查，因 D1 写操作串行执行而不会突破限制。
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken, putBinaryFile, getFileMeta, deleteFile } from '../_lib/github.js';
@@ -15,7 +21,7 @@ const RATE_LONG_MAX = 100;
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  // content-length 预检：2MB 图 base64 约 2.7MB，留冗余
+  // 2MB 图片的 base64 约 2.7MB，预留余量
   const cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > 3 * 1024 * 1024) {
     return json({ error: '请求过大（超过 3MB）' }, 413);
@@ -26,7 +32,6 @@ export async function onRequestPost(context) {
 
   const now = Date.now();
 
-  // 先 INSERT 占位，把"检查"放到"插入"之后，让并发请求都经过 COUNT
   let rowId = null;
   try {
     const ins = await env.DB.prepare(
@@ -38,7 +43,7 @@ export async function onRequestPost(context) {
     return json({ error: '服务暂时不可用，请稍后再试' }, 500);
   }
 
-  // 检查（这次包含刚插入的这一条）
+  // 频率检查（含刚插入的占位行）
   try {
     const shortCount = await env.DB.prepare(
       'SELECT COUNT(*) as c FROM upload_log WHERE user_id = ? AND created_at > ?'
@@ -94,7 +99,7 @@ export async function onRequestPost(context) {
           'UPDATE upload_log SET path = ? WHERE id = ?'
         ).bind(filePath, rowId).run();
       } catch (e) {
-        // 回滚：删掉已上传的文件，避免成为永久孤图
+        // 更新失败时回滚：删除已上传的文件与占位行，避免产生永久孤图。
         console.warn('[upload] update path failed, rolling back:', e.message);
         try {
           const meta = await getFileMeta(token, filePath);
@@ -113,7 +118,7 @@ export async function onRequestPost(context) {
 
     return json({ success: true, url: '/' + filePath });
   } catch (e) {
-    // 上传失败 → 删占位，不占用户配额
+    // 上传失败时删除占位行，不占用用户配额
     if (rowId != null) {
       try {
         await env.DB.prepare('DELETE FROM upload_log WHERE id = ?').bind(rowId).run();

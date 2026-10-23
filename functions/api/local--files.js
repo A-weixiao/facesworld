@@ -1,5 +1,7 @@
-// GET  /api/local--files  列出已通过的图片（+ 待审核，仅审核员）
-// POST /api/local--files  上传图片（进入待审核）
+// GET  /api/local--files  列出已通过的图片（含审核员可见的待审核项）
+// POST /api/local--files  上传图片，进入待审核队列
+// 权限：GET 公开；POST 需登录
+// Cache: 15 秒
 
 import { cachedJson } from '../_lib/cache.js';
 import {
@@ -11,15 +13,15 @@ import {
 import { checkRateLimit } from '../_lib/ratelimit.js';
 import { sendMessage } from '../_lib/messages.js';
 
-// 缓存 15 秒：审核员通过图片后，用户刷新几次就能看到
-// 更长的 TTL 会让"审核通过但列表没更新"的困惑变多
 const MAX_BYTES = 5 * 1024 * 1024;
 const IMG_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i;
 
+// 选取审核员候选。
+//
+// 站长（is_owner = 1）也应作为候选：transfer-owner.js 会将站长设为
+// is_admin = 0，若仅查询 is_admin 将漏掉站长。在"只有站长没有管理员"
+// 的站点上，仅查 is_admin 会导致上传时提示"暂无可用审核员"。
 function pickReviewers(env, userId) {
-  // 站长（is_owner=1）也应当作为审核员候选。
-  // transfer-owner.js 会把站长设为 is_admin=0，所以只查 is_admin 会漏掉站长，
-  // 在"只有站长没有管理员"的站点上会导致上传/提交提示"暂无可用审核员"。
   return env.DB.prepare(
     'SELECT id, username FROM users WHERE (is_admin = 1 OR is_owner = 1) AND id != ? ' +
     'ORDER BY last_active_at DESC LIMIT 2'
@@ -28,7 +30,8 @@ function pickReviewers(env, userId) {
 
 export async function onRequestGet(context) {
   const { env } = context;
-  const cacheKey = '/api/local--files?v=2'; // 保留 v=2 避免旧缓存
+  // 保留 v=2 以避开旧缓存
+  const cacheKey = '/api/local--files?v=2';
 
   return cachedJson(context, cacheKey, 15, async () => {
     const token = await getInstallationToken(env);
@@ -39,6 +42,8 @@ export async function onRequestGet(context) {
       : [];
     rawFiles.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
 
+    // 查询上传者信息。local_files 记录可能缺失（历史图片），
+    // 缺失时 uploaderId 与 uploaderName 返回 null。
     const uploaderMap = {};
     if (rawFiles.length) {
       try {
@@ -92,6 +97,7 @@ export async function onRequestPost(context) {
   const dataUrl = String(body.image || '');
 
   if (!rawName) return json({ error: '缺少文件名' }, 400);
+  // 去除路径分隔符与文件名保留字符
   rawName = rawName.replace(/[\/\\?%*:|"<>]/g, '_').trim();
 
   const m = rawName.match(/\.(png|jpe?g|gif|webp|svg)$/i);
@@ -106,14 +112,14 @@ export async function onRequestPost(context) {
     return json({ error: '图片不能超过 5MB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' }, 400);
   }
 
-  // pending 路径唯一：上传者 id + 时间戳
+  // pending 路径唯一：上传者 id + 时间戳 + 原文件名
   const pendingName = user.id + '-' + Date.now() + '-' + rawName;
   const pendingPath = 'local--files-pending/' + pendingName;
 
   try {
     const token = await getInstallationToken(env);
 
-    // 正式目录已有同名 → 拒绝，避免审核通过时冲突
+    // 正式目录已有同名文件时拒绝，避免审核通过时冲突
     const finalPath = 'local--files/' + rawName;
     const existing = await getFileMeta(token, finalPath);
     if (existing) {
@@ -131,8 +137,8 @@ export async function onRequestPost(context) {
     const reviewerIds = (rv.results || []).map(function(r) { return r.id; });
     const reviewerNames = (rv.results || []).map(function(r) { return r.username; });
 
+    // 无审核员时删除已上传的 pending 文件并报错
     if (!reviewerIds.length) {
-      // 没有审核员 → 删 pending 并返回错误
       try {
         const meta = await getFileMeta(token, pendingPath);
         if (meta) {

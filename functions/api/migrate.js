@@ -1,9 +1,10 @@
 // POST /api/migrate  { type: 'drafts' | 'pages' | 'forums' }
-// 站长专用。一次性把对应 JSON 文件导入 D1。
-// 原 migrate-drafts.js / migrate-pages.js / migrate-forums.js 已合并到此
+// 权限：仅站长
+// 用途：将对应 JSON 文件一次性导入 D1。用于历史数据迁移。
 //
-//   drafts / pages：先清空表再全量导入，跑多少次结果都一致
-//   forums：INSERT OR IGNORE 逐条导入，成功后把 forums.json 改名备份
+//   drafts / pages  先清空表再全量导入，多次执行结果一致
+//   forums          INSERT OR IGNORE 逐条导入，成功后把 forums.json
+//                   重命名备份
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';
@@ -104,8 +105,8 @@ async function migratePages(context) {
     catch (e) { return json({ error: 'pages.json 格式错误' }, 500); }
     if (!Array.isArray(pages)) return json({ error: 'pages.json 不是数组' }, 500);
 
-    // 构造原子 batch：先 DELETE 全部，再 INSERT 全部
-    // 单次 batch 是事务性的 —— 中途失败会全部回滚
+    // 构造原子 batch：先 DELETE 全部，再 INSERT 全部。
+    // 单次 batch 是事务性的，中途失败会整体回滚。
     const statements = [];
     statements.push(env.DB.prepare('DELETE FROM pages'));
 
@@ -145,7 +146,7 @@ async function migratePages(context) {
       }
     }
 
-    // 分批提交（跨 batch 不是原子的；页面数 < 100 时无影响）
+    // 分批提交。跨 batch 不具原子性；页面数少于 100 时无影响。
     const BATCH_SIZE = 50;
     for (let bi = 0; bi < statements.length; bi += BATCH_SIZE) {
       await env.DB.batch(statements.slice(bi, bi + BATCH_SIZE));
@@ -214,9 +215,9 @@ async function migrateForums(context) {
       }
     }
 
-    // 不清空 forums.json —— 改名备份
-    //   1. 保留原始文件，万一导入有问题可以核对
-    //   2. 改成 forums.migrated-{ts}.json，下次跑 migrate 直接返回"无需迁移"
+    // 不清空 forums.json，改为重命名备份：
+    //   1. 保留原始文件，便于核对导入结果
+    //   2. 重命名为 forums.migrated-{ts}.json，下次迁移时直接返回"无需迁移"
     const meta = await getFileMeta(token, FORUM_FILE);
     if (meta) {
       const ts = new Date().toISOString().replace(/[:.]/g, '-');

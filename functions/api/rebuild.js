@@ -1,10 +1,10 @@
 // POST /api/rebuild  { type: 'backlinks' | 'drafts-mirror' | 'pages-mirror' }
-// 站长专用。手动触发重建。
-// 原 rebuild-backlinks.js / rebuild-drafts-mirror.js / rebuild-pages-mirror.js 已合并到此
+// 权限：仅站长
+// 用途：手动触发数据重建
 //
-//   backlinks      全量扫描页面 HTML 重算反链
-//   drafts-mirror  把 D1 drafts 表 dump 回 drafts.json
-//   pages-mirror   把 D1 pages 表 dump 回 pages.json
+//   backlinks       全量扫描页面 HTML 重算反链
+//   drafts-mirror   将 D1 drafts 表导出至 drafts.json
+//   pages-mirror    将 D1 pages 表导出至 pages.json
 
 import { json, requireOwner, readJsonBody } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';

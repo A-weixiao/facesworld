@@ -1,6 +1,9 @@
 // POST /api/backfill-local-files
-// 站长专用：从 file_reviews 表回填 local_files（历史图片没有上传者记录时用）
-// 只回填 status='approved' 的记录，已存在的跳过
+// 权限：仅站长
+// 用途：从 file_reviews 表回填 local_files 表。
+//       用于历史图片缺少上传者记录的情形。
+//
+// 仅回填 status = 'approved' 的记录。已存在的记录跳过。
 
 import { json, requireOwner } from '../_lib/auth.js';
 

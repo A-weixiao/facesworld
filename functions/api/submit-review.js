@@ -1,7 +1,9 @@
 // POST /api/submit-review  { path: "drafts/xxx" }
-// 提交草稿审核：
-// 站长 → 直接走 publishDraft，发"已通过审核"消息
-// 其他 → 选最近活跃的 1-2 位管理员，发消息通知
+// 权限：草稿作者本人
+// 用途：提交草稿审核
+//
+// 站长提交时直接走 publishDraft 发布。其他用户提交时，选择最近活跃的
+// 1-2 位管理员或站长，发送待审核通知。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
@@ -40,7 +42,7 @@ export async function onRequestPost(context) {
       return json({ error: '该草稿已在审核中' }, 409);
     }
 
-    // 站长直接过审
+    // 站长提交时直接发布。先清除已有的审核记录，避免遗留历史状态。
     if (user.is_owner) {
       await env.DB.prepare('DELETE FROM draft_reviews WHERE draft_path = ?')
         .bind(draftPath).run();
@@ -59,10 +61,10 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 普通用户 / 管理员：走审核
+    // 普通用户 / 管理员：走审核流程。
+    // 选择最近活跃的 1-2 位审核员（管理员或站长），排除作者本人。
     const now = Date.now();
 
-    // 只找最近活跃的管理员/站长（最多 2 个），排除作者自己
     const adminRows = await env.DB.prepare(
       'SELECT id, username FROM users ' +
       'WHERE (is_admin = 1 OR is_owner = 1) AND id != ? ' +
@@ -95,7 +97,7 @@ export async function onRequestPost(context) {
       now
     ).run();
 
-    // 识别编辑副本
+    // 编辑副本的标题去掉"（编辑副本）"后缀，通知中使用更简洁的标题
     const isEditCopy = /-edit-\d+\.html?$/i.test(draftPath);
     const titleText = record.title || draftPath;
     const verb = isEditCopy ? '更新' : '新草稿';
