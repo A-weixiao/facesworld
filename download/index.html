@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>资源中心 · Face's World</title>
+  <meta name="description" content="Face's World维基 - 资源中心">
+  <script src="/js/theme-init.js"></script>
+  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <link rel="stylesheet" href="/css/common.css">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="manifest" href="/site.webmanifest">
+  
+  <style>
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    
+    .download-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.2s;
+    }
+    .download-card:hover {
+      border-color: var(--border-hover);
+    }
+    .download-card .icon {
+      width: 42px; height: 42px;
+      border-radius: 4px;
+      object-fit: cover;
+      background: var(--bg-wrapper);
+    }
+    .download-card .info { flex: 1; min-width: 0; }
+    .download-card .title {
+      font-size: 1rem; font-weight: bold; color: var(--text-primary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px;
+    }
+    .download-card .author { font-size: 0.85rem; color: var(--text-muted); }
+    
+    .download-toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+
+    <div class="page-container">
+      <div class="region-content">
+        
+        <div class="page-title">资源下载</div>
+
+        <div class="download-toolbar">
+          <input type="text" id="searchInput" class="auth-box input" style="flex: 1; max-width: 400px; padding: 8px 12px; margin: 0;" placeholder="搜索资源名称...">
+          <button type="button" id="uploadBtn" class="acc-btn primary" style="display: none;">上传资源</button>
+        </div>
+
+        <div class="download-grid" id="downloadGrid">
+          <div style="grid-column: 1/-1; text-align: center; color: #888; padding: 40px;">正在加载...</div>
+        </div>
+
+      </div>
+    </div>
+
+    <footer class="site-footer"></footer>
+  </div>
+
+  <div class="auth-modal" id="uploadModal" hidden>
+    <div class="auth-box">
+      <h3>上传新资源</h3>
+      <div class="auth-row">
+        <input type="text" placeholder="资源名称" id="upName">
+      </div>
+      <div class="auth-row">
+        <input type="text" placeholder="图标 URL（选填）" id="upIcon">
+      </div>
+      <div class="auth-row">
+        <input type="text" placeholder="详情/下载链接" id="upLink">
+      </div>
+      <div class="auth-actions">
+        <button type="button" class="acc-btn" onclick="document.getElementById('uploadModal').hidden=true">取消</button>
+        <button type="button" class="acc-btn primary" onclick="submitUpload()">确认发布</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/core.js"></script>
+  <script src="/js/layout-sites.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/content.js"></script>
+  <script src="/js/account.js"></script>
+  
+  <script>
+    let allItems = [];
+
+    window.fw.rolesReady.then(() => {
+      const cu = window.fw.getCurrentUser();
+      if (cu && cu.is_owner) {
+        document.getElementById('uploadBtn').style.display = 'block';
+      }
+      loadData();
+    });
+
+    function loadData() {
+      fetch('data.json?_t=' + Date.now())
+        .then(r => r.json())
+        .then(data => {
+          allItems = data;
+          render(allItems);
+        })
+        .catch(() => {
+          allItems = [
+            { title: "Face's World 页面编辑器", author: "A_weixiao", icon: "/local--files/logo.png", url: "https://github.com/A-weixiao/facesworld/releases" }
+          ];
+          render(allItems);
+        });
+    }
+
+    function render(items) {
+      const grid = document.getElementById('downloadGrid');
+      if (!items.length) {
+        grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: #888; padding: 40px;">暂无资源</div>';
+        return;
+      }
+      
+      grid.innerHTML = items.map(item => `
+        <a href="${item.url}" target="_blank" class="download-card">
+          <img class="icon" src="${item.icon}" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzU1NSIgZD0iTTEyIDJDNi40OCAyIDIgNi40OCAyIDEyczQuNDggMTAgMTAgMTAgMTAtNC40OCAxMC0xMFMxNy41MiAyIDEyIDJ6bTAgMThjLTQuNDEgMC04LTMuNTktOC04czMuNTktOCA4LTggOCAzLjU5IDggOC0zLjU5IDgtOCA4eiIvPjwvc3ZnPg=='">
+          <div class="info">
+            <div class="title">${item.title}</div>
+            <div class="author">提供者：${item.author}</div>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    document.getElementById('searchInput').addEventListener('input', function(e) {
+      const kw = e.target.value.toLowerCase();
+      render(allItems.filter(item => item.title.toLowerCase().includes(kw)));
+    });
+
+    document.getElementById('uploadBtn').onclick = () => document.getElementById('uploadModal').hidden = false;
+    
+    function submitUpload() {
+      window.fw.ui.alert('上传功能还在开发中，敬请期待！', { type: 'info' });
+      document.getElementById('uploadModal').hidden = true;
+    }
+  </script>
+</body>
+</html>
