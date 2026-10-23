@@ -1,4 +1,6 @@
 // GET /api/report-info?id=r-xxx
+// 权限：举报人本人 / 管理员 / 站长
+// 用途：查询单条举报的详情，含被举报评论的快照
 
 import { json, requireLogin } from '../_lib/auth.js';
 
@@ -29,6 +31,8 @@ export async function onRequestGet(context) {
       return json({ forbidden: true });
     }
 
+    // 查询被举报评论。评论可能已被删除，此时 comment 返回 null，
+    // 前端据此展示"评论已被删除"。
     const comment = await env.DB.prepare(
       'SELECT id, author_id, author, content, date_str FROM forum_comments WHERE id = ?'
     ).bind(report.comment_id).first();

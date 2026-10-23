@@ -1,6 +1,10 @@
 // GET /api/report-stats
-// 站长/管理员查看"被举报最多的用户"统计。
-// 用于支撑"重复侵权升级处置"承诺。
+// 权限：管理员 / 站长
+// 用途：按被举报次数排序，展示被举报最多的用户，用于识别重复违规
+//
+// 统计维度：total 总数，pending 待处理，deleted 已删除，ignored 已忽略。
+// "被举报次数多但均被忽略"可能是争议内容；"被举报次数多且已删除占比高"
+// 可作为升级处置的依据。
 
 import { json, requireModerator } from '../_lib/auth.js';
 
@@ -31,7 +35,8 @@ export async function onRequestGet(context) {
 
     const list = rows.results || [];
 
-    // 用最新用户名覆盖快照（改名后仍显示当前名）
+    // 以当前用户名覆盖快照，用户改名后仍显示当前名。
+    // 无法查到的用户视为已注销，前端渲染为 de-registered。
     const ids = list.map(function (x) { return x.author_id; }).filter(function (x) { return x != null; });
     const nameMap = {};
     if (ids.length) {

@@ -1,5 +1,6 @@
 // POST /api/report-decision  { id, decision: 'delete'|'ignore' }
-// 审核员处理举报
+// 权限：管理员 / 站长
+// 用途：处理一条举报。delete 表示删除评论（含子树），ignore 表示忽略举报
 
 import {
   json, requireLogin, readJsonBody
@@ -41,9 +42,8 @@ export async function onRequestPost(context) {
     const now = Date.now();
 
     if (decision === 'delete') {
-      // 级联删除整棵子树 —— 用递归 CTE 拿到所有后代 ID（含自身）。
-      // 与 forum.js 的删除逻辑保持一致；原实现只删一层子评论，
-      // 三层以上嵌套时孙辈会变孤儿。
+      // 以递归 CTE 取回整棵子树（含自身），与 forum.js 的删除逻辑一致。
+      // 原实现仅删一层子评论，三层以上嵌套时孙辈会成为孤儿。
       const commentId = report.comment_id;
 
       const descRes = await env.DB.prepare(
@@ -73,8 +73,8 @@ export async function onRequestPost(context) {
         );
       }
 
-      // 顺便把涉及这条评论的所有举报都标为 deleted
-      // （即使评论已被别处删干净，这条也要执行，让举报列表清空）
+      // 将涉及该评论的所有待处理举报标记为 deleted。
+      // 即便评论已在别处被删除，此处仍需执行，以使举报列表清空。
       statements.push(
         env.DB.prepare(
           'UPDATE comment_reports SET status = ?, handled_by = ?, handled_at = ? WHERE comment_id = ? AND status = ?'

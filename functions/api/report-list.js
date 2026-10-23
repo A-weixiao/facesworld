@@ -1,4 +1,6 @@
-// GET /api/report-list —— 待处理举报列表（仅管理员/站长）
+// GET /api/report-list —— 待处理举报列表
+// 权限：管理员 / 站长
+// 用途：审核页展示待处理举报，附带被举报评论的内容快照
 
 import { json, requireModerator } from '../_lib/auth.js';
 
@@ -17,7 +19,8 @@ export async function onRequestGet(context) {
 
     let list = rows.results || [];
 
-    // 拿评论内容
+    // 一次性查询所有被举报评论，避免逐条查询。
+    // 已被删除的评论不会出现在结果中，前端据此显示"(评论已删除)"。
     if (list.length) {
       const commentIds = list.map(function(r) { return r.comment_id; });
       const ph = commentIds.map(function() { return '?'; }).join(',');

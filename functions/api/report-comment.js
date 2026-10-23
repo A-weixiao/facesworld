@@ -1,4 +1,6 @@
 // POST /api/report-comment  { path, commentId, reason, note? }
+// 权限：登录用户
+// 用途：举报一条评论，并通知最近活跃的两位审核者
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
@@ -46,6 +48,7 @@ export async function onRequestPost(context) {
       return json({ error: '不能举报自己的评论' }, 400);
     }
 
+    // 同一用户对同一条评论仅可举报一次
     const existing = await env.DB.prepare(
       'SELECT id FROM comment_reports WHERE reporter_id = ? AND comment_id = ?'
     ).bind(user.id, commentId).first();
@@ -56,6 +59,8 @@ export async function onRequestPost(context) {
     const reportId = genId();
     const now = Date.now();
 
+    // comment_author_id 与 comment_author_name 为举报时的作者快照。
+    // 即便评论后续被删除，举报记录仍可展示当时的作者信息。
     await env.DB.prepare(
       'INSERT INTO comment_reports ' +
       '(id, comment_id, comment_path, reporter_id, reporter_name, reason, note, status, created_at, comment_author_id, comment_author_name) ' +
@@ -69,7 +74,8 @@ export async function onRequestPost(context) {
       comment.author || null
     ).run();
 
-    // 通知最近活跃的 2 个审核者（管理员或站长，不含举报人自己、不含被举报者）
+    // 通知最近活跃的两位审核者（管理员或站长）。
+    // 排除举报人自己与被告者。
     let reviewerIds = [];
     try {
       const adminRows = await env.DB.prepare(
