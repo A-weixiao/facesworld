@@ -81,7 +81,14 @@ export async function onRequest(context) {
     }
     
     // 其他请求重写到主目录下
-    let rewritten = path === '/' ? `/${primaryDir}/` : `/${primaryDir}${path.replace(/\.html?$/i, '')}`;
+    // 保留原 path（含 .html），不依赖 Pages 的 clean URL 行为。
+    // 例：/tutorial.html → /sandbox/tutorial.html；/tutorial → /sandbox/tutorial
+    let rewritten;
+    if (path === '/') {
+      rewritten = `/${primaryDir}/`;
+    } else {
+      rewritten = `/${primaryDir}${path}`;
+    }
     const newUrl = new URL(request.url);
     newUrl.pathname = rewritten;
     return context.next(new Request(newUrl.toString(), request));

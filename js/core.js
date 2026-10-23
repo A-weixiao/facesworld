@@ -428,13 +428,13 @@ window.fw.getDomain = function(subdomain) {
     return 'http://localhost:8788';
   }
 
-  // 2. Cloudflare Pages 预览环境 (例如：facesworld.pages.dev 或 sandbox.facesworld.pages.dev)
+  // 2. Cloudflare Pages 预览环境 —— 预览部署 URL 形态不稳定
+  // （<hash>.<project>.pages.dev / <project>.pages.dev 混杂），
+  // 无法可靠推导子站地址，一律打回正式主域名。
   if (h.endsWith('.pages.dev')) {
-    if (subdomain) {
-      // 假设预览环境也是按前缀区分
-      return `https://${subdomain}.${h.replace(/^[^.]+\./, '')}`; 
-    }
-    return `https://${h}`;
+    const MAIN_HOST = 'facesworld.gn0.cc';
+    if (subdomain) return `https://${subdomain}.${MAIN_HOST}`;
+    return `https://${MAIN_HOST}`;
   }
 
   // 3. 正式环境推导

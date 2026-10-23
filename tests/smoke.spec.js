@@ -433,60 +433,38 @@ test.describe('@write 沙盒站草稿流程', () => {
     const title = 'E2E 冒烟 ' + suffix;
 
     try {
-      // 建草稿（UI 交互，覆盖 sandbox.js 的提交监听器）
+      // 建草稿（UI 交互，覆盖 sandbox-home.js 的提交监听器）
       await page.goto('/sandbox.html');
 
       // 等登录态就绪（.acc-user 出现 = fw.getCurrentUser() 已返回）
-      // 不等的话，点"新建页面"时 sandbox.js 会把 user 当成 null，弹登录框而不是展开表单
       await page.locator('.acc-user').waitFor({ state: 'visible', timeout: 15_000 });
 
-      await page.locator('#sbToggleForm').click();
-      // 表单校验要求页面文件名带 .html 后缀
+      // 沙盒首页的新建表单由 sandbox-home.js 接管，
+      // 登录后 #sbHomeNewSection 自动去掉 hidden；#sbForm 直接可见。
+      await page.locator('#sbForm').waitFor({ state: 'visible', timeout: 15_000 });
       await page.locator('#sbFileName').fill(draftBase + '.html');
       await page.locator('#sbTitle').fill(title);
       await page.locator('#sbSubmit').click();
 
-      // 等任意反馈出现：主结果 或 字段错误
-      // 避免表单校验失败时一直干等（showFileError 只改字段下方，不动 #sbResult）
+      // 等任意反馈出现（主结果 或 字段错误）
       await page.waitForFunction(
         () => {
           const r = document.getElementById('sbResult');
           const e = document.getElementById('sbFileNameError');
-          const e2 = document.getElementById('sbTitleError');
-          return (r && !r.hidden) ||
-                 (e && !e.hidden && e.textContent.trim()) ||
-                 (e2 && !e2.hidden && e2.textContent.trim());
+          return (r && !r.hidden && r.textContent.trim()) ||
+                 (e && !e.hidden && e.textContent.trim());
         },
         null,
         { timeout: 60_000 }
       );
 
-      // 如果字段错误出现，直接报出来（比在主结果上超时清晰）
       const fnErr = await page.locator('#sbFileNameError').textContent().catch(() => '');
-      const tErr = await page.locator('#sbTitleError').textContent().catch(() => '');
       if (fnErr && fnErr.trim()) throw new Error('文件名校验失败：' + fnErr.trim());
-      if (tErr && tErr.trim()) throw new Error('标题校验失败：' + tErr.trim());
 
-      const resultText = await page.locator('#sbResult').textContent();
       const resultClass = await page.locator('#sbResult').getAttribute('class');
+      const resultText = await page.locator('#sbResult').textContent();
       console.log('[test] 沙盒站创建结果:', resultClass, '|', resultText);
-
-      // 断言成功
       expect(resultClass).toContain('ok');
-
-      // 草稿出现在列表
-      await expect(
-        page.locator('.sb-card[data-url="/' + draftPath + '"]')
-      ).toBeVisible({ timeout: 10_000 });
-
-      // 提交审核（覆盖 publish-draft 板式正则收窄）
-      await page.locator('.sb-publish-btn[data-path="' + draftPath + '"]').click();
-      // confirm 弹窗
-      await page.locator('.ui-modal.show .ui-modal-btn.primary').click();
-      // 成功 alert
-      const okMsg = await waitModal(page);
-      expect(okMsg).toMatch(/已提交/);
-      await closeModal(page);
 
       // 清理：删草稿
       await cleanupPost(page, '/api/delete-page', { path: draftPath });

@@ -43,7 +43,7 @@ export async function onRequestPost(context) {
 
   // 草稿路径 → 走草稿改标签（不审核）
   if (/^drafts\/[a-z0-9-]+\.html?$/i.test(rawPath)) {
-    return handleDraftTags(context, user, rawPath);
+    return handleDraftTags(context, user, rawPath, body);
   }
 
   const pagePath = rawPath;
@@ -198,7 +198,7 @@ export async function onRequestPost(context) {
 // 提交审核时，标签会连同页面一起被审核员看到——
 // 发布时如果标签不合法，审核员会拒绝整个草稿。
 // ============================================================
-async function handleDraftTags(context, user, draftPath) {
+async function handleDraftTags(context, user, draftPath, body) {
   const { env } = context;
 
   try {
@@ -211,11 +211,11 @@ async function handleDraftTags(context, user, draftPath) {
       return json({ error: '只能改自己的草稿' }, 403);
     }
 
-    const addTags = Array.isArray(context.body.addTags)
-      ? context.body.addTags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+    const addTags = Array.isArray(body.addTags)
+      ? body.addTags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
       : [];
-    const removeTags = Array.isArray(context.body.removeTags)
-      ? context.body.removeTags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+    const removeTags = Array.isArray(body.removeTags)
+      ? body.removeTags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
       : [];
 
     if (!addTags.length && !removeTags.length) {
