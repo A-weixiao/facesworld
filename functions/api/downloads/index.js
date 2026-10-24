@@ -124,3 +124,37 @@ export async function onRequestPut(context) {
     return json({ success: true });
   } catch (e) { return json({ error: e.message }, 500); }
 }
+
+export async function onRequestDelete(context) {
+  const { request, env } = context;
+  // 暂时仅限站长删除。如果后续开放，可改为 requireLogin 并在下面校验原作者。
+  const r = await requireOwner(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
+
+  const url = new URL(request.url);
+  const id = url.searchParams.get('id');
+
+  if (!id) return json({ error: '缺少资源 ID' }, 400);
+
+  try {
+    const record = await env.DB.prepare("SELECT author_id FROM downloads WHERE id = ?").bind(id).first();
+    if (!record) return json({ error: '资源不存在' }, 404);
+    
+    // 权限校验：站长或原作者
+    if (user.id !== record.author_id && !user.is_owner) {
+      return json({ error: '只有原作者或站长可以删除' }, 403);
+    }
+
+    // 删除该资源，同时删除所有依附于它的子扩展，以及清空用户启用记录
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM downloads WHERE parent_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM downloads WHERE id = ?').bind(id),
+      env.DB.prepare('DELETE FROM user_plugins WHERE download_id = ?').bind(id)
+    ]);
+
+    return json({ success: true });
+  } catch (e) {
+    return json({ error: e.message }, 500);
+  }
+}

@@ -3,6 +3,9 @@
 
   const listEl = document.getElementById('dlList');
   const uploadWrap = document.getElementById('dlUploadBtnWrap');
+  const searchInput = document.getElementById('dlSearch');
+  
+  let allItems = []; // 缓存原始数据
 
   // 检查站长权限
   if (window.fw.rolesReady) {
@@ -16,15 +19,36 @@
     .then(r => r.json())
     .then(data => {
       if (data.error) throw new Error(data.error);
-      render(data.downloads);
+      allItems = data.downloads || [];
+      render(allItems);
     })
     .catch(e => {
       listEl.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: #e05050; padding: 40px;">加载失败：' + window.fw.esc(e.message) + '</div>';
     });
 
+  // 搜索事件
+  if (searchInput) {
+    let timer = null;
+    searchInput.addEventListener('input', function() {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const kw = this.value.trim().toLowerCase();
+        if (!kw) {
+          render(allItems);
+        } else {
+          const filtered = allItems.filter(item => 
+            (item.name || '').toLowerCase().includes(kw) || 
+            (item.category || '').toLowerCase().includes(kw)
+          );
+          render(filtered);
+        }
+      }, 200);
+    });
+  }
+
   function render(items) {
     if (!items || !items.length) {
-      listEl.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 40px;">暂无资源</div>';
+      listEl.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 40px;">没有匹配的资源</div>';
       return;
     }
 
@@ -45,7 +69,7 @@
           ${iconHtml}
           <div class="dl-card-info">
             <div class="dl-card-title">${window.fw.esc(item.name)}</div>
-            <div class="dl-card-version">版本 ${window.fw.esc(item.version)}</div>
+            <div class="dl-card-version">版本 ${window.fw.esc(item.version)} · ${item.download_count || 0} 次下载</div>
             ${item.category ? `<div class="dl-card-category">${window.fw.esc(item.category)}</div>` : ''}
           </div>
         </a>

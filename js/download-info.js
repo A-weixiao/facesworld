@@ -10,6 +10,24 @@
     return;
   }
 
+  let activePlugins = [];
+  
+  // 获取当前用户启用的插件
+  const fetchActive = fetch('/api/downloads/active')
+    .then(r => r.json())
+    .then(d => { if (d.plugins) activePlugins = d.plugins; })
+    .catch(() => {});
+
+  // 获取详情
+  Promise.all([fetchActive, fetch('/api/downloads/info?id=' + id).then(r => r.json())])
+    .then(([_, data]) => {
+      if (data.error) throw new Error(data.error);
+      render(data.record);
+    })
+    .catch(e => {
+      container.innerHTML = '<div class="page-title">加载失败</div><p>' + fw.esc(e.message) + '</p>';
+    });
+
   // 获取详情
   fetch('/api/downloads/info?id=' + id)
     .then(r => r.json())
@@ -43,32 +61,42 @@
     // 主按钮 HTML
     let btnHtml = '';
     if (record.plugin_type === 'internal') {
-      // 站内插件：启用/禁用按钮
-      btnHtml = `<button type="button" class="ui-modal-btn primary" id="btnTogglePlugin" data-id="${record.id}">启用插件</button>`;
+      // 检查是否已启用
+      const isEnabled = activePlugins.some(p => p.id === record.id);
+      if (isEnabled) {
+        btnHtml = `<button type="button" class="ui-modal-btn" id="btnTogglePlugin" data-action="disable" data-id="${record.id}" style="color:#e05050; border-color:rgba(224,80,80,0.5);">禁用插件</button>`;
+      } else {
+        btnHtml = `<button type="button" class="ui-modal-btn primary" id="btnTogglePlugin" data-action="enable" data-id="${record.id}">启用插件</button>`;
+      }
     } else {
-      // 外部资源：下载按钮
-      let downloadUrl = record.main_file_url || record.source_code_url;
-      if (downloadUrl) {
-        btnHtml = `<a href="${fw.esc(downloadUrl)}" target="_blank" class="ui-modal-btn primary" style="text-decoration:none; display:inline-block;">下载本资源</a>`;
+      // 外部资源：走统计接口下载
+      if (record.main_file_url || record.source_code_url) {
+        btnHtml = `<a href="/api/downloads/file?id=${record.id}" target="_blank" class="ui-modal-btn primary" style="text-decoration:none; display:inline-block;">下载本资源</a>`;
       } else {
         btnHtml = `<span style="color:var(--text-muted);">暂无可用的下载文件</span>`;
       }
     }
 
+    // 删除按钮（仅站长或原作者可见）
+    const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+    const canDelete = cu && (cu.is_owner || cu.id === record.author_id);
+    let deleteBtnHtml = '';
+    if (canDelete) {
+      deleteBtnHtml = `<button type="button" class="ui-modal-btn danger" id="btnDeleteDl" style="margin-left:10px;">删除资源</button>`;
+    }
+
     // 顶部结构
-    let html = `
-      <div style="display:flex; align-items:flex-start; gap:20px; margin-bottom: 20px;">
+    let html = `      <div style="display:flex; align-items:flex-start; gap:20px; margin-bottom: 20px;">
         <div>${iconHtml}</div>
         <div style="flex:1;">
           <h1 style="margin:0; font-size:1.8rem;">${fw.esc(record.name)} <span style="font-size:1rem;color:var(--text-muted);font-weight:normal;">${fw.esc(record.version)}</span></h1>
           <div style="color:var(--text-muted); font-size:0.9rem; margin-top:5px;">${fw.esc(record.os_support || '全平台适用')}</div>
           ${isExt ? `<div style="color:#e05050; font-size:0.9rem; margin-top:5px;">这是${typeLabel}，需要配合主包使用。</div>` : ''}
-          <div style="margin-top:15px; display:flex; gap:10px;">${btnHtml}</div>
+          <div style="margin-top:15px; display:flex; gap:10px;">${btnHtml}${updateBtnHtml}${deleteBtnHtml}</div>
           ${depsHtml}
         </div>
       </div>
-      <hr class="hr-divider">
-    `;
+      <hr class="hr-divider">`;
 
     // Tabs
     const tabs = [
@@ -174,19 +202,44 @@
     // 绑定插件启用按钮
     const toggleBtn = document.getElementById('btnTogglePlugin');
     if (toggleBtn) {
-      // 这里暂时省略查询初始状态的代码，直接绑定点击事件
       toggleBtn.onclick = async () => {
+        const action = toggleBtn.getAttribute('data-action');
         toggleBtn.disabled = true;
+        toggleBtn.textContent = action === 'enable' ? '启用中...' : '禁用中...';
+        
         const res = await fetch('/api/downloads/enable', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ download_id: record.id, action: 'enable' })
+          body: JSON.stringify({ download_id: record.id, action: action })
         });
         if (res.ok) {
-          location.reload(); // 刷新页面加载插件
+          location.reload();
         } else {
           fw.ui.alert('操作失败', {type:'error'});
           toggleBtn.disabled = false;
+          toggleBtn.textContent = action === 'enable' ? '启用插件' : '禁用插件';
+        }
+      };
+    }
+
+    // 绑定删除按钮
+    const deleteBtn = document.getElementById('btnDeleteDl');
+    if (deleteBtn) {
+      deleteBtn.onclick = async () => {
+        if (!await fw.ui.confirm('确定要永久删除该资源吗？此操作不可恢复。', {type: 'danger'})) return;
+        
+        deleteBtn.disabled = true;
+        deleteBtn.textContent = '删除中...';
+        
+        const res = await fetch('/api/downloads?id=' + record.id, { method: 'DELETE' });
+        if (res.ok) {
+          await fw.ui.alert('已删除', {type: 'success'});
+          location.href = '/download/';
+        } else {
+          const d = await res.json();
+          fw.ui.alert('删除失败：' + d.error, {type: 'error'});
+          deleteBtn.disabled = false;
+          deleteBtn.textContent = '删除资源';
         }
       };
     }
