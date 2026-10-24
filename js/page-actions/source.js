@@ -75,7 +75,7 @@
     }
 
     // ============================================================
-    // 编辑面板（仅草稿页）
+    // 轻量编辑面板（仅草稿页）
     // ============================================================
 
     if (!btnEdit) return;
@@ -86,7 +86,7 @@
     editPanel.hidden = true;
     editPanel.innerHTML = `
       <div class="page-source-edit-header">
-        <span class="page-source-edit-title">轻量编辑 · ${fw.esc(pagePath)}</span>
+        <span class="page-source-edit-title">正文编辑 · ${fw.esc(pagePath)}</span>
         <div class="page-source-edit-actions">
           <span class="page-source-edit-status" id="paSourceEditStatus"></span>
           <button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>
@@ -103,6 +103,7 @@
     const saveBtn = document.getElementById('paSourceEditSave');
 
     let isLoaded = false;
+    let hasBoundary = false; // 记录该草稿是否支持局部写入
 
     btnEdit.addEventListener('click', async function() {
       const willOpen = editPanel.hidden;
@@ -117,8 +118,18 @@
         const res = await fetch('/api/page-content?path=' + encodeURIComponent(pagePath), { credentials: 'same-origin' });
         const data = await res.json();
         if (res.ok) {
-          textarea.value = data.content;
-          statusEl.textContent = '已加载';
+          // 如果服务端返回了 hasEditBoundary，说明有 <!-- EDIT_START --> 标记
+          hasBoundary = !!data.hasEditBoundary;
+          
+          if (hasBoundary) {
+            // 有标记：只显示 editable 区（正文）
+            textarea.value = data.editable;
+            statusEl.textContent = '已加载（仅正文）';
+          } else {
+            // 老数据或无标记：退回显示完整源码
+            textarea.value = data.content;
+            statusEl.textContent = '已加载（完整 HTML）';
+          }
           isLoaded = true;
         } else {
           statusEl.textContent = '加载失败';
@@ -135,12 +146,20 @@
       saveBtn.textContent = '保存中…';
       statusEl.textContent = '';
 
+      // 根据是否有标记，决定发给后端的参数
+      const payload = { path: pagePath };
+      if (hasBoundary) {
+        payload.editable = textarea.value; // 局部写入
+      } else {
+        payload.content = textarea.value;  // 完整写入
+      }
+
       try {
         const res = await fetch('/api/page-content', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: pagePath, content: textarea.value })
+          body: JSON.stringify(payload)
         });
 
         const data = await res.json();
