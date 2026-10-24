@@ -1,6 +1,10 @@
-// 板式预览页（drafts/xxx.css.html）专用
-// 作者：自动展开编辑器，编辑 ./xxx.css
-// 非作者：把 CSS 源码渲染到 region-content
+// 板式预览页专用
+// 依赖：fw.esc / fw.ui
+// 加载页面：/drafts/xxx.css.html
+//
+// 职责：区分作者与非作者。
+//   作者      自动展开编辑器，编辑 ./xxx.css
+//   非作者    以只读方式渲染 CSS 源码
 
 (function() {
   'use strict';
@@ -90,6 +94,7 @@
       markDirty();
     });
 
+    // Tab 键插入空格。缩进宽度取自用户偏好 tab_size。
     ta.addEventListener('keydown', function(e) {
       if (e.key === 'Tab') {
         e.preventDefault();
@@ -105,6 +110,7 @@
       }
     });
 
+    // Ctrl+S / Cmd+S 保存
     ta.addEventListener('keydown', function(e) {
       if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
         e.preventDefault();
@@ -154,6 +160,7 @@
 
     saveBtn.addEventListener('click', save);
 
+    // 有未保存修改时离开页面，浏览器弹出确认
     window.addEventListener('beforeunload', function(e) {
       if (isDirty) e.preventDefault();
     });

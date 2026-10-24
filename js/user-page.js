@@ -1,4 +1,14 @@
-// 用户页面交互：tab 切换 + 消息 + 设置 + 管理
+// 用户页面交互
+// 依赖：fw.esc / fw.ui / fw.util / fw.getCurrentUser / fw.openAuth /
+//       fw.displayName / fw.displayNameById / fw.rolesReady
+// 数据源：window.fw.userPageData（由 [username].js 服务端渲染注入）
+//
+// 职责：
+//   Tab 切换（所有访客）
+//   关注按钮（所有访客，未登录时引导登录）
+//   消息面板（仅本人）
+//   设置面板（仅本人）
+//   管理面板（管理员 / 站长查看他人时）
 
 (function() {
   'use strict';
@@ -14,7 +24,15 @@
 
   function el(id) { return document.getElementById(id); }
 
-  // --- 关注按钮 ---
+  // ============================================================
+  // 关注按钮
+  // ============================================================
+  //
+  // 初始状态由 GET /api/follow 获取。点击切换关注 / 取关，
+  // 成功后以返回的 followerCount 更新按钮文字。
+  //
+  // 未登录时点击引导登录，不发起请求。
+
   (function bindFollow() {
     const btn = el('uaFollowBtn');
     if (!btn) return;
@@ -29,7 +47,6 @@
       countEl.textContent = followerCount > 0 ? ' · ' + followerCount : '';
     }
 
-    // 初始状态
     (async function init() {
       try {
         const r = await fetch('/api/follow?targetId=' + targetUserId, {
@@ -42,7 +59,6 @@
       } catch (e) { /* 静默 */ }
     })();
 
-    // 点击切换
     btn.addEventListener('click', async function () {
       const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
       if (!cu) {
@@ -79,7 +95,13 @@
     });
   })();
 
-  // Tab 切换（所有人都能切）
+  // ============================================================
+  // Tab 切换
+  // ============================================================
+  //
+  // 所有访客可切换。可见的 Tab 由服务端根据访客身份决定，
+  // 本段仅处理切换交互。
+
   const tabs = document.querySelectorAll('.user-tab');
   const panes = document.querySelectorAll('.user-pane');
   tabs.forEach(function(tab) {
@@ -103,6 +125,16 @@
   if (isSelf) bindSettings();
   if ((isOwnerViewing || isAdminViewing) && !isSelf) bindAdmin();
 
+  // ============================================================
+  // 消息面板
+  // ============================================================
+  //
+  // 首次切换到消息 Tab 时按需加载。进入页面时先拉取一次未读数，
+  // 用于红点显示。
+  //
+  // 消息内容为 Markdown，点击展开后经 fw.renderMarkdown 渲染。
+  // 展开时若有未读标记则调用接口标为已读。
+
   function bindMessages() {
     const tab = document.getElementById('userMessagesTab');
     const badge = document.getElementById('userMessagesBadge');
@@ -123,7 +155,6 @@
           badge.hidden = true;
         }
       }
-      // 同步右上角账号区的红点
       if (typeof window.fw.setUnreadBadge === 'function') {
         window.fw.setUnreadBadge(n);
       }
@@ -136,7 +167,7 @@
       }
 
       listEl.innerHTML = messages.map(function(m) {
-        // silent = 1 的消息（用户关闭了对应类型的通知）不显示未读红竖条
+        // silent = 1 表示用户已关闭该类型通知，不显示未读红竖条
         const isUnread = !m.read_at && !m.silent;
 
         let senderName;
@@ -148,7 +179,7 @@
           senderName = '<span class="msg-sender-system">系统</span>';
         }
 
-        // 预览：先剥掉 HTML 标签（如 md-note 的 span），再折叠空白 + 截断
+        // 预览文本：剥离 HTML 标签后压缩空白并截断
         const flat = String(m.content || '')
           .replace(/<[^>]*>/g, '')
           .replace(/\s+/g, ' ')
@@ -183,15 +214,13 @@
       }
     }
 
-    // 点击消息 → 展开 / 折叠；展开时标记已读
+    // 点击展开 / 折叠。点击详情内的链接或在详情中选中文字时不折叠。
     listEl.addEventListener('click', async function(e) {
       const item = e.target.closest && e.target.closest('.msg-item');
       if (!item) return;
 
-      // 点击详情里的链接 → 不折叠
       if (e.target.closest && e.target.closest('.msg-detail a')) return;
 
-      // 在详情里选中文字 → 不折叠
       if (item.classList.contains('msg-expanded')) {
         const sel = window.getSelection();
         if (sel && sel.toString().length > 0) return;
@@ -236,12 +265,11 @@
       }
     });
 
-    // 打开 tab 时按需加载
     tab.addEventListener('click', function() {
       if (!loaded) fetchMessages();
     });
 
-    // 进页面就拉一次，拿未读数
+    // 进入页面时拉取一次未读数
     (async function fetchUnread() {
       try {
         const r = await fetch('/api/messages', { credentials: 'same-origin' });
@@ -255,9 +283,27 @@
     })();
   }
 
+  // ============================================================
+  // 设置面板
+  // ============================================================
+  //
+  // 包含：
+  //   头像上传（居中裁剪为 256×256，转换为 PNG）
+  //   个人简介编辑（基础模式纯文本，高级模式 HTML + CSS）
+  //   用户名修改
+  //   密码修改
+  //   Tab 缩进偏好
+  //   页面框架显示
+  //   消息通知偏好
+  //   重建反链（仅站长）
+  //   退出登录
+  //   注销账号（多重确认）
+
   function bindSettings() {
     const VALID_TAB_SIZES = [1, 2, 3, 4, 5, 6, 8, 10, 12];
     if (VALID_TAB_SIZES.indexOf(tabSize) === -1) tabSize = 2;
+
+    // ---------- 头像上传 ----------
 
     const avatarBtn = el('usEditAvatar');
     if (avatarBtn) {
@@ -276,7 +322,7 @@
           reader.onload = function() {
             const img = new Image();
             img.onload = async function() {
-              // 居中裁剪到 256×256
+              // 居中裁剪为 256×256。短边为裁剪边长。
               const size = Math.min(img.width, img.height);
               const sx = (img.width - size) / 2;
               const sy = (img.height - size) / 2;
@@ -323,6 +369,14 @@
       });
     }
 
+    // ---------- 个人简介编辑 ----------
+    //
+    // 两种模式：
+    //   基础模式  纯文本，换行自动分段为 <p>，不保留 CSS
+    //   高级模式  HTML 与 CSS 原文编辑
+    //
+    // 初始模式由现有 bio 是否包含 HTML 标签决定。
+
     const bioBtn = el('usEditBio');
     const bioEditor = el('bioEditor');
     const bioSimple = el('bioSimple');
@@ -334,7 +388,6 @@
     const bioCancel = el('bioCancel');
     const bioSave = el('bioSave');
 
-    // 纯文本 → <p> 分段
     function textToHtml(text) {
       const lines = String(text || '').split(/\r?\n/);
       const out = [];
@@ -350,7 +403,7 @@
       return out.join('\n');
     }
 
-    // HTML → 纯文本（切换模式时同步，不保留标签）
+    // HTML → 纯文本。切换模式时同步。
     function htmlToText(html) {
       const tmp = document.createElement('div');
       tmp.innerHTML = String(html || '')
@@ -388,7 +441,6 @@
         bioCss.value = rawCss;
 
         if (hasHtml) {
-          // 已含 HTML → 默认高级模式
           bioTextarea.value = '';
           bioSimple.hidden = true;
           bioAdvanced.hidden = false;
@@ -468,6 +520,8 @@
       });
     }
 
+    // ---------- 用户名与密码 ----------
+
     const changeUsernameBtn = el('usChangeUsername');
     if (changeUsernameBtn) {
       changeUsernameBtn.addEventListener('click', function() {
@@ -481,6 +535,8 @@
         openChangePasswordModal();
       });
     }
+
+    // ---------- Tab 缩进偏好 ----------
 
     const tabSizeSelect = el('usTabSize');
     if (tabSizeSelect) {
@@ -520,7 +576,8 @@
       });
     }
 
-    // 页面框架显示
+    // ---------- 页面框架显示 ----------
+
     const showFrameSelect = el('usShowFrame');
     if (showFrameSelect) {
       showFrameSelect.value = data.showFrame ? '1' : '0';
@@ -555,7 +612,10 @@
       });
     }
 
-    // 消息偏好开关
+    // ---------- 消息通知偏好 ----------
+    //
+    // 关闭某类型通知后，该类型消息仍会写入消息列表，但未读数不计入。
+
     function bindNotifySelect(id, key, payloadKey) {
       const selectEl = el(id);
       if (!selectEl) return;
@@ -600,7 +660,10 @@
     bindNotifySelect('usNotifyReply',   'notifyReply',   'notifyReply');
     bindNotifySelect('usNotifyMention', 'notifyMention', 'notifyMention');
 
-    // 重建反链（仅站长）
+    // ---------- 重建反链（仅站长） ----------
+    //
+    // 用于修复手动修改 GitHub 上的 HTML 后反链未更新的问题。
+
     const rebuildBtn = el('usRebuildBacklinks');
     if (rebuildBtn) {
       rebuildBtn.addEventListener('click', async function() {
@@ -646,6 +709,8 @@
       });
     }
 
+    // ---------- 退出登录 ----------
+
     const logoutBtn = el('usLogout');
     if (logoutBtn) {
       logoutBtn.addEventListener('click', async function() {
@@ -658,6 +723,11 @@
         }
       });
     }
+
+    // ---------- 注销账号 ----------
+    //
+    // 五重确认：一次警告、一次用户名输入、一次密码输入。
+    // 密码输入完成后再调用接口。
 
     const deleteAccountBtn = el('usDeleteAccount');
     if (deleteAccountBtn) {
@@ -727,11 +797,16 @@
     }
 
     // ============================================================
-    // 通用输入型 modal 工厂
-    //   opts.fields     [{ id, type, placeholder, autocomplete }]
-    //   opts.validate   (values) => string | null
-    //   opts.onSubmit   async (values, { submitBtn, close }) => void
+    // 输入型模态框工厂
     // ============================================================
+    //
+    // opts.fields     [{ id, type, placeholder, autocomplete }]
+    // opts.validate   (values) => string | null
+    // opts.onSubmit   async (values, { submitBtn, close, errEl }) => void
+    //
+    // 输入框回车提交。校验失败时在错误区显示信息，不关闭弹窗。
+    // 提交按钮在 onSubmit 执行期间禁用。
+
     function createInputModal(opts) {
       const old = document.getElementById(opts.id);
       if (old) old.parentNode.removeChild(old);
@@ -798,8 +873,7 @@
         try {
           await opts.onSubmit(values, { submitBtn, close, errEl });
         } catch (e) {
-          // 防御性兜底：调用方 onSubmit 内部若忘了 try/catch，
-          // 错误会在这里显示，不会静默丢失。
+          // 调用方未捕获异常时在此显示，避免静默丢失
           if (errEl) errEl.textContent = '出错了：' + (e && e.message || e);
         } finally {
           submitBtn.disabled = false;
@@ -902,8 +976,20 @@
     }
   }
 
+  // ============================================================
+  // 管理面板
+  // ============================================================
+  //
+  // 管理员 / 站长查看他人时可用。按角色显示不同操作：
+  //   管理员与站长    警告、禁言、封禁
+  //   仅站长          任命 / 撤销管理员、信任 / 取消信任、接替站长
+
   function bindAdmin() {
-    // --- 警告弹窗 ---
+    // ---------- 警告弹窗 ----------
+    //
+    // 三档：提醒、警告、严重警告。提醒不计入累计，警告计 1 次，
+    // 严重警告计 2 次。
+
     if (!document.getElementById('warnModal')) {
       const warnModalHtml = `
         <div class="auth-modal" id="warnModal" hidden>
@@ -1007,6 +1093,11 @@
       }
     });
 
+    // ---------- 禁言 / 封禁弹窗 ----------
+    //
+    // 时长选项：1 小时、6 小时、1 天、3 天、7 天。
+    // 永久封禁仅站长可见，且仅对封禁操作生效。
+
     if (!document.getElementById('punishModal')) {
       const modalHtml = `
         <div class="auth-modal" id="punishModal" hidden>
@@ -1038,7 +1129,7 @@
       pendingPunish = { btn: btn, action: action };
       punishTitle.textContent = action === 'mute' ? '禁言' : '封禁';
 
-      // "永久封禁"按钮：只有站长 + 只对封禁动作显示
+      // 永久封禁按钮仅站长可见，且仅对封禁操作显示
       const permBtn = document.getElementById('punishPermanent');
       if (permBtn) {
         const cu = fw.getCurrentUser && fw.getCurrentUser();
@@ -1065,6 +1156,7 @@
         closePunishModal();
 
         if (raw === 'permanent') {
+          // 永久封禁需双重确认
           if (!confirm('永久封禁将无限期关闭该用户的所有写操作。\n\n只能通过站内申诉或邮件联系站长解除。\n\n确定继续？')) return;
           if (!confirm('最后确认：真的要对这个用户执行永久封禁吗？')) return;
           submitPunishment(p.btn, p.action, 0, true);
@@ -1118,6 +1210,10 @@
       btn.textContent = oldText;
     }
 
+    // ---------- 警告记录 ----------
+    //
+    // 展示最近 5 条警告。仅站长可撤销未撤销的警告。
+
     const warnBtn = el('uaWarn');
     if (warnBtn) {
       warnBtn.addEventListener('click', function () {
@@ -1125,7 +1221,6 @@
       });
     }
 
-    // 加载警告记录（异步）
     (async function loadWarnHistory() {
       const box = el('uaWarnHistory');
       const list = el('uaWarnHistoryList');
@@ -1142,12 +1237,10 @@
         const warnings = data.warnings || [];
         const total = stats.total || 0;
 
-        // 无记录就不显示这个区块
         if (total === 0 && warnings.length === 0) return;
 
         box.hidden = false;
 
-        // 摘要行
         const parts = [];
         if (stats.remind)     parts.push('提醒 ' + stats.remind);
         if (stats.warn)       parts.push('警告 ' + stats.warn);
@@ -1157,7 +1250,6 @@
           (parts.length ? parts.join(' · ') : '无未撤销处分') +
           '</div>';
 
-        // 最近 5 条
         const recent = warnings.slice(0, 5);
         if (recent.length) {
           html += '<ul class="user-warn-list">' + recent.map(function (w) {
@@ -1166,7 +1258,6 @@
             const dt = fw.util.formatTime(w.issuedAt);
             const revoked = w.revokedAt ? '<span class="user-warn-revoked">（已撤销）</span>' : '';
             let revokeBtn = '';
-            // 只有站长、且未被撤销时，才显示撤销按钮
             const cu = fw.getCurrentUser && fw.getCurrentUser();
             const isOwner = cu && cu.is_owner === true;
             if (!w.revokedAt && isOwner) {
@@ -1186,7 +1277,6 @@
 
         list.innerHTML = html;
 
-        // 绑定撤销按钮事件
         list.querySelectorAll('.user-warn-revoke-btn').forEach(function(btn) {
           btn.addEventListener('click', async function() {
             const warnId = Number(this.getAttribute('data-id'));
@@ -1207,7 +1297,6 @@
               });
               const res = await resp.json();
               if (resp.ok && res.success) {
-                // 重新加载历史记录
                 loadWarnHistory();
               } else {
                 fw.ui.alert('撤销失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
@@ -1222,9 +1311,11 @@
           });
         });
       } catch (e) {
-        // 静默失败
+        // 静默
       }
     })();
+
+    // ---------- 禁言 / 封禁切换按钮 ----------
 
     const muteBtn = el('uaToggleMute');
     if (muteBtn) {
@@ -1251,6 +1342,8 @@
         }
       });
     }
+
+    // ---------- 管理员身份切换（仅站长） ----------
 
     const adminToggle = el('uaToggleAdmin');
     if (adminToggle) {
@@ -1294,6 +1387,10 @@
         adminToggle.textContent = oldText;
       });
     }
+
+    // ---------- 信任状态切换（仅站长） ----------
+    //
+    // 被信任用户修改个人简介时可绕过 HTML 与 CSS 白名单过滤。
 
     const trustToggle = el('uaToggleTrust');
     if (trustToggle) {
@@ -1347,6 +1444,11 @@
         trustToggle.textContent = oldText;
       });
     }
+
+    // ---------- 接替站长身份（仅站长） ----------
+    //
+    // 五重确认：一次警告、一次用户名输入、一次口令输入、一次数字输入、
+    // 一次密码输入。口令与数字的内容硬编码，用于降低误操作概率。
 
     const transferBtn = el('uaTransferOwner');
     if (transferBtn) {

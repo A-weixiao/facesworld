@@ -1,19 +1,28 @@
-// 沙盒站：草稿列表页
-// 职责：只处理"草稿列表 + 搜索 + 提交审核"
-// 主页的新建表单在 js/sandbox-home.js
+// 沙盒站草稿列表页
+// 依赖：fw.esc / fw.ui / fw.getCurrentUser / fw.displayName / fw.displayNameById
+// 加载页面：sandbox/search.html
 //
-// 只应在 sandbox/search.html 里加载
+// 职责：
+//   加载草稿列表
+//   关键字过滤
+//   提交审核
+//   删除草稿
+//   目标站下拉（仅站长可见）
+//
+// 新建表单的交互逻辑在 js/sandbox-home.js 中。
 
 (function() {
   'use strict';
 
   const listEl = document.getElementById('sbList');
-  if (!listEl) return;   // 防止误引到其他页面
+  if (!listEl) return;   // 防止误引至其他页面
 
   const fw = window.fw || {};
   const esc = fw.esc;
   const statsEl     = document.getElementById('sbStats');
   const searchInput = document.getElementById('sbSearch');
+
+  // 目标站下拉仅站长可见。未加载到当前用户时保持隐藏。
   const targetSelect = document.getElementById('sbTarget');
   const targetRow    = document.getElementById('sbTargetRow');
 
@@ -41,7 +50,7 @@
     return fetch(path, opts);
   }
 
-  // 事件委托：提交审核按钮优先，整卡点击 → 新标签打开草稿
+  // 事件委托。提交审核与删除按钮优先处理，整卡点击打开草稿。
   listEl.addEventListener('click', function(e) {
     const publishBtn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
     if (publishBtn) {
@@ -78,6 +87,13 @@
       listEl.innerHTML = '<div class="sb-empty">无法读取草稿列表</div>';
     }
   }
+
+  // ============================================================
+  // 提交审核
+  // ============================================================
+  //
+  // 上线后草稿文件被移动至站点目录，无法通过沙盒站撤回。
+  // 提交前需经确认弹窗。
 
   async function onPublishClick(btn) {
     const path = btn.getAttribute('data-path');
@@ -116,6 +132,12 @@
     btn.textContent = '提交审核';
   }
 
+  // ============================================================
+  // 删除草稿
+  // ============================================================
+  //
+  // 草稿文件与审核记录一并删除，不可恢复。
+
   async function onDeleteClick(btn) {
     const path = btn.getAttribute('data-path');
     const title = btn.getAttribute('data-title') || path;
@@ -153,6 +175,14 @@
     btn.disabled = false;
     btn.textContent = '删除';
   }
+
+  // ============================================================
+  // 渲染
+  // ============================================================
+  //
+  // 关键字匹配范围：标题、路径、作者、标签。作者名使用实时用户名。
+  // 提交审核按钮仅作者本人可见，状态为 ready 时不显示。
+  // 删除按钮仅作者本人可见。
 
   function render(drafts) {
     const kw = (searchInput && searchInput.value || '').trim().toLowerCase();
@@ -221,7 +251,6 @@
         publishBtn = '<span class="sb-published-tag">已上线</span>';
       }
 
-      // 作者本人可删除自己的草稿
       let deleteBtn = '';
       if (canPublish) {
         deleteBtn = '<button type="button" class="sb-delete-btn" data-path="' + esc(d.path) + '" data-title="' + esc(fw.util.stripHtmlStrict(d.title)) + '" title="删除草稿">删除</button>';
@@ -236,7 +265,7 @@
     }).join('');
   }
 
-  // 搜索框实时过滤（防抖 200ms）
+  // 搜索防抖 200ms
   if (searchInput) {
     let searchTimer = null;
     searchInput.addEventListener('input', function() {
@@ -247,7 +276,7 @@
     });
   }
 
-  // 登录/登出后重载列表
+  // 登录 / 登出后重载列表
   window.addEventListener('authchange', function() {
     loadDrafts();
   });

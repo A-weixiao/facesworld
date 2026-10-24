@@ -1,17 +1,20 @@
 // 总览页面的编号列表
-// 数据源：/api/pages（D1）
-// 显示名：从页面 title 读取（含 " - " 时取最后一段）
-// 子区域：region-xxx-N-M.html，只支持一层
+// 依赖：fw.sanitizeHtml
 //
-// 用法（单组）：
+// 数据源：/api/pages
+// 显示名：从页面 title 读取。title 含 " - " 时取最后一段。
+// 子区域：region-xxx-N-M.html 格式，仅支持一层。
+//
+// 用法：
 //   window.fw.initListPage({
-//     groups: [{ prefix, listContainerId, labelPrefix, faceClass, faceParts, linkClass }]
+//     groups: [{ prefix, listContainerId, labelPrefix, faceClass,
+//                faceParts, linkClass }]
 //   })
 //
-// 与旧版的区别：
-//   · 不再用 list-names.json
-//   · 不再有"添加名称"弹窗
-//   · 显示名从页面 title 自动读取
+// 与早期版本的区别：
+//   不再使用 list-names.json
+//   不再提供"添加名称"弹窗
+//   显示名从页面 title 自动读取
 
 (function() {
   'use strict';
@@ -22,8 +25,9 @@
     return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
-  // 从 title 提取显示名：含 " - " 时取最后一段，否则原样
-  // 保留 HTML（白名单标签 + class），供 .coast-blur 之类的特殊样式使用
+  // 从 title 提取显示名。含 " - " 时取最后一段，否则原样返回。
+  //
+  // 保留 HTML（白名单标签与 class），供 .coast-blur 等特殊样式使用。
   function extractName(rawTitle) {
     if (!rawTitle) return '';
     const html = window.fw.sanitizeHtml(String(rawTitle));
@@ -31,7 +35,7 @@
     return (parts.length > 1 ? parts[parts.length - 1] : html).trim();
   }
 
-  // 生成 inline 表情 HTML
+  // 生成内联表情 HTML
   function faceHtml(g) {
     if (!g.faceClass) return '';
     let html = '<span class="' + g.faceClass + '">';
@@ -48,7 +52,10 @@
     const groups = cfg.groups;
     if (!Array.isArray(groups) || !groups.length) return;
 
-    // ===== 1. 静态骨架：每个主位置 1-99 =====
+    // ============================================================
+    // 静态骨架：每个主位置 1-99
+    // ============================================================
+
     function renderGroup(g) {
       const ul = document.getElementById(g.listContainerId);
       if (!ul) return;
@@ -75,7 +82,10 @@
     }
     groups.forEach(renderGroup);
 
-    // ===== 2. 拉数据 =====
+    // ============================================================
+    // 拉取数据
+    // ============================================================
+
     fetch('/api/pages', { credentials: 'same-origin' })
       .then(function(r) { return r.ok ? r.json() : null; })
       .then(function(data) {
@@ -84,7 +94,13 @@
       })
       .catch(function() {});
 
-    // ===== 3. 应用数据 =====
+    // ============================================================
+    // 应用数据
+    // ============================================================
+    //
+    // 主区域：更新显示名。
+    // 子区域：插入主区域条目之后。
+
     function applyData(pages) {
       const map = {};
       pages.forEach(function(p) {
@@ -93,9 +109,9 @@
       });
 
       groups.forEach(function(g) {
-        const subRe  = new RegExp('^' + escRe(g.prefix) + '-(\\d+)-(\\d+)\\.html?$', 'i');
+        const subRe = new RegExp('^' + escRe(g.prefix) + '-(\\d+)-(\\d+)\\.html?$', 'i');
 
-        // 收集所有子区域，按主编号分组
+        // 按主编号分组收集所有子区域
         const subsByMain = {};
         pages.forEach(function(p) {
           const path = String(p.path || '').replace(/^\//, '');
@@ -107,7 +123,6 @@
           subsByMain[mainN].push({ num: subN, path: path, title: p.title });
         });
 
-        // 遍历主 li，更新名称 + 插入子项
         const ul = document.getElementById(g.listContainerId);
         if (!ul) return;
         const fh = faceHtml(g);
@@ -127,7 +142,7 @@
             }
           }
 
-          // 清理旧的子项
+          // 清理旧的子项，避免重复渲染
           let next = li.nextElementSibling;
           while (next && next.classList.contains('sub')) {
             const toRemove = next;
@@ -135,7 +150,7 @@
             toRemove.parentNode.removeChild(toRemove);
           }
 
-          // 插入新子项
+          // 插入新的子项，按编号升序
           const subs = subsByMain[mainN] || [];
           subs.sort(function(a, b) { return a.num - b.num; });
 

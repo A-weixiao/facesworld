@@ -1,27 +1,25 @@
-// ============================================================
 // 站点配置
+// 依赖：无
+// 导出：window.fwSites
 //
-// 加新站点：
-//   1. 这里加一条
-//   2. functions/_middleware.js 的 SITES 表加一条
-//   3. HapDNS 加 CNAME
-//   4. Cloudflare Pages 加自定义域名
-//   5. Cloudflare 加环境变量（如果用到）
+// 新增子站流程：
+//   1. 本文件追加一条
+//   2. functions/_middleware.js 的 SUB_SITES 追加一条
+//   3. DNS 服务商处添加 CNAME
+//   4. Cloudflare Pages 添加自定义域名
+//   5. Cloudflare 环境变量（如用到）
 //
 // 加载方式：
-//   · 主站页面 —— 可不引（layout.js 内置主站兜底）
-//   · 子站页面 —— 必须在 layout.js 之前引
-//        <script src="/js/layout-sites.js"></script>
-//        <script src="/js/layout.js"></script>
+//   主站页面  可不引（layout.js 内置主站兜底）
+//   子站页面  必须在 layout.js 之前引入
 //
 // 字段说明：
-//   host     —— 站点绝对地址（用于跨站链接、识别当前站）
-//   header   —— 头部默认值
-//                null  → 走 Face's World 默认
-//                image → 'none' 不显示；'/xxx.png' 自定义；不写用 CSS 默认
-//   sidebar  —— 侧栏 HTML
-//   footer   —— 页脚 HTML；null → 用默认
-// ============================================================
+//   host    站点绝对地址，用于跨站链接与站内识别
+//   header  头部默认值
+//             null   使用 Face's World 默认
+//             image  'none' 不显示；'/xxx.png' 自定义；不写用 CSS 默认
+//   sidebar 侧栏 HTML
+//   footer  页脚 HTML；null 使用默认
 
 (function () {
   'use strict';
@@ -40,8 +38,7 @@
           <ul data-grid="6">
             <li data-span="3"><a href="/">主页</a></li>
             <li data-span="3"><a data-host="sandbox" data-path="/" href="#">沙盒站</a></li>
-            <li data-span="3"><a data-host="admin" data-path="/" href="#">职员站</a></li>
-            <li data-span="3"><a data-host="sandbox" data-path="/" href="#">职员站</a></li>
+            <li data-span="6"><a href="https://admin.facesworld.gn0.cc/">职员站</a></li>
           </ul>
         </div>
         <div class="sidebar-section">

@@ -1,11 +1,24 @@
-// 命名空间 + XSS 工具 + 弹窗
-// 必须第一个加载 —— 其他模块都建立在 window.fw 上
+// 前端核心命名空间
+// 依赖：无
+// 提供：window.fw 命名空间、HTML 转义、用户内容渲染、Markdown 渲染、
+//       弹窗（fw.ui）、自定义下拉（fwSelect）、评级卡 Web Component、
+//       域名推导（fw.getDomain）
+//
+// 本文件必须最先加载。其他前端模块均建立在 window.fw 之上。
 
 (function M1_core() {
   'use strict';
 
   window.fw = window.fw || {};
 
+  // ============================================================
+  // XSS 工具
+  // ============================================================
+
+  // 白名单标签清洗。非白名单标签拆开保留子节点，剥除所有事件属性、
+  // style、href 与 src。
+  //
+  // 仅用于极短场景（如标题）。用户长文本渲染请使用 renderUserContent。
   function sanitizeHtml(html) {
     const parser = new DOMParser();
     const doc = parser.parseFromString('<div>' + html + '</div>', 'text/html');
@@ -26,7 +39,7 @@
       el.parentNode.removeChild(el);
     });
 
-    // 剥掉所有事件属性和 style / href / src
+    // 剥除事件属性与 style / href / src
     const kept = root.querySelectorAll('*');
     for (let j = 0; j < kept.length; j++) {
       const el = kept[j];
@@ -58,20 +71,27 @@
   window.fw.esc = esc;
   window.fw.escapeAttr = esc;
 
-  // 用户长文本渲染：转义 + 自动识别 URL / 图片 / 提及 / 加粗等
+  // ============================================================
+  // 用户长文本渲染
+  // ============================================================
+  //
+  // 转义后自动识别站内 / 站外 URL、站内图片、@提及、加粗、斜体、
+  // 删除线与行内代码。
+  //
   // 责任边界：
-  //   长文本（评论、简介正文）→ renderUserContent
-  //   短文本 / 纯展示          → esc
-  //   HTML 属性值              → escapeAttr
-  //   用户自写 HTML            → 不处理（服务端白名单已过滤）
-  // 任何显示用户输入的地方都必须用其中之一
+  //   长文本（评论、简介正文）   renderUserContent
+  //   短文本与纯展示             esc
+  //   HTML 属性值                escapeAttr
+  //   用户自写 HTML              不处理（服务端白名单已过滤）
+  //
+  // 所有展示用户输入的位置必须使用三者之一。
 
-  // URL 字符集：RFC 3986 允许的 ASCII + 百分号编码
-  // 不含中文、不含全角标点、不含空格
+  // URL 字符集：RFC 3986 允许的 ASCII 字符与百分号编码。
+  // 不包含中文、全角标点与空格。
   const USER_CONTENT_URL_RE =
     /(https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+|\/(?:forum-images|local--files)\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+)/g;
 
-  // 尾部标点：匹配到这些字符就剥离，还给文本
+  // 尾部标点：匹配到这些字符时剥离并还原为文本
   const TRAILING_PUNCT_RE = /[.,;:!?）】》。，；：！？]$/;
 
   function renderUserContent(text) {
@@ -85,10 +105,10 @@
       return '\uE000C' + (codeStore.length - 1) + '\uE000';
     });
 
-    // 被拒绝的 Markdown 存这里 —— 避免后续裸 URL 二次处理
+    // 被拒绝的 Markdown 存入 rawStore，避免后续裸 URL 二次处理
     const rawStore = [];
 
-    // 图片 ![alt](url) —— 只允许站内图片
+    // 图片 ![alt](url)，仅允许站内图片
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function(m, alt, url) {
       if (!/^\/(?:local--files|forum-images)\//.test(url)) {
         rawStore.push(m);
@@ -105,6 +125,7 @@
       const isInternal = /^\/[a-zA-Z0-9_\-\.\/#?=&%]*$/.test(url);
       const isExternal = /^https?:\/\//i.test(url);
 
+      // 站外图片链接不自动嵌入，原样保留
       const looksLikeImage = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?[^\s]*)?$/i.test(url);
 
       if ((isExternal && looksLikeImage) || (!isInternal && !isExternal)) {
@@ -123,14 +144,14 @@
     out = out.replace(/(^|[^*\w])\*([^*\n]+)\*(?=[^*\w]|$)/g, '$1<em>$2</em>');
     out = out.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
 
-    // @ 提及 —— @username（3-20 位字母数字下划线）
-    // 前面不能是字母数字，避免 email 里的 @ 被误伤
+    // @ 提及。前导不能为字母、数字、@ 或 /，避免 email 与 URL 中的
+    // @ 被误判。
     out = out.replace(/(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})/g, function(m, prefix, name) {
       return prefix + '<a class="mention" href="/users/' +
         encodeURIComponent(name) + '">@' + name + '</a>';
     });
 
-    // 恢复代码
+    // 还原代码段
     out = out.replace(/\uE000C(\d+)\uE000/g, function(m, idx) {
       return '<code>' + (codeStore[parseInt(idx, 10)] || '') + '</code>';
     });
@@ -142,7 +163,7 @@
       return '\uE000T' + (tagStore.length - 1) + '\uE000';
     });
 
-    // 处理裸 URL
+    // 裸 URL。尾部标点剥离后还原为文本。
     USER_CONTENT_URL_RE.lastIndex = 0;
     out = out.replace(USER_CONTENT_URL_RE, function(url) {
       let trailing = '';
@@ -172,12 +193,12 @@
       return html + esc(trailing);
     });
 
-    // 恢复标签
+    // 还原 HTML 标签
     out = out.replace(/\uE000T(\d+)\uE000/g, function(m, idx) {
       return tagStore[parseInt(idx, 10)] || '';
     });
 
-    // 恢复被拒绝的 Markdown（原样显示，不渲染）
+    // 还原被拒绝的 Markdown（原样显示）
     out = out.replace(/\uE000R(\d+)\uE000/g, function(m, idx) {
       return rawStore[parseInt(idx, 10)] || '';
     });
@@ -185,9 +206,15 @@
     return out;
   }
 
+  // ============================================================
   // Markdown 渲染（仅评论区）
-  // 依赖 vendor/marked.min.js + purify.min.js，未加载则 fallback 到纯文本
-  // 安全策略：marked → DOMPurify 清洗；图片只允许站内；外链自动加 noopener
+  // ============================================================
+  //
+  // 依赖 vendor/marked.min.js 与 vendor/purify.min.js。未加载时
+  // 回退至纯文本转义。
+  //
+  // 安全策略：marked 解析，DOMPurify 清洗。图片仅允许站内路径。
+  // 外链自动添加 noopener。
 
   let MARKDOWN_READY = false;
 
@@ -205,7 +232,7 @@
       });
     } catch (e) {}
 
-    // DOMPurify hook：图片 / 链接二次白名单
+    // DOMPurify hook：图片与链接二次白名单
     try {
       window.DOMPurify.addHook('afterSanitizeAttributes', function(node) {
         if (node.tagName === 'IMG') {
@@ -224,8 +251,8 @@
             node.setAttribute('rel', 'noopener noreferrer');
           }
         }
-        // class 白名单过滤：只保留 MD_ALLOWED_CLASSES 里出现的类名
-        // 逻辑：拆空格 → 逐项查表 → 拼回；一个都不合法就整个删掉
+        // class 白名单：仅保留 MD_ALLOWED_CLASSES 中列出的类名。
+        // 拆空格逐项查表后拼接。无合法类名时移除整个 class 属性。
         if (node.nodeType === 1 && node.hasAttribute && node.hasAttribute('class')) {
           const cls = (node.getAttribute('class') || '').trim();
           const keep = cls.split(/\s+/).filter(function(c) {
@@ -265,55 +292,56 @@
     'class'
   ];
 
-  // class 属性白名单：只保留这些类名，其余全部剥掉
-  // 目前只有一个用途：消息里的"声明性小字"（如"由豆包ai生成"）
-  // 新增类名前先想清楚会不会被冒充成 UI（如 role-tag / acc-btn 之类）
+  // class 白名单。当前仅用于消息中的"声明性小字"（如"由豆包ai生成"）。
+  // 新增类名前需确认不会被冒充为 UI 元素（如 role-tag、acc-btn）。
   const MD_ALLOWED_CLASSES = {
     'md-note': 1
   };
 
-  // 只拦真正的危险协议（javascript: / data: / vbscript: 等）
-  // 站内路径 / 相对路径 / 锚点 / mailto / tel 全部放行
-  // 图片的严格白名单由 hook 单独管
+  // URI 白名单：仅拦截危险协议（javascript:、data:、vbscript: 等）。
+  // 站内路径、相对路径、锚点、mailto、tel 放行。图片的严格白名单
+  // 由上方 hook 单独处理。
   const MD_URI_REGEXP = /^(?:https?:\/\/|\/(?!\/)|#|mailto:|tel:)/i;
 
   function renderMarkdown(text) {
     let src = String(text == null ? '' : text);
 
-    // 库未就绪 → fallback
     if (!setupMarkdown()) {
       return esc(src).replace(/\n/g, '<br>');
     }
 
-    // 预处理 1：==高亮== → 占位符
+    // 预处理 1：==高亮== 转占位符
     const highlights = [];
     src = src.replace(/==([^=\n]+)==/g, function(m, content) {
       highlights.push(content);
       return '\uE100HL' + (highlights.length - 1) + '\uE100';
     });
 
-    // 预处理 2：裸站内图片路径 → Markdown 图片语法
-    // 跳过已经在 ![](...) 或 [](...) 里的路径
+    // 预处理 2：裸站内图片路径转为 Markdown 图片语法
+    //
+    // 跳过已处于 ![](...) 或 [](...) 中的路径。若匹配位置前两个字符
+    // 为 "]("，说明已在 Markdown 语法内，不做处理。
     src = src.replace(
       /(^|[\s。，、；：！？!?])?(\/(?:local--files|forum-images)\/[^\s@<>"'）】\)\]，。；！？]+)/g,
       function(m, pre, url, offset, full) {
-        // 匹配位置前两个字符是 "](" → 已在 Markdown 语法里 → 不动
         const before = full.slice(Math.max(0, offset - 2), offset);
         if (before === '](') return m;
         return (pre || '') + '![图片](' + url + ')';
       }
     );
 
-    // 预处理 3：@提及 → Markdown 链接
-    // 保护已有的 markdown 链接，避免把 [@user](url) 里的 @user 二次处理
+    // 预处理 3：@提及 转为 Markdown 链接
+    //
+    // 先保护已有的 Markdown 链接，避免把 [@user](url) 中的 @user
+    // 二次处理。
     const mdLinkStore = [];
     src = src.replace(/\[[^\]]+\]\([^)]+\)/g, function(m) {
       mdLinkStore.push(m);
       return '\uE001L' + (mdLinkStore.length - 1) + '\uE001';
     });
 
-    // 前面不能是 \w / @ / /，避免 email 和 URL 里的 @ 被误伤
-    // 后面不能是 \w，避免 @user123abc 被截成 @user123
+    // 前导不能为 \w、@ 或 /，避免 email 与 URL 中的 @ 被误判。
+    // 后续不能为 \w，避免 @user123abc 被截断为 @user123。
     src = src.replace(
       /(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})(?=[^\w]|$)/g,
       function(m, prefix, name) {
@@ -321,7 +349,7 @@
       }
     );
 
-    // 恢复被保护的 markdown 链接
+    // 还原被保护的 Markdown 链接
     src = src.replace(/\uE001L(\d+)\uE001/g, function(m, idx) {
       return mdLinkStore[parseInt(idx, 10)] || '';
     });
@@ -333,9 +361,9 @@
       return esc(src);
     }
 
-    // 把 marked 生成的 <input type="checkbox"> 替换成 Unicode 复选框字符。
-    // 不用 <span> / <input>：前者依赖 DOMPurify 标签白名单，后者跨浏览器样式不稳。
-    // Unicode 字符是纯文本，任何环节都不会被剥掉。
+    // 将 marked 生成的 <input type="checkbox"> 替换为 Unicode 字符。
+    // 不保留 input 元素：其样式跨浏览器不稳定，且依赖 DOMPurify 的
+    // 标签白名单。Unicode 字符为纯文本，不受后续处理影响。
     html = html.replace(
       /<input[^>]*\btype\s*=\s*["']?checkbox["']?[^>]*>/gi,
       function(m) {
@@ -343,7 +371,7 @@
       }
     );
 
-    // 恢复高亮（内容 escape，不解析嵌套 Markdown）
+    // 还原高亮。内容转义，不解析嵌套 Markdown。
     html = html.replace(/\uE100HL(\d+)\uE100/g, function(m, idx) {
       const c = highlights[parseInt(idx, 10)] || '';
       const safe = c.replace(/[&<>"']/g, function(ch) {
@@ -357,7 +385,7 @@
         ALLOWED_TAGS: MD_ALLOWED_TAGS,
         ALLOWED_ATTR: MD_ALLOWED_ATTR,
         ALLOWED_URI_REGEXP: MD_URI_REGEXP,
-        // 只允许 checkbox 这一种 input type
+        // 仅允许 checkbox 这一种 input type
         ALLOWED_INPUT_TYPES: ['checkbox'],
         KEEP_CONTENT: true
       });
@@ -369,21 +397,24 @@
   window.fw.renderMarkdown = renderMarkdown;
   window.fw.renderUserContent = renderUserContent;
 
-  // 前端小工具：全站共用
+  // ============================================================
+  // 前端小工具
+  // ============================================================
+
   window.fw.util = {
     // 宽松去标签（正则），不解码实体
     stripHtml: function(s) {
       return String(s == null ? '' : s).replace(/<[^>]*>/g, '');
     },
 
-    // 严格去标签（DOM 解析），会解码 &amp; 等实体
+    // 严格去标签（DOM 解析），解码 &amp; 等实体
     stripHtmlStrict: function(s) {
       const tmp = document.createElement('div');
       tmp.innerHTML = s || '';
       return (tmp.textContent || tmp.innerText || '').trim();
     },
 
-    // 本地时间 YYYY-MM-DD HH:MM
+    // 本地时间，格式 YYYY-MM-DD HH:MM
     formatTime: function(ts) {
       if (!ts) return '';
       const d = new Date(ts);
@@ -392,7 +423,7 @@
              ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
     },
 
-    // 复制文本：clipboard API 优先，fallback execCommand
+    // 复制文本。优先使用 clipboard API，失败时回退至 execCommand。
     copyText: function(text) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         return navigator.clipboard.writeText(text);
@@ -416,47 +447,59 @@
     }
   };
 
-// 放在 js/core.js 的 M1_core 里
-window.fw.getDomain = function(subdomain) {
-  const h = location.hostname;
-  
-  // 1. 本地开发环境
-  if (h === 'localhost' || h === '127.0.0.1' || h.startsWith('192.168.')) {
-    // 返回本地端口映射（你可以根据实际情况调整）
-    if (subdomain === 'sandbox') return 'http://localhost:8788';
-    if (subdomain === 'download') return 'http://localhost:8789';
-    return 'http://localhost:8788';
-  }
+  // ============================================================
+  // 域名推导
+  // ============================================================
+  //
+  // 返回当前访问环境下的主站或子站绝对地址。
+  //
+  // 本地开发：按 localhost 端口约定返回。
+  // Pages 预览：预览部署的 URL 形态不稳定
+  //   （<hash>.<project>.pages.dev 与 <project>.pages.dev 混杂），
+  //   无法可靠推导子站地址，一律打回正式主域名。
+  // 正式环境：剥离子站前缀后拼接目标子站前缀。
+  window.fw.getDomain = function(subdomain) {
+    const h = location.hostname;
 
-  // 2. Cloudflare Pages 预览环境 —— 预览部署 URL 形态不稳定
-  // （<hash>.<project>.pages.dev / <project>.pages.dev 混杂），
-  // 无法可靠推导子站地址，一律打回正式主域名。
-  if (h.endsWith('.pages.dev')) {
-    const MAIN_HOST = 'facesworld.gn0.cc';
-    if (subdomain) return `https://${subdomain}.${MAIN_HOST}`;
-    return `https://${MAIN_HOST}`;
-  }
+    // 1. 本地开发环境
+    if (h === 'localhost' || h === '127.0.0.1' || h.startsWith('192.168.')) {
+      if (subdomain === 'sandbox') return 'http://localhost:8788';
+      if (subdomain === 'download') return 'http://localhost:8789';
+      return 'http://localhost:8788';
+    }
 
-  // 3. 正式环境推导
-  // 假设当前域名是 sandbox.facesworld.com 或 download.facesworld.com 或 facesworld.com
-  let baseDomain = h;
-  
-  // 如果当前包含子域名，剥离掉子域名
-  const parts = h.split('.');
-  if (parts.length > 2 && ['sandbox', 'download'].includes(parts[0])) {
-    baseDomain = parts.slice(1).join('.'); // 剩下 facesworld.com
-  }
+    // 2. Pages 预览环境
+    if (h.endsWith('.pages.dev')) {
+      const MAIN_HOST = 'facesworld.gn0.cc';
+      if (subdomain) return `https://${subdomain}.${MAIN_HOST}`;
+      return `https://${MAIN_HOST}`;
+    }
 
-  // 拼接
-  if (subdomain) {
-    return `${location.protocol}//${subdomain}.${baseDomain}`;
-  }
-  return `${location.protocol}//${baseDomain}`;
-};
+    // 3. 正式环境
+    let baseDomain = h;
+    const parts = h.split('.');
+    if (parts.length > 2 && ['sandbox', 'download'].includes(parts[0])) {
+      baseDomain = parts.slice(1).join('.');
+    }
+
+    if (subdomain) {
+      return `${location.protocol}//${subdomain}.${baseDomain}`;
+    }
+    return `${location.protocol}//${baseDomain}`;
+  };
 })();
 
+// ============================================================
+// 旧版弹窗（已被 fw.ui 取代）
+// ============================================================
+//
+// 本段为早期弹窗实现，基于 #modalOverlay 元素。后续 M2_5_ui 将
+// window.fw.showModal / hideModal 覆盖为 fw.ui.alert 的快捷方式，
+// 本段定义的函数不再被调用，DOM 元素也不会被创建。
+//
+// 保留的原因：外部可能仍存在直接调用 fw.showModal 的旧代码。
+// 该调用实际走的是 M2_5_ui 的版本，本段代码不参与执行。
 
-// 弹窗（fw.showModal / fw.hideModal）
 (function M2_modal() {
   'use strict';
 
@@ -512,8 +555,21 @@ window.fw.getDomain = function(subdomain) {
   };
 })();
 
-
+// ============================================================
 // Promise 化的 alert / confirm / prompt
+// ============================================================
+//
+// 用法：
+//   fw.ui.alert(msg, options)     返回 Promise<true>
+//   fw.ui.confirm(msg, options)   返回 Promise<boolean>
+//   fw.ui.prompt(msg, options)    返回 Promise<string|null>
+//
+// options 支持 title、type、okLabel、cancelLabel、placeholder、
+// defaultValue、password、validate。
+//
+// 末尾覆盖 window.fw.showModal / hideModal，使旧代码在调用时走
+// alert。
+
 (function M2_5_ui() {
   'use strict';
 
@@ -698,15 +754,30 @@ window.fw.getDomain = function(subdomain) {
       });
     }
   };
-  // 兼容层：老的 fw.showModal / fw.hideModal 统一走 fw.ui.alert
+
+  // 兼容层。旧的 fw.showModal / hideModal 统一走 fw.ui.alert。
+  // 调用 hideModal 为空操作——alert 由自身按钮关闭。
   window.fw.showModal = function(message) {
     window.fw.ui.alert(message || '此内容不存在', { type: 'info' });
   };
   window.fw.hideModal = function() {};
 })();
 
-// 自定义下拉组件：替换原生 <select> 的外观
-// 保留原 <select>（隐藏），.value 和 change 事件仍有效
+// ============================================================
+// 自定义下拉组件
+// ============================================================
+//
+// 替换原生 <select> 的外观，保留原 <select> 元素（设为隐藏），
+// .value 与 change 事件保持有效。
+//
+// 初始化选择器：
+//   select.settings-select
+//   .sb-input-wrap select
+//   .sort-select-wrapper select
+//
+// 全局暴露 fwSelect.init 与 fwSelect.initOne，供动态插入的
+// <select> 手动初始化。
+
 (function () {
   'use strict';
 
@@ -714,7 +785,6 @@ window.fw.getDomain = function(subdomain) {
     if (select.dataset.fwSelectReady) return;
     select.dataset.fwSelectReady = '1';
 
-    // 创建 wrapper 和 UI
     const wrap = document.createElement('span');
     wrap.className = 'fw-select';
 
@@ -806,8 +876,8 @@ window.fw.getDomain = function(subdomain) {
       toggle();
     });
 
-    // select 原生的 value 被程序改动时同步 UI
-    // （比如 update-preferences 成功后重置）
+    // select 原生的 value 被程序改动时同步 UI。
+    // 典型场景：update-preferences 成功后重置下拉值。
     const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
     if (desc && desc.set) {
       Object.defineProperty(select, 'value', {
@@ -820,7 +890,7 @@ window.fw.getDomain = function(subdomain) {
       });
     }
 
-    // 监听 option 变更（沙盒站动态加板式列表时用到）
+    // 监听 option 变更。典型场景：沙盒站动态追加板式列表。
     const mo = new MutationObserver(function () {
       rebuildOptions();
     });
@@ -859,7 +929,22 @@ window.fw.getDomain = function(subdomain) {
   }
 })();
 
+// ============================================================
 // 评级卡 Web Component
+// ============================================================
+//
+// 用法：
+//   <rating-card kind="survival" level="safe" grade="0"
+//                code="Region =) -0" name="示例区域">
+//     <r-row pct="10">安全</r-row>
+//     <r-row pct="15">稳定</r-row>
+//     ...
+//   </rating-card>
+//
+// kind 三选一：survival / creature / object。
+// level 决定配色：safe / low / mid / high / extreme / unknown。
+// 每一行的 pct 为进度条百分比。data-label 可覆盖默认标签。
+
 (function() {
   'use strict';
 
@@ -915,11 +1000,10 @@ window.fw.getDomain = function(subdomain) {
     const code  = host.getAttribute('code') || '';
     const name  = host.getAttribute('name') || '';
 
-    // 读取所有 <r-row> 子元素
-    // 每一项支持：
-    //   textContent     → 右侧显示值
-    //   pct="10"        → 进度条百分比
-    //   data-label="X"  → 覆盖左侧标签（不写则用 schema.attrs 里对应位置的默认值）
+    // 读取所有 <r-row> 子元素。每一项支持：
+    //   textContent     右侧显示值
+    //   pct="10"        进度条百分比
+    //   data-label="X"  覆盖左侧标签（不写时使用 schema.attrs 对应位置）
     const rowEls = host.querySelectorAll('r-row');
     const rows = [];
     for (let i = 0; i < rowEls.length; i++) {
@@ -930,12 +1014,9 @@ window.fw.getDomain = function(subdomain) {
       });
     }
 
-    // 属性行 HTML
     const rowsHtml = schema.attrs.map(function(defaultLabel, i) {
       const r = rows[i] || { value: '—', pct: 0, label: null };
-      // data-label 优先，否则用 schema 的默认标签
       const label = (r.label && r.label.trim()) ? r.label.trim() : defaultLabel;
-      // 第一行自动高亮
       const isLevel = i === 0 ? ' is-level' : '';
       return '<div class="rating-row">' +
         '<span class="r-label">' + esc(label) + '</span>' +
@@ -944,7 +1025,7 @@ window.fw.getDomain = function(subdomain) {
       '</div>';
     }).join('');
 
-    // code 允许表情 HTML（用 renderFaces 转换 =) 等标记）
+    // code 允许内联表情标记（=) 等），由 renderFaces 转换
     const codeHtml = renderFaces(esc(code));
 
     return '<div class="rating-card kind-' + esc(kind) + '" data-level="' + esc(level) + '">' +
@@ -963,7 +1044,6 @@ window.fw.getDomain = function(subdomain) {
     '</div>';
   }
 
-  // 注册自定义元素
   if (window.customElements && !window.customElements.get('rating-card')) {
     window.customElements.define('rating-card', class extends HTMLElement {
       connectedCallback() {

@@ -1,13 +1,27 @@
-// 布局注入 + 主题切换 + 侧栏折叠
-// 依赖：window.fw.esc、window.fw.isNarrowViewport（theme-init.js 挂载）
+// 布局注入、主题切换、侧栏折叠
+// 依赖：fw.esc / fw.isNarrowViewport（由 theme-init.js 挂载）
+//
+// 职责：
+//   1. 向 .site-header / #leftSidebar / .site-footer 注入内容
+//   2. 处理深浅主题切换
+//   3. 处理侧栏展开与折叠
+//
+// 站点配置由 layout-sites.js 提供（window.fwSites）。layout-sites.js
+// 未加载时使用本文件内置的 FALLBACK 兜底，保证老页面不报错。
 
-// 注入 header / sidebar / footer
 (function M3_layout() {
   'use strict';
 
-  // ----- 兜底配置（layout-sites.js 未加载时用）-----
-  // 完整版在 layout-sites.js。这里只放主站的最小配置，
-  // 保证老页面在没引 layout-sites.js 时不崩。
+  // ============================================================
+  // 兜底配置
+  // ============================================================
+  //
+  // 完整配置在 layout-sites.js 中。此处仅保留主站的最小配置，
+  // 保证未引入 layout-sites.js 的页面可正常渲染。
+  //
+  // 新增站点时必须同步更新两处：
+  //   layout-sites.js 的 window.fwSites
+  //   本文件 FALLBACK（仅在需要兼容老页面时）
   const FALLBACK = {
     main: {
       header: null,
@@ -25,7 +39,10 @@
     }
   };
 
-  // ----- 站点识别 -----
+  // ============================================================
+  // 站点识别
+  // ============================================================
+
   const SITES = window.fwSites || {};
 
   function detectSite() {
@@ -45,13 +62,18 @@
 
   const SITE = getSiteConfig();
 
-  // ----- Header -----
+  // ============================================================
+  // Header 注入
+  // ============================================================
+
   const headerEl = document.querySelector('.site-header');
   const isCustomHeader = headerEl && headerEl.hasAttribute('data-custom-header');
   if (headerEl && !isCustomHeader) {
     const htmlEl = document.documentElement;
     const currentTheme = htmlEl.getAttribute('data-theme');
 
+    // 板式对标题的覆盖表。当 data-theme 为已登记的板式时，
+    // 使用对应标题，而非站点默认标题。
     const THEME_HEADERS = {
       moonlight: { title: '月之明', subtitle: '海上生明月' }
     };
@@ -60,20 +82,18 @@
     let headerSubtitle = '与脸共度余生';
     let headerImage = '';
 
-    // 1. 站点配置
+    // 优先顺序：站点配置 → 板式覆盖 → 页面属性
     if (SITE.header) {
       if (SITE.header.title)    headerTitle = SITE.header.title;
       if (SITE.header.subtitle) headerSubtitle = SITE.header.subtitle;
       if (SITE.header.image !== undefined) headerImage = SITE.header.image;
     }
 
-    // 2. 板式覆盖站点
     if (THEME_HEADERS[currentTheme]) {
       headerTitle = THEME_HEADERS[currentTheme].title;
       headerSubtitle = THEME_HEADERS[currentTheme].subtitle;
     }
 
-    // 3. 页面属性覆盖一切
     if (htmlEl.hasAttribute('data-header-title')) {
       headerTitle = htmlEl.getAttribute('data-header-title');
     }
@@ -81,7 +101,7 @@
       headerSubtitle = htmlEl.getAttribute('data-header-subtitle');
     }
 
-    // 应用头图
+    // 应用头图。'none' 表示不显示。
     if (headerImage === 'none') {
       htmlEl.style.setProperty('--header-image', 'none');
     } else if (headerImage) {
@@ -104,13 +124,19 @@
     `;
   }
 
-  // ----- 侧栏 -----
+  // ============================================================
+  // 侧栏注入
+  // ============================================================
+
   const sidebarEl = document.getElementById('leftSidebar');
   if (sidebarEl && !sidebarEl.innerHTML.trim()) {
     sidebarEl.innerHTML = SITE.sidebar || '';
   }
 
-  // ----- 页脚 -----
+  // ============================================================
+  // Footer 注入
+  // ============================================================
+
   const DEFAULT_FOOTER = `
     <div class="footer-links">
       <a href="https://facesworld.gn0.cc/terms">用户服务协议</a>
@@ -127,7 +153,13 @@
     footerEl.innerHTML = SITE.footer || DEFAULT_FOOTER;
   }
 
-  // 动态替换所有带 data-host 属性的链接
+  // ============================================================
+  // 跨站链接的动态主机替换
+  // ============================================================
+  //
+  // 带 data-host 属性的链接在页面渲染后由本段补全 host，避免在
+  // HTML 中硬编码子站域名。延迟 100ms 是为了让 fw.getDomain 在
+  // 其他模块初始化完成后执行。
   setTimeout(() => {
     document.querySelectorAll('[data-host]').forEach(el => {
       const host = el.getAttribute('data-host');
@@ -136,8 +168,13 @@
   }, 100);
 })();
 
+// ============================================================
+// 主题切换
+// ============================================================
+//
+// 仅对深色 / 浅色两套默认板式生效。data-theme 为其他值（如
+// moonlight）时本段整体跳过，由板式 CSS 自行处理配色。
 
-// 主题切换（特殊板式不接管）
 (function M4_theme() {
   'use strict';
 
@@ -165,7 +202,9 @@
 
     if (html.getAttribute('data-theme') === theme) return;
 
-    // .theme-transitioning 让所有元素在 350ms 内平滑变色
+    // .theme-transitioning 使所有元素的颜色、边框、阴影在 350ms 内
+    // 平滑过渡。transition 属性刻意不包含 color——深色与浅色切换
+    // 的中段文字色与背景色会交叉重合，出现短暂的文字消隐。
     html.classList.add('theme-transitioning');
     html.setAttribute('data-theme', theme);
     try { localStorage.setItem('theme', theme); } catch (e) {}
@@ -180,8 +219,14 @@
   setTimeout(updateThemeSwitchUI, 0);
 })();
 
-
+// ============================================================
 // 侧栏折叠
+// ============================================================
+//
+// 折叠状态存储于 localStorage 的 sidebarCollapsed。
+// 窄屏下点击侧栏外部自动收起。视口跨越窄 / 宽边界时按 localStorage
+// 中的偏好恢复。
+
 (function M5_sidebar() {
   'use strict';
 
@@ -211,7 +256,7 @@
     }
   });
 
-  // 视口跨越窄/宽边界时切默认状态
+  // 视口跨越窄 / 宽边界时按偏好恢复折叠状态
   let resizeTimer;
   let wasNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
 

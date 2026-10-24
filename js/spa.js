@@ -1,5 +1,13 @@
 // 首页 SPA
-// 依赖：fw.esc / sanitizeHtml / escapeAttr / showModal（core.js）、/api/pages
+// 依赖：fw.esc / fw.sanitizeHtml / fw.escapeAttr / fw.showModal（core.js），
+//       /api/pages
+//
+// 职责：
+//   主导航的标签页切换
+//   随机卡片字符动画
+//   站点统计加载
+//   "新增"列表加载
+//   精品区占位切换
 
 (function M10_spa() {
   'use strict';
@@ -19,6 +27,10 @@
   };
   const links = mainNav.querySelectorAll('a');
   const valid = ['explore', 'world', 'things', 'story', 'archives'];
+
+  // ============================================================
+  // 标签页切换
+  // ============================================================
 
   function switchPage(id) {
     if (valid.indexOf(id) !== -1 && pages[id]) {
@@ -49,7 +61,12 @@
   });
   if (location.hash) switchPage(location.hash.replace('#', '') || 'explore');
 
+  // ============================================================
   // 随机卡片字符动画
+  // ============================================================
+  //
+  // 仅在元素可见时播放。页面切换为隐藏时暂停，恢复可见时继续。
+  // 帧率通过 requestAnimationFrame 与 ANIM_INTERVAL 双重控制。
   const randomCard = document.getElementById('randomCard');
   if (randomCard) {
     const l1 = document.getElementById('randomCard1');
@@ -108,6 +125,8 @@
       startAnim();
     }
 
+    // 点击后隐藏卡片并提示"此内容不存在"。
+    // 该卡片为未实现的占位入口。
     randomCard.addEventListener('click', function(e) {
       e.preventDefault();
       this.style.display = 'none';
@@ -116,7 +135,10 @@
     });
   }
 
+  // ============================================================
   // 站点统计
+  // ============================================================
+
   (function loadStats() {
     const el = document.getElementById('homeStats');
     if (!el) return;
@@ -136,12 +158,18 @@
       .catch(function () {});
   })();
 
-  // 加载"新增"列表
+  // ============================================================
+  // "新增"列表
+  // ============================================================
+  //
+  // 按标签分类展示最近的页面。管理 / 功能 / 总览类标签不计入。
+
   function loadNew() {
     fetch('/api/pages')
       .then(function(r) { return r.json(); })
       .then(function(resp) {
         const data = resp && Array.isArray(resp.pages) ? resp.pages : [];
+
         function makeFilter(tag) {
           return function(p) {
             if (!Array.isArray(p.tags)) return false;
@@ -169,11 +197,15 @@
           }).join('') : '<li class="placeholder-empty">—尚无数据—</li>';
         });
       })
-      .catch(function(e) { console.error('[fw] pages.json 加载失败:', e); });
+      .catch(function(e) { console.error('[spa] pages.json 加载失败:', e); });
   }
   loadNew();
 
+  // ============================================================
   // 精品区占位切换
+  // ============================================================
+  //
+  // 精品条目内容为空时显示占位文字。内容非空时隐藏占位。
   document.querySelectorAll('.featured-item').forEach(function(item) {
     const content     = item.querySelector('.featured-content');
     const placeholder = item.querySelector('.placeholder-empty');

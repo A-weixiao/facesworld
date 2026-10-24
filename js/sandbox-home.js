@@ -1,6 +1,13 @@
-// 沙盒站主页：新建表单交互
-// 只处理"新建页面/板式"，不处理列表
-// 依赖：core.js / layout.js / account.js
+// 沙盒站主页的新建表单交互
+// 依赖：fw.ui / /api/themes-list / /api/drafts
+// 加载页面：沙盒站主页
+//
+// 职责：
+//   页面与板式两种类型的表单切换
+//   板式下拉的选项加载
+//   表单提交与结果提示
+//
+// 草稿列表逻辑在 js/sandbox.js 中。
 
 (function () {
   'use strict';
@@ -8,7 +15,7 @@
   const fw = window.fw;
   if (!fw) return;
 
-  // 表单元素（如果主页没加载表单，直接跳过）
+  // 页面无新建表单时跳过
   const formEl = document.getElementById('sbForm');
   if (!formEl) return;
 
@@ -28,7 +35,24 @@
   const themeTitleInput    = document.getElementById('sbThemeTitle');
   const themeSubtitleInput = document.getElementById('sbThemeSubtitle');
   const themeSelect        = document.getElementById('sbTheme');
-  const targetSelect       = document.getElementById('sbTarget');
+
+  // 目标站下拉仅站长可见。非站长提交时不传 target 字段，
+  // 服务端默认为 main。
+  const targetSelect = document.getElementById('sbTarget');
+
+  function initTargetSelect() {
+    if (!targetSelect) return;
+    const cu = fw.getCurrentUser && fw.getCurrentUser();
+    if (cu && cu.is_owner) {
+      targetSelect.hidden = false;
+      const wrap = targetSelect.closest('.sb-form-row');
+      if (wrap) wrap.hidden = false;
+    }
+  }
+  if (fw.rolesReady) {
+    fw.rolesReady.then(initTargetSelect);
+  }
+  window.addEventListener('authchange', initTargetSelect);
 
   function api(path, opts) {
     opts = opts || {};
@@ -41,7 +65,11 @@
     return checked ? checked.value : 'page';
   }
 
-  // 拉板式列表填充下拉
+  // ============================================================
+  // 板式下拉加载
+  // ============================================================
+  //
+  // 仅加载一次。默认板式已由 HTML 静态提供，此处跳过 faces-world。
   let themesLoaded = false;
   function loadThemes() {
     if (themesLoaded || !themeSelect) return;
@@ -62,22 +90,7 @@
   }
   loadThemes();
 
-  // 目标站下拉仅站长可见。非站长保持 hidden。
-  function initTargetSelect() {
-    if (!targetSelect) return;
-    const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-    if (cu && cu.is_owner) {
-      targetSelect.hidden = false;
-      const wrap = targetSelect.closest('.sb-form-row');
-      if (wrap) wrap.hidden = false;
-    }
-  }
-  if (window.fw.rolesReady) {
-    window.fw.rolesReady.then(initTargetSelect);
-  }
-  window.addEventListener('authchange', initTargetSelect);
-
-  // 类型切换
+  // 类型切换时显示对应字段组
   sbTypeRadios.forEach(function (r) {
     r.addEventListener('change', function () {
       const isTheme = currentType() === 'theme';
@@ -111,6 +124,19 @@
   }
 
   cancelBtn.addEventListener('click', clearForm);
+
+  // ============================================================
+  // 表单提交
+  // ============================================================
+  //
+  // 文件名规则：
+  //   页面  小写字母、数字、连字符 + .html
+  //   板式  小写字母、数字、连字符 + .css
+  //
+  // 板式字段：展示图片为已上传的图片文件名（不含 /local--files/ 前缀）。
+  // 主标题必填，分类必填，描述与副标题可选。
+  //
+  // 提交成功后清空表单，保留结果提示。失败时显示错误文本。
 
   submitBtn.addEventListener('click', function () {
     const type = currentType();
@@ -172,6 +198,7 @@
 
       title = ttl;
     } else {
+      // 标题留空时以文件名（去掉扩展名）作为默认标题
       if (!title) title = fname.replace(/\.html?$/i, '');
     }
 
@@ -191,12 +218,13 @@
       tags: tags
     }, themePayload);
 
-    if (type === 'page' && targetSelect && !targetSelect.hidden) {
-      payload.target = targetSelect.value || 'main';
-    }
-
     if (type === 'page' && themeSelect) {
       payload.theme = themeSelect.value;
+    }
+
+    // 目标站仅在站长可见时提交。服务端会再次校验 is_owner。
+    if (type === 'page' && targetSelect && !targetSelect.hidden) {
+      payload.target = targetSelect.value || 'main';
     }
 
     api('/api/drafts', {
@@ -218,7 +246,6 @@
           : '✅ 草稿已创建，可在草稿列表里查看。';
         clearForm();
         resultEl.hidden = false;
-        // 页面数据可能变化，让用户自己刷新时再看统计
       } else {
         resultEl.className = 'sb-result e';
         resultEl.textContent = '❌ ' + ((res.data && res.data.error) || '提交失败（HTTP ' + res.status + '）');
