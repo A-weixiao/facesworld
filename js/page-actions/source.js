@@ -98,6 +98,7 @@
       <div class="page-source-edit-header">
         <span class="page-source-edit-title">轻量编辑 · ${fw.esc(pagePath)}</span>
         <div class="page-source-edit-actions">
+          <button type="button" class="page-source-edit-btn" id="paSourceEditFormat">格式化</button>
           <button type="button" class="page-source-edit-btn" id="paSourceEditPreview">预览</button>
           <span class="page-source-edit-status" id="paSourceEditStatus"></span>
           <button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>
@@ -129,6 +130,7 @@
     const statusEl = document.getElementById('paSourceEditStatus');
     const closeBtn = document.getElementById('paSourceEditClose');
     const saveBtn = document.getElementById('paSourceEditSave');
+    const formatBtn = document.getElementById('paSourceEditFormat');
     const previewBtn = document.getElementById('paSourceEditPreview');
     const previewBox = document.getElementById('paSourceEditPreviewBox');
     const previewFrame = document.getElementById('paSourceEditIframe');
@@ -145,7 +147,6 @@
     // 状态变量
     let cm = null;
     let fallbackTa = null;
-    let useFallback = false;
     let isLoaded = false;
     let isDirty = false;
     let statusTimer = null;
@@ -192,30 +193,51 @@
       return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
-    // ====== 动态加载 CodeMirror ======
-    function loadCodeMirror() {
+    // ====== 动态加载依赖 ======
+    function loadDependencies() {
       return new Promise((resolve, reject) => {
-        if (window.CodeMirror) return resolve();
-        if (document.getElementById('cm-script')) {
-          const timer = setInterval(() => {
-            if (window.CodeMirror) { clearInterval(timer); resolve(); }
-          }, 100);
-          setTimeout(() => { clearInterval(timer); if(!window.CodeMirror) reject(new Error('超时')); }, 5000);
-          return;
-        }
-        
-        const link = document.createElement('link');
-        link.id = 'cm-link';
-        link.rel = 'stylesheet';
-        link.href = '/js/vendor/codemirror/codemirror.min.css';
-        document.head.appendChild(link);
+        if (window.CodeMirror && window.html_beautify) return resolve();
 
-        const script = document.createElement('script');
-        script.id = 'cm-script';
-        script.src = '/js/vendor/codemirror-all.min.js';
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('加载脚本失败'));
-        document.body.appendChild(script);
+        // 1. 加载所需的 CSS（去掉了 fullscreen.css）
+        const cssFiles = [
+          '/js/vendor/codemirror/codemirror.min.css',
+          '/js/vendor/codemirror/dialog.css',
+          '/js/vendor/codemirror/foldgutter.min.css',
+          '/js/vendor/codemirror/show-hint.min.css'
+        ];
+        cssFiles.forEach(href => {
+          if (!document.querySelector(`link[href="${href}"]`)) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = href;
+            document.head.appendChild(link);
+          }
+        });
+
+        // 2. 加载核心 JS
+        const loadScript = (src, id) => {
+          return new Promise((res, rej) => {
+            if (document.getElementById(id)) {
+              const timer = setInterval(() => {
+                if (window.CodeMirror && (id !== 'beautify-script' || window.html_beautify)) {
+                  clearInterval(timer); res();
+                }
+              }, 100);
+              return;
+            }
+            const s = document.createElement('script');
+            s.id = id;
+            s.src = src;
+            s.onload = res;
+            s.onerror = () => rej(new Error('加载失败: ' + src));
+            document.body.appendChild(s);
+          });
+        };
+
+        Promise.all([
+          loadScript('/js/vendor/codemirror-all.min.js', 'cm-script'),
+          loadScript('/js/vendor/beautify-html.min.js', 'beautify-script')
+        ]).then(resolve).catch(reject);
       });
     }
 
@@ -228,8 +250,7 @@
     }
 
     function buildPreviewHtml() {
-      if (!showFrame) return null; // 局部模式不支持完整预览
-      
+      if (!showFrame) return null;
       let html = cachedSkeleton;
       if (!html) return null;
       
@@ -249,14 +270,13 @@
       if (ed !== null) html = replaceSec(html, EDIT_START_MARK, EDIT_END_MARK, ed);
       if (sc !== null) html = replaceSec(html, SCRIPT_START_MARK, SCRIPT_END_MARK, sc);
       
-      // 拦截链接点击
       const injectScript = `
         <script>
           document.addEventListener('click', function(e) {
             const a = e.target.closest('a');
             if (a && a.getAttribute('href') && !a.getAttribute('href').startsWith('#')) {
               e.preventDefault();
-              alert('不要在预览模式里点击链接喵~');
+              alert('不要在预览模式里点击链接喵，点击链接不会进行跳转喵~');
             }
           });
         <\/script>
@@ -319,32 +339,33 @@
       
       if (window.CodeMirror) {
         editorBox.innerHTML = '';
-        
         cm = window.CodeMirror(editorBox, {
           value: initialContent,
           mode: 'htmlmixed',
           lineNumbers: true,
           matchBrackets: true,
           autoCloseTags: true,
+          foldGutter: true,
+          gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"],
+          matchTags: {bothTags: true},
+          styleActiveLine: true,
           indentUnit: tabSize,
           tabSize: tabSize,
           indentWithTabs: false,
           lineWrapping: false,
-          viewportMargin: Infinity
+          viewportMargin: Infinity,
+          // 拦截 F11 全屏按键，不再生效
+          extraKeys: {
+            "F11": function() { return; }
+          }
         });
         
         cm.on('change', onEditorChanged);
         
-        // 延迟强制定型尺寸，并滚回顶部（维持原版）
-        setTimeout(function() {
-          if (cm) {
-            cm.setSize('100%', '500px');
-            cm.refresh();
-            cm.scrollTo(0, 0);
-          }
+        setTimeout(() => {
+          if (cm) { cm.setSize('100%', '500px'); cm.refresh(); }
         }, 100);
       } else {
-        useFallback = true;
         editorBox.innerHTML = '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>';
         fallbackTa = document.getElementById('paSourceEditTextarea');
         fallbackTa.value = initialContent;
@@ -383,22 +404,22 @@
         return;
       }
       
-      statusEl.textContent = '加载中…';
+      statusEl.textContent = '加载编辑器…';
       
-      const [cmErr, contentRes] = await Promise.all([
-        loadCodeMirror().catch(e => e),
+      const [loadErr, contentRes] = await Promise.all([
+        loadDependencies().catch(e => e),
         fetch('/api/page-content?path=' + encodeURIComponent(pagePath), {
           credentials: 'same-origin'
         }).then(r => r.json()).catch(e => ({ error: e.message }))
       ]);
       
-      if (cmErr) {
-        console.warn('CodeMirror 加载失败，降级:', cmErr.message);
+      if (loadErr) {
+        console.warn('编辑器加载失败，降级到 textarea:', loadErr.message);
         statusEl.textContent = '降级模式';
       }
       
       if (!contentRes || typeof contentRes.content !== 'string') {
-        statusEl.textContent = '加载失败';
+        statusEl.textContent = '加载内容失败';
         return;
       }
       
@@ -408,7 +429,6 @@
       if (showFrame) {
         serverContent = contentRes.content;
       } else {
-        // 删框架模式：只保留区块
         const parts = [];
         if (contentRes.hasStyleBoundary) {
           parts.push(STYLE_START_MARK); parts.push(contentRes.style || ''); parts.push(STYLE_END_MARK);
@@ -464,7 +484,6 @@
         const payload = { path: pagePath };
         
         if (showFrame) {
-          // 有框架模式：从文本中智能提取区段
           function extract(s, e) {
             const a = text.indexOf(s);
             if (a === -1) return null;
@@ -481,7 +500,6 @@
           if (sc !== null) payload.script = sc;
           if (st === null && ed === null && sc === null) payload.content = text;
         } else {
-          // 无框架模式：文本本身就只有区段，直接全量覆盖
           payload.content = text;
         }
         
@@ -519,6 +537,28 @@
     btnEdit.addEventListener('click', openPanel);
     closeBtn.addEventListener('click', () => closePanel());
     saveBtn.addEventListener('click', save);
+    
+    formatBtn.addEventListener('click', function() {
+      if (!window.html_beautify) {
+        fw.ui.alert('格式化组件未加载', { type: 'warn' });
+        return;
+      }
+      try {
+        let options = {
+          indent_size: (cu && cu.tab_size) || 2,
+          indent_char: ' ',
+          max_char: 0,
+          unformatted: [],
+          content_unformatted: ['pre', 'textarea']
+        };
+        let formatted = window.html_beautify(getValue(), options);
+        setValue(formatted);
+        onEditorChanged();
+        statusEl.textContent = '已格式化';
+      } catch (e) {
+        fw.ui.alert('格式化失败：' + e.message, { type: 'error' });
+      }
+    });
     
     previewBtn.addEventListener('click', function() {
       if (!showFrame) {
