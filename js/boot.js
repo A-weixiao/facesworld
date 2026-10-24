@@ -86,9 +86,6 @@
       '/js/vendor/purify.min.js'
     ]),
 
-    // 审核页。与 page 相同，审核逻辑在 HTML 内联脚本中实现。
-    review: BASE.concat(PAGE_ACTIONS),
-
     // 用户主页。额外加载 user-page.js。
     user: BASE.concat(PAGE_ACTIONS, [
       '/js/user-page.js'

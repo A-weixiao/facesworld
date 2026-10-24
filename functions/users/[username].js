@@ -333,18 +333,7 @@ ${user.is_owner ? `        <div class="settings-section">
     </div>
     <footer class="site-footer"></footer>
   </div>
-  <script src="/js/core.js"></script>
-  <script src="/js/layout-sites.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/content.js"></script>
-  <script src="/js/account.js"></script>
-  <script src="/js/page-actions.js"></script>
-  <script src="/js/page-actions/author.js"></script>
-  <script src="/js/page-actions/source.js"></script>
-  <script src="/js/page-actions/rating.js"></script>
-  <script src="/js/page-actions/tags.js"></script>
-  <script src="/js/page-actions/rename.js"></script>
-  <script src="/js/page-actions/history.js"></script>
+
   <script src="/js/boot.js" data-preset="user"></script>
   <script>window.fw = window.fw || {}; window.fw.userPageData = ${JSON.stringify({
     username: user.username,
@@ -392,18 +381,8 @@ function renderNotFound(username) {
     </div></div>
     <footer class="site-footer"></footer>
   </div>
-  <script src="/js/core.js"></script>
-  <script src="/js/layout-sites.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/content.js"></script>
-  <script src="/js/account.js"></script>
-  <script src="/js/page-actions.js"></script>
-  <script src="/js/page-actions/author.js"></script>
-  <script src="/js/page-actions/source.js"></script>
-  <script src="/js/page-actions/rating.js"></script>
-  <script src="/js/page-actions/tags.js"></script>
-  <script src="/js/page-actions/rename.js"></script>
-  <script src="/js/page-actions/history.js"></script>
+
+  <script src="/js/boot.js" data-preset="page"></script>
 </body>
 </html>`;
 }
