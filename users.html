@@ -238,7 +238,6 @@
       }
 
       function bioSnippet(bio) {
-        // 去掉 HTML 标签 + 折叠空白
         const s = String(bio || '')
           .replace(/<[^>]*>/g, '')
           .replace(/\s+/g, ' ')
