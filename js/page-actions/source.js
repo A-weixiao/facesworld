@@ -1,8 +1,9 @@
 // 子模块：源代码展示与编辑
 // 挂载于 window.fw.pageActions.source
-// 依赖 ctx：pagePath / closeAllBlocks
+// 依赖 ctx：container / pagePath / closeAllBlocks
 // 说明：paSourceBlock 由主入口模板渲染，本模块直接复用；
 //       paSourceEditPanel 仅草稿页使用，由本模块创建
+//       如果用户关闭了 show_frame，则只加载区段内容（不包含外框骨架）
 
 (function() {
   'use strict';
@@ -19,9 +20,9 @@
     const btnEdit   = document.getElementById('paSourceEdit');
 
     // ============================================================
-    // 源代码展示面板（只读）。DOM 由主入口模板提供。
+    // 1. 源代码展示面板（只读）
     // ============================================================
-
+    
     const sourceBlock = document.getElementById('paSourceBlock');
     if (!sourceBlock) return;
 
@@ -75,108 +76,475 @@
     }
 
     // ============================================================
-    // 轻量编辑面板（仅草稿页）
+    // 2. 高级编辑器面板（仅草稿页）
     // ============================================================
+    
+    if (!btnEdit) return; 
 
-    if (!btnEdit) return;
+    // 常量定义
+    const STYLE_START_MARK  = '<!-- STYLE_START -->';
+    const STYLE_END_MARK    = '<!-- STYLE_END -->';
+    const EDIT_START_MARK   = '<!-- EDIT_START -->';
+    const EDIT_END_MARK     = '<!-- EDIT_END -->';
+    const SCRIPT_START_MARK = '<!-- SCRIPT_START -->';
+    const SCRIPT_END_MARK   = '<!-- SCRIPT_END -->';
 
-    const editPanel = document.createElement('div');
-    editPanel.className = 'page-source-edit-panel';
-    editPanel.id = 'paSourceEditPanel';
-    editPanel.hidden = true;
-    editPanel.innerHTML = `
+    // 创建面板 DOM
+    const panel = document.createElement('div');
+    panel.className = 'page-source-edit-panel';
+    panel.id = 'paSourceEditPanel';
+    panel.hidden = true;
+    panel.innerHTML = `
       <div class="page-source-edit-header">
-        <span class="page-source-edit-title">正文编辑 · ${fw.esc(pagePath)}</span>
+        <span class="page-source-edit-title">轻量编辑 · ${fw.esc(pagePath)}</span>
         <div class="page-source-edit-actions">
+          <button type="button" class="page-source-edit-btn" id="paSourceEditPreview">预览</button>
           <span class="page-source-edit-status" id="paSourceEditStatus"></span>
           <button type="button" class="page-source-edit-btn" id="paSourceEditClose">关闭</button>
           <button type="button" class="page-source-edit-btn primary" id="paSourceEditSave">保存</button>
         </div>
       </div>
-      <textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false" style="min-height: 500px; width: 100%; font-family: monospace; font-size: 14px; padding: 10px;"></textarea>
+      <div class="page-source-edit-recovery" id="paSourceEditRecovery" hidden>
+        <span>检测到未保存的本地修改（<span id="paSourceEditRecoveryTime"></span>），是否恢复？</span>
+        <div class="page-source-edit-recovery-actions">
+          <button type="button" class="page-source-edit-btn" id="paSourceEditDiscard">忽略</button>
+          <button type="button" class="page-source-edit-btn primary" id="paSourceEditRestore">恢复</button>
+        </div>
+      </div>
+      <div class="page-source-edit-body">
+        <div class="page-source-edit-editor" id="paSourceEditEditorBox"></div>
+        <div class="page-source-edit-preview" id="paSourceEditPreviewBox" hidden>
+          <iframe class="page-source-edit-iframe" id="paSourceEditIframe" sandbox="allow-scripts allow-forms allow-popups allow-modals"></iframe>
+        </div>
+      </div>
+      <div class="page-source-edit-stats vscode-statusbar" id="paSourceEditStats">
+        <div class="vsb-left"><span class="vsb-item">行 <span id="paSourceStatLines">0</span></span><span class="vsb-item">字符 <span id="paSourceStatChars">0</span></span></div>
+        <div class="vsb-right"><span class="vsb-item page-source-edit-stats-autosave" id="paSourceStatAutoSave"></span></div>
+      </div>
     `;
-    container.appendChild(editPanel);
+    container.appendChild(panel);
 
-    const textarea = document.getElementById('paSourceEditTextarea');
+    // 面板内的元素
+    const editorBox = document.getElementById('paSourceEditEditorBox');
     const statusEl = document.getElementById('paSourceEditStatus');
     const closeBtn = document.getElementById('paSourceEditClose');
     const saveBtn = document.getElementById('paSourceEditSave');
+    const previewBtn = document.getElementById('paSourceEditPreview');
+    const previewBox = document.getElementById('paSourceEditPreviewBox');
+    const previewFrame = document.getElementById('paSourceEditIframe');
+    
+    const recoveryBox = document.getElementById('paSourceEditRecovery');
+    const recoveryTimeEl = document.getElementById('paSourceEditRecoveryTime');
+    const recoveryRestore = document.getElementById('paSourceEditRestore');
+    const recoveryDiscard = document.getElementById('paSourceEditDiscard');
+    
+    const statLines = document.getElementById('paSourceStatLines');
+    const statChars = document.getElementById('paSourceStatChars');
+    const statAutoSave = document.getElementById('paSourceStatAutoSave');
 
+    // 状态变量
+    let cm = null;
+    let fallbackTa = null;
+    let useFallback = false;
     let isLoaded = false;
-    let hasBoundary = false; // 记录该草稿是否支持局部写入
+    let isDirty = false;
+    let statusTimer = null;
+    let previewOpen = false;
+    let previewTimer = null;
+    let autosaveTimer = null;
+    let pendingLocalContent = null;
+    let cachedSkeleton = '';
+    
+    // 判断是否是框架模式
+    const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+    const showFrame = !cu || cu.show_frame !== false;
 
-    btnEdit.addEventListener('click', async function() {
-      const willOpen = editPanel.hidden;
-      closeAllBlocks('paSourceEditPanel');
-      if (!willOpen) { editPanel.hidden = true; return; }
-      editPanel.hidden = false;
-
-      if (isLoaded) return;
-
-      statusEl.textContent = '加载中…';
+    // ====== 本地缓存 ======
+    const LOCAL_KEY = 'fw:source_edit:' + pagePath;
+    
+    function readLocal() {
       try {
-        const res = await fetch('/api/page-content?path=' + encodeURIComponent(pagePath), { credentials: 'same-origin' });
-        const data = await res.json();
-        if (res.ok) {
-          // 如果服务端返回了 hasEditBoundary，说明有 <!-- EDIT_START --> 标记
-          hasBoundary = !!data.hasEditBoundary;
-          
-          if (hasBoundary) {
-            // 有标记：只显示 editable 区（正文）
-            textarea.value = data.editable;
-            statusEl.textContent = '已加载（仅正文）';
-          } else {
-            // 老数据或无标记：退回显示完整源码
-            textarea.value = data.content;
-            statusEl.textContent = '已加载（完整 HTML）';
-          }
-          isLoaded = true;
-        } else {
-          statusEl.textContent = '加载失败';
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) { return null; }
+    }
+    
+    function clearLocal() {
+      try { localStorage.removeItem(LOCAL_KEY); } catch (e) {}
+      statAutoSave.textContent = '';
+    }
+    
+    function saveLocal() {
+      if (!isDirty) return;
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify({
+          content: getValue(),
+          ts: Date.now()
+        }));
+        statAutoSave.textContent = '已自动保存本地';
+      } catch (e) {}
+    }
+    
+    function formatTs(ts) {
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    // ====== 动态加载 CodeMirror ======
+    function loadCodeMirror() {
+      return new Promise((resolve, reject) => {
+        if (window.CodeMirror) return resolve();
+        if (document.getElementById('cm-script')) {
+          // 如果脚本存在但还没加载完，等待
+          const timer = setInterval(() => {
+            if (window.CodeMirror) { clearInterval(timer); resolve(); }
+          }, 100);
+          setTimeout(() => { clearInterval(timer); if(!window.CodeMirror) reject(new Error('超时')); }, 5000);
+          return;
         }
-      } catch (e) {
-        statusEl.textContent = '网络错误';
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/js/vendor/codemirror/codemirror.min.css';
+        document.head.appendChild(link);
+
+        const script = document.createElement('script');
+        script.id = 'cm-script';
+        script.src = '/js/vendor/codemirror-all.min.js'; // 需确保此路径存在
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error('加载脚本失败'));
+        document.body.appendChild(script);
+      });
+    }
+
+    // ====== 预览逻辑 ======
+    function replaceSec(html, start, end, inner) {
+      const a = html.indexOf(start);
+      const b = html.indexOf(end);
+      if (a === -1 || b === -1) return html;
+      return html.slice(0, a + start.length) + '\n' + inner + '\n' + html.slice(b);
+    }
+
+    function buildPreviewHtml() {
+      if (!showFrame) return null; // 局部模式不支持完整预览
+      
+      let html = cachedSkeleton;
+      if (!html) return null;
+      
+      const text = getValue();
+      function extract(s, e) {
+        const a = text.indexOf(s);
+        const b = text.indexOf(e);
+        if (a === -1 || b === -1) return null;
+        return text.slice(a + s.length, b);
       }
-    });
+      
+      const st = extract(STYLE_START_MARK, STYLE_END_MARK);
+      const ed = extract(EDIT_START_MARK, EDIT_END_MARK);
+      const sc = extract(SCRIPT_START_MARK, SCRIPT_END_MARK);
+      
+      if (st !== null) html = replaceSec(html, STYLE_START_MARK, STYLE_END_MARK, st);
+      if (ed !== null) html = replaceSec(html, EDIT_START_MARK, EDIT_END_MARK, ed);
+      if (sc !== null) html = replaceSec(html, SCRIPT_START_MARK, SCRIPT_END_MARK, sc);
+      
+      // 拦截链接点击
+      const injectScript = `
+        <script>
+          document.addEventListener('click', function(e) {
+            const a = e.target.closest('a');
+            if (a && a.getAttribute('href') && !a.getAttribute('href').startsWith('#')) {
+              e.preventDefault();
+              alert('不要在预览模式里点击链接喵~');
+            }
+          });
+        <\/script>
+      `;
+      html = html.replace('</body>', injectScript + '</body>');
+      return html;
+    }
 
-    closeBtn.addEventListener('click', () => { editPanel.hidden = true; });
+    function refreshPreview() {
+      if (!previewOpen || !showFrame) return;
+      const html = buildPreviewHtml();
+      if (!html) {
+        previewFrame.srcdoc = '<p style="padding:20px;color:#888;">无法预览</p>';
+        return;
+      }
+      previewFrame.srcdoc = html;
+    }
 
-    saveBtn.addEventListener('click', async function() {
+    function schedulePreview() {
+      if (!previewOpen || !showFrame) return;
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(refreshPreview, 600);
+    }
+
+    // ====== 编辑器状态更新 ======
+    function markDirty() {
+      isDirty = true;
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(function() { statusEl.textContent = '未保存'; }, 300);
+      
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(saveLocal, 2000);
+    }
+
+    function updateStats() {
+      const text = getValue();
+      statChars.textContent = text.length;
+      if (cm) statLines.textContent = cm.lineCount();
+      else if (fallbackTa) statLines.textContent = text.split('\n').length;
+    }
+
+    function onEditorChanged() {
+      updateStats();
+      markDirty();
+      schedulePreview();
+    }
+
+    function getValue() {
+      return cm ? cm.getValue() : (fallbackTa ? fallbackTa.value : '');
+    }
+
+    function setValue(val) {
+      if (cm) cm.setValue(val);
+      else if (fallbackTa) fallbackTa.value = val;
+    }
+
+    // ====== 初始化编辑器 ======
+    function initEditor(initialContent) {
+      const tabSize = (cu && cu.tab_size) || 2;
+      
+      if (window.CodeMirror) {
+        editorBox.innerHTML = '';
+        cm = window.CodeMirror(editorBox, {
+          value: initialContent,
+          mode: 'htmlmixed',
+          lineNumbers: true,
+          matchBrackets: true,
+          autoCloseTags: true,
+          indentUnit: tabSize,
+          tabSize: tabSize,
+          indentWithTabs: false,
+          lineWrapping: false,
+          viewportMargin: Infinity
+        });
+        
+        cm.on('change', onEditorChanged);
+        
+        setTimeout(() => {
+          if (cm) { cm.setSize('100%', '500px'); cm.refresh(); }
+        }, 100);
+      } else {
+        useFallback = true;
+        editorBox.innerHTML = '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>';
+        fallbackTa = document.getElementById('paSourceEditTextarea');
+        fallbackTa.value = initialContent;
+        
+        fallbackTa.addEventListener('input', onEditorChanged);
+        fallbackTa.addEventListener('keydown', function(e) {
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            const indent = new Array(tabSize + 1).join(' ');
+            const s = this.selectionStart, en = this.selectionEnd;
+            this.value = this.value.slice(0, s) + indent + this.value.slice(en);
+            this.selectionStart = this.selectionEnd = s + indent.length;
+            onEditorChanged();
+          }
+          if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+            e.preventDefault(); save();
+          }
+        });
+        fallbackTa.style.height = 'auto';
+        fallbackTa.style.height = fallbackTa.scrollHeight + 'px';
+      }
+      
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => { if (cm) cm.refresh(); });
+        ro.observe(editorBox);
+      }
+    }
+
+    // ====== 打开/关闭 ======
+    async function openPanel() {
+      panel.hidden = false;
+      
+      if (isLoaded) {
+        if (cm) cm.refresh();
+        if (cm) cm.focus();
+        return;
+      }
+      
+      statusEl.textContent = '加载中…';
+      
+      const [cmErr, contentRes] = await Promise.all([
+        loadCodeMirror().catch(e => e),
+        fetch('/api/page-content?path=' + encodeURIComponent(pagePath), {
+          credentials: 'same-origin'
+        }).then(r => r.json()).catch(e => ({ error: e.message }))
+      ]);
+      
+      if (cmErr) {
+        console.warn('CodeMirror 加载失败，降级:', cmErr.message);
+        statusEl.textContent = '降级模式';
+      }
+      
+      if (!contentRes || typeof contentRes.content !== 'string') {
+        statusEl.textContent = '加载失败';
+        return;
+      }
+      
+      cachedSkeleton = contentRes.content;
+      
+      let serverContent;
+      if (showFrame) {
+        serverContent = contentRes.content;
+      } else {
+        // 删框架模式：只保留区块
+        const parts = [];
+        if (contentRes.hasStyleBoundary) {
+          parts.push(STYLE_START_MARK); parts.push(contentRes.style || ''); parts.push(STYLE_END_MARK);
+        }
+        if (contentRes.hasEditBoundary) {
+          parts.push(EDIT_START_MARK); parts.push(contentRes.editable || ''); parts.push(EDIT_END_MARK);
+        }
+        if (contentRes.hasScriptBoundary) {
+          parts.push(SCRIPT_START_MARK); parts.push(contentRes.script || ''); parts.push(SCRIPT_END_MARK);
+        }
+        serverContent = parts.join('\n');
+      }
+      
+      initEditor(serverContent);
+      
+      const local = readLocal();
+      if (local && local.content !== serverContent) {
+        pendingLocalContent = local;
+        recoveryTimeEl.textContent = formatTs(local.ts);
+        recoveryBox.hidden = false;
+      } else if (local) {
+        clearLocal();
+      }
+      
+      isLoaded = true;
+      isDirty = false;
+      statusEl.textContent = '已加载';
+      updateStats();
+      
+      setTimeout(() => { if (cm) cm.refresh(); }, 100);
+      setTimeout(() => { if (cm) cm.refresh(); }, 500);
+      if (cm) cm.focus();
+    }
+
+    async function closePanel(force) {
+      if (isDirty && !force) {
+        const ok = await window.fw.ui.confirm('有未保存的修改，确定关闭？', { type: 'warn' });
+        if (ok) closePanel(true);
+        return;
+      }
+      panel.hidden = true;
+      isDirty = false;
+    }
+
+    // ====== 保存 ======
+    async function save() {
       saveBtn.disabled = true;
       saveBtn.textContent = '保存中…';
       statusEl.textContent = '';
-
-      // 根据是否有标记，决定发给后端的参数
-      const payload = { path: pagePath };
-      if (hasBoundary) {
-        payload.editable = textarea.value; // 局部写入
-      } else {
-        payload.content = textarea.value;  // 完整写入
-      }
-
+      
       try {
-        const res = await fetch('/api/page-content', {
+        const text = getValue();
+        const payload = { path: pagePath };
+        
+        if (showFrame) {
+          // 有框架模式：从文本中智能提取区段
+          function extract(s, e) {
+            const a = text.indexOf(s);
+            if (a === -1) return null;
+            const b = text.indexOf(e, a + s.length);
+            if (b === -1) return null;
+            return text.slice(a + s.length, b);
+          }
+          const st = extract(STYLE_START_MARK, STYLE_END_MARK);
+          const ed = extract(EDIT_START_MARK, EDIT_END_MARK);
+          const sc = extract(SCRIPT_START_MARK, SCRIPT_END_MARK);
+          
+          if (st !== null) payload.style = st;
+          if (ed !== null) payload.editable = ed;
+          if (sc !== null) payload.script = sc;
+          if (st === null && ed === null && sc === null) payload.content = text;
+        } else {
+          // 无框架模式：文本本身就只有区段，直接全量覆盖
+          payload.content = text;
+        }
+        
+        const r = await fetch('/api/page-content', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-
-        const data = await res.json();
-        if (res.ok) {
+        const data = await r.json();
+        
+        if (r.ok && data.success) {
+          isDirty = false;
+          clearLocal();
           statusEl.textContent = '已保存';
-          fw.ui.alert('保存成功。约 1 分钟后重新部署生效。', { type: 'success' });
+          
+          let msg = '已保存。\n\nCloudflare Pages 正在重新部署，约 1 分钟后刷新页面即可看到。';
+          if (data.withdrawnReview) {
+            msg += '\n\n⚠ 该草稿原本在审核中。因为你的修改，审核已被自动撤回。\n\n改完后请重新提交审核。';
+          }
+          await window.fw.ui.alert(msg, { type: 'success' });
+          closePanel(true);
         } else {
-          statusEl.textContent = '保存失败';
-          fw.ui.alert('保存失败：' + (data.error || '未知错误'), { type: 'error' });
+          await window.fw.ui.alert('保存失败：' + (data.error || '未知错误'), { type: 'error' });
         }
       } catch (e) {
-        statusEl.textContent = '网络错误';
-        fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+        await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
       } finally {
         saveBtn.disabled = false;
         saveBtn.textContent = '保存';
       }
+    }
+
+    // ====== 事件绑定 ======
+    btnEdit.addEventListener('click', openPanel);
+    closeBtn.addEventListener('click', () => closePanel());
+    saveBtn.addEventListener('click', save);
+    
+    previewBtn.addEventListener('click', function() {
+      if (!showFrame) {
+        fw.ui.alert('你当前关闭了页面框架显示，因此无法使用实时预览。', { type: 'info' });
+        return;
+      }
+      previewOpen = !previewOpen;
+      previewBox.hidden = !previewOpen;
+      previewBtn.textContent = previewOpen ? '关闭预览' : '预览';
+      previewBtn.classList.toggle('active', previewOpen);
+      if (previewOpen) refreshPreview();
+      requestAnimationFrame(() => { if (cm) cm.refresh(); });
+    });
+    
+    recoveryRestore.addEventListener('click', function() {
+      if (!pendingLocalContent) return;
+      setValue(pendingLocalContent.content);
+      updateStats();
+      markDirty();
+      schedulePreview();
+      recoveryBox.hidden = true;
+      pendingLocalContent = null;
+      statusEl.textContent = '已恢复本地内容（未保存）';
+    });
+    
+    recoveryDiscard.addEventListener('click', function() {
+      clearLocal();
+      recoveryBox.hidden = true;
+      pendingLocalContent = null;
+    });
+    
+    window.addEventListener('beforeunload', function(e) {
+      if (!panel.hidden && isDirty) e.preventDefault();
     });
   }
 
