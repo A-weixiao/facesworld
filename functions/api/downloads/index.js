@@ -1,0 +1,126 @@
+// GET /api/downloads —— 获取列表
+// POST /api/downloads —— 发布新资源
+// PUT /api/downloads  —— 更新已有资源（追加日志、替换文件）
+import { json, requireOwner, readJsonBody } from '../../_lib/auth.js';
+import { getInstallationToken, putBinaryFile } from '../../_lib/github.js';
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const UPLOAD_DIR = 'download-files';
+const VERSION_RE = /^v\d+\.\d+\.\d+$/;
+
+function genId() { return 'dl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6); }
+
+export async function onRequestGet(context) {
+  const { env } = context;
+  try {
+    const res = await env.DB.prepare(
+      "SELECT id, name, version, icon, os_support, category, plugin_type, created_at, download_count " +
+      "FROM downloads WHERE parent_id IS NULL AND status = 'approved' ORDER BY created_at DESC"
+    ).all();
+    return json({ downloads: res.results || [] });
+  } catch (e) { return json({ error: e.message }, 500); }
+}
+
+// 辅助函数：处理 Base64 文件上传
+async function uploadFile(token, base64Str, name) {
+  if (!base64Str) return null;
+  const m = base64Str.match(/^data:.*?;base64,(.*)$/);
+  if (!m) throw new Error('文件格式不正确');
+  const b64 = m[1];
+  const approxBytes = Math.floor(b64.length * 3 / 4);
+  if (approxBytes > MAX_FILE_SIZE) {
+    throw new Error('文件超过 10MB 限制，请使用外链');
+  }
+  const fileName = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+  const path = `${UPLOAD_DIR}/${fileName}`;
+  await putBinaryFile(token, path, b64, `Upload download: ${name}`);
+  return '/' + path;
+}
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  const r = await requireOwner(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
+
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
+
+  const name = String(body.name || '').trim();
+  if (!name) return json({ error: '资源名称不能为空' }, 400);
+
+  let version = String(body.version || 'v1.0.0').trim();
+  if (!VERSION_RE.test(version)) {
+    return json({ error: '版本号格式错误，请使用 v主版本.子版本.修订号（如 v1.0.0）' }, 400);
+  }
+
+  try {
+    const token = await getInstallationToken(env);
+    let mainFileUrl = String(body.main_file_url || '').trim() || null;
+    let sourceFileUrl = String(body.source_code_url || '').trim() || null;
+
+    if (body.main_file_data) mainFileUrl = await uploadFile(token, body.main_file_data, name);
+    if (body.source_file_data) sourceFileUrl = await uploadFile(token, body.source_file_data, name + ' (source)');
+
+    const id = genId();
+    
+    // 追加格式：## v1.0.0\n- 初始发布
+    let changelog = String(body.text_changelog || '').trim();
+    if (!changelog) changelog = `## ${version}\n- 初始版本`;
+
+    await env.DB.prepare(
+      "INSERT INTO downloads (id, name, version, icon, os_support, category, plugin_type, target_hook, parent_id, is_official, repo_url, text_intro, text_license, text_changelog, main_file_url, source_code_url, dependencies_json, assets_json, author_id, status, created_at) " +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)"
+    ).bind(
+      id, name, version, body.icon || '', body.os_support || '', body.category || '',
+      String(body.plugin_type || 'external'), body.target_hook || '', body.parent_id || null, (body.is_official === true ? 1 : (body.parent_id ? 0 : 1)),
+      body.repo_url || '', body.text_intro || '', body.text_license || '', changelog,
+      mainFileUrl, sourceFileUrl,
+      JSON.stringify(body.dependencies || []), JSON.stringify(body.assets || []),
+      user.id, Date.now()
+    ).run();
+
+    return json({ success: true, id: id });
+  } catch (e) { return json({ error: e.message }, 500); }
+}
+
+export async function onRequestPut(context) {
+  const { request, env } = context;
+  const r = await requireOwner(request, env);
+  if (r.error) return r.error;
+
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+  const body = b.body;
+
+  const id = String(body.id || '');
+  if (!id) return json({ error: '缺少资源 ID' }, 400);
+
+  const newVersion = String(body.version || '').trim();
+  if (!VERSION_RE.test(newVersion)) {
+    return json({ error: '版本号格式错误，请使用 v主版本.子版本.修订号' }, 400);
+  }
+
+  try {
+    const token = await getInstallationToken(env);
+    const oldRecord = await env.DB.prepare("SELECT version, text_changelog, main_file_url FROM downloads WHERE id = ?").bind(id).first();
+    if (!oldRecord) return json({ error: '资源不存在' }, 404);
+
+    let mainFileUrl = oldRecord.main_file_url;
+    if (body.main_file_data) {
+      mainFileUrl = await uploadFile(token, body.main_file_data, 'update-' + id);
+    }
+
+    // 追加更新日志，新的在上面
+    let oldLog = String(oldRecord.text_changelog || '').trim();
+    let newEntry = `## ${newVersion}\n- ${String(body.update_note || '常规更新').trim()}\n\n`;
+    let finalLog = newEntry + oldLog;
+
+    await env.DB.prepare(
+      "UPDATE downloads SET version = ?, main_file_url = ?, text_changelog = ? WHERE id = ?"
+    ).bind(newVersion, mainFileUrl, finalLog, id).run();
+
+    return json({ success: true });
+  } catch (e) { return json({ error: e.message }, 500); }
+}

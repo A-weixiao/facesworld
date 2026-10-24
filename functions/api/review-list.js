@@ -96,6 +96,25 @@ export async function onRequestGet(context) {
       console.warn('[review-list] 读标签审核失败:', e.message);
     }
 
+    // 下载资源审核
+    let downloads = [];
+    try {
+      const rows = await env.DB.prepare(
+        "SELECT id, name, version, plugin_type, created_at FROM downloads WHERE status = 'pending' ORDER BY created_at DESC LIMIT 200"
+      ).all();
+      downloads = (rows.results || []).map(function(r) {
+        return {
+          id: r.id,
+          name: r.name,
+          version: r.version,
+          pluginType: r.plugin_type,
+          createdAt: r.created_at
+        };
+      });
+    } catch (e) {
+      console.warn('[review-list] 读下载资源审核失败:', e.message);
+    }
+
     // 举报
     let reports = [];
     try {
@@ -123,7 +142,8 @@ export async function onRequestGet(context) {
       images: images,
       reports: reports,
       tags: tags,
-      total: drafts.length + images.length + reports.length + tags.length
+      downloads: downloads,
+      total: drafts.length + images.length + reports.length + tags.length + downloads.length
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

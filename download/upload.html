@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>发布资源 · Face's World维基</title>
+  <script src="/js/theme-init.js"></script>
+  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/common.css">
+</head>
+<body>
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏"><span class="hamburger-box"><span class="hamburger-line"></span><span class="hamburger-line"></span><span class="hamburger-line"></span></span></button>
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+    <div class="page-container">
+      <div class="region-content">
+        <div class="page-title">发布新资源</div>
+
+        <div id="modeSelector" style="display: flex; gap: 20px; margin: 30px 0;">
+          <div class="mode-card" id="modeGithub" style="flex: 1; padding: 30px; border: 1px solid var(--border-light); border-radius: 6px; text-align: center; cursor: pointer;">
+            <h3>使用 GitHub 仓库</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 10px;">自动同步 README、许可证和 Release 内容，无需手动填写</p>
+          </div>
+          <div class="mode-card" id="modeManual" style="flex: 1; padding: 30px; border: 1px solid var(--border-light); border-radius: 6px; text-align: center; cursor: pointer;">
+            <h3>继续使用 Face's World</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 10px;">手动上传本地文件，填写完整的介绍、更新日志与附属包</p>
+          </div>
+        </div>
+
+        <div id="uploadForm" hidden>
+          <button type="button" class="acc-btn" id="btnBack" style="margin-bottom: 20px;">返回上一步</button>
+          
+          <div id="formGithub" hidden>
+            <p style="color: var(--text-muted);">GitHub 仓库模式开发中，请先使用手动模式测试。</p>
+          </div>
+
+          <div id="formManual" hidden>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="site-footer"></footer>
+  </div>
+  <script src="/js/boot.js" data-preset="page"></script>
+  <script src="/js/download-upload.js"></script>
+</body>
+</html>

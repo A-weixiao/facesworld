@@ -540,9 +540,8 @@
       const hash = location.hash || '';
       const mPath = hash.match(/^#path=(.+)$/);
       const mReport = hash.match(/^#report=(.+)$/);
-
       const mTag = hash.match(/^#tag=(.+)$/);
-
+      const mDownload = hash.match(/^#download=(.+)$/);
       if (hash === '#stats') {
         statsMode = true;
       } else if (hash === '#logs') {
@@ -558,6 +557,9 @@
       } else if (mTag) {
         try { tagReviewId = decodeURIComponent(mTag[1]); }
         catch (e) { tagReviewId = mTag[1]; }
+      } else if (mDownload) {
+        try { downloadId = decodeURIComponent(mDownload[1]); }
+        catch (e) { downloadId = mDownload[1]; }
       }
       targetPath = targetPath.trim().replace(/^\//, '');
       reportId = reportId.trim();
@@ -662,6 +664,84 @@
         if (banBtn) banBtn.addEventListener('click', function() {
           openBanModal(comment.authorId, comment.author);
         });
+      }
+
+      function loadDownload() {
+        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
+        fetch('/api/downloads/info?id=' + encodeURIComponent(downloadId), {
+          credentials: 'same-origin'
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              contentEl.innerHTML = '<div class="rv-error">' + esc((res.data && res.data.error) || '加载失败') + '</div>';
+              return;
+            }
+            renderDownload(res.data.record);
+          })
+          .catch(function (e) {
+            contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
+          });
+      }
+
+      function renderDownload(record) {
+        let depsHtml = '';
+        if (record.dependencies && record.dependencies.length) {
+          depsHtml = '<div style="margin-top:10px; font-size:0.85rem;"><strong>依赖：</strong>' +
+            record.dependencies.map(function(d){ return esc(d.name) + (d.type==='optional'?'(可选)':'(必须)'); }).join('、') + '</div>';
+        }
+
+        // 如果是内网插件，可能需要额外提示
+        const isPlugin = record.plugin_type === 'internal';
+        const typeBadge = isPlugin ? '<span style="color:#7aa0c8;">[站内插件]</span>' : '<span style="color:#50c878;">[外部下载]</span>';
+
+        contentEl.innerHTML =
+          '<a class="rv-back-link" href="#">← 返回列表</a>' +
+          '<div class="rv-header">' +
+            '<div class="rv-title">' + typeBadge + ' ' + esc(record.name) + ' (' + esc(record.version) + ')</div>' +
+            '<div class="rv-status pending">待审核</div>' +
+          '</div>' +
+          '<div class="report-meta" style="margin-bottom:20px;">' +
+            '<strong>介绍：</strong><br>' + window.fw.renderMarkdown(record.text_intro || '(无)') +
+            depsHtml +
+            '<br><strong>许可证：</strong>' + esc(record.text_license || '未填写') +
+            '<br><strong>源文件：</strong>' + (record.source_code_url ? '<a href="'+esc(record.source_code_url)+'" target="_blank">点击查看</a>' : '无') +
+          '</div>' +
+          '<div class="rv-actions">' +
+            '<button type="button" class="rv-btn approve" id="dlApprove">通过</button>' +
+            '<button type="button" class="rv-btn reject" id="dlReject">拒绝</button>' +
+          '</div>';
+
+        document.getElementById('dlApprove').onclick = function() { decideDownload('approve'); };
+        document.getElementById('dlReject').onclick = function() { decideDownload('reject'); };
+      }
+
+      async function decideDownload(decision) {
+        const ok = await window.fw.ui.confirm(decision === 'approve' ? '确定通过该资源？' : '确定拒绝该资源？', { type: decision==='approve'?'info':'warn' });
+        if (!ok) return;
+
+        const btns = contentEl.querySelectorAll('.rv-btn');
+        for (let i = 0; i < btns.length; i++) btns[i].disabled = true;
+
+        try {
+          const r = await fetch('/api/downloads/review', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: downloadId, decision: decision })
+          });
+          const data = await r.json();
+          if (r.ok && data.success) {
+            await window.fw.ui.alert('操作成功。', { type: 'success' });
+            loadDownload();
+          } else {
+            await window.fw.ui.alert('操作失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+            for (let j = 0; j < btns.length; j++) btns[j].disabled = false;
+          }
+        } catch (e) {
+          await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          for (let k = 0; k < btns.length; k++) btns[k].disabled = false;
+        }
       }
 
       function loadTagReview() {
@@ -1205,6 +1285,7 @@
             const images = res.data.images || [];
             const reports = res.data.reports || [];
             const tags = res.data.tags || [];
+            const downloads = res.data.downloads || [];
 
             const statsLink = '<div class="rv-stats-link-wrap">' +
               '<a class="rv-stats-link" href="#stats">举报统计</a> ' +
@@ -1212,7 +1293,7 @@
               '<a class="rv-stats-link" href="#errors">错误日志</a>' +
             '</div>';
 
-            if (!drafts.length && !images.length && !reports.length && !tags.length) {
+            if (!drafts.length && !images.length && !reports.length && !tags.length && !downloads.length) {
               contentEl.innerHTML = statsLink + '<div class="rv-list-empty">暂无待审核项</div>';
               return;
             }
@@ -1280,6 +1361,25 @@
                       '<span class="rv-list-meta">' +
                         'by ' + esc(t.author_name || '未知') + '<br>' +
                         esc(fw.util.formatTime(t.created_at)) +
+                      '</span>' +
+                    '</a>';
+                  }).join('') +
+                '</div>' +
+              '</div>';
+            }
+
+            if (downloads.length) {
+              html += '<div class="rv-list-section">' +
+                '<div class="rv-list-section-title">下载资源（' + downloads.length + '）</div>' +
+                '<div class="rv-list">' +
+                  downloads.map(function(d) {
+                    return '<a class="rv-list-item" href="#download=' +
+                      encodeURIComponent(d.id) + '">' +
+                      '<span class="rv-list-type draft">资源</span>' +
+                      '<span class="rv-list-title">' + esc(d.name) + ' (' + esc(d.version) + ')</span>' +
+                      '<span class="rv-list-meta">' +
+                        esc(d.pluginType === 'internal' ? '站内插件' : '外部文件') + '<br>' +
+                        esc(fw.util.formatTime(d.createdAt)) +
                       '</span>' +
                     '</a>';
                   }).join('') +
@@ -1529,6 +1629,10 @@
 
         if (!targetPath) {
           showList();
+          return;
+        }
+        if (downloadId) {
+          loadDownload();
           return;
         }
 
