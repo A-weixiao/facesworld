@@ -86,7 +86,8 @@
     }
 
     // 顶部结构
-    let html = `      <div style="display:flex; align-items:flex-start; gap:20px; margin-bottom: 20px;">
+    let html = `
+      <div style="display:flex; align-items:flex-start; gap:20px; margin-bottom: 20px;">
         <div>${iconHtml}</div>
         <div style="flex:1;">
           <h1 style="margin:0; font-size:1.8rem;">${fw.esc(record.name)} <span style="font-size:1rem;color:var(--text-muted);font-weight:normal;">${fw.esc(record.version)}</span></h1>

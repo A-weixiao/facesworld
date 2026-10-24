@@ -31,7 +31,8 @@
 
   // 渲染手动模式表单
   function renderManualForm() {
-    formManual.innerHTML = `      <div style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; background: var(--bg-card); padding: 12px; border-radius: 4px;">
+    formManual.innerHTML = `
+      <div style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; background: var(--bg-card); padding: 12px; border-radius: 4px;">
         发布前请务必阅读 <a href="/download/faq.html" target="_blank" style="color: var(--text-link); text-decoration: underline;">《发布规范与常见问题》</a>，以免上传失败。<br>
         <strong style="color: #e05050;">合规提示：</strong>请确保您上传的软件、源代码或插件拥有合法的分发权利，且未违反其原始开源许可证（如 GPL、MIT）。因违规分发引发的侵权纠纷，由上传者自行承担全部法律责任。
       </div>
@@ -91,7 +92,8 @@
       const row = document.createElement('div');
       row.className = 'dep-row';
       row.style = 'display:flex; gap:10px; margin-bottom:10px; align-items:center;';
-      row.innerHTML = `        <input type="text" class="dep-search ui-modal-input" placeholder="搜索站内资源...">
+      row.innerHTML = `
+        <input type="text" class="dep-search ui-modal-input" placeholder="搜索站内资源...">
         <select class="dep-type settings-select">
           <option value="required">必须</option>
           <option value="optional">可选</option>

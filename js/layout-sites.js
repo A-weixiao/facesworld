@@ -34,7 +34,8 @@
 
       header: null,
 
-      sidebar: `        <div class="sidebar-section">
+      sidebar: `
+        <div class="sidebar-section">
           <div class="section-title">站点导航</div>
           <ul data-grid="6">
             <li data-span="3"><a data-host="main" data-path="/" href="#">主站</a></li>
@@ -86,12 +87,13 @@
       host: 'https://sandbox.facesworld.gn0.cc',
 
       header: {
-        title: '沙盒站',
+        title: 'Face\'s World 沙盒站',
         subtitle: '千仞高塔，筑基于此',
         image: null
       },
 
-      sidebar: `        <div class="sidebar-section">
+      sidebar: `
+        <div class="sidebar-section">
           <div class="section-title">站点导航</div>
           <ul data-grid="6">
             <li data-span="3"><a data-host="main" data-path="/" href="#">主站</a></li>
@@ -106,6 +108,44 @@
             <li data-span="6"><a href="/search">草稿搜索</a></li>
             <li data-span="6"><a href="/tutorial">创作者教程</a></li>
             <li data-span="6"><a href="/local--files">站内图片</a></li>
+          </ul>
+        </div>`,
+
+      footer: null
+    },
+
+    // ---------- 下载站 ----------
+    download: {
+      host: 'https://download.facesworld.gn0.cc',
+
+      header: {
+        title: 'Face\'s World 下载站',
+        subtitle: '万般利器，皆汇于斯',
+        image: null
+      },
+
+      sidebar: `
+        <div class="sidebar-section">
+          <div class="section-title">站点导航</div>
+          <ul data-grid="6">
+            <li data-span="3"><a data-host="main" data-path="/" href="#">主站</a></li>
+            <li data-span="3"><a data-host="sandbox" data-path="/" href="#">沙盒站</a></li>
+            <li data-span="3"><a data-host="admin" data-path="/" href="#">职员站</a></li>
+            <li data-span="3"><a data-host="other" data-path="/" href="#">其他站点</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-section">
+          <div class="section-title">资源中心</div>
+          <ul data-grid="6">
+            <li data-span="6"><a href="/">全部资源</a></li>
+            <li data-span="6"><a href="/upload.html">发布新资源</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-section">
+          <div class="section-title">帮助与规范</div>
+          <ul data-grid="6">
+            <li data-span="6"><a href="/faq.html">常见问题</a></li>
+            <li data-span="6"><a data-host="main" data-path="/" href="/privacy#版权投诉">版权投诉</a></li>
           </ul>
         </div>`,
 

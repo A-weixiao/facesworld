@@ -250,7 +250,8 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
           </div>
         </div>
 
-${user.is_owner ? `        <div class="settings-section">
+${user.is_owner ? `
+        <div class="settings-section">
           <div class="settings-section-title">特殊选项</div>
           <div class="user-settings-actions">
             <button type="button" class="user-setting-btn" id="usRebuildBacklinks">重建反链</button>

@@ -28,7 +28,8 @@
       // FALLBACK 仅在 layout-sites.js 未加载时生效。所有 HTML 通过
       // boot.js 加载时均会先加载 layout-sites.js，因此本分支实际不会
       // 触发。保留是防止单独引用 layout.js 的老页面报错。
-      sidebar: `        <div class="sidebar-section">
+      sidebar: `
+        <div class="sidebar-section">
           <div class="section-title">站点导航</div>
           <ul data-grid="6">
             <li data-span="3"><a data-host="main" data-path="/" href="#">主站</a></li>
@@ -112,7 +113,8 @@
 
     const hEsc = window.fw.esc;
 
-    headerEl.innerHTML = `      <div class="header-center">
+    headerEl.innerHTML = `
+      <div class="header-center">
         <h1><a href="/">${hEsc(headerTitle)}</a></h1>
         <div class="subtitle">${hEsc(headerSubtitle)}</div>
       </div>
@@ -140,7 +142,8 @@
   // 默认页脚。链接指向主站，使用相对路径以避免硬编码域名。
   // 子站页面的页脚在 layout-sites.js 中未单独配置时也会用此处的内容，
   // 相对路径会自然指向当前域名，因此需要跨站时由 layout-sites.js 覆盖。
-  const DEFAULT_FOOTER = `    <div class="footer-links">
+  const DEFAULT_FOOTER = `
+    <div class="footer-links">
       <a data-host="main" data-path="/terms" href="/terms">用户服务协议</a>
       <span class="footer-sep">·</span>
       <a data-host="main" data-path="/privacy" href="/privacy">隐私政策</a>
