@@ -1,5 +1,12 @@
-// 通用 API 缓存逻辑
-// 封装了 caches.default 的 match 和 put，并处理了异常兜底
+// 通用 API 缓存
+// 封装 caches.default 的 match 与 put，并处理异常兜底
+//
+// 用法：
+//   return cachedJson(context, cacheKey, ttlSeconds, producer, options);
+//
+// producer 为异步函数，返回值将被 JSON 序列化后写入缓存。
+// 异常时返回标准 JSON 错误，保证前端 fetch().then(r => r.json())
+// 不会因收到 HTML 而失败。
 
 import { json } from './auth.js';
 
@@ -12,7 +19,7 @@ export async function cachedJson(context, key, ttl, producer, options) {
   const cacheControl = (options && options.cacheControl) || 'public';
   const cacheHeader = `${cacheControl}, max-age=${ttl}`;
 
-  // 1. 尝试读缓存
+  // 1. 尝试读取缓存
   try {
     const cached = await cache.match(cacheKey);
     if (cached) {
@@ -33,8 +40,6 @@ export async function cachedJson(context, key, ttl, producer, options) {
   try {
     bodyData = await producer();
   } catch (e) {
-    // 如果生产逻辑（查 D1 或 GitHub）失败，返回标准的 JSON 错误
-    // 这样前端 fetch().then(r => r.json()) 不会因为拿到 HTML 报错
     console.error(`[cache] producer 失败 (${key}):`, e);
     return json({ error: e.message || '服务器内部错误' }, 500);
   }
@@ -48,7 +53,7 @@ export async function cachedJson(context, key, ttl, producer, options) {
     }
   });
 
-  // 4. 写入缓存（不阻塞响应）
+  // 4. 异步写入缓存。写入失败不影响响应。
   if (waitUntil) {
     try {
       waitUntil(cache.put(cacheKey, response.clone()));

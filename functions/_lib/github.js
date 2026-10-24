@@ -1,10 +1,20 @@
-// GitHub App 认证 + Contents API 封装
-// 409 / 422 分开处理：422 只在明确提到 sha 冲突时才算 ConflictError
+// GitHub App 认证与 Contents API 封装
+// 依赖：无
+// 导出：文件读写、目录列出、二进制文件、乐观锁更新、commit 历史
+//
+// 认证流程：
+//   1. 以 App ID 与私钥签发 JWT（RS256，有效期 10 分钟）
+//   2. 以 JWT 调用 /app/installations 获取安装 ID
+//   3. 以安装 ID 换取 installation access token（有效期 1 小时）
+//
+// token 缓存在模块作用域中，有效期内复用。Worker 实例复用时
+// 可避免每次请求都重新签发。
 
 const OWNER  = 'A-weixiao';
 const REPO   = 'facesworld';
 const BRANCH = 'main';
 
+// 内容冲突异常。调用方可通过 err.name === 'ConflictError' 识别。
 export class ConflictError extends Error {
   constructor(path) {
     super('文件已被他人修改：' + path);
@@ -19,6 +29,7 @@ let _cachedExpiry = 0;
 async function createJwt(appId, privateKeyPem) {
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: 'RS256', typ: 'JWT' };
+  // iat 提前 60 秒，避免时钟偏差；exp 设为 9 分钟，预留余量
   const payload = { iat: now - 60, exp: now + 540, iss: appId };
   const enc = new TextEncoder();
   const headerB64 = base64url(enc.encode(JSON.stringify(header)));
@@ -52,6 +63,7 @@ function base64url(bytes) {
   return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+// 以 UTF-8 编码将字符串转换为 base64，用于 Contents API 的 content 字段
 export function b64EncodeUnicode(str) {
   const bytes = new TextEncoder().encode(str);
   let binary = '';
@@ -99,7 +111,7 @@ export async function getFileMeta(token, path) {
   return res.json();
 }
 
-// 返回 Contents API 数组；目录不存在或 path 指向文件 → null
+// 返回 Contents API 的数组。目录不存在或 path 指向文件时返回 null。
 export async function listDir(token, path) {
   const res = await fetch(
     'https://api.github.com/repos/' + OWNER + '/' + REPO +
@@ -121,8 +133,8 @@ export async function listDir(token, path) {
   return data;
 }
 
-// 422 语义多（路径非法 / branch 不存在 / 内容过大 / sha 冲突）
-// 只有明确和 sha 相关的才算 ConflictError
+// 422 的语义较多，可能为路径非法、branch 不存在、内容过大、sha 冲突。
+// 仅当响应体明确提及 sha 相关错误时才视为 ConflictError。
 async function read422Body(res) {
   let bodyText = '';
   try { bodyText = await res.text(); } catch (e) { bodyText = ''; }
@@ -235,10 +247,14 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
   return res.json();
 }
 
-// safeUpdate：读-改-写 + 乐观锁重试
-//   mutator(current) 返回序列化字符串 → 写回；返回 null/undefined → 跳过
-//   options: { maxRetries = 3, defaultEmpty = [] }
-//   只读一次 meta（含 base64 content）避免双倍配额；meta.content 为空时 fallback 到 getRaw
+// 读-改-写，带乐观锁重试
+//
+//   mutator(current)  返回序列化字符串时写回；返回 null 或 undefined 时跳过
+//   options.maxRetries  默认 3
+//   options.defaultEmpty  文件不存在时的初始值，默认 []
+//
+// 仅读取一次 meta（含 base64 content），避免双倍配额消耗。
+// meta.content 为空时回退至 getFileRaw。
 export async function safeUpdate(token, path, mutator, message, options) {
   options = options || {};
   const maxRetries = options.maxRetries || 3;
@@ -284,6 +300,7 @@ export async function safeUpdate(token, path, mutator, message, options) {
       return { success: true, value: current, retries: attempt };
     } catch (e) {
       if (e.name === 'ConflictError' && attempt < maxRetries - 1) {
+        // 随机退避，避免并发冲突持续重试
         await new Promise(function(r) {
           setTimeout(r, 80 + Math.random() * 250);
         });
@@ -295,6 +312,10 @@ export async function safeUpdate(token, path, mutator, message, options) {
   throw new Error('并发冲突重试 ' + maxRetries + ' 次后仍失败，请稍后重试');
 }
 
+// 获取 installation access token
+//
+// 有效期 1 小时，缓存 55 分钟以留出余量。缓存为模块作用域变量，
+// 在 Worker 实例复用时生效。
 export async function getInstallationToken(env) {
   const now = Date.now();
   if (_cachedToken && _cachedExpiry > now + 60000) {
@@ -342,12 +363,12 @@ export async function getInstallationToken(env) {
     throw new Error('GitHub 返回的 access_token 为空');
   }
 
-  // token 有效期 1 小时，缓存 55 分钟留余量
   _cachedToken = tokenData.token;
   _cachedExpiry = now + 55 * 60 * 1000;
   return _cachedToken;
 }
 
+// 以 base64 形式读取二进制文件。文件不存在时返回 null。
 export async function getFileBinary(token, path) {
   const res = await fetch(
     'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH,
@@ -365,12 +386,11 @@ export async function getFileBinary(token, path) {
   return b64EncodeBytes(new Uint8Array(buf));
 }
 
-// ============================================================
-// 修订历史相关（用于 /api/page-history 和 /api/page-revert）
-// ============================================================
+// 修订历史相关。用于 /api/page-history 与 /api/page-revert。
 
-// 列出某个文件的 commit 历史
-// 返回 [{ sha, message, authorName, committedAt, authorLogin }, ...]
+// 列出指定文件的 commit 历史
+//
+// 返回 [{ sha, message, authorName, committedAt, authorLogin }]
 export async function listCommits(token, path, limit) {
   const n = Math.min(Math.max(limit || 30, 1), 100);
   const url = 'https://api.github.com/repos/' + OWNER + '/' + REPO +

@@ -1,4 +1,8 @@
-// 账号系统公共函数（_lib/ 下划线目录不路由，仅作共享模块）
+// 账号系统公共函数
+// 依赖：无
+// 导出：cookie 工具、密码哈希、会话管理、请求级用户缓存、端点样板
+//
+// 本文件位于 _lib/ 下划线目录，不参与 Pages 路由，仅作为共享模块。
 
 export { formatJsonArray } from './util.js';
 
@@ -19,8 +23,8 @@ export function getCookie(request, name) {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-// COOKIE_DOMAIN 从环境变量读，格式：.facesworld.gn0.cc
-// 不配的话退回 host-only cookie（本地开发 / Preview 部署友好）
+// Cookie 域名由环境变量 COOKIE_DOMAIN 提供，格式为 .facesworld.gn0.cc。
+// 未配置时退回 host-only cookie，适用于本地开发与 Preview 部署。
 function getCookieDomain(env) {
   return (env && env.COOKIE_DOMAIN) ? env.COOKIE_DOMAIN : '';
 }
@@ -68,6 +72,8 @@ export function randomHex(byteCount) {
   return toHex(arr);
 }
 
+// PBKDF2 密码哈希。迭代 10 万次、SHA-256、32 字节随机盐。
+// 输出 64 位十六进制字符串，与 users.password_hash 比对。
 export async function hashPassword(password, saltHex) {
   const enc = new TextEncoder();
   const pairs = saltHex.match(/.{2}/g);
@@ -116,13 +122,16 @@ export async function createSession(env, userId) {
   return token;
 }
 
-// 请求级用户缓存。中间件与路由层会各调一次 getUserFromRequest，
-// 用 WeakMap 以 request 对象为 key 缓存结果，同一请求内只查一次 D1。
-// 请求结束、request 被 GC 后缓存自动清理，不需要手动维护。
+// 请求级用户缓存
+//
+// 中间件与路由层各会调用一次 getUserFromRequest。以 request 对象为
+// WeakMap 的 key 缓存 Promise，同一请求内仅查询一次 D1。请求结束、
+// request 被 GC 回收后缓存自动清理，无需手动维护。
+//
+// 缓存值为 Promise 而非结果，避免并发调用时重复查询。
 const USER_CACHE = new WeakMap();
 
 export async function getUserFromRequest(request, env) {
-  // 命中缓存直接返回（存的是 Promise，避免并发时重复查询）
   if (USER_CACHE.has(request)) {
     return USER_CACHE.get(request);
   }
@@ -165,13 +174,12 @@ export async function deleteSession(env, token) {
   await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
 }
 
-// ============================================================
-// 端点样板：减少重复的"登录检查 / 站长检查 / 读取 body"
-//   用法：
-//     const r = await requireLogin(request, env);
-//     if (r.error) return r.error;
-//     const { user } = r;
-// ============================================================
+// 端点样板，减少重复的登录与权限检查
+//
+// 用法：
+//   const r = await requireLogin(request, env);
+//   if (r.error) return r.error;
+//   const { user } = r;
 
 export async function requireLogin(request, env) {
   const user = await getUserFromRequest(request, env);
@@ -196,7 +204,7 @@ export async function readJsonBody(request) {
   }
 }
 
-// Content-Length 预检：超过 limit 字节返回 413
+// Content-Length 预检。超过 limitBytes 时返回 413 响应。
 export function checkContentLength(request, limitBytes) {
   const cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > limitBytes) {

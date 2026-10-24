@@ -1,10 +1,15 @@
-// 站内消息工具。发送只能服务端调 sendMessage()，不暴露 HTTP 接口
+// 站内消息工具
+// 发送仅由服务端调用 sendMessage() 完成，不暴露 HTTP 接口
+//
+// 消息由 user_messages 表存储。silent 字段表示"静音"：仍然写入消息
+// 列表，但未读计数不计入该条。用于用户关闭对应类型的红点提示。
 
 function genId() {
   return 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
 }
 
-// from 传 { id, username } 或 null（系统消息）
+// from 传入 { id, username } 表示用户消息，传入 null 表示系统消息。
+// silent 为 true 时不计入未读数。
 export async function sendMessage(env, userId, content, from, silent) {
   if (!userId || !content) return null;
   const id = genId();
@@ -34,8 +39,9 @@ export async function listMessages(env, userId, limit) {
   return res.results || [];
 }
 
+// 未读计数。静音消息（silent = 1）虽然存在，但不计入未读数——用户
+// 已关闭对应类型的红点提示。
 export async function unreadCount(env, userId) {
-  // 静音消息（silent = 1）虽然存在，但不计入未读数 —— 用户关闭了对应类型的红点
   const row = await env.DB.prepare(
     'SELECT COUNT(*) AS c FROM user_messages ' +
     'WHERE user_id = ? AND read_at IS NULL AND (silent IS NULL OR silent = 0)'

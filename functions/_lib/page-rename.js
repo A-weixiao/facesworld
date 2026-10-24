@@ -1,7 +1,15 @@
 // 页面路径重命名的公共逻辑
+// 依赖：github.js
+//
 // 使用方：
-//   publish-draft.js — 发布后把 trimmed-xxx.html 降级为 old-xxx.html
-//   move-page.js     — 移动页面时的级联下推与回滚
+//   publish-draft.js  发布后将 trimmed-xxx.html 降级为 old-xxx.html
+//   move-page.js      移动页面时的级联下推与回滚
+//
+// 下推规则：
+//   trimmed-xxx.html    → old-xxx.html
+//   old-xxx.html        → old-old-xxx.html
+//   old-old-xxx.html    → old-old-old-xxx.html
+//   xxx.html            → old-xxx.html
 
 import {
   getFileMeta, getFileRaw, putFile, deleteFile
@@ -9,11 +17,7 @@ import {
 
 const MAX_CASCADE = 20;
 
-// 下推规则：
-//   trimmed-xxx.html   → old-xxx.html
-//   old-xxx.html       → old-old-xxx.html
-//   old-old-xxx.html   → old-old-old-xxx.html
-//   xxx.html           → old-xxx.html
+// 返回下推一级后的路径。目录部分保持不变。
 export function pushDownName(path) {
   const slashIdx = path.lastIndexOf('/');
   const dir = slashIdx >= 0 ? path.slice(0, slashIdx + 1) : '';
@@ -27,8 +31,10 @@ export function pushDownName(path) {
   return dir + 'old-' + name;
 }
 
-// 探测级联链，返回 [{from, to}, ...] 从浅到深
-// 最深那条的 to 是空位
+// 探测级联链，返回 [{from, to}, ...]，从浅到深。
+// 最深一条的 to 为空位。
+//
+// 超过 MAX_CASCADE 层时抛出异常，避免异常数据导致无限循环。
 export async function findCascadeMoves(token, path) {
   const moves = [];
   let current = path;
@@ -48,6 +54,7 @@ export async function findCascadeMoves(token, path) {
   return moves;
 }
 
+// 重命名单个文件：读取原内容，写入新路径，删除旧文件。
 export async function renamePageFile(token, from, to) {
   const content = await getFileRaw(token, from);
   if (content === null) throw new Error('源文件不存在：' + from);
@@ -60,7 +67,7 @@ export async function renamePageFile(token, from, to) {
   }
 }
 
-// D1 里同步改 path —— 评论 / 评分 跟着走
+// 同步更新 D1 中与路径相关的表：pages / forum_comments / page_ratings
 export async function renamePageInD1(env, from, to) {
   const fromFull = '/' + from;
   const toFull = '/' + to;
@@ -72,11 +79,11 @@ export async function renamePageInD1(env, from, to) {
   ]);
 }
 
-// 高层封装：把 path 空出来（级联下推），返回 { count }
+// 高层封装：将 path 空出（级联下推），返回 { count }。
+// 从最深端开始执行，保证每一步的目标位为空。
 export async function cascadePushDown(token, env, path) {
   const moves = await findCascadeMoves(token, path);
 
-  // 从最深往最浅执行 —— 保证每步目标位是空的
   for (let i = moves.length - 1; i >= 0; i--) {
     const mv = moves[i];
     await renamePageFile(token, mv.from, mv.to);
@@ -86,8 +93,8 @@ export async function cascadePushDown(token, env, path) {
   return { count: moves.length };
 }
 
-// 单文件重命名（用于 trimmed-xxx → old-xxx）
-// 前提：目标位已被调用方 cascadePushDown 空出
+// 单文件重命名（如 trimmed-xxx → old-xxx）。
+// 前提：目标位已被调用方 cascadePushDown 空出。
 export async function renameSinglePage(token, env, from, to) {
   await renamePageFile(token, from, to);
   await renamePageInD1(env, from, to);

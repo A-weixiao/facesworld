@@ -1,4 +1,13 @@
-// drafts 表的 D1 封装。和 _lib/pages.js 同构，drafts.json 降级为镜像
+// drafts 表的 D1 封装
+// 依赖：mirror.js / github.js / util.js
+//
+// 与 pages.js 同构。drafts.json 已降级为镜像文件，由 dumpToGitHub
+// 定期导出，不参与读取。
+//
+// 导出：
+//   rowToDraft / listDrafts / listDraftsByAuthor / getDraft
+//   upsertDraft / deleteDraft / clearAllDrafts
+//   dumpToGitHub / scheduleDraftsMirror
 
 import { makeScheduler } from './mirror.js';
 import { getFileMeta, putFile } from './github.js';
@@ -93,12 +102,14 @@ export async function clearAllDrafts(env) {
   await env.DB.prepare('DELETE FROM drafts').run();
 }
 
+// 导出 D1 数据为 drafts.json
+//
+// e2e 测试草稿（drafts/e2e-*）不写入镜像，避免每次测试都向 git 历史
+// 添加一条同步 commit。这类草稿的真实数据仍在 D1 中，测试代码通过
+// API 读写。
 export async function dumpToGitHub(token, env) {
   const drafts = await listDrafts(env);
 
-  // e2e 测试产生的草稿（drafts/e2e-*）不写入 GitHub 备份 ——
-  // 避免每次测试都往 git 历史里加一个 "Sync drafts.json from D1" commit。
-  // 这些草稿的真实数据仍在 D1 里，测试代码靠 API 读取/删除。
   const clean = drafts.filter(function(d) {
     return !/^drafts\/e2e-/.test(d.path || '');
   });

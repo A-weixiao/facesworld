@@ -1,4 +1,5 @@
 // 错误日志工具
+// 依赖：无
 //
 // 用法：
 //   try {
@@ -9,9 +10,9 @@
 //   }
 //
 // 设计：
-//   · 失败不抛异常 —— 日志写不进去不应该影响主流程
-//   · 只保留最近 7 天 —— 由 bootstrap 的惰性清理负责
-//   · 静默去重 —— 5 分钟内同一个 source+message 只记一次
+//   写入失败不抛异常，不影响主流程。
+//   仅保留最近 7 天，由 bootstrap 的惰性清理负责。
+//   5 分钟内相同的 source + message 不重复写入。
 
 export async function logError(env, source, error, context) {
   if (!env || !env.DB) return;
@@ -23,6 +24,7 @@ export async function logError(env, source, error, context) {
     ? String(error.stack).slice(0, 2000)
     : null;
 
+  // context 长度上限 1000 字符。序列化失败时置空。
   let ctxStr = null;
   if (context != null) {
     try {
@@ -35,7 +37,7 @@ export async function logError(env, source, error, context) {
   }
 
   try {
-    // 简单去重：5 分钟内相同的 source + message 不重复写
+    // 5 分钟内相同的 source + message 视为同一次错误，不重复写入
     const recent = await env.DB.prepare(
       'SELECT id FROM error_logs WHERE source = ? AND message = ? AND created_at > ? LIMIT 1'
     ).bind(source, message, Date.now() - 5 * 60 * 1000).first();

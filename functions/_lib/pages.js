@@ -1,5 +1,13 @@
-// pages 表的 D1 封装。所有读写走这里，不再直接读 pages.json
-// pages.json 降级为镜像文件（dumpToGitHub），前端读的是这个静态文件
+// pages 表的 D1 封装
+// 依赖：mirror.js / github.js / util.js
+//
+// 所有页面读写均经此文件。pages.json 已降级为镜像文件，由
+// dumpToGitHub 定期导出，不参与读取。
+//
+// 导出：
+//   rowToPage / listPages / getPage / listPagesByAuthor
+//   upsertPage / deletePage / renamePage / clearAllPages
+//   dumpToGitHub / scheduleMirror
 
 import { makeScheduler } from './mirror.js';
 import { getFileMeta, putFile } from './github.js';
@@ -92,7 +100,7 @@ export async function clearAllPages(env) {
   await env.DB.prepare('DELETE FROM pages').run();
 }
 
-// 字段顺序固定，方便人工 diff
+// 字段顺序固定，便于人工 diff 镜像文件
 function pageToJsonEntry(p) {
   const o = {};
   o.path = p.path;
@@ -113,10 +121,13 @@ function pageToJsonEntry(p) {
   return o;
 }
 
+// 导出 D1 数据为 pages.json
+//
+// e2e 测试页面（/e2e-*.html）不写入镜像，避免测试污染 git 历史。
+// 这类页面的真实数据仍在 D1 中，测试代码通过 API 读写。
 export async function dumpToGitHub(token, env) {
   const pages = await listPages(env);
 
-  // 同 drafts：e2e 测试页面不进入 GitHub 备份
   const clean = pages.filter(function(p) {
     return !/^\/e2e-[a-z0-9-]+\.html?$/.test(p.path || '');
   });

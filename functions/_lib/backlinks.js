@@ -1,16 +1,31 @@
-// 反链预计算：扫描所有根目录 HTML，生成 backlinks.json
+// 反链预计算
+// 依赖：github.js / pages.js
+//
+// 扫描所有根目录 HTML，提取 href 链接，生成 backlinks.json。
+// backlinks.json 的结构：
+//   {
+//     "<target 完整路径>": [
+//       { path: "<来源页面>", title: "<来源标题>", authorId: <number|null> },
+//       ...
+//     ]
+//   }
+//
+// 触发时机：publish-draft / rename-page / move-page / delete-page
+// 完成后异步重建。也可由 /api/rebuild 手动触发。
 
 import { getFileRaw, safeUpdate } from './github.js';
 import { listPages } from './pages.js';
 
 const BACKLINKS_FILE = 'json/backlinks.json';
 
-// Contents API 建议并发 ≤10，太高压会触发 secondary rate limit
+// Contents API 建议并发数不超过 10。并发过高会触发 secondary rate
+// limit。
 const CONCURRENCY = 3;
 
 // 匹配 href="/xxx" / href='/xxx' / href="xxx.html"
 const LINK_RE = /href\s*=\s*["']\/?([a-zA-Z0-9_\-]+)(?:\.html?)?(?:[#?][^"']*)?["']/gi;
 
+// 单次抓取失败时记录前 5 条错误，便于排查网络或权限问题。
 async function fetchRaw(token, path, errors) {
   try {
     return await getFileRaw(token, path);
@@ -22,6 +37,8 @@ async function fetchRaw(token, path, errors) {
   }
 }
 
+// 并发受限的 map。每个 worker 处理一个任务后随机延迟 80ms，
+// 避免持续高压请求触发限流。
 async function mapLimit(items, limit, fn) {
   const results = new Array(items.length);
   let cursor = 0;
@@ -36,7 +53,6 @@ async function mapLimit(items, limit, fn) {
         } catch (e) {
           results[i] = null;
         }
-        // 请求之间短暂延迟，避免触发 secondary rate limit
         await new Promise(function(r) { setTimeout(r, 80); });
       }
     })());
@@ -45,9 +61,10 @@ async function mapLimit(items, limit, fn) {
   return results;
 }
 
-// 剥掉非内容区域：
+// 剥离非内容区域：
 //   1. HTML 注释
-//   2. <header>…</header>（非默认板式页面手写的 header 是板式装饰，不是内容引用）
+//   2. <header>…</header>——非默认板式页面手写的 header 属于板式
+//      装饰，不是内容引用。
 function stripComments(html) {
   let s = String(html);
 
@@ -93,10 +110,11 @@ export async function rebuildBacklinks(token, env) {
     let m;
     while ((m = LINK_RE.exec(stripped)) !== null) {
       let target = m[1];
-      // 新正则同时匹配带/不带 .html 的链接，统一补成 D1 里的格式
+      // 正则同时匹配带与不带 .html 的链接，统一补全为 D1 中的格式
       if (!/\.html?$/i.test(target)) target += '.html';
       if (target === src) continue;
-      // 只保留 pages 表里存在的路径（过滤 /users、/local--files 之类的误匹配）
+      // 仅保留 pages 表中存在的路径，过滤 /users、/local--files 等
+      // 非页面路径的误匹配
       if (!validPaths.has(target)) continue;
       if (seen[target]) continue;
       seen[target] = 1;
@@ -105,7 +123,8 @@ export async function rebuildBacklinks(token, env) {
       incoming[target].push({
         path:     '/' + src,
         title:    rec.title || rec.path,
-        // 只存 authorId，用户名由 /api/backlinks 每次查 D1 得到（改名后无需重建）
+        // 仅存 authorId。用户名由 /api/backlinks 每次查询 D1 获取，
+        // 用户改名后无需重建反链。
         authorId: (rec.authorId != null) ? rec.authorId : null
       });
     }
