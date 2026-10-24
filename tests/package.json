@@ -5,7 +5,7 @@
   "scripts": {
     "test": "playwright test",
     "test:readonly": "playwright test --grep-invert @write",
-    "report": "playwright show-report"
+    "test:ci": "playwright test --grep-invert @write"
   },
   "devDependencies": {
     "@playwright/test": "^1.48.0"

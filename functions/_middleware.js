@@ -57,25 +57,8 @@ function getAllowedOrigins(env) {
   return list;
 }
 
-// 通过内部标记触发 404 响应
-//
-// 将请求重写至不存在的路径，由 Pages 返回 404.html，同时把状态码
-// 强制设为 404。x-internal-404 标记用于防止递归。
-function render404(context, request) {
-  const url = new URL(request.url);
-  url.pathname = '/__internal_never_exists_404__';
-  const newReq = new Request(url.toString(), request);
-  newReq.headers.set('x-internal-404', '1');
-  return context.next(newReq).then(resp => {
-    return new Response(resp.body, { status: 404, headers: resp.headers });
-  });
-}
-
 export async function onRequest(context) {
   const { request, env, next } = context;
-
-  // 防止内部 404 递归
-  if (request.headers.get('x-internal-404') === '1') return next();
 
   const url = new URL(request.url);
   const host = url.hostname;
