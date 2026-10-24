@@ -71,6 +71,27 @@
   window.fw.esc = esc;
   window.fw.escapeAttr = esc;
 
+  // 把标题里的 =) =( =| =∫ 转成内联表情 HTML
+  function renderFaceInTitle(text) {
+    const src = esc(String(text == null ? '' : text));
+    return src.replace(/=(\)|\(|\||∫)/g, function(m, sym) {
+      if (sym === ')') {
+        return '<span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span>';
+      }
+      if (sym === '(') {
+        return '<span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span>';
+      }
+      if (sym === '|') {
+        return '<span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span>';
+      }
+      if (sym === '∫') {
+        return '<span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span>';
+      }
+      return m;
+    });
+  }
+  window.fw.renderFaceInTitle = renderFaceInTitle;
+
   // ============================================================
   // 用户长文本渲染
   // ============================================================
