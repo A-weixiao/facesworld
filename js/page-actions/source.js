@@ -195,23 +195,6 @@
     // ====== 动态加载 CodeMirror ======
     function loadCodeMirror() {
       return new Promise((resolve, reject) => {
-        // 注入备用基础样式，防止外部 CSS 路径错误导致白板
-        if (!document.getElementById('cm-base-style')) {
-          const style = document.createElement('style');
-          style.id = 'cm-base-style';
-          style.textContent = `
-            .CodeMirror { position: relative; overflow: hidden; height: 500px !important; background: #1e1e1e; color: #d4d4d4; font-family: monospace; }
-            .CodeMirror-scroll { overflow: scroll !important; margin-bottom: -50px; margin-right: -50px; padding-bottom: 50px; height: 100%; outline: none; position: relative; z-index: 0; }
-            .CodeMirror-sizer { position: relative; border-right: 50px solid transparent; }
-            .CodeMirror-gutters { position: absolute; left: 0; top: 0; min-height: 100%; z-index: 3; background: #1e1e1e; border-right: 1px solid #333; }
-            .CodeMirror-lines { padding: 4px 0; cursor: text; min-height: 1px; }
-            .CodeMirror pre.CodeMirror-line { padding: 0 4px; font-family: inherit; font-size: inherit; border-radius: 0; border-width: 0; background: transparent; margin: 0; white-space: pre; word-wrap: normal; line-height: inherit; color: inherit; z-index: 2; position: relative; overflow: visible; }
-            .CodeMirror-linenumber { padding: 0 3px 0 5px; min-width: 20px; text-align: right; color: #858585; white-space: nowrap; }
-            .CodeMirror-cursor { border-left: 2px solid #aeafad; position: absolute; pointer-events: none; }
-          `;
-          document.head.appendChild(style);
-        }
-
         if (window.CodeMirror) return resolve();
         if (document.getElementById('cm-script')) {
           const timer = setInterval(() => {
@@ -221,14 +204,11 @@
           return;
         }
         
-        // 尝试加载外部 CSS（如果失败，上面的备用样式也能撑住）
-        if (!document.getElementById('cm-link')) {
-          const link = document.createElement('link');
-          link.id = 'cm-link';
-          link.rel = 'stylesheet';
-          link.href = '/js/vendor/codemirror/codemirror.min.css';
-          document.head.appendChild(link);
-        }
+        const link = document.createElement('link');
+        link.id = 'cm-link';
+        link.rel = 'stylesheet';
+        link.href = '/js/vendor/codemirror/codemirror.min.css';
+        document.head.appendChild(link);
 
         const script = document.createElement('script');
         script.id = 'cm-script';
@@ -340,12 +320,7 @@
       if (window.CodeMirror) {
         editorBox.innerHTML = '';
         
-        // 【核心修复】用一个具有绝对高度的容器包裹 CodeMirror，防止 flex 布局高度塌陷
-        const wrap = document.createElement('div');
-        wrap.style.cssText = 'height: 500px; width: 100%; position: relative;';
-        editorBox.appendChild(wrap);
-
-        cm = window.CodeMirror(wrap, {
+        cm = window.CodeMirror(editorBox, {
           value: initialContent,
           mode: 'htmlmixed',
           lineNumbers: true,
@@ -360,10 +335,10 @@
         
         cm.on('change', onEditorChanged);
         
-        // 延迟强制刷新
+        // 延迟强制定型尺寸，并滚回顶部（维持原版）
         setTimeout(function() {
           if (cm) {
-            cm.setSize('100%', '100%');
+            cm.setSize('100%', '500px');
             cm.refresh();
             cm.scrollTo(0, 0);
           }
