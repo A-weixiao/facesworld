@@ -210,12 +210,22 @@
 
         (async function() {
           try {
-            const r = await fetch('/api/backlinks?path=' + encodeURIComponent(pagePath), {
-              credentials: 'same-origin'
-            });
-            const data = await r.json();
-            if (!r.ok) throw new Error((data && data.error) || '加载失败');
-            renderBacklinks(data.backlinks || []);
+            const res = await window.fw.fetchWithFallback(
+              '/api/backlinks?path=' + encodeURIComponent(pagePath),
+              '/json/backlinks.json'
+            );
+            if (!res.ok) throw new Error('加载失败');
+            
+            let links = [];
+            if (res.isFallback) {
+              // 镜像文件是一个 Object，key 为页面 path
+              const targetKey = '/' + pagePath.replace(/^\//, '');
+              links = res.data[targetKey] || [];
+            } else {
+              links = res.data.backlinks || [];
+            }
+            
+            renderBacklinks(links);
             backlinksLoaded = true;
           } catch (e) {
             backlinksPanel.innerHTML =

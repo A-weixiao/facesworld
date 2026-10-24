@@ -76,12 +76,11 @@
   async function loadDrafts() {
     statsEl.textContent = '正在加载…';
     try {
-      const r = await api('/api/drafts');
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const data = await r.json();
-      if (!Array.isArray(data)) throw new Error('返回格式错误');
-      window._sbAllDrafts = data;
-      render(data);
+      const res = await window.fw.fetchWithFallback('/api/drafts', '/json/drafts.json');
+      if (!res.ok || !Array.isArray(res.data)) throw new Error('返回格式错误');
+      
+      window._sbAllDrafts = res.data;
+      render(res.data);
     } catch (e) {
       statsEl.textContent = '⚠️ ' + e.message;
       listEl.innerHTML = '<div class="sb-empty">无法读取草稿列表</div>';
@@ -257,7 +256,7 @@
       }
 
       return '<div class="sb-card" data-url="' + esc(draftUrl) + '">' +
-        '<div class="sb-title">' + esc(fw.util.stripHtmlStrict(d.title)) + '</div>' +
+        '<div class="sb-title">' + window.fw.renderFaceInTitle(fw.util.stripHtmlStrict(d.title)) + '</div>' +
         '<div class="sb-meta">' + metaLines.join('') + '</div>' +
         '<div class="sb-tags-wrap">' + tagsHtml + '</div>' +
         '<div class="sb-actions-wrap">' + publishBtn + deleteBtn + '</div>' +

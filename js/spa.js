@@ -165,10 +165,10 @@
   // 按标签分类展示最近的页面。管理 / 功能 / 总览类标签不计入。
 
   function loadNew() {
-    fetch('/api/pages')
-      .then(function(r) { return r.json(); })
-      .then(function(resp) {
-        const data = resp && Array.isArray(resp.pages) ? resp.pages : [];
+    window.fw.fetchWithFallback('/api/pages', '/json/pages.json')
+      .then(function(res) {
+        if (!res.ok) return;
+        const data = res.isFallback ? res.data : (res.data && Array.isArray(res.data.pages) ? res.data.pages : []);
 
         function makeFilter(tag) {
           return function(p) {

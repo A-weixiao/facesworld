@@ -32,7 +32,8 @@
     if (!rawTitle) return '';
     const html = window.fw.sanitizeHtml(String(rawTitle));
     const parts = html.split(/\s+-\s+/);
-    return (parts.length > 1 ? parts[parts.length - 1] : html).trim();
+    const name = (parts.length > 1 ? parts[parts.length - 1] : html).trim();
+    return window.fw.renderFaceInTitle(name);
   }
 
   // 生成内联表情 HTML
@@ -86,13 +87,13 @@
     // 拉取数据
     // ============================================================
 
-    fetch('/api/pages', { credentials: 'same-origin' })
-      .then(function(r) { return r.ok ? r.json() : null; })
-      .then(function(data) {
-        if (!data || !Array.isArray(data.pages)) return;
-        applyData(data.pages);
-      })
-      .catch(function() {});
+    window.fw.fetchWithFallback('/api/pages', '/json/pages.json')
+      .then(function(res) {
+        if (!res.ok || !res.data) return;
+        // API 返回 { pages: [...] }，镜像返回纯数组 [...]
+        const pages = res.isFallback ? res.data : res.data.pages;
+        if (Array.isArray(pages)) applyData(pages);
+      });
 
     // ============================================================
     // 应用数据

@@ -469,6 +469,50 @@
   };
 
   // ============================================================
+  // API 降级工具
+  // ============================================================
+  //
+  // 尝试请求正常 API；如果返回非 2xx 状态码或发生网络错误，
+  // 则回退请求 GitHub 上的 JSON 镜像文件。
+  // 如果触发了降级，会在页面顶部显示黄色提示条。
+
+  let fallbackWarned = false;
+  function showFallbackWarning() {
+    if (fallbackWarned) return;
+    fallbackWarned = true;
+    const banner = document.createElement('div');
+    banner.id = 'fwFallbackBanner';
+    banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#d99a44;color:#000;text-align:center;padding:8px;font-size:14px;z-index:99999;box-shadow:0 2px 10px rgba(0,0,0,0.2);';
+    banner.innerHTML = '⚠️ 数据库连接异常，当前展示的是 <strong>最近同步的镜像快照</strong>（可能有延迟）。<a href="javascript:location.reload()" style="color:#000;text-decoration:underline;margin-left:10px;">刷新重试</a>';
+    document.body.appendChild(banner);
+    
+    // 给 body 加个 padding，防止遮挡导航
+    document.body.style.paddingTop = '40px';
+  }
+
+  window.fw.fetchWithFallback = async function(apiUrl, mirrorUrl) {
+    try {
+      const r = await fetch(apiUrl, { credentials: 'same-origin' });
+      if (r.ok) {
+        return { ok: true, data: await r.json(), isFallback: false };
+      }
+    } catch (e) {
+      console.warn('[Fallback] API 请求失败:', apiUrl, e);
+    }
+
+    try {
+      const r = await fetch(mirrorUrl);
+      if (r.ok) {
+        showFallbackWarning();
+        return { ok: true, data: await r.json(), isFallback: true };
+      }
+    } catch (e) {
+      console.warn('[Fallback] 镜像请求也失败:', mirrorUrl, e);
+    }
+    return { ok: false, data: null, isFallback: true };
+  };
+
+  // ============================================================
   // 域名推导
   // ============================================================
   //

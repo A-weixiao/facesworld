@@ -151,10 +151,10 @@
       return;
     }
 
-    fetch('/api/pages')
-      .then(function(r) { return r.json(); })
-      .then(function(resp) {
-        const data = resp && Array.isArray(resp.pages) ? resp.pages : [];
+    window.fw.fetchWithFallback('/api/pages', '/json/pages.json')
+      .then(function(res) {
+        if (!res.ok) throw new Error('索引加载失败');
+        const data = res.isFallback ? res.data : (res.data && Array.isArray(res.data.pages) ? res.data.pages : []);
         if (!Array.isArray(data)) throw new Error('索引格式错误');
         setCachedPages(data);
         pickAndRedirect(data);
