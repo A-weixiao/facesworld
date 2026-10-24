@@ -10,22 +10,25 @@
 // 草稿：
 //   标签直接写入 drafts 表，不审核。理由：草稿是作者自己的内容，
 //   提交审核时标签会连同页面一起被审核员看到。
+//
+// 说明：草稿分支的正则不包含板式预览页（drafts/xxx.css.html）与
+// 板式展示页（drafts/theme-xxx.html）。板式的标签由系统生成，不开放
+// 修改。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
 import { getDraft, upsertDraft } from '../_lib/drafts.js';
 import { getInstallationToken } from '../_lib/github.js';
 import { sendMessage } from '../_lib/messages.js';
+import { isValidPagePath } from '../_lib/util.js';
 
 const MAX_TAGS = 20;
 const MAX_TAG_LENGTH = 30;
 
-// 标签字符白名单：中文、字母、数字、下划线、连字符。
-// 排除空格、标点、制表符等，防止视觉欺骗。
+// 标签字符白名单：中文、字母、数字、下划线、连字符
 const TAG_CHAR_RE = /^[\u4e00-\u9fa5a-zA-Z0-9_\-]+$/;
 
-// 保留字样。标签中包含"旧"或"保留"即视为保留标签，
-// 防止"旧页面A"、"保留页2"等相似标签绕过限制。
+// 保留字样。标签中包含"旧"或"保留"即视为保留标签。
 const RESERVED_KEYWORDS = ['旧', '保留'];
 
 function isReservedTag(tag) {
@@ -52,13 +55,13 @@ export async function onRequestPost(context) {
 
   const rawPath = String(body.path || '').trim().replace(/^\//, '');
 
-  // 草稿路径走草稿分支，不审核
+  // 普通草稿改标签走草稿分支。板式草稿不在此列。
   if (/^drafts\/[a-z0-9-]+\.html?$/i.test(rawPath)) {
     return handleDraftTags(context, user, rawPath, body);
   }
 
   const pagePath = rawPath;
-  if (!/^(?:sandbox\/|download\/|admin\/|other\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
+  if (!isValidPagePath(pagePath)) {
     return json({ error: '路径不合法' }, 400);
   }
 
@@ -103,7 +106,6 @@ export async function onRequestPost(context) {
     const currentSet = {};
     currentTags.forEach(function (t) { currentSet[t] = 1; });
 
-    // 1. 移除标签，立即生效
     const removed = [];
     removeTags.forEach(function (t) {
       if (currentSet[t]) {
@@ -112,7 +114,6 @@ export async function onRequestPost(context) {
       }
     });
 
-    // 2. 添加标签，区分已有标签与新标签
     const appliedAdds = [];
     const pendingAdds = [];
 
@@ -120,7 +121,6 @@ export async function onRequestPost(context) {
       const t = addTags[i];
       if (currentSet[t]) continue;
 
-      // 检查该标签是否已被任何页面使用
       const exist = await env.DB.prepare(
         "SELECT 1 FROM pages WHERE tags LIKE ? LIMIT 1"
       ).bind('%"' + t + '"%').first();
@@ -129,7 +129,6 @@ export async function onRequestPost(context) {
         appliedAdds.push(t);
         currentSet[t] = 1;
       } else {
-        // 检查同页同标签是否已有待审记录
         const dup = await env.DB.prepare(
           "SELECT id FROM tag_reviews WHERE page_path = ? AND tag = ? AND status = 'pending'"
         ).bind('/' + pagePath, t).first();
@@ -139,7 +138,6 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 3. 应用直接生效的部分
     const newTags = Object.keys(currentSet);
     if (newTags.length > MAX_TAGS) {
       return json({ error: '标签总数不能超过 ' + MAX_TAGS + ' 个' }, 400);
@@ -153,7 +151,6 @@ export async function onRequestPost(context) {
       scheduleMirror(token, env, context);
     }
 
-    // 4. 写入待审记录，并通知审核员
     for (let i = 0; i < pendingAdds.length; i++) {
       const t = pendingAdds[i];
       const id = genId();
@@ -199,9 +196,6 @@ export async function onRequestPost(context) {
   }
 }
 
-// 草稿改标签：直接写 drafts 表，不审核。
-// 理由：草稿是作者自己的内容，标签可随时修改。提交审核时标签会
-// 连同页面一起被审核员看到；若标签不合法，审核员会拒绝整个草稿。
 async function handleDraftTags(context, user, draftPath, body) {
   const { env } = context;
 

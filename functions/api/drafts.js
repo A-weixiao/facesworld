@@ -112,12 +112,7 @@ function buildThemePreviewHtml(themeId, meta) {
     </div>
     <footer class="site-footer"></footer>
   </div>
-  <script src="/js/core.js"></script>
-  <script src="/js/layout-sites.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/content.js"></script>
-  <script src="/js/account.js"></script>
-  <script src="/js/theme-editor.js"></script>
+  <script src="/js/boot.js" data-preset="theme-preview"></script>
 </body>
 </html>
 `;
@@ -271,11 +266,7 @@ ${bodyContent}
     </div>
     <footer class="site-footer"></footer>
   </div>
-  <script src="/js/core.js"></script>
-  <script src="/js/layout-sites.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/content.js"></script>
-  <script src="/js/account.js"></script>
+  <script src="/js/boot.js" data-preset="page"></script>
 </body>
 </html>
 `;
@@ -339,13 +330,7 @@ ${themeLink}  <!-- STYLE_START -->
 
     <footer class="site-footer"></footer>
   </div>
-
-  <script src="/js/core.js"></script>
-  <script src="/js/layout-sites.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/content.js"></script>
-  <script src="/js/account.js"></script>
-  <script src="/js/page-actions.js"></script>
+  <script src="/js/boot.js" data-preset="theme-preview"></script>
   <!-- SCRIPT_START -->
   <!-- SCRIPT_END -->
 </body>

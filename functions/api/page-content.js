@@ -14,6 +14,7 @@ import {
 } from '../_lib/github.js';
 import { getPage } from '../_lib/pages.js';
 import { getDraft } from '../_lib/drafts.js';
+import { isValidPagePath } from '../_lib/util.js';
 
 const MAX_CONTENT = 1024 * 1024;
 
@@ -21,13 +22,16 @@ const STYLE_RE  = /(<!--\s*STYLE_START\s*-->)([\s\S]*?)(<!--\s*STYLE_END\s*-->)/
 const EDIT_RE   = /(<!--\s*EDIT_START\s*-->)([\s\S]*?)(<!--\s*EDIT_END\s*-->)/;
 const SCRIPT_RE = /(<!--\s*SCRIPT_START\s*-->)([\s\S]*?)(<!--\s*SCRIPT_END\s*-->)/;
 
+// 可编辑路径。三类：
+//   板式草稿：drafts/xxx.css.html 或 drafts/theme-xxx.html
+//   普通草稿：drafts/xxx.html（历史数据可能含大写与下划线）
+//   正式页面：根目录或任一子站前缀下的 .html
 function isValidPath(p) {
   if (p.indexOf('..') !== -1) return false;
-  // 板式草稿：drafts/xxx.css.html 或 drafts/theme-xxx.html
   if (/^drafts\/[a-z0-9-]+\.css\.html$/.test(p)) return true;
   if (/^drafts\/theme-[a-z0-9-]+\.html$/.test(p)) return true;
-  // 普通页面 / 草稿，允许 sandbox/ 前缀
-  return /^(drafts\/|sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
+  if (/^drafts\/[a-zA-Z0-9_\-\.]+\.html?$/.test(p)) return true;
+  return isValidPagePath(p);
 }
 
 function extractSection(content, re) {
@@ -95,9 +99,6 @@ export async function onRequestGet(context) {
     const editInner   = extractSection(content, EDIT_RE);
     const scriptInner = extractSection(content, SCRIPT_RE);
 
-    // content 为完整文件，向后兼容。style / editable / script 为
-    // 标记区段内的内容，has*Boundary 表示文件中是否存在对应标记。
-    // editable 在文件无编辑标记时回退为全文，用于纯 HTML 页面。
     return json({
       path: '/' + pagePath,
       content: content,
@@ -126,8 +127,6 @@ export async function onRequestPost(context) {
   const pagePath = String(body.path || '').trim().replace(/^\//, '');
   if (!isValidPath(pagePath)) return json({ error: '路径不合法' }, 400);
 
-  // 编辑摘要可选，写入 GitHub commit message，供历史面板展示。
-  // 长度上限 80 字符。
   const editSummary = typeof body.editSummary === 'string'
     ? body.editSummary.trim().slice(0, 80)
     : '';

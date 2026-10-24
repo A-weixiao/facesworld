@@ -5,22 +5,22 @@
 // 读取预计算的 backlinks.json，按 authorId 查询 D1 获取最新用户名。
 // 反链数据在页面变更时由 publish-draft / rename-page / move-page /
 // delete-page 异步重建，本接口不触发重算。
+//
+// 路径校验使用 isValidPagePath，覆盖根目录与所有子站前缀下的页面。
+// 反链仅对正式页面有意义，草稿不参与反链计算。
 
 import { json } from '../_lib/auth.js';
 import { getInstallationToken, getFileRaw } from '../_lib/github.js';
 import { cachedJson } from '../_lib/cache.js';
+import { isValidPagePath } from '../_lib/util.js';
 
 const CACHE_TTL = 30;
-
-function isValidPath(p) {
-  return /^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
-}
 
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const target = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
-  if (!isValidPath(target)) return json({ error: '路径不合法' }, 400);
+  if (!isValidPagePath(target)) return json({ error: '路径不合法' }, 400);
 
   const fullTarget = '/' + target;
   const cacheKey = '/api/backlinks?path=' + target;
@@ -41,9 +41,6 @@ export async function onRequestGet(context) {
       throw new Error(e.message || String(e));
     }
 
-    // 收集所有 authorId，去重后一次性查询当前用户名。
-    // backlinks.json 中仅存 authorId，用户名由本接口实时查询，
-    // 用户改名后无需重建反链。
     const authorIds = [];
     const seen = {};
     rawList.forEach(function(item) {
@@ -62,7 +59,6 @@ export async function onRequestGet(context) {
       } catch (e) {}
     }
 
-    // 无法查到用户名时 authorDeleted 置为 true，前端渲染为 de-registered
     const backlinks = rawList.map(function(item) {
       if (!item) return null;
       const id = (item.authorId != null) ? item.authorId : null;

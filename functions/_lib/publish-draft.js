@@ -9,22 +9,30 @@
 // 目标站由 drafts.target_site 决定。main 写根目录，其余写对应前缀
 // 目录（sandbox/、download/、admin/、other/）。编辑副本暂不支持
 // 子站——edit-copy 流程只从主站页面创建，target 恒为 main。
+//
+// 合法目标站列表来自 _lib/util.js 的 SUB_SITE_PREFIXES。drafts 表中的
+// target_site 在创建时已校验，但手动修改 D1 或异常数据仍可能产生非法
+// 值，发布时再次校验并回退至 main。
 
 import {
   getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile
 } from './github.js';
 import { getPage, upsertPage, scheduleMirror } from './pages.js';
 import { getDraft, deleteDraft, scheduleDraftsMirror } from './drafts.js';
-import { formatBeijingDate } from './util.js';
+import { formatBeijingDate, SUB_SITE_PREFIXES } from './util.js';
 import {
   cascadePushDown, renameSinglePage
 } from './page-rename.js';
 
+function resolveTargetSite(rawTarget) {
+  const t = String(rawTarget || 'main');
+  if (t === 'main') return 'main';
+  if (SUB_SITE_PREFIXES.indexOf(t) !== -1) return t;
+  console.warn('[publish-draft] 非法目标站，回退至 main:', t);
+  return 'main';
+}
+
 export async function publishDraft(env, token, draftPath, user, context) {
-  // 板式草稿走独立分支。仅匹配两种真实板式路径：
-  //   drafts/xxx.css.html   预览页
-  //   drafts/theme-xxx.html 展示页
-  // 普通草稿与编辑副本均不命中。
   if (/^drafts\/[a-z0-9-]+\.css\.html$/i.test(draftPath) ||
       /^drafts\/theme-[a-z0-9-]+\.html$/i.test(draftPath)) {
     return await publishTheme(env, token, draftPath, user, context);
@@ -33,8 +41,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
   const record = await getDraft(env, draftPath);
 
   if (!record) {
-    // 草稿记录缺失时可能是上次已发布完成（D1 记录已删）。检查目标
-    // 文件是否存在，以判断是否为部分成功的状态。
     const rawName = draftPath.replace(/^drafts\//, '');
     const editMatch = rawName.match(/^(.+)-edit-\d+\.html?$/i);
     const checkName = editMatch ? editMatch[1] + '.html' : rawName;
@@ -49,9 +55,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
           overwrite: !!editMatch
         };
       }
-      // 目标文件存在但 pages 表无记录，属部分成功状态。草稿记录已
-      // 不存在，无法恢复元数据（title / tags / author）。向调用方
-      // 返回明确的处理方向。
       throw new Error(
         '目标文件 ' + checkName + ' 已存在，但 pages 表缺少记录。' +
         '上次发布可能只完成了一半。请人工处理：' +
@@ -68,10 +71,8 @@ export async function publishDraft(env, token, draftPath, user, context) {
 
   const fileName = isEditCopy ? editMatch[1] + '.html' : rawName;
 
-  // 目标站由草稿记录决定。main 写根目录，其余写对应前缀。
-  // 编辑副本的 record.target 恒为 main——edit-copy 流程只从主站页面
-  // 创建，暂不支持子站。
-  const targetSite = record.target || 'main';
+  // 目标站由草稿记录决定。非法值回退至 main。
+  const targetSite = resolveTargetSite(record.target);
   const targetPrefix = (targetSite === 'main') ? '' : (targetSite + '/');
   const targetPath = targetPrefix + fileName;
   const targetFullPath = '/' + targetPath;
@@ -79,7 +80,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
   const targetMeta = await getFileMeta(token, targetPath);
   const draftContent = await getFileRaw(token, draftPath);
 
-  // 写入根目录或子站目录的 HTML 文件
   if (targetMeta) {
     if (draftContent === null) {
       // 草稿文件已被删除，视为写入已完成，跳过
@@ -91,7 +91,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
       if (targetContent === draftContent) {
         // 内容相同，跳过 putFile
       } else if (isEditCopy) {
-        // 编辑副本允许覆盖
         await putFile(
           token,
           targetPath,
@@ -113,13 +112,10 @@ export async function publishDraft(env, token, draftPath, user, context) {
     );
   }
 
-  // 写 pages 表
   if (isEditCopy && targetMeta) {
-    // 编辑副本保留原页面的元数据（author / authorId / date / coAuthors）
     const existingPage = await getPage(env, targetPath);
 
     if (existingPage) {
-      // 去掉"（编辑副本）"后缀
       let cleanTitle = String(record.title || '').replace(/（编辑副本）\s*$/, '');
       if (!cleanTitle) cleanTitle = existingPage.title || targetPath;
 
@@ -139,8 +135,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
         lastMovedAt: existingPage.lastMovedAt || 0
       });
     } else {
-      // 目标无 page 记录（异常状态）时按新建处理。以 authorId 查询
-      // 当前用户名，覆盖草稿快照。
       let currentAuthor2 = record.author;
       try {
         const uRow = await env.DB.prepare(
@@ -159,7 +153,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
       });
     }
   } else {
-    // 普通草稿：新建页面。以 authorId 查询当前用户名，覆盖快照。
     let currentAuthor = record.author;
     try {
       const uRow = await env.DB.prepare(
@@ -179,8 +172,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
       date: record.date || formatBeijingDate()
     });
 
-    // 迁移草稿评论至正式页面路径。仅普通草稿需要执行。
-    // 编辑副本的评论挂在自身路径下，不迁移。
     if (!isEditCopy) {
       try {
         const r = await env.DB.prepare(
@@ -197,8 +188,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
     }
   }
 
-  // 归档降级，仅普通草稿执行。编辑副本不触发：原页面本来就存在，
-  // 降级逻辑会与其归档产生冲突。
   if (!isEditCopy) {
     try {
       const trimmedPath = 'trimmed-' + targetPath;
@@ -214,7 +203,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
     }
   }
 
-  // 删除草稿文件
   try {
     const draftMeta = await getFileMeta(token, draftPath);
     if (draftMeta) {
@@ -224,12 +212,8 @@ export async function publishDraft(env, token, draftPath, user, context) {
     console.warn('[publish-draft] 删草稿文件失败:', e.message);
   }
 
-  // 删除草稿记录。此处位于所有 GitHub 操作之后——前面任一步失败时
-  // 草稿记录仍存在，重试可完整走完流程。若置于最前，会丢失"要发布
-  // 什么"的源数据。
   await deleteDraft(env, draftPath);
 
-  // 异步执行镜像与反链重建
   if (context) {
     scheduleMirror(token, env, context);
     scheduleDraftsMirror(token, env, context);
@@ -246,7 +230,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
     );
   }
 
-  // 通知关注者。仅新页面触发，编辑副本不通知。
   if (!isEditCopy && context && typeof context.waitUntil === 'function') {
     context.waitUntil((async function () {
       try {
@@ -257,7 +240,6 @@ export async function publishDraft(env, token, draftPath, user, context) {
         const ids = (followers.results || []).map(function (r) { return r.follower_id; });
         if (!ids.length) return;
 
-        // 排除作者本人
         const recipients = ids.filter(function (id) { return id !== user.id; });
         if (!recipients.length) return;
 
@@ -291,8 +273,6 @@ export async function getTokenForPublish(env) {
   return await getInstallationToken(env);
 }
 
-// 从 CSS 注释头解析板式元数据，格式：
-//   /* ... @theme-image: xxx ... */
 function parseThemeMeta(cssContent) {
   const meta = { image: '', category: '', desc: '', title: '', subtitle: '' };
   const re = /@theme-(image|category|desc|title|subtitle):\s*([^\n]*)/g;
@@ -303,9 +283,6 @@ function parseThemeMeta(cssContent) {
   return meta;
 }
 
-// 从草稿路径提取 themeId
-//   drafts/moonlight.css.html  → moonlight
-//   drafts/theme-moonlight     → moonlight
 function extractThemeId(draftPath) {
   const m = draftPath.match(/^drafts\/(?:theme-)?([a-z0-9-]+)(?:\.css)?\.html$/i);
   return m ? m[1] : null;
@@ -322,14 +299,12 @@ async function publishTheme(env, token, draftPath, user, context) {
   const cssFinalPath      = 'css/' + themeId + '.css';
   const showcaseFinalPath = 'theme-' + themeId + '.html';
 
-  // 1. 读取 CSS 草稿
   const cssContent = await getFileRaw(token, cssDraftPath);
   if (cssContent === null) throw new Error('找不到板式 CSS 文件');
 
   const meta = parseThemeMeta(cssContent);
   if (!meta.title) throw new Error('板式 CSS 缺少 @theme-title');
 
-  // 2. 写入 css/ 目录
   const cssMeta = await getFileMeta(token, cssFinalPath);
   if (cssMeta) {
     await putFile(token, cssFinalPath, cssContent,
@@ -339,7 +314,6 @@ async function publishTheme(env, token, draftPath, user, context) {
       'Publish theme css: ' + themeId + ' (by ' + user.username + ')');
   }
 
-  // 3. 读取展示页草稿，写入根目录
   const showcaseContent = await getFileRaw(token, showcaseDraftPath);
   if (showcaseContent === null) throw new Error('找不到板式展示页');
 
@@ -352,7 +326,6 @@ async function publishTheme(env, token, draftPath, user, context) {
       'Publish theme showcase: ' + themeId + ' (by ' + user.username + ')');
   }
 
-  // 4. 写 pages 表
   const tags = ['功能', '板式'];
   if (meta.category) tags.push(meta.category);
 
@@ -370,7 +343,6 @@ async function publishTheme(env, token, draftPath, user, context) {
     lastMovedAt: 0
   });
 
-  // 5. 删除三个草稿文件
   for (const p of [cssDraftPath, previewDraftPath, showcaseDraftPath]) {
     try {
       const m = await getFileMeta(token, p);
@@ -380,11 +352,9 @@ async function publishTheme(env, token, draftPath, user, context) {
     }
   }
 
-  // 6. 删除 drafts 表记录
   await deleteDraft(env, previewDraftPath);
   await deleteDraft(env, showcaseDraftPath);
 
-  // 7. 清除 draft_reviews 记录
   try {
     await env.DB.prepare(
       'DELETE FROM draft_reviews WHERE draft_path IN (?, ?)'
@@ -393,7 +363,6 @@ async function publishTheme(env, token, draftPath, user, context) {
     console.warn('[publish-theme] 清 draft_reviews 失败:', e.message);
   }
 
-  // 8. 异步镜像
   if (context) {
     scheduleMirror(token, env, context);
     scheduleDraftsMirror(token, env, context);

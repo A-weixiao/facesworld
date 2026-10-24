@@ -4,10 +4,13 @@
 //
 // 使用 Cloudflare Cache API 缓存，而非 cachedJson 工具，因为本接口
 // 返回 text/plain 而非 JSON。
+//
+// 路径校验使用 isValidPagePath，覆盖根目录与所有子站前缀下的页面。
 
 import {
   getInstallationToken, getFileRaw
 } from '../_lib/github.js';
+import { isValidPagePath } from '../_lib/util.js';
 
 const CACHE_TTL = 60;
 
@@ -16,7 +19,7 @@ export async function onRequestGet(context) {
   const url = new URL(request.url);
   const pagePath = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
 
-  if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
+  if (!isValidPagePath(pagePath)) {
     return new Response('非法路径', {
       status: 400,
       headers: { 'Content-Type': 'text/plain; charset=utf-8' }

@@ -345,6 +345,7 @@ ${user.is_owner ? `        <div class="settings-section">
   <script src="/js/page-actions/tags.js"></script>
   <script src="/js/page-actions/rename.js"></script>
   <script src="/js/page-actions/history.js"></script>
+  <script src="/js/boot.js" data-preset="user"></script>
   <script>window.fw = window.fw || {}; window.fw.userPageData = ${JSON.stringify({
     username: user.username,
     userId: user.id,

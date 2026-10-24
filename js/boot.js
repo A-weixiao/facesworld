@@ -1,0 +1,143 @@
+// 前端模块统一加载入口
+// 依赖：无
+//
+// 使用方式：
+//   在 HTML 底部写一行：
+//     <script src="/js/boot.js"></script>                  默认 base 预设
+//     <script src="/js/boot.js" data-preset="page"></script>
+//
+// 预设列表见下方 PRESETS。新增模块时只需在对应预设数组中追加一行。
+//
+// 加载机制：
+//   使用 document.write 同步插入 script 标签。document.write 在当前
+//   script 执行期间的解析阶段调用时，插入的脚本会按顺序同步加载执行。
+//   因此 boot.js 之后的内联脚本可以访问前面模块挂载的全局对象。
+//
+//   不使用异步加载的原因：内联脚本依赖 fw.ui 等全局对象同步可用。
+//   异步加载需要把内联脚本包裹进 then()，改动面较大。
+//
+// 注意：本文件必须同步引用，不得加 async 或 defer 属性。加 async 会
+// 导致 document.write 失效。
+
+(function() {
+  'use strict';
+
+  // ============================================================
+  // 基础模块
+  // ============================================================
+  //
+  // 所有页面共用。加载顺序即依赖顺序：
+  //   core.js        定义 window.fw
+  //   layout-sites.js  定义 window.fwSites
+  //   layout.js      依赖 fw.esc / fw.isNarrowViewport / fwSites
+  //   content.js     独立
+  //   account.js     依赖 fw.esc
+
+  var BASE = [
+    '/js/core.js',
+    '/js/layout-sites.js',
+    '/js/layout.js',
+    '/js/content.js',
+    '/js/account.js'
+  ];
+
+  // ============================================================
+  // 页面底部工具卡片的子模块
+  // ============================================================
+  //
+  // 顺序固定：主入口先执行并完成 fetch，子模块依次注册到
+  // window.fw.pageActions。fetch 返回时调用各子模块的 register。
+
+  var PAGE_ACTIONS = [
+    '/js/page-actions.js',
+    '/js/page-actions/author.js',
+    '/js/page-actions/source.js',
+    '/js/page-actions/rating.js',
+    '/js/page-actions/tags.js',
+    '/js/page-actions/rename.js',
+    '/js/page-actions/history.js'
+  ];
+
+  // ============================================================
+  // 预设
+  // ============================================================
+
+  var PRESETS = {
+
+    // 仅基础模块。不含工具卡片。适用于不需要评分、评论等交互的页面。
+    base: BASE,
+
+    // 绝大多数页面的默认预设。含工具卡片。
+    page: BASE.concat(PAGE_ACTIONS),
+
+    // 总览列表页。额外加载 list-page.js。
+    'page-list': BASE.concat(PAGE_ACTIONS, [
+      '/js/list-page.js'
+    ]),
+
+    // 主站首页。额外加载 spa.js。
+    'page-spa': BASE.concat(PAGE_ACTIONS, [
+      '/js/spa.js'
+    ]),
+
+    // 评论区。额外加载 Markdown 渲染依赖。
+    forum: BASE.concat(PAGE_ACTIONS, [
+      '/js/vendor/marked.min.js',
+      '/js/vendor/purify.min.js'
+    ]),
+
+    // 审核页。与 page 相同，审核逻辑在 HTML 内联脚本中实现。
+    review: BASE.concat(PAGE_ACTIONS),
+
+    // 用户主页。额外加载 user-page.js。
+    user: BASE.concat(PAGE_ACTIONS, [
+      '/js/user-page.js'
+    ]),
+
+    // 沙盒站主页。额外加载新建表单逻辑。
+    'sandbox-home': BASE.concat(PAGE_ACTIONS, [
+      '/js/sandbox-home.js'
+    ]),
+
+    // 沙盒站草稿列表。额外加载草稿列表逻辑。
+    sandbox: BASE.concat(PAGE_ACTIONS, [
+      '/js/sandbox.js'
+    ]),
+    // 板式预览页。额外加载板式编辑器。
+    'theme-preview': BASE.concat(PAGE_ACTIONS, [
+      '/js/theme-editor.js'
+    ]),
+  };
+
+  // ============================================================
+  // 读取预设
+  // ============================================================
+
+  // currentScript 在现代浏览器中返回当前执行中的 script 元素。
+  // 旧浏览器无此属性时回退至最后一个 script 标签——boot.js 执行时
+  // 它通常即为最后一个。
+  var script = document.currentScript;
+  if (!script) {
+    var scripts = document.getElementsByTagName('script');
+    script = scripts[scripts.length - 1];
+  }
+
+  var preset = (script && script.getAttribute('data-preset')) || 'base';
+  var modules = PRESETS[preset];
+
+  if (!modules) {
+    // 未知预设名：回退至 base 并打印警告，避免页面空白
+    console.warn('[boot] 未知预设 "' + preset + '"，使用 base');
+    modules = PRESETS.base;
+  }
+
+  // ============================================================
+  // 同步插入
+  // ============================================================
+
+  // 结尾的 <\/script> 用于防止 HTML 解析器把本字符串当作脚本结束
+  // 标签。在 <script> 内部直接写 </script> 会提前截断脚本。
+  for (var i = 0; i < modules.length; i++) {
+    document.write('<script src="' + modules[i] + '"><\/script>');
+  }
+})();

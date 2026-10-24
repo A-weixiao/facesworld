@@ -84,3 +84,89 @@ export function formatBeijingDay(input) {
     '-' + pad2(shifted.getUTCMonth() + 1) +
     '-' + pad2(shifted.getUTCDate());
 }
+
+// 路径校验
+//
+// 子站前缀在此统一维护。新增子站时，仅需在 SUB_SITE_PREFIXES 中
+// 追加前缀名，所有调用方自动适配。
+//
+// 注意：新增子站时还需要在下面两处追加对应配置，否则子站虽可访问，
+// 但无法被识别或渲染导航：
+//   functions/_middleware.js  的 SUB_SITES
+//   js/layout-sites.js        的 window.fwSites
+export const SUB_SITE_PREFIXES = ['sandbox', 'download', 'admin', 'other'];
+
+// 构造前缀匹配段。prefixes 为空时返回空串。
+// 返回形如 '(?:sandbox\/|download\/)?' 的字符串。
+function buildPrefixPattern(prefixes) {
+  if (!prefixes || prefixes.length === 0) return '';
+  const escaped = prefixes.map(function(p) {
+    return p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  });
+  return '(?:' + escaped.join('\\/|') + '\\/)?';
+}
+
+// 正式页面路径：根目录或任一子站前缀下的 .html
+//
+// 匹配示例：
+//   xxx.html           ✓
+//   sandbox/xxx.html   ✓
+//   download/xxx.html  ✓
+//   drafts/xxx.html    ✗（草稿不属于正式页面）
+export const PAGE_PATH_RE = new RegExp(
+  '^' + buildPrefixPattern(SUB_SITE_PREFIXES) + '[a-zA-Z0-9_\\-\\.]+\\.html?$'
+);
+
+export function isValidPagePath(p) {
+  if (typeof p !== 'string') return false;
+  return PAGE_PATH_RE.test(p);
+}
+
+// 根目录页面路径：不含任何子站前缀。
+// 用于只对根目录页面生效的场景，如编辑副本创建。
+export const ROOT_PAGE_PATH_RE = /^[a-zA-Z0-9_\-\.]+\.html?$/;
+
+export function isValidRootPagePath(p) {
+  if (typeof p !== 'string') return false;
+  return ROOT_PAGE_PATH_RE.test(p);
+}
+
+// 评论路径：正式页面路径 + 草稿路径
+//
+// 评论可挂在正式页面（含子站）或草稿上，因此判定范围比
+// isValidPagePath 更宽。
+export const COMMENT_PATH_RE = new RegExp(
+  '^' + buildPrefixPattern(['drafts'].concat(SUB_SITE_PREFIXES)) +
+  '[a-zA-Z0-9_\\-\\.]+\\.html?$'
+);
+
+export function isValidCommentPath(p) {
+  if (typeof p !== 'string') return false;
+  return COMMENT_PATH_RE.test(p);
+}
+
+// 草稿路径：drafts/ 下的普通草稿、板式预览页、板式展示页。
+// 允许的形态：
+//   drafts/xxx.html
+//   drafts/xxx.css.html
+//   drafts/theme-xxx.html
+export const DRAFT_PATH_RE = /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/;
+
+export function isValidDraftPath(p) {
+  if (typeof p !== 'string') return false;
+  return DRAFT_PATH_RE.test(p);
+}
+
+// 编辑副本路径判断
+//
+// 编辑副本用于临时改动，评论与评分应在原页面进行。
+export function isEditCopyPath(p) {
+  if (typeof p !== 'string') return false;
+  return /^drafts\/.+?-edit-[a-z0-9]+\.html?$/i.test(p);
+}
+
+// 是否位于 sandbox/ 目录下
+export function isSandboxPath(p) {
+  if (typeof p !== 'string') return false;
+  return p.indexOf('sandbox/') === 0;
+}

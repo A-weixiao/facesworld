@@ -2,17 +2,14 @@
 // POST /api/page-ratings  { path, rating }   rating: 1 / -1 / 0 / null（取消）
 // 权限：GET 公开；POST 需登录
 //
-// 支持路径：根目录、sandbox/、download/、admin/、other/。
-// 草稿页（drafts/）不支持评分——评分不会随发布迁移至正式页面，
-// 会产生孤儿记录。
+// 支持路径：根目录与所有已登记的子站前缀（见 _lib/util.js 的
+// SUB_SITE_PREFIXES）。草稿页（drafts/）不支持评分——评分不会随发布
+// 迁移至正式页面，会产生孤儿记录。
 
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 import { getPage } from '../_lib/pages.js';
-
-function isValidPath(p) {
-  return /^(?:sandbox\/|download\/|admin\/|other\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
-}
+import { isValidPagePath } from '../_lib/util.js';
 
 async function loadRatings(env, fullPath) {
   const agg = await env.DB.prepare(
@@ -53,17 +50,12 @@ export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const path = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
-  if (!isValidPath(path)) return json({ error: '路径不合法' }, 400);
+  if (!isValidPagePath(path)) return json({ error: '路径不合法' }, 400);
   const fullPath = '/' + path;
 
   try {
     const data = await loadRatings(env, fullPath);
 
-    // myRating 语义：
-    //   null  从未评分
-    //   1     评了 +1
-    //   0     评了 0（✕）
-    //  -1     评了 -1
     let myRating = null;
     const user = await getUserFromRequest(request, env);
     if (user) {
@@ -95,12 +87,9 @@ export async function onRequestPost(context) {
   const body = b.body;
 
   const path = (body.path || '').trim().replace(/^\//, '');
-  if (!isValidPath(path)) return json({ error: '路径不合法' }, 400);
+  if (!isValidPagePath(path)) return json({ error: '路径不合法' }, 400);
   const fullPath = '/' + path;
 
-  // rating 取值：
-  //   null / undefined   取消评分（删除记录）
-  //   1 / 0 / -1         设置评分（0 是有效评分，不是取消）
   const ratingRaw = body.rating;
   let rating;
   if (ratingRaw === null || ratingRaw === undefined) {
@@ -120,7 +109,6 @@ export async function onRequestPost(context) {
     } else {
       const now = Date.now();
 
-      // 仅"首次评分"发送通知
       const existing = await env.DB.prepare(
         'SELECT rating FROM page_ratings WHERE path = ? AND user_id = ?'
       ).bind(fullPath, user.id).first();
@@ -131,8 +119,6 @@ export async function onRequestPost(context) {
         'ON CONFLICT(path, user_id) DO UPDATE SET rating = excluded.rating, updated_at = excluded.updated_at'
       ).bind(fullPath, user.id, rating, now, now).run();
 
-      // 通知条件：首次评分，且评分非中性（0）。
-      // 评 0 是"表态但无倾向"，不应惊动作者。
       if (!existing && (rating === 1 || rating === -1)) {
         try {
           const page = await getPage(env, path);

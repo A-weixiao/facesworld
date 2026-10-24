@@ -5,7 +5,7 @@
 
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
-import { formatBeijingDate } from '../_lib/util.js';
+import { formatBeijingDate, isValidCommentPath, isEditCopyPath } from '../_lib/util.js';
 import { getPage } from '../_lib/pages.js';
 
 const MAX_LENGTH = 2000;
@@ -17,21 +17,12 @@ const RATE_MAX = 3;
 // 与消息写入。20 为性能边界，正常协作场景远低于此值。
 const MAX_MENTION_NOTIFY = 20;
 
-// 编辑副本用于临时改动，评论应在原页面进行
-function isEditCopyPath(p) {
-  return /^drafts\/.+?-edit-[a-z0-9]+\.html?$/i.test(p);
-}
-
 function genId() {
   return 'c-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
 }
 
 function normalizePath(p) {
   return String(p || '').trim().replace(/^\//, '');
-}
-
-function isValidPath(p) {
-  return /^(?:drafts\/|sandbox\/|download\/|admin\/|other\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
 }
 
 // 从评论内容提取 @ 提及，去重后最多返回 MAX_MENTION_NOTIFY 个用户名
@@ -94,7 +85,7 @@ export async function onRequestGet(context) {
   const url = new URL(request.url);
   const path = normalizePath(url.searchParams.get('path') || '');
 
-  if (!isValidPath(path)) {
+  if (!isValidCommentPath(path)) {
     return json({ error: '路径不合法' }, 400);
   }
 
@@ -105,12 +96,9 @@ export async function onRequestGet(context) {
   try {
     const fullPath = '/' + path;
 
-    // 公开接口。未登录时将 user.id 置为 0，使 liked_by_me 恒为 false，
-    // 无需额外分支。
     const user = await getUserFromRequest(request, env);
     const viewerId = user ? user.id : 0;
 
-    // 一次性取回评论及其当前用户的点赞状态，避免逐条查询。
     const rows = await env.DB.prepare(
       'SELECT c.id, c.parent_id, c.author_id, c.author, c.content, ' +
       '       c.created_at, c.date_str, c.like_count, ' +
@@ -160,7 +148,7 @@ export async function onRequestPost(context) {
   const content = String(body.content || '').trim();
   const parentId = String(body.parentId || '').trim() || null;
 
-  if (!isValidPath(path)) return json({ error: '路径不合法' }, 400);
+  if (!isValidCommentPath(path)) return json({ error: '路径不合法' }, 400);
   if (!content) return json({ error: '内容不能为空' }, 400);
   if (isEditCopyPath(path)) {
     return json({ error: '编辑副本不支持讨论，请到原页面留言' }, 400);
@@ -173,8 +161,6 @@ export async function onRequestPost(context) {
   const now = Date.now();
 
   try {
-    // 回复层数上限：顶层评论为第 0 层，向下最多至第 4 层。
-    // 从 parentId 向上追溯，追溯至 null 时说明该父评论深度合法。
     if (parentId) {
       const MAX_DEPTH = 4;
       let cur = parentId;
@@ -206,9 +192,6 @@ export async function onRequestPost(context) {
       likedByMe: false
     };
 
-    // 频率检查与插入合并为单条 SQL。D1 的写操作串行执行，并发请求
-    // 不会突破限制。INSERT ... SELECT ... WHERE 实现条件插入：
-    // WHERE 不成立时插入 0 行，meta.changes === 0 即判定为限流。
     const insertResult = await env.DB.prepare(
       'INSERT INTO forum_comments (id, path, parent_id, author_id, author, content, created_at, date_str, like_count) ' +
       'SELECT ?, ?, ?, ?, ?, ?, ?, ?, 0 ' +
@@ -226,7 +209,6 @@ export async function onRequestPost(context) {
       return json({ error: '发言过快，请稍后再试' }, 429);
     }
 
-    // @ 提及通知。单条通知失败不影响主流程。
     try {
       const mentions = extractMentions(content);
       if (mentions.length) {
@@ -258,8 +240,6 @@ export async function onRequestPost(context) {
       console.warn('[forum] @ 通知失败:', e.message);
     }
 
-    // 回复通知：通知被回复评论的作者。若 @ 提及中已包含该作者，
-    // 则视为已在 @ 通知中送达，此处跳过以免重复打扰。
     if (parentId) {
       try {
         const parentAuthor = await env.DB.prepare(
@@ -268,9 +248,6 @@ export async function onRequestPost(context) {
 
         if (parentAuthor && parentAuthor.author_id !== user.id) {
           const mentions = extractMentions(content);
-          // 以 authorId 查询当前用户名，而非使用 parentAuthor.author 快照。
-          // 评论作者改名后快照名与当前名不一致，会导致 @ 判断失效，进而
-          // 同时发出"回复通知"与"@ 通知"，重复打扰。
           let parentUsername = parentAuthor.author || '';
           try {
             const pRow = await env.DB.prepare(
@@ -300,8 +277,6 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 顶级评论通知：通知页面作者。若 @ 提及中已包含页面作者，
-    // 则视为已送达，此处跳过。
     if (!parentId) {
       try {
         const page = await getPage(env, path);
@@ -356,7 +331,7 @@ export async function onRequestDelete(context) {
   const path = normalizePath(body.path || '');
   const id = String(body.id || '').trim();
 
-  if (!isValidPath(path)) return json({ error: '路径不合法' }, 400);
+  if (!isValidCommentPath(path)) return json({ error: '路径不合法' }, 400);
   if (!id) return json({ error: '缺少评论 ID' }, 400);
 
   const fullPath = '/' + path;
@@ -377,7 +352,6 @@ export async function onRequestDelete(context) {
       return json({ error: '只有评论作者、管理员或站长可以删除' }, 403);
     }
 
-    // 删除频率限制。管理员放宽至每分钟 30 次。
     const now = Date.now();
     const limitWindow = 60 * 1000;
     const limitMax = isModerator ? 30 : 5;
@@ -393,8 +367,6 @@ export async function onRequestDelete(context) {
       }, 429);
     }
 
-    // 以 SQLite 递归 CTE 一次取回整棵子树（含自身），避免在应用层
-    // 逐层递归查询。
     const descRes = await env.DB.prepare(
       'WITH RECURSIVE descendants(id) AS (' +
       '  SELECT id FROM forum_comments WHERE id = ?' +
@@ -407,8 +379,6 @@ export async function onRequestDelete(context) {
     const toDelete = (descRes.results || []).map(function(r) { return r.id; });
 
     const placeholders = toDelete.map(function() { return '?'; }).join(',');
-    // 以 batch 保证原子性。两条独立 .run() 时若第二条失败，会在
-    // forum_likes 中留下指向已删除评论的孤儿记录。
     await env.DB.batch([
       env.DB.prepare(
         'DELETE FROM forum_likes WHERE comment_id IN (' + placeholders + ')'
@@ -418,7 +388,6 @@ export async function onRequestDelete(context) {
       ).bind(...toDelete)
     ]);
 
-    // 删除日志：每次删除操作记一条，不按子评论数量放大。
     try {
       await env.DB.prepare(
         'INSERT INTO forum_delete_log (user_id, deleted_at) VALUES (?, ?)'
