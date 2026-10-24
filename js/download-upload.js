@@ -31,8 +31,9 @@
 
   // 渲染手动模式表单
   function renderManualForm() {
-    formManual.innerHTML = `      <div style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-muted);">
-        发布前请务必阅读 <a href="/download/faq.html" target="_blank" style="color: var(--text-link); text-decoration: underline;">《发布规范与常见问题》</a>，以免上传失败。
+    formManual.innerHTML = `      <div style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; background: var(--bg-card); padding: 12px; border-radius: 4px;">
+        发布前请务必阅读 <a href="/download/faq.html" target="_blank" style="color: var(--text-link); text-decoration: underline;">《发布规范与常见问题》</a>，以免上传失败。<br>
+        <strong style="color: #e05050;">合规提示：</strong>请确保您上传的软件、源代码或插件拥有合法的分发权利，且未违反其原始开源许可证（如 GPL、MIT）。因违规分发引发的侵权纠纷，由上传者自行承担全部法律责任。
       </div>
 
       <div class="settings-section">

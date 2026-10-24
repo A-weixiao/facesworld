@@ -122,30 +122,17 @@
 
         <p><strong>2.2 您使用服务时自动收集的信息</strong></p>
 
+        <p>本站秉持“数据最小化”原则，<strong>不收集您的真实姓名、手机号、邮箱地址等个人身份信息</strong>。注册时仅要求提供自定义的用户名与密码。</p>
+
         <ul>
           <li>
-            <strong>会话信息</strong>：登录状态通过 Cookie（名称为 <code>sid</code>）维持。该 Cookie 为 HTTP Only、Secure、SameSite=Lax，有效期为 <strong>30 天</strong>。会话令牌使用加密随机数生成，存储于 Cloudflare D1 数据库。
+            <strong>会话信息</strong>：登录状态通过 Cookie（名称为 <code>sid</code>）维持。该 Cookie 为 HTTP Only、Secure、SameSite=Lax，有效期为 <strong>30 天</strong>。
           </li>
           <li>
-            <strong>IP 地址</strong>：在您访问本站时，我们的托管服务商 Cloudflare 可能记录您的 IP 地址，用于安全防护、速率限制和流量分析。本站不主动存储 IP 地址，仅在以下场景中临时使用：
-            <ul>
-              <li>登录、注册、评论、上传等操作的速率限制，记录操作时间与计数，用于区分来源；</li>
-              <li>人机验证（Cloudflare Turnstile）过程中，作为验证参数发送给 Cloudflare。</li>
-            </ul>
+            <strong>IP 地址与安全日志</strong>：为履行《网络安全法》规定的安全保护义务，Cloudflare 可能记录您的 IP 地址、操作时间，用于防范网络攻击、限流及系统排错。日志留存时间不少于 6 个月，仅用于安全审计，绝不用于商业分析。
           </li>
           <li>
-            <strong>设备信息</strong>：浏览器类型、操作系统版本、屏幕尺寸等基础信息由 Cloudflare 的匿名分析功能自动采集，用于评估服务可用性与优化用户体验。
-          </li>
-          <li>
-            <strong>操作日志</strong>：
-            <ul>
-              <li>最后活跃时间（最后访问本站在线服务的时间，每次最多每 30 分钟更新一次）；</li>
-              <li>评论删除日志（用于限速，不记录被删内容）；</li>
-              <li>上传日志（记录上传的图片路径与时间，用于清理孤儿图片）。</li>
-            </ul>
-          </li>
-          <li>
-            <strong>错误诊断信息</strong>：在服务端异常时，可能记录错误堆栈与请求上下文（不包含您的密码、会话令牌等敏感信息）。
+            <strong>操作记录</strong>：包括最后活跃时间、评论删除日志（用于限速）、以及上传文件的记录。这些数据用于维护站内秩序。
           </li>
         </ul>
 

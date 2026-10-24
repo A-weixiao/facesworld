@@ -133,6 +133,14 @@
 
     container.innerHTML = html;
 
+    // 追加版权投诉入口
+    const footerNotice = document.createElement('div');
+    footerNotice.style = 'margin-top: 40px; padding-top: 20px; border-top: 1px dashed var(--border-light); font-size: 0.8rem; color: var(--text-muted); text-align: center;';
+    footerNotice.innerHTML = `
+      本资源由用户提供，本站仅提供存储与展示。若该资源侵犯了您的权益，请<a href="/privacy#版权投诉" style="color:var(--text-link);">联系我们</a>，我们将依法核实并处理。
+    `;
+    container.appendChild(footerNotice);
+
     const updateBtn = document.getElementById('btnUpdateDl');
     if (updateBtn) {
       updateBtn.onclick = async () => {
