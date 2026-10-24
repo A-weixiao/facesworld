@@ -1,5 +1,8 @@
 // GET /api/users-list —— 全站用户公开信息
-// Cache 60 秒
+// 权限：公开
+// Cache: 60 秒
+//
+// 返回所有用户的基本信息，供用户搜索页与角色展示使用。
 
 import { cachedJson } from '../_lib/cache.js';
 

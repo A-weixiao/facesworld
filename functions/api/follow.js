@@ -1,10 +1,10 @@
-// GET  /api/follow?targetId=123
-//   返回 { isFollowing, followerCount, followingCount }
-//   targetId 是"被查看的用户"
-//   isFollowing 指"我是否关注了 ta"
+// GET  /api/follow?targetId=123   查询关注状态与关注计数
+// POST /api/follow  { targetId, action: 'follow' | 'unfollow' }   关注或取关
+// 权限：GET 公开；POST 需登录
 //
-// POST /api/follow  { targetId, action: 'follow' | 'unfollow' }
-//   关注 / 取关
+// targetId 为被查看的用户 ID。
+// isFollowing 表示"当前登录用户是否关注了 targetId 对应用户"。
+// 未登录时 isFollowing 恒为 false，其他字段正常返回。
 
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
 
@@ -92,7 +92,6 @@ export async function onRequestPost(context) {
       ).bind(user.id, targetId).run();
     }
 
-    // 返回最新计数
     const followerCount = await env.DB.prepare(
       'SELECT COUNT(*) AS c FROM user_follows WHERE followee_id = ?'
     ).bind(targetId).first();

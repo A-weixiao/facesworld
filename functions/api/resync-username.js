@@ -1,8 +1,10 @@
 // POST /api/resync-username  { username }
-// 站长专用：手动把 pages / drafts / forum_comments 里的 author 快照刷成新名
+// 权限：仅站长
+// 用途：将 pages / drafts / forum_comments 中 author 字段的历史快照
+//       更新为指定用户的当前用户名
 //
-// 正常改名流程不需要它 —— 前端用 authorId 查 D1 取当前名。
-// 此接口只用于历史数据清理和排查问题。
+// 正常改名流程不依赖本接口。前端渲染时以 authorId 查询 D1 获取当前
+// 用户名，author 字段仅作历史快照。本接口用于历史数据清理与问题排查。
 
 import { json, requireOwner, readJsonBody } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
@@ -34,7 +36,7 @@ export async function onRequestPost(context) {
   let draftsChanged = 0;
   let commentsChanged = 0;
 
-  // pages：authorId 匹配的 author 改成当前名字；coAuthors 里的 id 也同步
+  // 同步 pages 表。author 与 coAuthors 中的 name 均需更新。
   try {
     const allPages = await listPages(env);
     for (let i = 0; i < allPages.length; i++) {
@@ -61,7 +63,7 @@ export async function onRequestPost(context) {
     return json({ error: 'pages 同步失败：' + e.message, partial: true }, 500);
   }
 
-  // drafts 表
+  // 同步 drafts 表。变更后异步镜像 drafts.json。
   try {
     const allDrafts = await listDrafts(env);
     let draftsAny = false;
@@ -81,7 +83,7 @@ export async function onRequestPost(context) {
     console.warn('[resync] drafts 同步失败:', e.message);
   }
 
-  // forum_comments
+  // 同步 forum_comments 表。一条 UPDATE 覆盖全部记录。
   try {
     const res = await env.DB.prepare(
       'UPDATE forum_comments SET author = ? WHERE author_id = ?'

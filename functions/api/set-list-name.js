@@ -1,5 +1,12 @@
 // POST /api/set-list-name  { list, path, name }
-// 给总览页面的条目起名/改名（如 regions.html 里 "Region =) -1 - XXX" 的 XXX）
+// 权限：登录用户
+// 用途：为总览页条目设置显示名（如 regions.html 中
+//       "Region =) -1 - XXX" 的 XXX）
+//
+// name 为空时删除该条记录，恢复默认的 [No Data] 展示。
+//
+// 当前 list-page.js 已改为从页面 title 读取显示名，不再依赖
+// list-names.json。本接口保留以兼容旧链接与外部调用。
 
 import { json, requireLogin, readJsonBody, formatJsonArray } from '../_lib/auth.js';
 import {
@@ -9,7 +16,7 @@ import { getPage } from '../_lib/pages.js';
 
 const NAMES_FILE = 'json/list-names.json';
 
-// 允许的总览列表白名单。以后加生物、事件等，在这里加一行即可
+// 允许的列表白名单。新增总览列表时在此追加一行。
 const ALLOWED_LISTS = {
   regions: 1,
   entities: 1,
@@ -37,7 +44,7 @@ export async function onRequestPost(context) {
     return json({ error: '未知的列表：' + list }, 400);
   }
 
-  // 去掉可能的 .html 后缀再统一补
+  // 去掉可能的 .html 后缀后统一补全
   rawPath = rawPath.replace(/\.html?$/i, '');
   if (!rawPath || !/^[a-zA-Z0-9_\-\.]+$/.test(rawPath)) {
     return json({ error: '文件名格式不正确' }, 400);
@@ -45,7 +52,7 @@ export async function onRequestPost(context) {
   const fullPath = '/' + rawPath + '.html';
   const barePath = rawPath + '.html';
 
-  // name 为空 → 删除该条记录（恢复 [No Data]）；非空 → 新建/覆盖
+  // name 为空时删除记录；非空时新建或覆盖
   if (name.length > MAX_NAME_LENGTH) {
     return json({ error: '名称不能超过 ' + MAX_NAME_LENGTH + ' 个字符' }, 400);
   }
@@ -53,7 +60,7 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    // 确保页面在 D1 里存在（沙盒站草稿不算）
+    // 确认页面已存在于 D1。沙盒草稿不计入总览。
     const record = await getPage(env, barePath);
     if (!record) {
       return json({ error: '页面 /' + barePath + ' 尚未创建，请先在沙盒站发布该页面' }, 404);
@@ -81,7 +88,7 @@ export async function onRequestPost(context) {
           }
         }
         if (found) {
-          if (found.name === name) return null;   // 名字没变，跳过写
+          if (found.name === name) return null;   // 名称未变，跳过写入
           found.name = name;
         } else {
           arr.push({ list: list, path: fullPath, name: name });

@@ -1,7 +1,9 @@
-// GET /api/sandbox-stats
-// 沙盒站主页用。返回：
-//   my     —— 当前用户自己的统计（未登录为 null）
-//   recent —— 全站最近更新的草稿（10 条）
+// GET /api/sandbox-stats —— 沙盒站首页使用的统计
+// 权限：公开
+//
+// 返回两部分：
+//   my      当前登录用户的个人统计。未登录时为 null
+//   recent  全站最近更新的 10 条草稿
 
 import { json, getUserFromRequest } from '../_lib/auth.js';
 
@@ -12,6 +14,7 @@ export async function onRequestGet(context) {
   try {
     let my = null;
     if (user) {
+      // 按状态分组统计草稿数
       const draftsRes = await env.DB.prepare(
         'SELECT status, COUNT(*) AS c FROM drafts WHERE author_id = ? GROUP BY status'
       ).bind(user.id).all();
@@ -24,6 +27,7 @@ export async function onRequestGet(context) {
         total += row.c;
       });
 
+      // 已发布至 pages 表的数量
       const pubRes = await env.DB.prepare(
         'SELECT COUNT(*) AS c FROM pages WHERE author_id = ?'
       ).bind(user.id).first();
@@ -39,7 +43,7 @@ export async function onRequestGet(context) {
       };
     }
 
-    // 最近更新的草稿（全站）
+    // 全站最近更新的 10 条草稿
     const recentRes = await env.DB.prepare(
       'SELECT path, title, author, author_id, date, status FROM drafts ORDER BY date DESC LIMIT 10'
     ).all();

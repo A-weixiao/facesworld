@@ -1,5 +1,8 @@
 // POST /api/set-trusted  { targetId, trusted }
-// 仅站长可调用
+// 权限：仅站长
+// 用途：标记或取消标记用户为"被信任"
+//
+// 被信任用户修改个人简介时可绕过 HTML 与 CSS 白名单过滤。
 
 import { json, requireOwner, readJsonBody } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';

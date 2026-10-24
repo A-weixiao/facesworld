@@ -1,9 +1,12 @@
 // POST /api/delete-page  { path }
-// /xxx 或 xxx.html    → 删除正式页面（仅站长）
-// drafts/xxx          → 删除草稿（作者本人或站长）
+// 权限：正式页面仅站长；草稿为作者本人或站长
 //
-// 正式页面：HTML + pages + 评论 + 点赞 + 评分 + list-names
-// 草稿：drafts/ HTML 文件 + drafts 表 + 镜像
+// 路径说明：
+//   xxx.html   删除正式页面（HTML 文件、pages 表记录、评论、点赞、评分）
+//   drafts/xxx 删除草稿（HTML 文件、drafts 表记录、关联评论与审核记录）
+//
+// 删除顺序：先删 D1（原子级联），再删 GitHub 文件。
+// 反向顺序会在 D1 失败时留下"记录还在、文件已删"的孤儿状态。
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';
@@ -35,7 +38,7 @@ export async function onRequestPost(context) {
   try {
     const token = await getInstallationToken(env);
 
-    // ========== 删除草稿 ==========
+    // 删除草稿
     if (isDraft) {
       const record = await getDraft(env, rawPath);
       if (!record) return json({ error: '找不到该草稿' }, 404);
@@ -61,6 +64,7 @@ export async function onRequestPost(context) {
 
       await deleteDraft(env, rawPath);
 
+      // 清理草稿关联数据：审核记录、评论与点赞
       const fullDraftPath = '/' + rawPath;
       try {
         await env.DB.batch([
@@ -81,7 +85,7 @@ export async function onRequestPost(context) {
       return json({ success: true, deleted: rawPath, type: 'draft' });
     }
 
-    // ========== 删除正式页面 —— 仅站长 ==========
+    // 删除正式页面，仅站长
     if (!user.is_owner) {
       return json({ error: '只有站长可以删除页面' }, 403);
     }
@@ -92,14 +96,10 @@ export async function onRequestPost(context) {
 
     const fullPath = '/' + pagePath;
 
-    // 先删 D1（原子级联）—— D1 失败会整体回滚，不会留下半删状态。
-    // 反过来的话（先删 GitHub 文件），D1 失败会留下"记录还在、文件没了"的孤儿。
-    //
-    // batch 内部的顺序：
-    //   1. 先删 forum_likes（引用方）再删 forum_comments（被引用方）
-    //   2. 最后删 pages / page_ratings
-    // SQLite 默认 FK 关闭，顺序其实无所谓；但保留"先删引用方"的写法，
-    // 未来若启用 FK 约束也不需要调整。
+    // 先删 D1：batch 内部为事务性操作，失败会整体回滚，不会留下半删状态。
+    // batch 内顺序：先删引用方 forum_likes，再删被引用方 forum_comments，
+    // 最后删 pages 与 page_ratings。SQLite 默认关闭外键约束，该顺序并非
+    // 必需，但保留"先删引用方"的写法，未来启用外键时无需调整。
     await env.DB.batch([
       env.DB.prepare('DELETE FROM pages WHERE path = ?').bind(fullPath),
       env.DB.prepare(
@@ -111,9 +111,8 @@ export async function onRequestPost(context) {
       env.DB.prepare('DELETE FROM page_ratings WHERE path = ?').bind(fullPath)
     ]);
 
-    // D1 已成功 → 再删 GitHub 文件。
-    // 这步失败会留下孤儿 HTML（无害，占点仓库空间），
-    // 记一条日志以便后续手动清理。
+    // D1 已成功后再删 GitHub 文件。失败时仅留下一个孤儿 HTML，
+    // 无害，仅占用仓库空间，记录一条日志便于后续清理。
     const fileMeta = await getFileMeta(token, pagePath);
     if (fileMeta) {
       try {

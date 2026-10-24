@@ -1,5 +1,6 @@
 // POST /api/set-admin  { username, admin }
-// 仅站长可调用
+// 权限：仅站长
+// 用途：任命或撤销管理员
 
 import { json, requireOwner, readJsonBody } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';

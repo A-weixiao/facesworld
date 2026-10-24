@@ -1,5 +1,7 @@
 // POST /api/owner-allow-move  { path }
-// 站长对自己页面授权 allowMoveByAdmin = true
+// 权限：仅站长
+// 用途：站长对自己创建的页面授权 allowMoveByAdmin = true，
+//       允许管理员在凑够票数后移动该页面
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';

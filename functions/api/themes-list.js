@@ -1,6 +1,10 @@
-// GET /api/themes-list
-// 返回所有板式（pages 表里 tags 含 "板式" 的记录）
-// 元数据从 CSS 注释头解析。Cache 60 秒。
+// GET /api/themes-list —— 返回所有已上线的板式
+// 权限：公开
+// Cache: 60 秒
+//
+// 板式页面以 pages 表中 tags 包含"板式"的记录为准。元数据依次从
+// css/<themeId>.css 的注释头解析。若 CSS 注释头缺失元数据，则回退
+// 至 BUILTIN_THEMES 中的硬编码条目。
 
 import { listPages } from '../_lib/pages.js';
 import { getInstallationToken, getFileRaw } from '../_lib/github.js';
@@ -8,6 +12,7 @@ import { cachedJson } from '../_lib/cache.js';
 
 const CACHE_TTL = 60;
 
+// 从 CSS 注释头解析 @theme-* 元数据
 function parseThemeMeta(cssContent) {
   const meta = { image: '', category: '', desc: '', title: '', subtitle: '' };
   const re = /@theme-(image|category|desc|title|subtitle):\s*([^\n]*)/g;
@@ -18,6 +23,8 @@ function parseThemeMeta(cssContent) {
   return meta;
 }
 
+// 内置板式的回退元数据。用于尚无 CSS 注释头或注释头不完整的板式。
+// 一旦对应 CSS 文件补齐注释头，此处的条目即不再生效。
 const BUILTIN_THEMES = {
   'faces-world': {
     displayTitle: "Face's World板式", category: '默认板式',
@@ -52,6 +59,7 @@ export async function onRequestGet(context) {
         author: p.author || '', authorId: p.authorId != null ? p.authorId : null, date: p.date || ''
       };
 
+      // 优先从 CSS 注释头读取元数据
       let fromCss = false;
       try {
         const cssContent = await getFileRaw(token, 'css/' + themeId + '.css');
@@ -65,6 +73,7 @@ export async function onRequestGet(context) {
         }
       } catch (e) {}
 
+      // CSS 注释头缺元数据时回退至内置条目
       if (!fromCss && BUILTIN_THEMES[themeId]) {
         Object.assign(theme, BUILTIN_THEMES[themeId]);
       }

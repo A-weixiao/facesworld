@@ -1,6 +1,10 @@
 // POST /api/transfer-owner  { username, password }
-// 站长把身份转给别人；原站长变成旧站长（former_owner = 1）
-// 需要密码验证
+// 权限：仅现任站长
+// 限流：按用户，每小时 3 次
+// 用途：站长将身份转交给指定用户。原站长降为旧站长。
+//
+// 身份变更通过 batch 保证原子性。接替完成后，原站长 is_owner 置 0、
+// former_owner 置 1、is_admin 置 1（旧站长权限等同管理员）。
 
 import { json, requireLogin, readJsonBody, hashPassword } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
@@ -13,7 +17,6 @@ export async function onRequestPost(context) {
   if (r.error) return r.error;
   const user = r.user;
 
-  // 按用户，1 小时 3 次
   const rl = await checkRateLimit(env, 'xferowner:' + user.id, 60 * 60 * 1000, 3);
   if (!rl.ok) {
     return json({ error: '操作过于频繁，请 1 小时后再试' }, 429);
@@ -50,7 +53,7 @@ export async function onRequestPost(context) {
   if (target.id === user.id) return json({ error: '不能接替给自己' }, 400);
 
   try {
-    // batch 保证两条 UPDATE 在同一事务
+    // batch 保证两条 UPDATE 在同一事务内执行
     await env.DB.batch([
       env.DB.prepare(
         'UPDATE users SET is_owner = 1, former_owner = 0, is_admin = 0 WHERE id = ?'

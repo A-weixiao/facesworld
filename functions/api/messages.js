@@ -1,7 +1,9 @@
-// GET  /api/messages                 读自己的消息（仅接收方本人）
+// GET  /api/messages                 读取自己的消息
 // POST /api/messages  { id }         标记单条已读
 // POST /api/messages  { all: true }  标记全部已读
-// 无发送接口
+// 权限：登录用户
+//
+// 无发送接口。发送由服务端 sendMessage() 内部调用完成。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { listMessages, unreadCount, markRead, markAllRead } from '../_lib/messages.js';
@@ -13,7 +15,7 @@ export async function onRequestGet(context) {
   const user = r.user;
 
   try {
-    // ?count=1 → 只返回未读数，用于右上角账号区的红点
+    // ?count=1 仅返回未读数，供账号区红点使用
     const url = new URL(request.url);
     if (url.searchParams.get('count') === '1') {
       const unread = await unreadCount(env, user.id);

@@ -1,9 +1,10 @@
 // POST /api/coauthor  { action: 'add' | 'remove', ... }
-// 只有页面原作者可以调用
-// 原 add-coauthor.js / remove-coauthor.js 已合并到此
+// 权限：页面原作者
 //
 //   add:    { path, username? | userId?, label? }
 //   remove: { path, name, userId? }
+//
+// 标签长度按码点计数：emoji 与扩展 CJK 均计为 1 个字。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
@@ -46,7 +47,7 @@ async function handleAdd(context, user, body) {
   if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath) || pagePath.indexOf('..') !== -1) {
     return json({ error: '路径不合法' }, 400);
   }
-  // 按码点计数：emoji 🙂 = 1 码点但 2 码元；扩展 CJK 𠮷 = 1 码点但 2 码元
+  // 按码点计数：emoji 🙂 为 1 码点 2 码元；扩展 CJK 𠮷 为 1 码点 2 码元
   const labelLen = Array.from(label).length;
   if (labelLen < MIN_LABEL || labelLen > MAX_LABEL) {
     return json({ error: '标签长度需 ' + MIN_LABEL + '-' + MAX_LABEL + ' 个字' }, 400);
@@ -87,7 +88,7 @@ async function handleAdd(context, user, body) {
 
     if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
 
-    // 规范化：旧的纯字符串条目升级为 { name, label }
+    // 规范化：早期的纯字符串条目升级为 { name, label }
     const normalized = [];
     record.coAuthors.forEach(function(ca) {
       if (typeof ca === 'string' && ca) {
@@ -119,9 +120,9 @@ async function handleAdd(context, user, body) {
     normalized.push({ name: target.username, id: target.id, label: label });
     record.coAuthors = normalized;
 
-    // 写回 D1
-    // 已知限制：这里没有乐观锁，同一页两个标签页同时添加会互相覆盖。
-    // 场景极罕见，如未来需要可在 pages 表加 version 列 + WHERE 条件。
+    // 写回 D1。已知限制：缺少乐观锁，同一页面在两个标签页同时添加
+    // 会互相覆盖。该场景极罕见。若未来需要，可在 pages 表加 version
+    // 列并配合 WHERE 条件。
     const token = await getInstallationToken(env);
     await upsertPage(env, record);
     scheduleMirror(token, env, context);
@@ -165,8 +166,7 @@ async function handleRemove(context, user, body) {
       return json({ error: '只有原作者可以移除共同创作者' }, 403);
     }
 
-    // 不能移除原作者
-    // 优先用 id 判断（改名后 record.author 快照会过时）
+    // 不能移除原作者。优先以 id 判断，避免改名后 author 快照过时。
     if (targetId != null && record.authorId === targetId) {
       return json({ error: '不能移除原作者' }, 400);
     }

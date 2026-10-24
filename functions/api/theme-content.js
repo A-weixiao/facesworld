@@ -1,6 +1,9 @@
-// GET  /api/theme-content?path=drafts/xxx.css
-// POST /api/theme-content  { path, content }
-// 读 / 写板式 CSS 文件。所有人都能读，只有作者或站长能写。
+// GET  /api/theme-content?path=drafts/xxx.css   读取板式 CSS 源码
+// POST /api/theme-content  { path, content }     保存板式 CSS 源码
+// 权限：GET 需登录；POST 需登录，且仅板式作者或站长可写
+//
+// 板式 CSS 与预览页一一对应。预览页草稿路径为 xxx.css.html，
+// 本接口据以定位作者信息。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import {
@@ -14,7 +17,7 @@ function isValidThemeCssPath(p) {
   return /^drafts\/[a-z0-9-]+\.css$/.test(p);
 }
 
-// 找到 css 对应的 xxx.css.html 草稿记录
+// 定位 CSS 对应的预览页草稿记录。作者与权限信息均以该记录为准。
 async function getPreviewDraft(env, cssPath) {
   return await getDraft(env, cssPath + '.html');
 }

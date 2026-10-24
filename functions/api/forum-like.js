@@ -1,5 +1,9 @@
 // POST   /api/forum-like  { path, id }   点赞
 // DELETE /api/forum-like  { path, id }   取消点赞
+// 权限：登录用户
+//
+// 点赞计数以 forum_likes 表为准。每次操作后重新计算 like_count 并
+// 写回 forum_comments，保证幂等。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
@@ -38,13 +42,13 @@ export async function onRequestPost(context) {
     const comment = await checkComment(env, fullPath, id);
     if (!comment) return json({ error: '评论不存在' }, 404);
 
-    // INSERT + 重算 + 读回，三步合并成一个 batch
+    // 插入、重算、读回三步合并为 batch
     const batchResults = await env.DB.batch([
       env.DB.prepare(
         'INSERT OR IGNORE INTO forum_likes (comment_id, user_id, created_at) VALUES (?, ?, ?)'
       ).bind(id, user.id, Date.now()),
 
-      // 幂等：like_count 重算为 forum_likes 里的真实条数
+      // 幂等：以 forum_likes 的实际条数重算 like_count
       env.DB.prepare(
         'UPDATE forum_comments SET like_count = (' +
         '  SELECT COUNT(*) FROM forum_likes WHERE comment_id = ?' +
@@ -59,8 +63,8 @@ export async function onRequestPost(context) {
     const row = batchResults[2] && batchResults[2].results && batchResults[2].results[0];
     const likeCount = (row && row.like_count) || 0;
 
-    // 点赞通知：仅"新增点赞"才发（重复点赞、取消再点都忽略）
-    // INSERT OR IGNORE 被跳过时 changes = 0
+    // 仅"首次点赞"发送通知。重复点赞、取消后再点赞均不发送。
+    // INSERT OR IGNORE 被跳过时 changes 为 0。
     const inserted = batchResults[0] && batchResults[0].meta && batchResults[0].meta.changes > 0;
     if (inserted && comment.author_id !== user.id) {
       try {

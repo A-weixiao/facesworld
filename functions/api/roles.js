@@ -1,5 +1,9 @@
-// GET /api/roles —— 全站角色映射（id、用户名、头像、站长/管理员/旧站长列表）
-// Cache 10 秒。角色变更后最长 10 秒全站生效
+// GET /api/roles —— 全站角色映射
+// 权限：公开
+// Cache: 10 秒，private
+//
+// 返回 id、用户名、头像，以及站长、管理员、旧站长列表。角色变更后
+// 最长 10 秒内全站生效。
 
 import { cachedJson } from '../_lib/cache.js';
 
@@ -20,6 +24,8 @@ export async function onRequestGet(context) {
         'SELECT id, username, avatar_url, is_owner, is_admin, former_owner FROM users'
       ).all();
 
+      // 角色优先级：站长 > 旧站长 > 管理员。三者互斥，每个用户
+      // 最多进入一个角色列表。
       const users = all.results || [];
       users.forEach(function(u) {
         roles.activeUserIds.push(u.id);
