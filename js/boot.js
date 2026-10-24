@@ -81,19 +81,21 @@
     ]),
 
     // 评论区。额外加载 Markdown 渲染依赖。
-    forum: BASE.concat(PAGE_ACTIONS, [
+    forum: BASE.concat([
       '/js/vendor/marked.min.js',
       '/js/vendor/purify.min.js'
     ]),
 
     // 用户主页。额外加载 user-page.js。
-    user: BASE.concat(PAGE_ACTIONS, [
+    user: BASE.concat([
       '/js/user-page.js'
     ]),
 
     // 沙盒站主页。额外加载新建表单逻辑。
     'sandbox-home': BASE.concat(PAGE_ACTIONS, [
-      '/js/sandbox-home.js'
+      '/js/sandbox-home.js',
+      '/js/vendor/marked.min.js',
+      '/js/vendor/purify.min.js'
     ]),
 
     // 沙盒站草稿列表。额外加载草稿列表逻辑。

@@ -382,7 +382,7 @@ function renderNotFound(username) {
     <footer class="site-footer"></footer>
   </div>
 
-  <script src="/js/boot.js" data-preset="page"></script>
+  <script src="/js/boot.js" data-preset="user"></script>
 </body>
 </html>`;
 }
