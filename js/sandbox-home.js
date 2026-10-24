@@ -42,11 +42,17 @@
 
   function initTargetSelect() {
     if (!targetSelect) return;
-    const cu = fw.getCurrentUser && fw.getCurrentUser();
+    const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
     if (cu && cu.is_owner) {
-      targetSelect.hidden = false;
+      // 不要动 targetSelect.hidden，让 fwSelect 自己去隐藏原生 select
+      // 我们只需要把包裹它的整行显示出来
       const wrap = targetSelect.closest('.sb-form-row');
       if (wrap) wrap.hidden = false;
+      
+      // 确保自定义 UI 被初始化（如果已初始化，initOne 内部会自动跳过）
+      if (window.fwSelect && window.fwSelect.initOne) {
+        window.fwSelect.initOne(targetSelect);
+      }
     }
   }
   if (fw.rolesReady) {
