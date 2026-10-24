@@ -196,9 +196,11 @@
       const container = document.querySelector('.page-container');
       if (!container) return;
 
-      const MAIN_HOST_PA = 'https://facesworld.gn0.cc';
+      // 沙盒站页面的讨论链接需指向主站。主站域名由 fw.getDomain('')
+      // 提供，不再硬编码。
+      const mainHost = window.fw.getDomain('');
       const forumUrl = (isSandboxHost && pagePath.indexOf('/drafts/') !== 0
-                          ? MAIN_HOST_PA
+                          ? mainHost
                           : '')
                        + '/forum?path=' + encodeURIComponent(pagePath);
       const draftHide = isDraft ? ' hidden' : '';

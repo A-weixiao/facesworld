@@ -11,11 +11,18 @@
 //   其余路径重写为 /<主目录>/<原路径>
 //   例如 sandbox.<baseDomain>/tutorial → /sandbox/tutorial
 //   该行为依赖 Pages 的 clean URL 能力（无扩展名请求自动匹配 .html）
+//
+// 换域名时的操作：
+//   1. 在 Cloudflare Pages 环境变量中设置 BASE_DOMAIN
+//   2. 如需额外合法来源（自定义域名），设置 ALLOWED_ORIGINS，
+//      格式为逗号分隔的完整 origin
+//   3. 前端同步修改 js/config.js
 
 const COMMON = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$)/;
 
 // 子站配置。仅需配置前缀与目录，无需配置完整域名。
-// 新增子站时，在此表中追加一行，并同步更新 js/layout-sites.js。
+// 新增子站时，在此表中追加一行，并同步更新 js/config.js 与
+// js/layout-sites.js。
 const SUB_SITES = {
   'sandbox': { dirs: ['sandbox', 'drafts'] },
   'download': { dirs: ['download'] },
@@ -25,6 +32,30 @@ const SUB_SITES = {
 
 // 主站禁止访问的目录
 const MAIN_EXCLUDES = ['sandbox', 'admin', 'drafts', 'download', 'other'];
+
+// 合法来源列表
+//
+// 从环境变量 ALLOWED_ORIGINS 与 BASE_DOMAIN 构造。环境变量优先。
+// 未设置 BASE_DOMAIN 时回退至硬编码主域名，仅为本地与首次部署提供
+// 兜底，不作为生产依赖。
+function getAllowedOrigins(env) {
+  const list = [];
+
+  if (env && env.ALLOWED_ORIGINS) {
+    env.ALLOWED_ORIGINS.split(',').forEach(function(o) {
+      const trimmed = o.trim();
+      if (trimmed) list.push(trimmed);
+    });
+  }
+
+  const base = (env && env.BASE_DOMAIN) || 'facesworld.gn0.cc';
+  list.push('https://' + base);
+  for (const prefix in SUB_SITES) {
+    list.push('https://' + prefix + '.' + base);
+  }
+
+  return list;
+}
 
 // 通过内部标记触发 404 响应
 //
@@ -51,9 +82,7 @@ export async function onRequest(context) {
   const path = url.pathname;
 
   // 1. 确定基础域名
-  //
-  // 优先使用环境变量 BASE_DOMAIN；未配置时（如本地预览）使用硬编码兜底。
-  const baseDomain = env.BASE_DOMAIN || 'facesworld.gn0.cc';
+  const baseDomain = (env && env.BASE_DOMAIN) || 'facesworld.gn0.cc';
 
   // 2. 识别当前请求属于主站还是子站
   let currentSite = null;

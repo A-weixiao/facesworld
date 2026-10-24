@@ -49,20 +49,31 @@ const MUTE_ONLY_PATHS = {
 // 基础域名硬编码为生产环境；自定义域名通过环境变量 ALLOWED_ORIGINS
 // 追加，格式为逗号分隔的完整 origin，例如：
 //   "https://a.com,https://b.com"
-const BASE_ORIGINS = [
-  'https://facesworld.pages.dev',
-  'https://facesworld.gn0.cc',
-  'https://sandbox.facesworld.gn0.cc'
-];
-
+// 合法来源列表。用于 CSRF 同源校验。
+//
+// 来源：
+//   env.BASE_DOMAIN     主域名。自动派生出主站与所有子站的 origin
+//   env.ALLOWED_ORIGINS 额外合法的 origin，逗号分隔
+//
+// Cloudflare Pages 预览域名的正则匹配在下方 onRequest 中处理，
+// 不依赖本列表。
 function getAllowedOrigins(env) {
-  const list = BASE_ORIGINS.slice();
+  const list = [];
+
   if (env && env.ALLOWED_ORIGINS) {
     env.ALLOWED_ORIGINS.split(',').forEach(function(o) {
       const trimmed = o.trim();
       if (trimmed) list.push(trimmed);
     });
   }
+
+  const base = (env && env.BASE_DOMAIN) || 'facesworld.gn0.cc';
+  list.push('https://' + base);
+  list.push('https://sandbox.' + base);
+  list.push('https://download.' + base);
+  list.push('https://admin.' + base);
+  list.push('https://other.' + base);
+
   return list;
 }
 

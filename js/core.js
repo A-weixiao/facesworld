@@ -451,41 +451,43 @@
   // 域名推导
   // ============================================================
   //
-  // 返回当前访问环境下的主站或子站绝对地址。
+  // 从 window.FW_CONFIG 读取域名配置。缺配置时使用内联兜底，
+  // 保证 config.js 未加载时 getDomain 仍可用。
   //
-  // 本地开发：按 localhost 端口约定返回。
-  // Pages 预览：预览部署的 URL 形态不稳定
-  //   （<hash>.<project>.pages.dev 与 <project>.pages.dev 混杂），
-  //   无法可靠推导子站地址，一律打回正式主域名。
-  // 正式环境：剥离子站前缀后拼接目标子站前缀。
+  // 优先级：
+  //   本地开发环境  使用 FW_CONFIG.localHosts
+  //   Pages 预览    使用 FW_CONFIG.baseDomain 拼接
+  //   正式环境      从当前 hostname 剥离子站前缀后拼接
+
   window.fw.getDomain = function(subdomain) {
+    const cfg = window.FW_CONFIG || {};
+    const baseDomain = cfg.baseDomain || 'facesworld.gn0.cc';
     const h = location.hostname;
 
     // 1. 本地开发环境
     if (h === 'localhost' || h === '127.0.0.1' || h.startsWith('192.168.')) {
-      if (subdomain === 'sandbox') return 'http://localhost:8788';
-      if (subdomain === 'download') return 'http://localhost:8789';
-      return 'http://localhost:8788';
+      const local = cfg.localHosts || {};
+      if (subdomain && local[subdomain]) return local[subdomain];
+      return local.default || 'http://localhost:8788';
     }
 
     // 2. Pages 预览环境
     if (h.endsWith('.pages.dev')) {
-      const MAIN_HOST = 'facesworld.gn0.cc';
-      if (subdomain) return `https://${subdomain}.${MAIN_HOST}`;
-      return `https://${MAIN_HOST}`;
+      if (subdomain) return `https://${subdomain}.${baseDomain}`;
+      return `https://${baseDomain}`;
     }
 
     // 3. 正式环境
-    let baseDomain = h;
+    let resolvedBase = h;
     const parts = h.split('.');
-    if (parts.length > 2 && ['sandbox', 'download'].includes(parts[0])) {
-      baseDomain = parts.slice(1).join('.');
+    if (parts.length > 2 && ['sandbox', 'download', 'admin', 'other'].indexOf(parts[0]) !== -1) {
+      resolvedBase = parts.slice(1).join('.');
     }
 
     if (subdomain) {
-      return `${location.protocol}//${subdomain}.${baseDomain}`;
+      return `${location.protocol}//${subdomain}.${resolvedBase}`;
     }
-    return `${location.protocol}//${baseDomain}`;
+    return `${location.protocol}//${resolvedBase}`;
   };
 })();
 

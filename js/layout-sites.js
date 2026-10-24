@@ -28,17 +28,19 @@
 
     // ---------- 主站 ----------
     main: {
+      // 域名仅作记录用途，实际地址由 js/config.js 控制。
+      // 换域名时无需修改本文件。
       host: 'https://facesworld.gn0.cc',
 
       header: null,
 
-      sidebar: `
-        <div class="sidebar-section">
+      sidebar: `        <div class="sidebar-section">
           <div class="section-title">站点导航</div>
           <ul data-grid="6">
-            <li data-span="3"><a href="/">主页</a></li>
+            <li data-span="3"><a data-host="main" data-path="/" href="#">主站</a></li>
             <li data-span="3"><a data-host="sandbox" data-path="/" href="#">沙盒站</a></li>
-            <li data-span="6"><a href="https://admin.facesworld.gn0.cc/">职员站</a></li>
+            <li data-span="3"><a data-host="admin" data-path="/" href="#">职员站</a></li>
+            <li data-span="3"><a data-host="other" data-path="/" href="#">其他站点</a></li>
           </ul>
         </div>
         <div class="sidebar-section">
@@ -72,14 +74,15 @@
             <li data-span="6"><a href="/users">用户搜索</a></li>
             <li data-span="6"><a href="/review">审核页</a></li>
           </ul>
-        </div>
-      `,
+        </div>`,
 
       footer: null
     },
 
     // ---------- 沙盒站 ----------
     sandbox: {
+      // 域名仅作记录用途，实际地址由 js/config.js 控制。
+      // 换域名时无需修改本文件。
       host: 'https://sandbox.facesworld.gn0.cc',
 
       header: {
@@ -88,13 +91,13 @@
         image: null
       },
 
-      sidebar: `
-        <div class="sidebar-section">
+      sidebar: `        <div class="sidebar-section">
           <div class="section-title">站点导航</div>
           <ul data-grid="6">
-            <li data-span="3"><a href="https://facesworld.gn0.cc/">主页</a></li>
-            <li data-span="3"><a href="/">沙盒站</a></li>
-            <li data-span="6"><a href="https://admin.facesworld.gn0.cc/">职员站</a></li>
+            <li data-span="3"><a data-host="main" data-path="/" href="#">主站</a></li>
+            <li data-span="3"><a data-host="sandbox" data-path="/" href="#">沙盒站</a></li>
+            <li data-span="3"><a data-host="admin" data-path="/" href="#">职员站</a></li>
+            <li data-span="3"><a data-host="other" data-path="/" href="#">其他站点</a></li>
           </ul>
         </div>
         <div class="sidebar-section">
@@ -104,8 +107,7 @@
             <li data-span="6"><a href="/tutorial">创作者教程</a></li>
             <li data-span="6"><a href="/local--files">站内图片</a></li>
           </ul>
-        </div>
-      `,
+        </div>`,
 
       footer: null
     }

@@ -25,16 +25,18 @@
   const FALLBACK = {
     main: {
       header: null,
-      sidebar: `
-        <div class="sidebar-section">
+      // FALLBACK 仅在 layout-sites.js 未加载时生效。所有 HTML 通过
+      // boot.js 加载时均会先加载 layout-sites.js，因此本分支实际不会
+      // 触发。保留是防止单独引用 layout.js 的老页面报错。
+      sidebar: `        <div class="sidebar-section">
           <div class="section-title">站点导航</div>
           <ul data-grid="6">
-            <li><a href="https://facesworld.gn0.cc/">主页</a></li>
-            <li><a href="https://sandbox.facesworld.gn0.cc/">沙盒站</a></li>
-            <li><a href="https://admin.facesworld.gn0.cc/">职员站</a></li>
+            <li data-span="3"><a data-host="main" data-path="/" href="#">主站</a></li>
+            <li data-span="3"><a data-host="sandbox" data-path="/" href="#">沙盒站</a></li>
+            <li data-span="3"><a data-host="admin" data-path="/" href="#">职员站</a></li>
+            <li data-span="3"><a data-host="other" data-path="/" href="#">其他站点</a></li>
           </ul>
-        </div>
-      `,
+        </div>`,
       footer: null
     }
   };
@@ -110,8 +112,7 @@
 
     const hEsc = window.fw.esc;
 
-    headerEl.innerHTML = `
-      <div class="header-center">
+    headerEl.innerHTML = `      <div class="header-center">
         <h1><a href="/">${hEsc(headerTitle)}</a></h1>
         <div class="subtitle">${hEsc(headerSubtitle)}</div>
       </div>
@@ -120,8 +121,7 @@
           <div class="option" data-theme="light" id="themeSun">☀</div>
           <div class="option" data-theme="dark" id="themeMoon">☽</div>
         </div>
-      </div>
-    `;
+      </div>`;
   }
 
   // ============================================================
@@ -137,16 +137,17 @@
   // Footer 注入
   // ============================================================
 
-  const DEFAULT_FOOTER = `
-    <div class="footer-links">
-      <a href="https://facesworld.gn0.cc/terms">用户服务协议</a>
+  // 默认页脚。链接指向主站，使用相对路径以避免硬编码域名。
+  // 子站页面的页脚在 layout-sites.js 中未单独配置时也会用此处的内容，
+  // 相对路径会自然指向当前域名，因此需要跨站时由 layout-sites.js 覆盖。
+  const DEFAULT_FOOTER = `    <div class="footer-links">
+      <a data-host="main" data-path="/terms" href="/terms">用户服务协议</a>
       <span class="footer-sep">·</span>
-      <a href="https://facesworld.gn0.cc/privacy">隐私政策</a>
+      <a data-host="main" data-path="/privacy" href="/privacy">隐私政策</a>
       <span class="footer-sep">·</span>
-      <a href="https://facesworld.gn0.cc/privacy#版权投诉">版权投诉</a>
+      <a data-host="main" data-path="/privacy#版权投诉" href="/privacy#版权投诉">版权投诉</a>
     </div>
-    <div>© Face's World维基 · 未经授权，禁止转载或商用</div>
-  `;
+    <div>© Face's World维基 · 未经授权，禁止转载或商用</div>`;
 
   const footerEl = document.querySelector('.site-footer');
   if (footerEl && !footerEl.innerHTML.trim()) {

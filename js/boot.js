@@ -34,6 +34,7 @@
   //   account.js     依赖 fw.esc
 
   var BASE = [
+    '/js/config.js',
     '/js/core.js',
     '/js/layout-sites.js',
     '/js/layout.js',

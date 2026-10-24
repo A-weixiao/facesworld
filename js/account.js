@@ -82,9 +82,10 @@
         avatarHtml = window.fw.renderAvatar(currentUser.username, 'acc-avatar', false);
       }
 
-      // 沙盒域名下用户主页位于主站，需使用绝对地址
+      // 沙盒域名下用户主页位于主站，需使用绝对地址。
+      // 主站域名由 fw.getDomain('') 提供。
       const isSandbox = location.hostname.indexOf('sandbox.') === 0;
-      const profileUrl = (isSandbox ? 'https://facesworld.gn0.cc' : '') +
+      const profileUrl = (isSandbox ? window.fw.getDomain('') : '') +
                          '/users/' + encodeURIComponent(currentUser.username);
 
       accountArea.innerHTML =
