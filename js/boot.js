@@ -39,7 +39,8 @@
     '/js/layout-sites.js',
     '/js/layout.js',
     '/js/content.js',
-    '/js/account.js'
+    '/js/account.js',
+    '/js/plugins.js'
   ];
 
   // ============================================================

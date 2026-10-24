@@ -31,7 +31,10 @@
 
   // 渲染手动模式表单
   function renderManualForm() {
-    formManual.innerHTML = `
+    formManual.innerHTML = `      <div style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-muted);">
+        发布前请务必阅读 <a href="/download/faq.html" target="_blank" style="color: var(--text-link); text-decoration: underline;">《发布规范与常见问题》</a>，以免上传失败。
+      </div>
+
       <div class="settings-section">
         <div class="settings-section-title">基础信息</div>
         <div class="settings-row"><label class="settings-row-label">资源名称 *</label><input type="text" id="dlName" class="ui-modal-input"></div>
@@ -74,8 +77,7 @@
 
       <div class="settings-section">
         <button type="button" class="ui-modal-btn primary" id="btnSubmit">发布资源</button>
-      </div>
-    `;
+      </div>`;
 
     bindFormEvents();
   }
@@ -88,15 +90,13 @@
       const row = document.createElement('div');
       row.className = 'dep-row';
       row.style = 'display:flex; gap:10px; margin-bottom:10px; align-items:center;';
-      row.innerHTML = `
-        <input type="text" class="dep-search ui-modal-input" placeholder="搜索站内资源...">
+      row.innerHTML = `        <input type="text" class="dep-search ui-modal-input" placeholder="搜索站内资源...">
         <select class="dep-type settings-select">
           <option value="required">必须</option>
           <option value="optional">可选</option>
         </select>
         <input type="text" class="dep-impact ui-modal-input" placeholder="可选时填写影响" hidden>
-        <button type="button" class="acc-btn danger btn-del">删除</button>
-      `;
+        <button type="button" class="acc-btn danger btn-del">删除</button>`;
       
       // 搜索逻辑
       const searchInput = row.querySelector('.dep-search');
