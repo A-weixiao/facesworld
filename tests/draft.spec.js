@@ -44,7 +44,7 @@ test.describe('草稿与发布生命周期', () => {
     }
   });
 
-  test('站长直接发布到子站', { tag: '@write' }, async ({ page, request }) => {
+  test('站长直接发布到子站', { tag: '@write' }, async () => {
     test.skip(!TEST_OWNER, '需要配置 E2E_OWNER_USERNAME 才能测站长发布');
     // 此测试需要站长权限。如果 playwright 配置了针对站长的 project，
     // 或者手动登录。这里仅作演示流程。
