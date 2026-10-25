@@ -28,7 +28,7 @@ export async function onRequestGet(context) {
     return handleDraftInfo(context, user, rawPath);
   }
 
-  if (!/^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(rawPath)) {
+  if (!/^local--files-pending\/[^/]+$/.test(rawPath)) {
     return json({ error: '路径不合法' }, 400);
   }
   return handleFileInfo(context, user, rawPath);

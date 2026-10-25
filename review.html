@@ -1637,7 +1637,7 @@
         }
 
         const isDraft = /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(targetPath);
-        isImage = /^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(targetPath);
+        isImage = /^local--files-pending\/[^/]+$/.test(targetPath);
 
         const infoUrl = '/api/review-info?type=' + (isDraft ? 'draft' : 'file') +
                         '&path=' + encodeURIComponent(targetPath);

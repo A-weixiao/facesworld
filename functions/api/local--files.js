@@ -97,8 +97,9 @@ export async function onRequestPost(context) {
   const dataUrl = String(body.image || '');
 
   if (!rawName) return json({ error: '缺少文件名' }, 400);
-  // 去除路径分隔符与文件名保留字符
-  rawName = rawName.replace(/[\/\\?%*:|"<>]/g, '_').trim();
+  // 只允许中文、英文字母、数字、下划线、连字符、点。
+  // 过滤掉空格、单引号、括号等容易在 URL 和 SQL 中引发问题的字符。
+  rawName = rawName.replace(/[^a-zA-Z0-9_\-\.\u4e00-\u9fa5]/g, '_').trim();
 
   const m = rawName.match(/\.(png|jpe?g|gif|webp|svg)$/i);
   if (!m) return json({ error: '只支持 png / jpg / gif / webp / svg' }, 400);

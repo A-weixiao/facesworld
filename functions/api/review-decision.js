@@ -47,7 +47,7 @@ export async function onRequestPost(context) {
     return handleDraftDecision(context, user, rawPath, decision, reason);
   }
 
-  if (!/^local--files-pending\/[a-zA-Z0-9_\-\.]+$/.test(rawPath)) {
+  if (!/^local--files-pending\/[^/]+$/.test(rawPath)) {
     return json({ error: '图片路径不合法' }, 400);
   }
   return handleFileDecision(context, user, rawPath, decision, reason);
