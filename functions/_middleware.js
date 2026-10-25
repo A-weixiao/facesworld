@@ -10,7 +10,7 @@ const SUB_SITES = {
   'other': { dirs: ['other'] }
 };
 
-const MAIN_EXCLUDES = ['admin', 'drafts', 'download', 'other'];
+const MAIN_EXCLUDES = ['sandbox', 'admin', 'drafts', 'download', 'other'];
 
 function render404(context, request) {
   const url = new URL(request.url);
