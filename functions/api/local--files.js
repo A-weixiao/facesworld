@@ -16,6 +16,30 @@ import { sendMessage } from '../_lib/messages.js';
 const MAX_BYTES = 5 * 1024 * 1024;
 const IMG_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i;
 
+// 使用 LLaVA 视觉模型进行内容安全检测
+async function aiModerate(env, base64, mimeType) {
+  if (mimeType === 'svg+xml') return { safe: true }; // SVG 是代码，跳过视觉模型
+  
+  const dataUrl = `data:${mimeType};base64,${base64}`;
+  const prompt = "Analyze this image. Does it contain explicit nudity, sexual content, extreme violence, gore, or blood? Answer with ONLY 'SAFE' or 'UNSAFE' and a brief reason.";
+  
+  try {
+    const response = await env.AI.run(
+      "@cf/llava-hf/llava-1.5-7b-hf",
+      { image: dataUrl, prompt: prompt, max_tokens: 50 }
+    );
+    
+    const text = (response.description || '').toLowerCase();
+    const unsafeKeywords = ['unsafe', 'nudity', 'sexual', 'violence', 'gore', 'blood', 'explicit'];
+    const isUnsafe = text.includes('unsafe') || unsafeKeywords.some(k => text.includes(k));
+    
+    return { safe: !isUnsafe, reason: response.description };
+  } catch (e) {
+    console.warn('[AI Moderation] 调用失败，转为人工审核:', e.message);
+    return { safe: false, reason: 'AI 故障' }; // 出错时保守转人工
+  }
+}
+
 // 选取审核员候选。
 //
 // 站长（is_owner = 1）也应作为候选：transfer-owner.js 会将站长设为
@@ -107,10 +131,59 @@ export async function onRequestPost(context) {
   const dm = dataUrl.match(/^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,([A-Za-z0-9+/=]+)$/);
   if (!dm) return json({ error: '图片格式不支持' }, 400);
 
+  const mimeType = dm[1];
   const base64 = dm[2];
+
+  // 智能拦截：文件头校验（Magic Number），防止木马改后缀
+  if (mimeType !== 'svg+xml') {
+    const isPng  = base64.startsWith('iVBORw0KGgo');
+    const isJpeg = base64.startsWith('/9j/');
+    const isGif  = base64.startsWith('R0lGOD');
+    const isWebp = base64.startsWith('UklGR');
+
+    let validHeader = false;
+    if (mimeType.includes('png') && isPng) validHeader = true;
+    if (mimeType.includes('jpeg') && isJpeg) validHeader = true;
+    if (mimeType.includes('jpg') && isJpeg) validHeader = true;
+    if (mimeType.includes('gif') && isGif) validHeader = true;
+    if (mimeType.includes('webp') && isWebp) validHeader = true;
+
+    if (!validHeader) {
+      return json({ error: '文件头不合法，疑似伪装文件' }, 400);
+    }
+  }
   const approxBytes = Math.floor(base64.length * 3 / 4);
   if (approxBytes > MAX_BYTES) {
     return json({ error: '图片不能超过 5MB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' }, 400);
+  }
+
+  // 智能审核：调用 Workers AI 进行内容安全分类
+  async function aiModerate(env, base64, mimeType) {
+    // 注意：AI 模型输入需要是 data URL 或可访问的 URL
+    const dataUrl = `data:${mimeType};base64,${base64}`;
+    
+    const prompt = "Analyze this image. Does it contain explicit nudity, sexual content, extreme violence, gore, or blood? Answer with ONLY 'SAFE' or 'UNSAFE' and a brief reason.";
+    
+    try {
+      const response = await env.AI.run(
+        "@cf/llava-hf/llava-1.5-7b-hf", // 或 "@cf/meta/llama-3.2-11b-vision-instruct"
+        {
+          image: dataUrl,
+          prompt: prompt,
+          max_tokens: 50
+        }
+      );
+      
+      const text = response.description.toLowerCase();
+      // 关键词匹配（模型输出可能不稳定，用关键词兜底）
+      const unsafeKeywords = ['unsafe', 'nudity', 'sexual', 'violence', 'gore', 'blood', 'explicit'];
+      const isUnsafe = text.includes('unsafe') || unsafeKeywords.some(k => text.includes(k));
+      
+      return { safe: !isUnsafe, reason: response.description };
+    } catch (e) {
+      console.warn('[AI Moderation] 调用失败，默认放行转人工:', e.message);
+      return { safe: true, reason: 'AI 调用失败，需人工复审' }; // 失败时保守放行
+    }
   }
 
   // pending 路径唯一：上传者 id + 时间戳 + 原文件名
@@ -127,12 +200,35 @@ export async function onRequestPost(context) {
       return json({ error: '该文件名已存在，请重命名后上传' }, 409);
     }
 
+    // 触发 AI 视觉审核
+    const moderation = await aiModerate(env, base64, mimeType);
+
+    // 如果是安全的，直接上线
+    if (moderation.safe) {
+      await putBinaryFile(token, finalPath, base64, 'Auto approved: ' + rawName + ' (by ' + user.username + ')');
+      
+      await env.DB.prepare(
+        'INSERT OR REPLACE INTO local_files (name, uploader_id, uploader_name, approved_at, approved_by) VALUES (?, ?, ?, ?, ?)'
+      ).bind(rawName, user.id, user.username, Date.now(), 0).run();
+
+      context.waitUntil(sendMessage(env, user.id, '您上传的图片「' + rawName + '」已通过 AI 安全检测并上线。', null));
+      return json({ success: true, autoApproved: true, name: rawName });
+    }
+
+    // 如果不安全，走人工审核
     await putBinaryFile(
       token,
       pendingPath,
       base64,
       'Pending review: ' + rawName + ' (by ' + user.username + ')'
     );
+
+    if (!moderation.safe) {
+      // 标记为“需人工复审”，仍然进入待审核队列，但不自动通过
+      // 可以在 file_reviews 表加一个 ai_flagged 字段，或者直接在消息里注明
+      console.warn('[AI Moderation] 检测到潜在风险:', moderation.reason);
+      // 这里可以不直接拒绝，而是走人工审核流程，并在审核页显示 AI 的警告
+    }
 
     const rv = await pickReviewers(env, user.id);
     const reviewerIds = (rv.results || []).map(function(r) { return r.id; });

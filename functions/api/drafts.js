@@ -84,6 +84,7 @@ function buildThemePreviewHtml(themeId, meta) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>${titleEsc} · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - ${titleEsc}">
   <script src="/js/theme-init.js"></script>
   <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/common.css">
@@ -91,7 +92,7 @@ function buildThemePreviewHtml(themeId, meta) {
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="stylesheet" href="/css/${themeId}.css">
+  <link rel="stylesheet" href="/drafts/${themeId}.css">
 </head>
 <body>
   <aside class="left-sidebar" id="leftSidebar"></aside>
@@ -115,8 +116,7 @@ function buildThemePreviewHtml(themeId, meta) {
 
   <script src="/js/boot.js" data-preset="theme-preview"></script>
 </body>
-</html>
-`;
+</html>`;
 }
 
 // 生成板式展示页（drafts/theme-xxx.html）
@@ -240,6 +240,7 @@ function buildThemeShowcaseHtml(themeId, meta) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>${titleEsc}板式 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - ${titleEsc}">
   <script src="/js/theme-init.js"></script>
   <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/common.css">
@@ -247,7 +248,7 @@ function buildThemeShowcaseHtml(themeId, meta) {
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="stylesheet" href="/css/${themeId}.css">
+  <link rel="stylesheet" href="/drafts/${themeId}.css">
 </head>
 <body>
   <aside class="left-sidebar" id="leftSidebar"></aside>
@@ -270,8 +271,7 @@ ${bodyContent}
 
   <script src="/js/boot.js" data-preset="page"></script>
 </body>
-</html>
-`;
+</html>`;
 }
 
 // ============================================================

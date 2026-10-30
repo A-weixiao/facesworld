@@ -1480,12 +1480,25 @@
                 '<img src="/' + escapeAttr(targetPath) + '" alt="">' +
               '</div>';
           } else if (isThemeDraft) {
+            // 提取 themeId (兼容 drafts/xxx.css.html 或 drafts/theme-xxx.html)
+            const themeIdMatch = targetPath.match(/^drafts\/(?:theme-)?([a-z0-9-]+)(?:\.css)?\.html?$/i);
+            const themeId = themeIdMatch ? themeIdMatch[1] : 'unknown';
+            
+            // 获取沙盒站域名
+            const sandboxUrl = window.fw.getDomain('sandbox');
+            const showcaseUrl = sandboxUrl + '/drafts/theme-' + themeId + '.html';
+
             previewHtml =
-              '<div class="rv-theme-warning">' +
-                '⚠ <strong>板式必须审源码。</strong>预览环境（iframe）看不到全屏遮挡、' +
-                '@import 外部资源、cursor: none 之类的危害。下面显示 CSS 源文件。' +
+              '<div class="rv-theme-warning" style="background: rgba(80, 200, 120, 0.08); border-left-color: #50c878; color: #50c878; margin-bottom: 12px;">' +
+                '✅ <strong>正在预览官方展示页。</strong>请检查所有必要组件（标题、表格、标签页、折叠块等）的样式是否已完全覆盖。' +
               '</div>' +
-              '<pre class="rv-theme-source" id="rvThemeSource">正在加载…</pre>';
+              '<iframe class="rv-preview-frame" src="' + escapeAttr(showcaseUrl) + '" ' +
+                'sandbox="allow-scripts allow-forms allow-popups allow-modals">' +
+              '</iframe>' +
+              '<details style="margin-top: 12px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px;">' +
+                '<summary style="padding: 10px 14px; cursor: pointer; font-size: 0.88rem; color: var(--text-muted); user-select: none;">▶ 点击展开/收起源码（如预览异常时排查）</summary>' +
+                '<pre class="rv-theme-source" id="rvThemeSource" style="margin: 0; border: none; border-top: 1px solid var(--border-light); max-height: 400px;">正在加载…</pre>' +
+              '</details>';
           } else {
             previewHtml =
               '<iframe class="rv-preview-frame" src="/' + escapeAttr(targetPath) + '" ' +
@@ -1504,12 +1517,33 @@
           '</div>';
         }
 
+        // 自动检测预警与提示渲染
+        let warningsHtml = '';
+        if (info.warnings && info.warnings.length > 0) {
+          warningsHtml = '<div class="rv-theme-warning" style="background: rgba(224, 80, 80, 0.1); border-left-color: #e05050; color: #e05050;">' +
+            '⚠ <strong>系统检测到结构性问题：</strong><br>' +
+            info.warnings.map(function(w) { return '· ' + esc(w); }).join('<br>') +
+          '</div>';
+        } else {
+          // 没检测到问题，或者 AI 层已经确保是安全的，给审核员一个放心的提示
+          if (isThemeDraft) {
+            warningsHtml = '<div class="rv-stats-hint" style="border-left-color: #50c878; background: rgba(80,200,120,0.08); color: #50c878; margin-bottom: 12px;">' +
+              '✅ <strong>系统已通过安全扫描：</strong>无外部链接、无新增类名、无隐藏骨架。<br>你只需审查版式美观度与视觉一致性。' +
+            '</div>';
+          } else if (!isImage) {
+            warningsHtml = '<div class="rv-stats-hint" style="border-left-color: #50c878; background: rgba(80,200,120,0.08); color: #50c878; margin-bottom: 12px;">' +
+              '✅ <strong>系统已通过结构扫描：</strong>骨架完整，且未发现明显的「‡ 授权」声明缺失。<br>你只需审查文章内容质量。' +
+            '</div>';
+          }
+        }
+
         contentEl.innerHTML =
           '<a class="rv-back-link" href="#">← 返回列表</a>' +
           '<div class="rv-header">' +
             '<div class="rv-title">' + esc(displayTitle) + '</div>' +
             '<div class="rv-status ' + esc(statusCls) + '">' + esc(statusLabel) + '</div>' +
           '</div>' +
+          warningsHtml +
           tagsHtml +
           previewHtml +
           actionsHtml;

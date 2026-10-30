@@ -261,7 +261,13 @@
   <input type="file" id="lfUploadFile" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
 
   <script src="/js/boot.js" data-preset="page"></script>
+  <script src="https://unpkg.com/imagehash-web/dist/imagehash-web.min.js"></script>
   <script>
+    async function computeImageHash(img) {
+      const hash = await phash(img, 8);
+      return hash.toString();
+    }
+
     (function () {
       'use strict';
 
@@ -508,6 +514,65 @@
         const reader = new FileReader();
         reader.onload = async function () {
           try {
+            const img = new Image();
+            img.src = reader.result;
+            await new Promise((res) => img.onload = res);
+
+            if (img.width < 50 || img.height < 50) {
+              await window.fw.ui.alert('图片分辨率太小（宽高需大于 50px）', { type: 'warn' });
+              uploadBtn.disabled = false;
+              uploadBtn.textContent = oldText;
+              return;
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 1;
+            canvas.height = 1;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, 1, 1);
+            const pixel = ctx.getImageData(0, 0, 1, 1).data;
+
+            if (pixel[3] === 0) {
+              await window.fw.ui.alert('图片完全透明，请上传有效图片', { type: 'warn' });
+              uploadBtn.disabled = false;
+              uploadBtn.textContent = oldText;
+              return;
+            }
+
+            async function detectFlash(img) {
+              const canvas = document.createElement('canvas');
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              canvas.width = 100;
+              canvas.height = 100;
+
+              const frameCount = 10;
+              const interval = 50;
+              const luminances = [];
+
+              for (let i = 0; i < frameCount; i++) {
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                let sum = 0;
+                for (let j = 0; j < data.length; j += 4) {
+                  sum += 0.299 * data[j] + 0.587 * data[j+1] + 0.114 * data[j+2];
+                }
+                luminances.push(sum / (canvas.width * canvas.height));
+                await new Promise(r => setTimeout(r, interval));
+              }
+
+              let transitions = 0;
+              for (let i = 1; i < luminances.length; i++) {
+                if (Math.abs(luminances[i] - luminances[i-1]) > 20) {
+                  transitions++;
+                }
+              }
+              const flashesPerSecond = (transitions / (frameCount * interval)) * 1000;
+
+              if (flashesPerSecond > 3) {
+                throw new Error('检测到高强度闪烁，可能诱发光敏性癫痫，已自动拒绝');
+              }
+            }
+
             const r = await fetch('/api/local--files', {
               method: 'POST',
               credentials: 'same-origin',

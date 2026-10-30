@@ -73,7 +73,7 @@
         <div class="settings-row"><label class="settings-row-label">下载本体 (选填)</label><input type="file" id="dlMainFile"></div>
         <div class="settings-row"><label class="settings-row-label">源代码 (必填，传文件或填 URL)</label>
           <input type="text" id="dlSourceUrl" class="ui-modal-input" placeholder="源码仓库 URL" style="margin-bottom:5px;">
-          <input type="file" id="dlSourceFile">
+          <input type="file" id="dlSourceFile" accept=".zip,.tar.gz,.tgz,.7z,.rar,.txt,.md,.html,.css,.js,.ts,.json,.py,.go,.c,.cpp,.h,.java,.rs">
         </div>
       </div>
 
@@ -134,6 +134,12 @@
       const sourceFile = document.getElementById('dlSourceFile').files[0];
       if (!sourceUrl && !sourceFile) {
         return fw.ui.alert('源代码必填。请提供 URL 或上传源码包。', {type:'warn'});
+      }
+      if (sourceFile) {
+        const validExts = /\.(zip|tar\.gz|tgz|7z|rar|txt|md|html|css|js|ts|json|py|go|c|cpp|h|java|rs)$/i;
+        if (!validExts.test(sourceFile.name)) {
+          return fw.ui.alert('源代码必须是源码文本或常见压缩包格式（zip/tar.gz/7z 等）。', {type:'error'});
+        }
       }
 
       // 收集依赖

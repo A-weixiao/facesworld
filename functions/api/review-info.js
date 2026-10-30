@@ -6,6 +6,7 @@
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getDraft } from '../_lib/drafts.js';
+import { getInstallationToken, getFileRaw } from '../_lib/github.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -47,6 +48,37 @@ async function handleDraftInfo(context, user, draftPath) {
     const isModerator = isOwner || isAdmin;
     const isAuthor = review && review.author_id === user.id;
 
+    // 骨架完整性自动检测（仅限网页草稿）
+    let warnings = [];
+    if (!/\.css(\.html)?$/i.test(draftPath) && !/^drafts\/theme-/.test(draftPath)) {
+      try {
+        const token = await getInstallationToken(env);
+        const content = await getFileRaw(token, draftPath);
+        if (content) {
+          if (!/<aside[^>]*id="leftSidebar"/i.test(content)) warnings.push('缺失侧栏骨架 (<aside id="leftSidebar">)');
+          if (!/<header[^>]*class="site-header"/i.test(content)) warnings.push('缺失头部骨架 (<header class="site-header">)');
+          if (!/<!--\s*EDIT_START\s*-->/.test(content)) warnings.push('缺失正文标记 (<!-- EDIT_START -->)');
+          if (!/<!--\s*EDIT_END\s*-->/.test(content)) warnings.push('缺失正文标记 (<!-- EDIT_END -->)');
+
+          // 授权检查：如果引用了站内图片，但没写授权块
+          const hasImages = /<img[^>]+src=["']\/local--files\//i.test(content);
+          const hasLicenseBlock = /class=["'][^"']*license-block[^"']*["']/i.test(content);
+          if (hasImages && !hasLicenseBlock) {
+            warnings.push('页面引用了站内图片，但未发现「‡ 授权」折叠块。如果全为原创，请补上声明。');
+          }
+
+          // 警告块检查：简单的高危词匹配
+          const hasHighRiskWords = /(血肉|尸体|内脏|剥皮|断肢|血腥)/.test(content);
+          const hasWarningBlock = /class=["'][^"']*(tut-warn|notice-box|darkblock)[^"']*["']/i.test(content);
+          if (hasHighRiskWords && !hasWarningBlock) {
+            warnings.push('文本包含潜在的生理不适描写，但未发现内容警告块。');
+          }
+        }
+      } catch (e) {
+        console.warn('[review-info] 骨架检测失败:', e.message);
+      }
+    }
+
     const status = review ? review.status : null;
     const pending = status === 'pending';
 
@@ -73,7 +105,8 @@ async function handleDraftInfo(context, user, draftPath) {
         canReview,
         rejectReason: review ? review.reject_reason : null,
         decidedAt: review ? review.decided_at : null,
-        type: 'draft'
+        type: 'draft',
+        warnings: warnings
       });
     }
 

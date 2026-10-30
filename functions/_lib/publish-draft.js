@@ -315,14 +315,20 @@ async function publishTheme(env, token, draftPath, user, context) {
   }
 
   const showcaseContent = await getFileRaw(token, showcaseDraftPath);
-  if (showcaseContent === null) throw new Error('找不到板式展示页');
+  if (showcaseContent === null) throw new Error('找不到版式展示页');
+
+  // 将草稿阶段的 CSS 链接替换为正式路径
+  const finalShowcaseContent = showcaseContent.replace(
+    `href="/drafts/${themeId}.css"`,
+    `href="/css/${themeId}.css"`
+  );
 
   const showcaseMeta = await getFileMeta(token, showcaseFinalPath);
   if (showcaseMeta) {
-    await putFile(token, showcaseFinalPath, showcaseContent,
+    await putFile(token, showcaseFinalPath, finalShowcaseContent,
       'Update theme showcase: ' + themeId + ' (by ' + user.username + ')', showcaseMeta.sha);
   } else {
-    await putFile(token, showcaseFinalPath, showcaseContent,
+    await putFile(token, showcaseFinalPath, finalShowcaseContent,
       'Publish theme showcase: ' + themeId + ' (by ' + user.username + ')');
   }
 

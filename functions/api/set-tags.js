@@ -134,6 +134,30 @@ export async function onRequestPost(context) {
         ).bind('/' + pagePath, t).first();
         if (dup) continue;
 
+        // AI 同义词检测
+        let similarTag = null;
+        try {
+          const existTagsRes = await env.DB.prepare(
+            "SELECT DISTINCT tag FROM tag_reviews WHERE status = 'approved' LIMIT 50"
+          ).all();
+          const existTags = (existTagsRes.results || []).map(r => r.tag);
+          
+          if (existTags.length > 0) {
+            const prompt = `You are a wiki tag moderator. A user is trying to add a new tag: "${t}".\nHere is a list of existing tags: ${existTags.join(', ')}.\nIs "${t}" a synonym or highly similar to any existing tag? If yes, reply with the existing tag ONLY. If no, reply with "NONE".`;
+            const aiRes = await env.AI.run('@cf/meta/llama-3-8b-instruct', { prompt: prompt });
+            const ans = (aiRes.response || '').trim();
+            if (ans !== 'NONE' && existTags.includes(ans)) {
+              similarTag = ans;
+            }
+          }
+        } catch (e) {
+          console.warn('[set-tags] AI 同义词检测失败:', e.message);
+        }
+
+        if (similarTag) {
+           return json({ error: `标签「${t}」与已有标签「${similarTag}」高度相似，系统已自动拦截。请直接使用「${similarTag}」。` }, 400);
+        }
+
         pendingAdds.push(t);
       }
     }
