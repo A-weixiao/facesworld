@@ -60,11 +60,10 @@ async function handleDraftInfo(context, user, draftPath) {
           if (!/<!--\s*EDIT_START\s*-->/.test(content)) warnings.push('缺失正文标记 (<!-- EDIT_START -->)');
           if (!/<!--\s*EDIT_END\s*-->/.test(content)) warnings.push('缺失正文标记 (<!-- EDIT_END -->)');
 
-          // 授权检查：如果引用了站内图片，但没写授权块
-          const hasImages = /<img[^>]+src=["']\/local--files\//i.test(content);
-          const hasLicenseBlock = /class=["'][^"']*license-block[^"']*["']/i.test(content);
-          if (hasImages && !hasLicenseBlock) {
-            warnings.push('页面引用了站内图片，但未发现「‡ 授权」折叠块。如果全为原创，请补上声明。');
+          // 授权检查：JS 注入依赖此容器
+          const hasLicenseRoot = /id=["']fw-license-root["']/i.test(content);
+          if (!hasLicenseRoot) {
+            warnings.push('页面缺失授权容器 (<div id="fw-license-root"></div>)，系统无法自动注入版权声明。');
           }
 
           // 警告块检查：简单的高危词匹配

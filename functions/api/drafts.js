@@ -264,6 +264,7 @@ function buildThemeShowcaseHtml(themeId, meta) {
     <div class="page-container">
       <div class="region-content">
 ${bodyContent}
+        <div id="fw-license-root"></div>
       </div>
     </div>
     <footer class="site-footer"></footer>
@@ -327,9 +328,9 @@ ${themeLink}  <!-- STYLE_START -->
         <div class="page-title">${renderFaceInTitle(titleEsc)}</div>
         <!-- EDIT_START -->
         <!-- EDIT_END -->
+        <div id="fw-license-root"></div>
       </div>
     </div>
-
     <footer class="site-footer"></footer>
   </div>
 
@@ -515,7 +516,8 @@ export async function onRequest(context) {
         return json({ error: '同名草稿已在索引中' }, 409, cors);
       }
 
-      const htmlContent = buildDraftHtml(title || baseName, theme);
+      const htmlContent = buildDraftHtml(title || baseName, theme, user.username);
+
       await putFile(token, draftPath, htmlContent,
         'Add draft: ' + finalName + ' (by ' + user.username + ')');
 

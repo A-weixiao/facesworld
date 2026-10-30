@@ -76,6 +76,179 @@
 })();
 
 // ============================================================
+// 全站版权声明自动注入
+// ============================================================
+// 依赖：/api/pages
+// 说明：每个页面都需要在底部显示「‡ 引用/授权」块。由于此逻辑是
+//       全站必须的，放在 content.js 中而不是 page-actions.js 中，
+//       以确保 404、搜索页等无工具栏页面也能正确显示。
+
+(function M6_8_licenseInjector() {
+  'use strict';
+
+  // 1. 查找容器。如果页面没有这个容器，或者路径是草稿、特殊页面，直接退出。
+  const root = document.getElementById('fw-license-root');
+  if (!root) return;
+
+  let pagePath = location.pathname;
+  if (pagePath === '/' || pagePath === '') {
+    pagePath = '/index.html';
+  } else if (!/\.html?$/i.test(pagePath)) {
+    pagePath = pagePath + '.html';
+  }
+
+  // 沙盒域名映射（与 page-actions.js 的逻辑保持一致）
+  const isSandboxHost = location.hostname.indexOf('sandbox.') === 0;
+  const isSandboxPrefixed = /^\/sandbox\//.test(pagePath);
+  if (isSandboxHost && !/^\/drafts\//.test(pagePath) && !isSandboxPrefixed) {
+    pagePath = '/sandbox' + pagePath;
+  }
+
+  // 草稿（drafts/）不需要这层引用声明，或者可以根据需要修改
+  if (/^\/drafts\//.test(pagePath)) return;
+
+  // 2. 独立请求页面元数据（因为不依赖 page-actions 的 context）
+  fetch('/api/pages?path=' + encodeURIComponent(pagePath))
+    .then(r => r.json())
+    .then(resp => {
+      const record = resp && resp.page;
+      if (!record) return; // 如果页面没被收录，不显示引用
+
+      // 3. 构建作者名单（用顿号连接）
+      const authors = [];
+      if (record.author) authors.push(record.author);
+      if (Array.isArray(record.coAuthors)) {
+        record.coAuthors.forEach(ca => {
+          const name = typeof ca === 'string' ? ca : (ca && ca.name);
+          if (name && !authors.includes(name)) authors.push(name);
+        });
+      }
+      
+      if (authors.length === 0) return;
+      const authorStr = authors.join('、');
+
+      // 4. 生成完整 URL
+      const pageUrl = location.origin + pagePath.replace(/\.html?$/i, '.html');
+      const pageTitle = record.title || pagePath.replace(/\.html?$/i, '');
+
+      // 5. 渲染主授权块
+      root.innerHTML = `
+        <div class="license-block">
+          <div class="collapsible-block">
+            <div class="collapsible-block-folded">
+              <a class="collapsible-block-link" href="javascript:;">‡ 引用/授权</a>
+            </div>
+            <div class="collapsible-block-unfolded" style="display:none;">
+              <div class="collapsible-block-unfolded-link">
+                <a class="collapsible-block-link" href="javascript:;">收起</a>
+              </div>
+              <div class="collapsible-block-content">
+                <div class="license-item">
+                  <div class="license-row">
+                    <span class="license-value">“${window.fw.esc(pageTitle)}”，作者 ${window.fw.esc(authorStr)}，来自Face's World维基。原文链接：<a href="${pageUrl}">${pageUrl}</a>。遵循 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank" rel="noopener">CC BY-SA 4.0</a> 协议。</span>
+                  </div>
+                </div>
+                <!-- 图片授权卡片将自动追加到此处 -->
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // 6. 触发折叠块的 JS 绑定（因为这里动态注入了 HTML，需要重新绑定）
+      // 为了不依赖 content.js 原有的初始化时机，简单绑定一下
+      const block = root.querySelector('.collapsible-block');
+      if (block) {
+        const foldedLink = block.querySelector('.collapsible-block-folded a');
+        const unfoldedLink = block.querySelector('.collapsible-block-unfolded-link a');
+        const foldedDiv = block.querySelector('.collapsible-block-folded');
+        const unfoldedDiv = block.querySelector('.collapsible-block-unfolded');
+        
+        foldedLink.addEventListener('click', function(e) {
+          e.preventDefault();
+          foldedDiv.style.display = 'none';
+          unfoldedDiv.style.display = 'block';
+        });
+        unfoldedLink.addEventListener('click', function(e) {
+          e.preventDefault();
+          unfoldedDiv.style.display = 'none';
+          foldedDiv.style.display = 'block';
+        });
+      }
+
+      // 7. 扫描并注入图片授权
+      injectImageLicenses(root);
+    })
+    .catch(e => console.warn('加载版权信息失败', e));
+
+  // 图片授权注入逻辑（独立出来）
+  function injectImageLicenses(licenseRoot) {
+    const contentArea = document.querySelector('.region-content');
+    if (!contentArea) return;
+
+    const imgs = contentArea.querySelectorAll('img[src^="/local--files/"]');
+    if (!imgs.length) return;
+
+    const fileNames = [];
+    imgs.forEach(img => {
+      const src = img.getAttribute('src');
+      const name = src.replace('/local--files/', '').split('?')[0];
+      if (!fileNames.includes(name)) fileNames.push(name);
+    });
+
+    if (!fileNames.length) return;
+
+    fetch('/api/local--files/meta?names=' + encodeURIComponent(fileNames.join(',')))
+      .then(r => r.json())
+      .then(data => {
+        if (!data || !data.items || !data.items.length) return;
+        
+        const contentBox = licenseRoot.querySelector('.collapsible-block-content');
+        if (!contentBox) return;
+
+        let html = '';
+        data.items.forEach(item => {
+          const license = item.license || '未知';
+          
+          if (license === 'CC0 公有领域' || license === '公有领域') {
+            html += `
+              <div class="license-item">
+                <strong>图片名称：</strong>${window.fw.esc(item.name)}<br>
+                <strong>授权协议：</strong>${window.fw.esc(license)}
+              </div>
+            `;
+            return;
+          }
+
+          let sourceHtml = item.source 
+            ? `<a href="${window.fw.escapeAttr(item.source)}" target="_blank" rel="noopener">${window.fw.esc(item.source)}</a>` 
+            : '无';
+          
+          let noteHtml = item.note ? `<br><strong>备注：</strong>${window.fw.esc(item.note)}` : '';
+          
+          if (license === '原创') {
+             sourceHtml = '本站原创';
+          }
+
+          html += `
+            <div class="license-item">
+              <strong>图片名称：</strong>${window.fw.esc(item.name)}<br>
+              <strong>来源链接：</strong>${sourceHtml}<br>
+              <strong>作者：</strong>${window.fw.esc(item.author || '未知')}<br>
+              <strong>授权协议：</strong>${window.fw.esc(license)}${noteHtml}
+            </div>
+          `;
+        });
+
+        if (html) {
+          contentBox.insertAdjacentHTML('beforeend', html);
+        }
+      })
+      .catch(e => console.warn('获取图片元数据失败', e));
+  }
+})();
+
+// ============================================================
 // 随机跳转
 // ============================================================
 //

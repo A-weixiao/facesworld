@@ -242,9 +242,9 @@
         <div class="lf-load-more-wrap">
           <button type="button" class="lf-load-more" id="lfLoadMore" hidden>继续加载</button>
         </div>
+        <div id="fw-license-root"></div>
       </div>
     </div>
-
     <footer class="site-footer"></footer>
   </div>
 
@@ -507,6 +507,20 @@
           return;
         }
 
+        // 新增：收集授权信息
+        const imgAuthor = prompt('【图片授权】原作者（选填）：', '');
+        if (imgAuthor === null) return; // 用户点了取消
+        const imgLicense = prompt('【图片授权】协议（如 CC BY-SA 4.0, CC0, 原创）：', '原创');
+        if (imgLicense === null) return;
+        const imgSource = prompt('【图片授权】来源链接（选填）：', '');
+        if (imgSource === null) return;
+
+        const licenseMeta = JSON.stringify({
+          author: imgAuthor || '未知',
+          license: imgLicense || '未知',
+          source: imgSource || ''
+        });
+
         uploadBtn.disabled = true;
         const oldText = uploadBtn.textContent;
         uploadBtn.textContent = '上传中…';
@@ -577,7 +591,11 @@
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ name: fileName, image: reader.result })
+              body: JSON.stringify({ 
+                name: fileName, 
+                image: reader.result,
+                license_meta: licenseMeta
+              })
             });
             const data = await r.json();
             if (r.ok && data.success) {
