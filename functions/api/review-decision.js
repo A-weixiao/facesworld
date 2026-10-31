@@ -240,14 +240,15 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
     try {
       await env.DB.prepare(
         'INSERT OR REPLACE INTO local_files ' +
-        '(name, uploader_id, uploader_name, approved_at, approved_by) ' +
-        'VALUES (?, ?, ?, ?, ?)'
+        '(name, uploader_id, uploader_name, approved_at, approved_by, license_meta) ' +
+        'VALUES (?, ?, ?, ?, ?, ?)'
       ).bind(
         review.final_name,
         review.uploader_id,
         review.uploader_name,
         now,
-        user.id
+        user.id,
+        review.license_meta || ''
       ).run();
     } catch (e) {
       console.warn('[review-decision] 写 local_files 失败:', e.message);

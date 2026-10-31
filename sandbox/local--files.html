@@ -207,6 +207,43 @@
       border-color: var(--border-hover);
     }
     .lf-load-more[hidden] { display: none; }
+
+    .lf-license-modal {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75);
+      z-index: 9999; display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .lf-license-box {
+      background: var(--bg-card); border: 1px solid var(--border-light);
+      border-radius: 6px; padding: 20px 24px; width: 100%; max-width: 420px;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .lf-license-box h3 {
+      margin-bottom: 16px; font-size: 1.1rem; color: var(--text-primary);
+      border-bottom: 1px solid var(--border-light); padding-bottom: 10px;
+    }
+    .lf-license-row { margin-bottom: 12px; }
+    .lf-license-row label {
+      display: block; font-size: 0.82rem; color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .lf-license-row input[type="text"], .lf-license-row select {
+      width: 100%; padding: 8px 12px; background: var(--bg-content);
+      border: 1px solid var(--border-light); color: var(--text-secondary);
+      border-radius: 4px; outline: none; font-family: inherit; font-size: 0.9rem;
+    }
+    .lf-license-row input[type="text"]:focus, .lf-license-row select:focus {
+      border-color: var(--border-hover);
+    }
+    .lf-license-actions {
+      display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;
+    }
+    .lf-btn {
+      padding: 8px 16px; background: var(--bg-content); border: 1px solid var(--border-light);
+      color: var(--text-link); border-radius: 4px; cursor: pointer; font-family: inherit;
+    }
+    .lf-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
+    .lf-btn:hover { background: var(--nav-hover-bg); }
   </style>
 </head>
 <body>
@@ -256,6 +293,50 @@
     </div>
     <img id="lfLightboxImg" src="" alt="">
     <div class="lf-lightbox-info" id="lfLightboxInfo"></div>
+  </div>
+
+  <div class="lf-license-modal" id="lfLicenseModal">
+    <div class="lf-license-box">
+      <h3>补充图片授权信息</h3>
+      <div class="lf-license-row">
+        <label>图片名称</label>
+        <input type="text" id="lfMetaName">
+      </div>
+      <div class="lf-license-row">
+        <label>作者</label>
+        <input type="text" id="lfMetaAuthor">
+      </div>
+      <div class="lf-license-row">
+        <label>授权协议</label>
+        <select id="lfMetaLicense">
+          <option value="CC BY-SA 4.0">CC BY-SA 4.0</option>
+          <option value="CC BY 4.0">CC BY 4.0</option>
+          <option value="CC BY-NC 4.0">CC BY-NC 4.0</option>
+          <option value="CC BY-NC-SA 4.0">CC BY-NC-SA 4.0</option>
+          <option value="CC0 公有领域">CC0 公有领域</option>
+          <option value="公有领域">公有领域</option>
+          <option value="保留所有权利">保留所有权利</option>
+          <option value="原创">原创</option>
+        </select>
+      </div>
+      <div class="lf-license-row">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="lfMetaIsOriginal" style="width:auto;margin:0;"> 标记为原创并自动生成来源链接
+        </label>
+      </div>
+      <div class="lf-license-row">
+        <label>来源链接</label>
+        <input type="text" id="lfMetaSource" placeholder="https://... 或自动生成">
+      </div>
+      <div class="lf-license-row">
+        <label>备注 (可选)</label>
+        <input type="text" id="lfMetaNote" placeholder="例如：截取自某网页、二次修改等">
+      </div>
+      <div class="lf-license-actions">
+        <button type="button" class="lf-btn" id="lfMetaCancel">取消</button>
+        <button type="button" class="lf-btn primary" id="lfMetaConfirm">确认上传</button>
+      </div>
+    </div>
   </div>
 
   <input type="file" id="lfUploadFile" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
@@ -485,116 +566,146 @@
         uploadFile.click();
       });
 
-      uploadFile.addEventListener('change', async function () {
+      const lfLicenseModal = document.getElementById('lfLicenseModal');
+      let pendingFile = null;
+
+      uploadFile.addEventListener('change', function () {
         const file = uploadFile.files && uploadFile.files[0];
         if (!file) return;
         uploadFile.value = '';
 
         if (file.size > 5 * 1024 * 1024) {
-          await window.fw.ui.alert('图片不能超过 5MB（当前 ' +
-            (file.size / 1024 / 1024).toFixed(1) + 'MB）', { type: 'warn' });
-          return;
+          return window.fw.ui.alert('图片不能超过 5MB', { type: 'warn' });
         }
-
         if (!/^image\/(png|jpeg|jpg|gif|webp|svg\+xml)$/i.test(file.type)) {
-          await window.fw.ui.alert('只支持 png / jpg / gif / webp / svg', { type: 'warn' });
-          return;
+          return window.fw.ui.alert('只支持 png / jpg / gif / webp / svg', { type: 'warn' });
         }
 
-        const fileName = file.name;
-        if (!/\.(png|jpe?g|gif|webp|svg)$/i.test(fileName)) {
-          await window.fw.ui.alert('文件名必须以图片扩展名结尾', { type: 'warn' });
-          return;
+        pendingFile = file;
+        const baseName = file.name.replace(/\.[^.]+$/, '');
+        const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
+        
+        document.getElementById('lfMetaName').value = baseName;
+        document.getElementById('lfMetaAuthor').value = cu ? cu.username : '';
+        document.getElementById('lfMetaLicense').value = 'CC BY-SA 4.0';
+        document.getElementById('lfMetaIsOriginal').checked = true;
+        document.getElementById('lfMetaSource').value = '';
+        document.getElementById('lfMetaNote').value = '';
+
+        // ==========================================
+        // 智能联动逻辑
+        // ==========================================
+        const licenseSelect = document.getElementById('lfMetaLicense');
+        const authorInput = document.getElementById('lfMetaAuthor');
+        const sourceInput = document.getElementById('lfMetaSource');
+        const noteInput = document.getElementById('lfMetaNote');
+        const isOriginalRow = document.getElementById('lfMetaIsOriginal').parentNode;
+        const isOriginalCheck = document.getElementById('lfMetaIsOriginal');
+
+        const rowAuthor = authorInput.parentNode;
+        const rowSource = sourceInput.parentNode;
+        const rowNote = noteInput.parentNode;
+
+        function updateFormState() {
+          const license = licenseSelect.value;
+          const isOriginal = isOriginalCheck.checked;
+
+          // 1. 如果选了 CC0 或 公有领域，只有文件名有意义
+          if (license === 'CC0 公有领域' || license === '公有领域') {
+            rowAuthor.style.display = 'none';
+            rowSource.style.display = 'none';
+            rowNote.style.display = 'none';
+            isOriginalRow.style.display = 'none';
+            authorInput.value = '';
+            sourceInput.value = '';
+            noteInput.value = '';
+            return;
+          } 
+          
+          // 2. 其他情况恢复显示
+          rowAuthor.style.display = '';
+          rowSource.style.display = '';
+          rowNote.style.display = '';
+          
+          // 3. 如果选了“原创”
+          if (license === '原创') {
+            isOriginalRow.style.display = 'none';
+            authorInput.value = cu ? cu.username : '';
+            authorInput.readOnly = true;
+            sourceInput.value = window.location.origin + '/local--files/' + file.name;
+            sourceInput.readOnly = true;
+          } else {
+            // 4. 其他开源协议（允许勾选是否为原创）
+            isOriginalRow.style.display = '';
+            if (isOriginal) {
+              authorInput.value = cu ? cu.username : '';
+              authorInput.readOnly = true;
+              sourceInput.value = window.location.origin + '/local--files/' + file.name;
+              sourceInput.readOnly = true;
+            } else {
+              authorInput.readOnly = false;
+              sourceInput.readOnly = false;
+              if (sourceInput.value.startsWith(window.location.origin + '/local--files/')) {
+                sourceInput.value = '';
+              }
+            }
+          }
         }
 
-        // 新增：收集授权信息
-        const imgAuthor = prompt('【图片授权】原作者（选填）：', '');
-        if (imgAuthor === null) return; // 用户点了取消
-        const imgLicense = prompt('【图片授权】协议（如 CC BY-SA 4.0, CC0, 原创）：', '原创');
-        if (imgLicense === null) return;
-        const imgSource = prompt('【图片授权】来源链接（选填）：', '');
-        if (imgSource === null) return;
+        // 绑定事件
+        licenseSelect.onchange = updateFormState;
+        isOriginalCheck.onchange = updateFormState;
+        
+        // 初始化
+        isOriginalCheck.checked = true;
+        licenseSelect.value = 'CC BY-SA 4.0';
+        updateFormState();
 
-        const licenseMeta = JSON.stringify({
-          author: imgAuthor || '未知',
-          license: imgLicense || '未知',
-          source: imgSource || ''
-        });
+        lfLicenseModal.style.display = 'flex';
+      });
 
+      document.getElementById('lfMetaCancel').onclick = function() {
+        lfLicenseModal.style.display = 'none';
+        pendingFile = null;
+      };
+
+      document.getElementById('lfMetaConfirm').onclick = async function() {
+        if (!pendingFile) return;
+        
+        const finalName = document.getElementById('lfMetaName').value.trim() + '.' + pendingFile.name.split('.').pop();
+        const finalAuthor = document.getElementById('lfMetaAuthor').value.trim();
+        const finalLicense = document.getElementById('lfMetaLicense').value;
+        const finalSource = document.getElementById('lfMetaSource').value.trim();
+        const finalNote = document.getElementById('lfMetaNote').value.trim();
+
+        // 放宽校验：如果选择了放弃版权的协议，就不校验作者了
+        if (!finalName) {
+          return window.fw.ui.alert('图片名称不能为空', { type: 'warn' });
+        }
+
+        lfLicenseModal.style.display = 'none';
         uploadBtn.disabled = true;
-        const oldText = uploadBtn.textContent;
         uploadBtn.textContent = '上传中…';
+
+        const metaData = JSON.stringify({
+          name: finalName,
+          author: finalAuthor,
+          license: finalLicense,
+          source: finalSource,
+          note: finalNote
+        });
 
         const reader = new FileReader();
         reader.onload = async function () {
           try {
-            const img = new Image();
-            img.src = reader.result;
-            await new Promise((res) => img.onload = res);
-
-            if (img.width < 50 || img.height < 50) {
-              await window.fw.ui.alert('图片分辨率太小（宽高需大于 50px）', { type: 'warn' });
-              uploadBtn.disabled = false;
-              uploadBtn.textContent = oldText;
-              return;
-            }
-
-            const canvas = document.createElement('canvas');
-            canvas.width = 1;
-            canvas.height = 1;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, 1, 1);
-            const pixel = ctx.getImageData(0, 0, 1, 1).data;
-
-            if (pixel[3] === 0) {
-              await window.fw.ui.alert('图片完全透明，请上传有效图片', { type: 'warn' });
-              uploadBtn.disabled = false;
-              uploadBtn.textContent = oldText;
-              return;
-            }
-
-            async function detectFlash(img) {
-              const canvas = document.createElement('canvas');
-              const ctx = canvas.getContext('2d', { willReadFrequently: true });
-              canvas.width = 100;
-              canvas.height = 100;
-
-              const frameCount = 10;
-              const interval = 50;
-              const luminances = [];
-
-              for (let i = 0; i < frameCount; i++) {
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-                let sum = 0;
-                for (let j = 0; j < data.length; j += 4) {
-                  sum += 0.299 * data[j] + 0.587 * data[j+1] + 0.114 * data[j+2];
-                }
-                luminances.push(sum / (canvas.width * canvas.height));
-                await new Promise(r => setTimeout(r, interval));
-              }
-
-              let transitions = 0;
-              for (let i = 1; i < luminances.length; i++) {
-                if (Math.abs(luminances[i] - luminances[i-1]) > 20) {
-                  transitions++;
-                }
-              }
-              const flashesPerSecond = (transitions / (frameCount * interval)) * 1000;
-
-              if (flashesPerSecond > 3) {
-                throw new Error('检测到高强度闪烁，可能诱发光敏性癫痫，已自动拒绝');
-              }
-            }
-
             const r = await fetch('/api/local--files', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ 
-                name: fileName, 
+                name: finalName, 
                 image: reader.result,
-                license_meta: licenseMeta
+                license_meta: metaData 
               })
             });
             const data = await r.json();
@@ -602,25 +713,79 @@
               await window.fw.ui.alert('上传成功：' + data.name, { type: 'success' });
               loadFiles();
             } else {
-              await window.fw.ui.alert(
-                '上传失败：' + ((data && data.error) || '未知错误'),
-                { type: 'error' }
-              );
+              await window.fw.ui.alert('上传失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
             }
           } catch (e) {
             await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
           } finally {
             uploadBtn.disabled = false;
-            uploadBtn.textContent = oldText;
+            uploadBtn.textContent = '上传';
+            pendingFile = null;
           }
         };
-        reader.onerror = async function () {
-          await window.fw.ui.alert('读取文件失败', { type: 'error' });
-          uploadBtn.disabled = false;
-          uploadBtn.textContent = oldText;
+        reader.readAsDataURL(pendingFile);
+      };
+
+      document.getElementById('lfMetaCancel').onclick = function() {
+        lfLicenseModal.style.display = 'none';
+        pendingFile = null;
+      };
+
+      document.getElementById('lfMetaConfirm').onclick = async function() {
+        if (!pendingFile) return;
+        
+        const finalName = document.getElementById('lfMetaName').value.trim() + '.' + pendingFile.name.split('.').pop();
+        const finalAuthor = document.getElementById('lfMetaAuthor').value.trim();
+        const finalLicense = document.getElementById('lfMetaLicense').value;
+        const finalSource = document.getElementById('lfMetaSource').value.trim();
+        const finalNote = document.getElementById('lfMetaNote').value.trim();
+
+        if (!finalName || !finalAuthor) {
+          return window.fw.ui.alert('名称和作者不能为空', { type: 'warn' });
+        }
+
+        lfLicenseModal.style.display = 'none';
+        uploadBtn.disabled = true;
+        uploadBtn.textContent = '上传中…';
+
+        const metaData = JSON.stringify({
+          name: finalName,
+          author: finalAuthor,
+          license: finalLicense,
+          source: finalSource,
+          note: finalNote
+        });
+
+        const reader = new FileReader();
+        reader.onload = async function () {
+          try {
+            const r = await fetch('/api/local--files', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ 
+                name: finalName, 
+                image: reader.result,
+                license_meta: metaData 
+              })
+            });
+            const data = await r.json();
+            if (r.ok && data.success) {
+              await window.fw.ui.alert('上传成功：' + data.name, { type: 'success' });
+              loadFiles();
+            } else {
+              await window.fw.ui.alert('上传失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+            }
+          } catch (e) {
+            await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          } finally {
+            uploadBtn.disabled = false;
+            uploadBtn.textContent = '上传';
+            pendingFile = null;
+          }
         };
-        reader.readAsDataURL(file);
-      });
+        reader.readAsDataURL(pendingFile);
+      };
 
       function loadFiles() {
         statsEl.textContent = '正在加载…';

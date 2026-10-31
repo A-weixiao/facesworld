@@ -182,70 +182,76 @@
     .catch(e => console.warn('加载版权信息失败', e));
 
   // 图片授权注入逻辑（独立出来）
-  function injectImageLicenses(licenseRoot) {
-    const contentArea = document.querySelector('.region-content');
-    if (!contentArea) return;
+      (function injectImageLicenses() {
+        const contentArea = document.querySelector('.region-content');
+        const root = document.getElementById('fw-license-root');
+        if (!contentArea || !root) return;
 
-    const imgs = contentArea.querySelectorAll('img[src^="/local--files/"]');
-    if (!imgs.length) return;
+        // 扫描正文里的图片
+        const imgs = contentArea.querySelectorAll('img[src^="/local--files/"]');
+        if (!imgs.length) return;
 
-    const fileNames = [];
-    imgs.forEach(img => {
-      const src = img.getAttribute('src');
-      const name = src.replace('/local--files/', '').split('?')[0];
-      if (!fileNames.includes(name)) fileNames.push(name);
-    });
-
-    if (!fileNames.length) return;
-
-    fetch('/api/local--files/meta?names=' + encodeURIComponent(fileNames.join(',')))
-      .then(r => r.json())
-      .then(data => {
-        if (!data || !data.items || !data.items.length) return;
-        
-        const contentBox = licenseRoot.querySelector('.collapsible-block-content');
-        if (!contentBox) return;
-
-        let html = '';
-        data.items.forEach(item => {
-          const license = item.license || '未知';
-          
-          if (license === 'CC0 公有领域' || license === '公有领域') {
-            html += `
-              <div class="license-item">
-                <strong>图片名称：</strong>${window.fw.esc(item.name)}<br>
-                <strong>授权协议：</strong>${window.fw.esc(license)}
-              </div>
-            `;
-            return;
-          }
-
-          let sourceHtml = item.source 
-            ? `<a href="${window.fw.escapeAttr(item.source)}" target="_blank" rel="noopener">${window.fw.esc(item.source)}</a>` 
-            : '无';
-          
-          let noteHtml = item.note ? `<br><strong>备注：</strong>${window.fw.esc(item.note)}` : '';
-          
-          if (license === '原创') {
-             sourceHtml = '本站原创';
-          }
-
-          html += `
-            <div class="license-item">
-              <strong>图片名称：</strong>${window.fw.esc(item.name)}<br>
-              <strong>来源链接：</strong>${sourceHtml}<br>
-              <strong>作者：</strong>${window.fw.esc(item.author || '未知')}<br>
-              <strong>授权协议：</strong>${window.fw.esc(license)}${noteHtml}
-            </div>
-          `;
+        const fileNames = [];
+        imgs.forEach(img => {
+          const src = img.getAttribute('src');
+          const name = src.replace('/local--files/', '').split('?')[0];
+          // 这里直接用带有后缀的完整文件名去匹配
+          if (!fileNames.includes(name)) fileNames.push(name);
         });
 
-        if (html) {
-          contentBox.insertAdjacentHTML('beforeend', html);
-        }
-      })
-      .catch(e => console.warn('获取图片元数据失败', e));
-  }
+        if (!fileNames.length) return;
+
+        fetch('/api/local--files/meta?names=' + encodeURIComponent(fileNames.join(',')))
+          .then(r => r.json())
+          .then(data => {
+            if (!data || !data.items || !data.items.length) return;
+            
+            const contentBox = root.querySelector('.collapsible-block-content');
+            if (!contentBox) return;
+
+            let html = '';
+            data.items.forEach(item => {
+              const license = item.license || '未知';
+              
+              // 如果是放弃版权的协议，只显示名称和协议
+              if (license === 'CC0 公有领域' || license === '公有领域') {
+                html += `
+                  <div class="license-item">
+                    <strong>图片名称：</strong>${window.fw.esc(item.name)}<br>
+                    <strong>授权协议：</strong>${window.fw.esc(license)}
+                  </div>
+                `;
+                return; // 跳过后续
+              }
+
+              // 其他协议，正常拼装来源和作者
+              let sourceHtml = item.source 
+                ? `<a href="${window.fw.escapeAttr(item.source)}" target="_blank" rel="noopener">${window.fw.esc(item.source)}</a>` 
+                : '无';
+              
+              let noteHtml = item.note ? `<br><strong>备注：</strong>${window.fw.esc(item.note)}` : '';
+              
+              // 如果是原创，没必要把长长的站内相对路径显示出来，可以直接写“本站原创”
+              if (license === '原创') {
+                 sourceHtml = '本站原创';
+              }
+
+              html += `
+                <div class="license-item">
+                  <strong>图片名称：</strong>${window.fw.esc(item.name)}<br>
+                  <strong>来源链接：</strong>${sourceHtml}<br>
+                  <strong>作者：</strong>${window.fw.esc(item.author || '未知')}<br>
+                  <strong>授权协议：</strong>${window.fw.esc(license)}${noteHtml}
+                </div>
+              `;
+            });
+
+            if (html) {
+              contentBox.insertAdjacentHTML('beforeend', html);
+            }
+          })
+          .catch(e => console.warn('获取图片元数据失败', e));
+      })();
 })();
 
 // ============================================================

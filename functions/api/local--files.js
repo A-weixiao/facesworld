@@ -1,5 +1,5 @@
 // GET  /api/local--files  列出已通过的图片（含审核员可见的待审核项）
-// POST /api/local--files  上传图片，进入待审核队列
+// POST /api/local--files  上传图片，经过 AI 或人工审核后入库
 // 权限：GET 公开；POST 需登录
 // Cache: 15 秒
 
@@ -8,7 +8,7 @@ import {
   json, requireLogin, readJsonBody, checkContentLength
 } from '../_lib/auth.js';
 import {
-  getInstallationToken, listDir, putBinaryFile, getFileMeta
+  getInstallationToken, listDir, putBinaryFile, getFileMeta, deleteFile
 } from '../_lib/github.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
 import { sendMessage } from '../_lib/messages.js';
@@ -16,10 +16,29 @@ import { sendMessage } from '../_lib/messages.js';
 const MAX_BYTES = 5 * 1024 * 1024;
 const IMG_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i;
 
-// 使用 LLaVA 视觉模型进行内容安全检测
+// 选取审核员候选。
+//
+// 站长（is_owner = 1）也应作为候选：transfer-owner.js 会将站长设为
+// is_admin = 0，若仅查询 is_admin 将漏掉站长。在"只有站长没有管理员"
+// 的站点上，仅查 is_admin 会导致上传时提示"暂无可用审核员"。
+function pickReviewers(env, userId) {
+  return env.DB.prepare(
+    'SELECT id, username FROM users WHERE (is_admin = 1 OR is_owner = 1) AND id != ? ' +
+    'ORDER BY last_active_at DESC LIMIT 2'
+  ).bind(userId).all();
+}
+
+// AI 视觉与安全检测
+// 使用免费的 Workers AI 模型判断色情、暴恐、血腥等内容
 async function aiModerate(env, base64, mimeType) {
-  if (mimeType === 'svg+xml') return { safe: true }; // SVG 是代码，跳过视觉模型
+  if (!env || !env.AI) {
+    console.warn('[AI Moderation] 未配置 AI 绑定，跳过 AI 审核');
+    return { safe: false, reason: '无 AI 绑定' };
+  }
   
+  // SVG 是代码，视觉模型无法有效识别，直接跳过
+  if (mimeType === 'svg+xml') return { safe: true };
+
   const dataUrl = `data:${mimeType};base64,${base64}`;
   const prompt = "Analyze this image. Does it contain explicit nudity, sexual content, extreme violence, gore, or blood? Answer with ONLY 'SAFE' or 'UNSAFE' and a brief reason.";
   
@@ -40,22 +59,10 @@ async function aiModerate(env, base64, mimeType) {
   }
 }
 
-// 选取审核员候选。
-//
-// 站长（is_owner = 1）也应作为候选：transfer-owner.js 会将站长设为
-// is_admin = 0，若仅查询 is_admin 将漏掉站长。在"只有站长没有管理员"
-// 的站点上，仅查 is_admin 会导致上传时提示"暂无可用审核员"。
-function pickReviewers(env, userId) {
-  return env.DB.prepare(
-    'SELECT id, username FROM users WHERE (is_admin = 1 OR is_owner = 1) AND id != ? ' +
-    'ORDER BY last_active_at DESC LIMIT 2'
-  ).bind(userId).all();
-}
-
 export async function onRequestGet(context) {
   const { env } = context;
-  // 保留 v=2 以避开旧缓存
-  const cacheKey = '/api/local--files?v=2';
+  // 保留 v=3 以避开旧缓存
+  const cacheKey = '/api/local--files?v=3';
 
   return cachedJson(context, cacheKey, 15, async () => {
     const token = await getInstallationToken(env);
@@ -119,10 +126,11 @@ export async function onRequestPost(context) {
 
   let rawName = String(body.name || '').trim();
   const dataUrl = String(body.image || '');
+  const licenseMeta = String(body.license_meta || '').trim(); // 新增：接收图片授权信息
 
   if (!rawName) return json({ error: '缺少文件名' }, 400);
-  // 只允许中文、英文字母、数字、下划线、连字符、点。
-  // 过滤掉空格、单引号、括号等容易在 URL 和 SQL 中引发问题的字符。
+  
+  // 去除所有特殊字符，只留中英文、数字、点、下划线、连字符（防止单引号/空格引发兼容问题）
   rawName = rawName.replace(/[^a-zA-Z0-9_\-\.\u4e00-\u9fa5]/g, '_').trim();
 
   const m = rawName.match(/\.(png|jpe?g|gif|webp|svg)$/i);
@@ -133,6 +141,10 @@ export async function onRequestPost(context) {
 
   const mimeType = dm[1];
   const base64 = dm[2];
+  const approxBytes = Math.floor(base64.length * 3 / 4);
+  if (approxBytes > MAX_BYTES) {
+    return json({ error: '图片不能超过 5MB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' }, 400);
+  }
 
   // 智能拦截：文件头校验（Magic Number），防止木马改后缀
   if (mimeType !== 'svg+xml') {
@@ -150,39 +162,6 @@ export async function onRequestPost(context) {
 
     if (!validHeader) {
       return json({ error: '文件头不合法，疑似伪装文件' }, 400);
-    }
-  }
-  const approxBytes = Math.floor(base64.length * 3 / 4);
-  if (approxBytes > MAX_BYTES) {
-    return json({ error: '图片不能超过 5MB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' }, 400);
-  }
-
-  // 智能审核：调用 Workers AI 进行内容安全分类
-  async function aiModerate(env, base64, mimeType) {
-    // 注意：AI 模型输入需要是 data URL 或可访问的 URL
-    const dataUrl = `data:${mimeType};base64,${base64}`;
-    
-    const prompt = "Analyze this image. Does it contain explicit nudity, sexual content, extreme violence, gore, or blood? Answer with ONLY 'SAFE' or 'UNSAFE' and a brief reason.";
-    
-    try {
-      const response = await env.AI.run(
-        "@cf/llava-hf/llava-1.5-7b-hf", // 或 "@cf/meta/llama-3.2-11b-vision-instruct"
-        {
-          image: dataUrl,
-          prompt: prompt,
-          max_tokens: 50
-        }
-      );
-      
-      const text = response.description.toLowerCase();
-      // 关键词匹配（模型输出可能不稳定，用关键词兜底）
-      const unsafeKeywords = ['unsafe', 'nudity', 'sexual', 'violence', 'gore', 'blood', 'explicit'];
-      const isUnsafe = text.includes('unsafe') || unsafeKeywords.some(k => text.includes(k));
-      
-      return { safe: !isUnsafe, reason: response.description };
-    } catch (e) {
-      console.warn('[AI Moderation] 调用失败，默认放行转人工:', e.message);
-      return { safe: true, reason: 'AI 调用失败，需人工复审' }; // 失败时保守放行
     }
   }
 
@@ -208,10 +187,10 @@ export async function onRequestPost(context) {
       await putBinaryFile(token, finalPath, base64, 'Auto approved: ' + rawName + ' (by ' + user.username + ')');
       
       await env.DB.prepare(
-        'INSERT OR REPLACE INTO local_files (name, uploader_id, uploader_name, approved_at, approved_by) VALUES (?, ?, ?, ?, ?)'
-      ).bind(rawName, user.id, user.username, Date.now(), 0).run();
+        'INSERT OR REPLACE INTO local_files (name, uploader_id, uploader_name, approved_at, approved_by, license_meta) VALUES (?, ?, ?, ?, ?, ?)'
+      ).bind(rawName, user.id, user.username, Date.now(), 0, licenseMeta).run();
 
-      context.waitUntil(sendMessage(env, user.id, '您上传的图片「' + rawName + '」已通过 AI 安全检测并上线。', null));
+      context.waitUntil(sendMessage(env, user.id, '您上传的图片「' + rawName + '」已通过 AI 安全检测并自动上线。', null));
       return json({ success: true, autoApproved: true, name: rawName });
     }
 
@@ -223,13 +202,6 @@ export async function onRequestPost(context) {
       'Pending review: ' + rawName + ' (by ' + user.username + ')'
     );
 
-    if (!moderation.safe) {
-      // 标记为“需人工复审”，仍然进入待审核队列，但不自动通过
-      // 可以在 file_reviews 表加一个 ai_flagged 字段，或者直接在消息里注明
-      console.warn('[AI Moderation] 检测到潜在风险:', moderation.reason);
-      // 这里可以不直接拒绝，而是走人工审核流程，并在审核页显示 AI 的警告
-    }
-
     const rv = await pickReviewers(env, user.id);
     const reviewerIds = (rv.results || []).map(function(r) { return r.id; });
     const reviewerNames = (rv.results || []).map(function(r) { return r.username; });
@@ -239,7 +211,6 @@ export async function onRequestPost(context) {
       try {
         const meta = await getFileMeta(token, pendingPath);
         if (meta) {
-          const { deleteFile } = await import('../_lib/github.js');
           await deleteFile(token, pendingPath, 'Rollback: no reviewers', meta.sha);
         }
       } catch (e) {}
@@ -248,11 +219,11 @@ export async function onRequestPost(context) {
 
     await env.DB.prepare(
       'INSERT INTO file_reviews ' +
-      '(pending_path, final_name, uploader_id, uploader_name, reviewer_ids, status, created_at) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, ?)'
+      '(pending_path, final_name, uploader_id, uploader_name, reviewer_ids, status, created_at, license_meta) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     ).bind(
       pendingPath, rawName, user.id, user.username,
-      JSON.stringify(reviewerIds), 'pending', Date.now()
+      JSON.stringify(reviewerIds), 'pending', Date.now(), licenseMeta
     ).run();
 
     const origin = new URL(request.url).origin;
