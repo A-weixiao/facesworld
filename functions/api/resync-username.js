@@ -33,7 +33,27 @@ export async function onRequestPost(context) {
 
   const token = await getInstallationToken(env);
   let pagesChanged = 0;
-  let draftsChanged = 0;
+  let draftsChanged = 0;      let title = draftPath;
+      let tags = [];
+      if (review) {
+        try {
+          const rec = await getDraft(env, draftPath);
+          if (rec && rec.title) title = rec.title;
+          if (rec && Array.isArray(rec.tags)) tags = rec.tags;
+        } catch (e) {}
+      }
+      return json({
+        path: draftPath,
+        title,
+        tags,
+        status,
+        authorId: review ? review.author_id : null,
+        canReview,
+        rejectReason: review ? review.reject_reason : null,
+        decidedAt: review ? review.decided_at : null,
+        type: 'draft',
+        warnings: warnings
+      });
   let commentsChanged = 0;
 
   // 同步 pages 表。author 与 coAuthors 中的 name 均需更新。
