@@ -88,13 +88,28 @@ async function handleDraftInfo(context, user, draftPath) {
       // 标题与标签需从 drafts 表查询
       let title = draftPath;
       let tags = [];
+      let originalContent = null; // 用于 Diff
       if (review) {
         try {
           const rec = await getDraft(env, draftPath);
           if (rec && rec.title) title = rec.title;
           if (rec && Array.isArray(rec.tags)) tags = rec.tags;
         } catch (e) {}
+
+        // 如果是编辑副本，尝试拉取原始页面的内容用于对比
+        const editMatch = draftPath.match(/^drafts\/(.+)\.html$/i); // 这里修正了原代码漏掉的 $ 和 \ 匹配
+        if (editMatch && editMatch[1].includes('-edit-')) {
+          const originalPath = editMatch[1].split('-edit-')[0] + '.html';
+          try {
+            const token = await getInstallationToken(env);
+            const orig = await getFileRaw(token, originalPath);
+            if (orig) originalContent = orig;
+          } catch (e) {
+            console.warn('[review-info] 获取原文件对比失败:', e.message);
+          }
+        }
       }
+
       return json({
         path: draftPath,
         title,
@@ -105,7 +120,8 @@ async function handleDraftInfo(context, user, draftPath) {
         rejectReason: review ? review.reject_reason : null,
         decidedAt: review ? review.decided_at : null,
         type: 'draft',
-        warnings: warnings
+        warnings: warnings,
+        originalContent: originalContent // 把原文件传给前端
       });
     }
 

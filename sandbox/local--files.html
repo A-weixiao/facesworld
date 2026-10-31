@@ -330,7 +330,7 @@
       </div>
       <div class="lf-license-row">
         <label>备注 (可选)</label>
-        <input type="text" id="lfMetaNote" placeholder="例如：截取自某网页、二次修改等">
+        <input type="text" id="lfMetaNote" placeholder="">
       </div>
       <div class="lf-license-actions">
         <button type="button" class="lf-btn" id="lfMetaCancel">取消</button>
@@ -592,9 +592,6 @@
         document.getElementById('lfMetaSource').value = '';
         document.getElementById('lfMetaNote').value = '';
 
-        // ==========================================
-        // 智能联动逻辑
-        // ==========================================
         const licenseSelect = document.getElementById('lfMetaLicense');
         const authorInput = document.getElementById('lfMetaAuthor');
         const sourceInput = document.getElementById('lfMetaSource');
@@ -610,7 +607,6 @@
           const license = licenseSelect.value;
           const isOriginal = isOriginalCheck.checked;
 
-          // 1. 如果选了 CC0 或 公有领域，只有文件名有意义
           if (license === 'CC0 公有领域' || license === '公有领域') {
             rowAuthor.style.display = 'none';
             rowSource.style.display = 'none';
@@ -621,13 +617,11 @@
             noteInput.value = '';
             return;
           } 
-          
-          // 2. 其他情况恢复显示
+
           rowAuthor.style.display = '';
           rowSource.style.display = '';
           rowNote.style.display = '';
-          
-          // 3. 如果选了“原创”
+
           if (license === '原创') {
             isOriginalRow.style.display = 'none';
             authorInput.value = cu ? cu.username : '';
@@ -635,7 +629,6 @@
             sourceInput.value = window.location.origin + '/local--files/' + file.name;
             sourceInput.readOnly = true;
           } else {
-            // 4. 其他开源协议（允许勾选是否为原创）
             isOriginalRow.style.display = '';
             if (isOriginal) {
               authorInput.value = cu ? cu.username : '';
@@ -652,11 +645,9 @@
           }
         }
 
-        // 绑定事件
         licenseSelect.onchange = updateFormState;
         isOriginalCheck.onchange = updateFormState;
-        
-        // 初始化
+
         isOriginalCheck.checked = true;
         licenseSelect.value = 'CC BY-SA 4.0';
         updateFormState();
@@ -678,7 +669,6 @@
         const finalSource = document.getElementById('lfMetaSource').value.trim();
         const finalNote = document.getElementById('lfMetaNote').value.trim();
 
-        // 放宽校验：如果选择了放弃版权的协议，就不校验作者了
         if (!finalName) {
           return window.fw.ui.alert('图片名称不能为空', { type: 'warn' });
         }
