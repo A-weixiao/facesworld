@@ -524,6 +524,43 @@
   <script src="/js/boot.js" data-preset="page"></script>
   <script>
     (function () {
+      function diffLines(oldStr, newStr) {
+        const oldLines = oldStr.split('\n');
+        const newLines = newStr.split('\n');
+        const matrix = [];
+        
+        for (let i = 0; i <= oldLines.length; i++) {
+          matrix[i] = new Array(newLines.length + 1).fill(0);
+        }
+        
+        for (let i = 1; i <= oldLines.length; i++) {
+          for (let j = 1; j <= newLines.length; j++) {
+            if (oldLines[i - 1] === newLines[j - 1]) {
+              matrix[i][j] = matrix[i - 1][j - 1] + 1;
+            } else {
+              matrix[i][j] = Math.max(matrix[i - 1][j], matrix[i][j - 1]);
+            }
+          }
+        }
+        
+        let i = oldLines.length, j = newLines.length;
+        const result = [];
+        
+        while (i > 0 || j > 0) {
+          if (i > 0 && j > 0 && oldLines[i - 1] === newLines[j - 1]) {
+            result.unshift({ type: 'same', text: oldLines[i - 1] });
+            i--; j--;
+          } else if (j > 0 && (i === 0 || matrix[i][j - 1] >= matrix[i - 1][j])) {
+            result.unshift({ type: 'add', text: newLines[j - 1] });
+            j--;
+          } else {
+            result.unshift({ type: 'del', text: oldLines[i - 1] });
+            i--;
+          }
+        }
+        return result;
+      }
+
       'use strict';
 
       const esc = window.fw.esc;
@@ -692,7 +729,6 @@
             record.dependencies.map(function(d){ return esc(d.name) + (d.type==='optional'?'(可选)':'(必须)'); }).join('、') + '</div>';
         }
 
-        // 如果是内网插件，可能需要额外提示
         const isPlugin = record.plugin_type === 'internal';
         const typeBadge = isPlugin ? '<span style="color:#7aa0c8;">[站内插件]</span>' : '<span style="color:#50c878;">[外部下载]</span>';
 
@@ -1480,11 +1516,9 @@
                 '<img src="/' + escapeAttr(targetPath) + '" alt="">' +
               '</div>';
           } else if (isThemeDraft) {
-            // 提取 themeId (兼容 drafts/xxx.css.html 或 drafts/theme-xxx.html)
             const themeIdMatch = targetPath.match(/^drafts\/(?:theme-)?([a-z0-9-]+)(?:\.css)?\.html?$/i);
             const themeId = themeIdMatch ? themeIdMatch[1] : 'unknown';
-            
-            // 获取沙盒站域名
+
             const sandboxUrl = window.fw.getDomain('sandbox');
             const showcaseUrl = sandboxUrl + '/drafts/theme-' + themeId + '.html';
 
@@ -1517,7 +1551,6 @@
           '</div>';
         }
 
-        // 自动检测预警与提示渲染
         let warningsHtml = '';
         if (info.warnings && info.warnings.length > 0) {
           warningsHtml = '<div class="rv-theme-warning" style="background: rgba(224, 80, 80, 0.1); border-left-color: #e05050; color: #e05050;">' +
@@ -1525,7 +1558,6 @@
             info.warnings.map(function(w) { return '· ' + esc(w); }).join('<br>') +
           '</div>';
         } else {
-          // 没检测到问题，或者 AI 层已经确保是安全的，给审核员一个放心的提示
           if (isThemeDraft) {
             warningsHtml = '<div class="rv-stats-hint" style="border-left-color: #50c878; background: rgba(80,200,120,0.08); color: #50c878; margin-bottom: 12px;">' +
               '✅ <strong>系统已通过安全扫描：</strong>无外部链接、无新增类名、无隐藏骨架。<br>你只需审查版式美观度与视觉一致性。' +
@@ -1535,6 +1567,14 @@
               '✅ <strong>系统已通过结构扫描：</strong>骨架完整，且未发现明显的「‡ 授权」声明缺失。<br>你只需审查文章内容质量。' +
             '</div>';
           }
+        }
+        let diffHtml = '';
+        if (info.originalContent && info.type === 'draft') {
+          diffHtml = '<details style="margin-top: 16px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px;">' +
+            '<summary style="padding: 10px 14px; cursor: pointer; color: var(--text-link); font-size: 0.9rem;">▶ 对比原页面（查看作者修改了什么）</summary>' +
+            '<div id="rvDiffBox" style="padding: 12px; overflow-x: auto; font-family: monospace; font-size: 0.85rem; line-height: 1.5;">' +
+              '<div style="color:var(--text-muted);">正在拉取新内容并计算差异…</div>' +
+            '</div></details>';
         }
 
         contentEl.innerHTML =
@@ -1547,6 +1587,28 @@
           tagsHtml +
           previewHtml +
           actionsHtml;
+
+        if (info.originalContent && info.type === 'draft') {
+          fetch('/api/draft-content?path=' + encodeURIComponent(targetPath))
+            .then(r => r.json())
+            .then(d => {
+              if (!d.content) return;
+              const diffResult = diffLines(info.originalContent, d.content);
+              const box = document.getElementById('rvDiffBox');
+              box.innerHTML = diffResult.map(line => {
+                if (line.type === 'add') {
+                  return `<div style="background: rgba(80,200,120,0.2); color: #85e0a3;">+ ${esc(line.text)}</div>`;
+                } else if (line.type === 'del') {
+                  return `<div style="background: rgba(224,80,80,0.2); color: #f08080;">- ${esc(line.text)}</div>`;
+                } else {
+                  return `<div style="color: var(--text-muted); opacity: 0.6;">  ${esc(line.text)}</div>`;
+                }
+              }).join('');
+            })
+            .catch(e => {
+              document.getElementById('rvDiffBox').innerHTML = '对比加载失败: ' + e.message;
+            });
+        }
 
         if (isThemeDraft) {
           (async function loadThemeSource() {
