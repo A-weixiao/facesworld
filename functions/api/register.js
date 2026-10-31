@@ -35,8 +35,13 @@ export async function onRequestPost(context) {
 
   const username = (body.username || '').trim();
   const password = body.password || '';
+  const email = (body.email || '').trim().toLowerCase();
+  const emailCode = (body.emailCode || '').trim();
   const honeypot = (body.website || '').trim();
   const token    = body.turnstileToken || '';
+
+  if (!email) return json({ error: '请提供邮箱' }, 400);
+  if (!emailCode) return json({ error: '请提供邮箱验证码' }, 400);
 
   if (honeypot) {
     return json({ error: '注册失败' }, 400);
@@ -47,6 +52,12 @@ export async function onRequestPost(context) {
   const pErr = validatePassword(password, username);
   if (pErr) return json({ error: pErr }, 400);
   if (!token) return json({ error: '缺少人机验证' }, 400);
+
+  // 先校验邮箱验证码
+  const expectedCode = await env.EMAIL_KV.get(`code:${email}`);
+  if (!expectedCode || expectedCode !== emailCode) {
+    return json({ error: '邮箱验证码错误或已过期' }, 400);
+  }
 
   const turnstileRes = await fetch(
     'https://challenges.cloudflare.com/turnstile/v0/siteverify',
@@ -77,8 +88,8 @@ export async function onRequestPost(context) {
   let userId;
   try {
     const result = await env.DB.prepare(
-      'INSERT INTO users (username, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?)'
-    ).bind(username, hash, salt, now).run();
+      'INSERT INTO users (username, password_hash, password_salt, created_at, email) VALUES (?, ?, ?, ?, ?)'
+    ).bind(username, hash, salt, now, email).run();
     userId = result.meta.last_row_id;
   } catch (e) {
     // 并发注册同名用户会命中 UNIQUE 约束。前置 SELECT 已做检查，
@@ -89,6 +100,8 @@ export async function onRequestPost(context) {
     }
     return json({ error: '注册失败：' + msg }, 500);
   }
+
+  await env.EMAIL_KV.delete(`code:${email}`);
 
   const sessionToken = await createSession(env, userId);
 

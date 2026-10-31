@@ -32,10 +32,21 @@
             <input type="text" id="authUsername" placeholder="用户名" autocomplete="username">
             <div class="auth-field-hint" id="authUsernameHint" hidden>3-20 位，只能包含字母、数字、下划线</div>
           </div>
+          
+          <div class="auth-row" style="display: flex; gap: 8px;">
+            <input type="email" id="authEmail" placeholder="邮箱" autocomplete="email" style="flex:1;">
+            <button type="button" class="acc-btn" id="authSendCodeBtn" style="white-space: nowrap;">获取验证码</button>
+          </div>
+          
           <div class="auth-row">
-            <input type="password" id="authPassword" placeholder="密码" autocomplete="current-password">
+            <input type="text" id="authEmailCode" placeholder="邮箱验证码" autocomplete="one-time-code" maxlength="6">
+          </div>
+
+          <div class="auth-row">
+            <input type="password" id="authPassword" placeholder="密码" autocomplete="new-password">
             <div class="auth-field-hint" id="authPasswordHint" hidden>至少 8 位</div>
           </div>
+
           <div class="auth-row auth-agree-row" id="authAgreeRow" hidden>
             <label class="auth-agree-label">
               <input type="checkbox" id="authAgreeCheck">
@@ -46,6 +57,7 @@
               </span>
             </label>
           </div>
+
           <div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true">
             <input type="text" id="authHoneypot" name="website" tabindex="-1" autocomplete="off">
           </div>
@@ -66,6 +78,9 @@
   const authPass   = document.getElementById('authPassword');
   const authError  = document.getElementById('authError');
   const authCancel = document.getElementById('authCancel');
+  const authEmail = document.getElementById('authEmail');
+  const authEmailCode = document.getElementById('authEmailCode');
+  const authSendCodeBtn = document.getElementById('authSendCodeBtn');
   const authSubmit = document.getElementById('authSubmit');
 
   function renderAccountArea() {
@@ -150,6 +165,19 @@
     const agreeRow   = document.getElementById('authAgreeRow');
     const agreeCheck = document.getElementById('authAgreeCheck');
 
+    // 清理上一次的倒计时和错误颜色
+    if (countdownTimer) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
+    authError.style.color = ''; 
+    authSendCodeBtn.disabled = false;
+    authSendCodeBtn.textContent = '获取验证码';
+
+    // 获取新增行的父节点，用来控制显隐
+    const emailRow = authEmail.parentNode;
+    const emailCodeRow = authEmailCode.parentNode;
+
     const oldTS = document.getElementById('authTurnstileRow');
     if (oldTS) oldTS.remove();
 
@@ -159,6 +187,10 @@
     if (passwordHint) passwordHint.hidden = (mode !== 'register');
 
     if (mode === 'register') {
+      // 显示邮箱和验证码行
+      emailRow.style.display = 'flex';
+      emailCodeRow.style.display = 'block';
+      
       // Turnstile 脚本仅在注册模式下按需加载
       if (!document.getElementById('cf-turnstile-script')) {
         const s = document.createElement('script');
@@ -189,14 +221,20 @@
       agreeCheck.checked = false;
       authSubmit.disabled = true;
     } else {
+      // 登录模式下隐藏邮箱和验证码行
+      emailRow.style.display = 'none';
+      emailCodeRow.style.display = 'none';
+      
       agreeRow.hidden = true;
       agreeCheck.checked = false;
       authSubmit.disabled = false;
     }
-
+    
     authError.textContent = '';
     authUser.value = '';
     authPass.value = '';
+    authEmail.value = '';
+    authEmailCode.value = '';
     authModal.hidden = false;
     authUser.focus();
   }
@@ -243,6 +281,52 @@
       return r.json().then(function(data) { return { ok: r.ok, data: data }; });
     });
   }
+
+  let countdownTimer = null;
+
+  authSendCodeBtn.addEventListener('click', async function() {
+    const email = authEmail.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      authError.textContent = '请输入正确的邮箱地址';
+      return;
+    }
+    
+    authSendCodeBtn.disabled = true;
+    const oldText = authSendCodeBtn.textContent;
+    authSendCodeBtn.textContent = '发送中...';
+    authError.textContent = '';
+
+    try {
+      const res = await apiPost('/api/send-email-code', { email });
+      if (res.ok && res.data.success) {
+        authError.textContent = '验证码已发送，请查看邮件（可能被拦截在垃圾箱）';
+        authError.style.color = '#50c878'; // 绿色提示
+        // 开始倒计时
+        let seconds = 60;
+        authSendCodeBtn.textContent = `${seconds}s`;
+        countdownTimer = setInterval(() => {
+          seconds--;
+          if (seconds <= 0) {
+            clearInterval(countdownTimer);
+            authSendCodeBtn.disabled = false;
+            authSendCodeBtn.textContent = '获取验证码';
+          } else {
+            authSendCodeBtn.textContent = `${seconds}s`;
+          }
+        }, 1000);
+      } else {
+        authError.style.color = '#e05050';
+        authError.textContent = (res.data && res.data.error) || '发送失败';
+        authSendCodeBtn.disabled = false;
+        authSendCodeBtn.textContent = oldText;
+      }
+    } catch (e) {
+      authError.style.color = '#e05050';
+      authError.textContent = '网络错误：' + e.message;
+      authSendCodeBtn.disabled = false;
+      authSendCodeBtn.textContent = oldText;
+    }
+  });
 
   authSubmit.addEventListener('click', function() {
     const u = authUser.value.trim();
@@ -291,6 +375,8 @@
     apiPost('/api/register', {
       username: u,
       password: p,
+      email: email,
+      emailCode: emailCode,
       website: honeypot,
       turnstileToken: window._turnstileToken
     })

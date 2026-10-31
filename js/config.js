@@ -44,5 +44,5 @@ window.FW_CONFIG = {
   },
 
   // 申诉邮箱。用于封禁提示与站规中的联系方式。
-  appealEmail: 'tysg3782@outlook.com'
+  appealEmail: 'admin@facesworld.gn0.cc'
 };

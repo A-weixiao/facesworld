@@ -192,7 +192,7 @@ async function applyPunishment(context, env, targetId, action, durationMs, perma
     } else if (action === 'ban' && isPerm) {
       msg = '你的账号已被永久封禁。\n\n' +
             '这意味着你的写操作权限已被无限期关闭，且不会自动解除。\n\n' +
-            '如果你认为这是一次误判，可以通过邮箱 tysg3782@outlook.com 向站长申诉。' +
+            '如果你认为这是一次误判，可以通过邮箱 admin@facesworld.gn0.cc 向站长申诉。' +
             '在申诉得到回复之前，请不要尝试注册新账号——那会导致申诉被直接驳回。';
     } else if (action === 'ban') {
       msg = '你的账号已被封禁。\n\n' +
