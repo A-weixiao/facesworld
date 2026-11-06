@@ -14,6 +14,7 @@
     modeSelector.hidden = true;
     uploadForm.hidden = false;
     formGithub.hidden = false;
+    renderGithubForm();
   };
   modeManual.onclick = () => {
     modeSelector.hidden = true;
@@ -222,6 +223,157 @@
         fw.ui.alert(e.message, {type:'error'});
       } finally {
         btn.disabled = false; btn.textContent = '发布资源';
+      }
+    };
+  }
+
+  function renderGithubForm() {
+    formGithub.innerHTML = `
+      <div style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; background: var(--bg-card); padding: 12px; border-radius: 4px;">
+        使用 GitHub 模式会自动读取仓库的 <code>README.md</code>（介绍）、<code>LICENSE</code>（许可证）和 <code>CHANGELOG.md</code>（更新日志），无需手动填写。
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">仓库关联</div>
+        <div class="settings-row" style="display:flex; gap: 10px;">
+          <label class="settings-row-label" style="flex-shrink:0;">GitHub URL *</label>
+          <input type="text" id="ghRepoUrl" class="ui-modal-input" placeholder="https://github.com/owner/repo" style="flex:1;">
+          <button type="button" class="acc-btn primary" id="btnValidateRepo">验证仓库</button>
+        </div>
+        <div id="ghError" class="auth-error" style="margin-top: 5px;"></div>
+      </div>
+
+      <div id="ghExtraFields" hidden>
+        <div class="settings-section">
+          <div class="settings-section-title">基础信息</div>
+          <div class="settings-row"><label class="settings-row-label">资源名称 *</label><input type="text" id="ghName" class="ui-modal-input"></div>
+          <div class="settings-row">
+            <label class="settings-row-label">版本 *</label>
+            <input type="text" id="ghVersion" class="ui-modal-input" value="v1.0.0" pattern="^v\\d+\\.\\d+\\.\\d+$" title="格式如 v1.0.0">
+          </div>
+          <div class="settings-row"><label class="settings-row-label">分类</label><input type="text" id="ghCategory" class="ui-modal-input" placeholder="如：工具、文档"></div>
+          <div class="settings-row"><label class="settings-row-label">适用系统</label><input type="text" id="ghOs" class="ui-modal-input" placeholder="如：Windows 10+"></div>
+          <div class="settings-row"><label class="settings-row-label">图标 (Emoji/URL)</label><input type="text" id="ghIcon" class="ui-modal-input" placeholder="如：📦"></div>
+          <div class="settings-row"><label class="settings-row-label">类型</label>
+            <select id="ghType" class="settings-select">
+              <option value="external">外部插件 (普通下载)</option>
+              <option value="internal">站内插件 (目前仅支持 CSS)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">附加文件 (选填)</div>
+          <div class="settings-row"><label class="settings-row-label">下载本体</label><input type="file" id="ghMainFile"></div>
+          <div class="settings-row"><label class="settings-row-label">说明</label><span style="font-size:0.85rem;color:var(--text-muted);">如果不传文件，用户将直接跳转到 GitHub 仓库下载。</span></div>
+        </div>
+
+        <div class="settings-section">
+          <button type="button" class="ui-modal-btn primary" id="btnSubmitGithub">提交资源</button>
+        </div>
+      </div>
+    `;
+
+    bindGithubEvents();
+  }
+
+  function bindGithubEvents() {
+    const btnValidate = document.getElementById('btnValidateRepo');
+    const repoInput = document.getElementById('ghRepoUrl');
+    const errorEl = document.getElementById('ghError');
+    const extraFields = document.getElementById('ghExtraFields');
+
+    btnValidate.onclick = async () => {
+      const repoUrl = repoInput.value.trim();
+      if (!repoUrl) return fw.ui.alert('请输入 GitHub 仓库地址', {type:'warn'});
+
+      btnValidate.disabled = true;
+      btnValidate.textContent = '验证中...';
+      errorEl.textContent = '';
+
+      try {
+        const res = await fetch('/api/downloads/parse-github', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ repo_url: repoUrl })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          if (data.missing) {
+            errorEl.textContent = '仓库缺少必要文件：' + data.missing.join('、');
+          } else {
+            errorEl.textContent = data.error || '验证失败';
+          }
+          extraFields.hidden = true;
+        } else {
+          // 验证成功，显示后续字段
+          extraFields.hidden = false;
+          // 自动填一下名字
+          if (!document.getElementById('ghName').value && data.repo) {
+            document.getElementById('ghName').value = data.repo;
+          }
+          fw.ui.alert('验证通过！请补全基础信息并提交。', {type:'success'});
+        }
+      } catch (e) {
+        errorEl.textContent = '网络错误：' + e.message;
+      } finally {
+        btnValidate.disabled = false;
+        btnValidate.textContent = '验证仓库';
+      }
+    };
+
+    const btnSubmit = document.getElementById('btnSubmitGithub');
+    btnSubmit.onclick = async () => {
+      const repoUrl = repoInput.value.trim();
+      const name = document.getElementById('ghName').value.trim();
+      if (!name) return fw.ui.alert('请填写资源名称', {type:'warn'});
+
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = '提交中...';
+
+      try {
+        // 读取文件
+        const mainFile = document.getElementById('ghMainFile').files[0];
+        let base64 = null;
+        if (mainFile) {
+          if (mainFile.size > 10 * 1024 * 1024) throw new Error('文件超过 10MB');
+          base64 = await new Promise(r => {
+            const reader = new FileReader();
+            reader.onload = () => r(reader.result);
+            reader.readAsDataURL(mainFile);
+          });
+        }
+
+        const payload = {
+          name: name,
+          version: document.getElementById('ghVersion').value,
+          category: document.getElementById('ghCategory').value,
+          os_support: document.getElementById('ghOs').value,
+          icon: document.getElementById('ghIcon').value,
+          plugin_type: document.getElementById('ghType').value,
+          repo_url: repoUrl,
+          main_file_data: base64
+          // 注意：这里不需要传 intro, license, changelog，后端会自动抓
+        };
+
+        const res = await fetch('/api/downloads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+          await fw.ui.alert('发布成功！资源已提交审核。', {type:'success'});
+          location.href = '/download/';
+        } else {
+          throw new Error(data.error || '发布失败');
+        }
+      } catch (e) {
+        fw.ui.alert(e.message, {type:'error'});
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = '提交资源';
       }
     };
   }

@@ -10,6 +10,17 @@ const VERSION_RE = /^v\d+\.\d+\.\d+$/;
 
 function genId() { return 'dl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6); }
 
+// 从 GitHub 匿名拉取纯文本文件内容
+async function fetchGithubRaw(owner, repo, filePath) {
+  try {
+    const res = await fetch(`https://raw.githubusercontent.com/${owner}/${repo}/HEAD/${filePath}`);
+    if (!res.ok) return null;
+    return await res.text();
+  } catch (e) {
+    return null;
+  }
+}
+
 export async function onRequestGet(context) {
   const { env } = context;
   try {
@@ -59,6 +70,33 @@ export async function onRequestPost(context) {
     const token = await getInstallationToken(env);
     let mainFileUrl = String(body.main_file_url || '').trim() || null;
     let sourceFileUrl = String(body.source_code_url || '').trim() || null;
+    let textIntro = String(body.text_intro || '').trim();
+    let textLicense = String(body.text_license || '').trim();
+    let textChangelog = String(body.text_changelog || '').trim();
+    let repoUrl = String(body.repo_url || '').trim() || null;
+
+    // 如果是 GitHub 仓库模式，自动抓取内容
+    if (repoUrl) {
+      const match = repoUrl.match(/github\.com\/([^\/]+)\/([^\/]+)/);
+      if (match) {
+        const owner = match[1];
+        const repo = match[2].replace(/\.git$/, '');
+        
+        // 并发抓取三个文件（防止超时）
+        const [readme, license, changelogFile] = await Promise.all([
+          fetchGithubRaw(owner, repo, 'README.md'),
+          fetchGithubRaw(owner, repo, 'LICENSE'),
+          fetchGithubRaw(owner, repo, 'CHANGELOG.md')
+        ]);
+
+        if (readme) textIntro = readme;
+        if (license) textLicense = license;
+        if (changelogFile) textChangelog = changelogFile;
+        
+        // 如果没有填源码链接，直接用仓库地址
+        if (!sourceFileUrl) sourceFileUrl = repoUrl;
+      }
+    }
 
     if (body.main_file_data) mainFileUrl = await uploadFile(token, body.main_file_data, name);
     if (body.source_file_data) sourceFileUrl = await uploadFile(token, body.source_file_data, name + ' (source)');
@@ -66,8 +104,7 @@ export async function onRequestPost(context) {
     const id = genId();
     
     // 追加格式：## v1.0.0\n- 初始发布
-    let changelog = String(body.text_changelog || '').trim();
-    if (!changelog) changelog = `## ${version}\n- 初始版本`;
+    if (!textChangelog) textChangelog = `## ${version}\n- 初始版本`;
 
     await env.DB.prepare(
       "INSERT INTO downloads (id, name, version, icon, os_support, category, plugin_type, target_hook, parent_id, is_official, repo_url, text_intro, text_license, text_changelog, main_file_url, source_code_url, dependencies_json, assets_json, author_id, status, created_at) " +
@@ -75,7 +112,7 @@ export async function onRequestPost(context) {
     ).bind(
       id, name, version, body.icon || '', body.os_support || '', body.category || '',
       String(body.plugin_type || 'external'), body.target_hook || '', body.parent_id || null, (body.is_official === true ? 1 : (body.parent_id ? 0 : 1)),
-      body.repo_url || '', body.text_intro || '', body.text_license || '', changelog,
+      repoUrl || '', textIntro, textLicense, textChangelog,
       mainFileUrl, sourceFileUrl,
       JSON.stringify(body.dependencies || []), JSON.stringify(body.assets || []),
       user.id, Date.now()
