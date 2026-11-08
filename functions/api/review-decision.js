@@ -5,7 +5,7 @@
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileMeta, putBinaryFile, deleteFile
+  getInstallationToken, getFileMeta, getFileBinary, putBinaryFile, deleteFile
 } from '../_lib/github.js';
 import { getDraft } from '../_lib/drafts.js';
 import { publishDraft } from '../_lib/publish-draft.js';
@@ -221,13 +221,27 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
       return json({ error: '正式目录已有同名文件，无法通过' }, 409);
     }
 
-    // 以 Contents API 返回的 base64 内容搬运文件。
-    // 上传上限 5MB，GitHub 在 meta.content 中返回完整 base64。
     const meta = await getFileMeta(token, pendingPath);
-    if (!meta || !meta.content) {
-      return json({ error: '无法读取待审核文件' }, 500);
+    if (!meta) {
+      return json({ error: '无法读取待审核文件（文件不存在）' }, 404);
     }
-    const b64 = meta.content.replace(/\n/g, '');
+    
+    // GitHub Contents API 对于大于 1MB 的文件，meta.content 会为空。
+    // 因此需要判断：如果有 content 直接用；如果没有（大文件），则通过 raw API 读取二进制。
+    let b64 = '';
+    if (meta.content && meta.encoding === 'base64') {
+      b64 = meta.content.replace(/\n/g, '');
+    } else {
+      try {
+        b64 = await getFileBinary(token, pendingPath);
+      } catch (e) {
+        return json({ error: '读取大文件失败：' + e.message }, 500);
+      }
+    }
+
+    if (!b64) {
+      return json({ error: '待审核文件内容为空，无法通过' }, 500);
+    }
 
     await putBinaryFile(
       token,
