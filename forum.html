@@ -756,6 +756,7 @@
         const params = new URLSearchParams(location.search);
         const p = params.get('path');
         if (p) return p.replace(/^\//, '');
+        console.log('TARGET =', TARGET);
 
         const hash = location.hash || '';
         const m = hash.match(/^#path=(.+)$/);
