@@ -22,7 +22,20 @@ function genId() {
 }
 
 function normalizePath(p) {
-  return String(p || '').trim().replace(/^\//, '');
+  let s = String(p || '').trim();
+  // 兼容可能存在的双重编码或未解码的 %2F
+  // 如果包含 %2F 或 %252F，先替换为 /
+  s = s.replace(/%2F/gi, '/').replace(/%252F/gi, '/');
+  
+  // 尝试进行一次 decodeURIComponent，应对特殊字符
+  try {
+    s = decodeURIComponent(s);
+  } catch (e) {
+    // 如果解码失败（比如本身就是正常的 % 字符），保留原样
+  }
+  
+  // 统一去除开头所有的斜杠
+  return s.replace(/^\/+/, '');
 }
 
 // 从评论内容提取 @ 提及，去重后最多返回 MAX_MENTION_NOTIFY 个用户名
