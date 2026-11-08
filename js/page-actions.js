@@ -199,10 +199,15 @@
       // 沙盒站页面的讨论链接需指向主站。主站域名由 fw.getDomain('')
       // 提供，不再硬编码。
       const mainHost = window.fw.getDomain('');
+      // 确保传给评论区的路径带有 .html 后缀，防止评论页校验失败
+      let forumPath = pagePath;
+      if (forumPath && !/\.[a-z0-9]+$/i.test(forumPath)) {
+        forumPath += '.html';
+      }
       const forumUrl = (isSandboxHost && pagePath.indexOf('/drafts/') !== 0
                           ? mainHost
                           : '')
-                       + '/forum?path=' + encodeURIComponent(pagePath);
+                       + '/forum?path=' + encodeURIComponent(forumPath);
       const draftHide = isDraft ? ' hidden' : '';
 
       const cardsHtml = `

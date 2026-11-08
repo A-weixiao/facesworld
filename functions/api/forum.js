@@ -83,8 +83,10 @@ function extractMentions(text) {
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
-  const path = normalizePath(url.searchParams.get('path') || '');
-
+  let path = normalizePath(url.searchParams.get('path') || '');
+  if (path && !/\.[a-z0-9]+$/i.test(path)) {
+    path += '.html';
+  }
   if (!isValidCommentPath(path)) {
     return json({ error: '路径不合法' }, 400);
   }

@@ -767,7 +767,12 @@
       }
     }
 
-    const TARGET = getQueryPath();
+    let TARGET = getQueryPath();
+
+    // 自动补全 .html 后缀，兼容无后缀页面进入评论区
+    if (TARGET && !/\.[a-z0-9]+$/i.test(TARGET)) {
+      TARGET += '.html';
+    }
 
     const errEl        = document.getElementById('forumError');
     const formEl       = document.getElementById('forumForm');
