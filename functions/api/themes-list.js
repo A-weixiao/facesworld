@@ -29,7 +29,7 @@ const BUILTIN_THEMES = {
   'faces-world': {
     displayTitle: "Face's World板式", category: '默认板式',
     desc: '站点的默认主题，支持深色/浅色模式切换，适用于所有页面。采用等宽字体与极简边框设计。',
-    image: "Face's World板式.jpg", subtitle: '与脸共度余生'
+    image: "Face_s_World板式.jpg", subtitle: '与脸共度余生'
   },
   'moonlight': {
     displayTitle: '海上生明月', category: '月之明系列板式',

@@ -574,7 +574,7 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   max-width: 100%;
   background-image: var(
     --header-image,
-    url("/local--files/Face's World板式头图.png")
+    url("/local--files/Face_s_World板式头图.png")
   );
   background-size: contain;
   background-position: center;
