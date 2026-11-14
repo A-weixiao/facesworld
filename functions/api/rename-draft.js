@@ -24,7 +24,7 @@ export async function onRequestPost(context) {
   const draftPath = String(body.path || '').trim().replace(/^\//, '');
   const title = String(body.title || '').trim();
 
-  if (!/^drafts\/[a-z0-9-]+\.html?$/i.test(draftPath)) {
+  if (!/^drafts\/[a-z0-9_\-]+\.html$/i.test(draftPath)) {
     return json({ error: '路径不合法' }, 400);
   }
   if (!title) {

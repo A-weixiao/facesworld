@@ -124,7 +124,7 @@ export function isValidPagePath(p) {
 
 // 根目录页面路径：不含任何子站前缀。
 // 用于只对根目录页面生效的场景，如编辑副本创建。
-export const ROOT_PAGE_PATH_RE = /^[a-zA-Z0-9_\-\.]+\.html?$/;
+export const ROOT_PAGE_PATH_RE = /^[a-z0-9_\-]+\.html?$/;
 
 export function isValidRootPagePath(p) {
   if (typeof p !== 'string') return false;
@@ -147,10 +147,14 @@ export function isValidCommentPath(p) {
 
 // 草稿路径：drafts/ 下的普通草稿、板式预览页、板式展示页。
 // 允许的形态：
+//   drafts/xxx.md
 //   drafts/xxx.html
 //   drafts/xxx.css.html
-//   drafts/theme-xxx.html
-export const DRAFT_PATH_RE = /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/;
+//   drafts/theme_xxx.md
+//   drafts/xxx_edit_xxxx.md (系统生成)
+// 注意：允许下划线 _ 是为了让系统生成的 _edit_ 后缀通过校验。
+// 用户手动创建草稿时，在 drafts.js 中会单独拦截下划线。
+export const DRAFT_PATH_RE = /^drafts\/(?:theme_)?[a-z0-9_\-]+(?:\.css)?\.html$/;
 
 export function isValidDraftPath(p) {
   if (typeof p !== 'string') return false;
@@ -162,7 +166,7 @@ export function isValidDraftPath(p) {
 // 编辑副本用于临时改动，评论与评分应在原页面进行。
 export function isEditCopyPath(p) {
   if (typeof p !== 'string') return false;
-  return /^drafts\/.+?-edit-[a-z0-9]+\.html?$/i.test(p);
+  return /^drafts\/.+?_edit_[a-z0-9]+\.html$/i.test(p);
 }
 
 // 是否位于 sandbox/ 目录下

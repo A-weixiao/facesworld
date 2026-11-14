@@ -143,7 +143,7 @@
 
     // 链接 [text](url)
     out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function(m, txt, url) {
-      const isInternal = /^\/[a-zA-Z0-9_\-\.\/#?=&%]*$/.test(url);
+      const isInternal = /^\/[a-z0-9_\-\/#?=&%]*$/.test(url);
       const isExternal = /^https?:\/\//i.test(url);
 
       // 站外图片链接不自动嵌入，原样保留

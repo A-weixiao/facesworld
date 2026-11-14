@@ -30,7 +30,7 @@ function isValidPath(p) {
   if (p.indexOf('..') !== -1) return false;
   if (/^drafts\/[a-z0-9-]+\.css\.html$/.test(p)) return true;
   if (/^drafts\/theme-[a-z0-9-]+\.html$/.test(p)) return true;
-  if (/^drafts\/[a-zA-Z0-9_\-\.]+\.html?$/.test(p)) return true;
+  if (/^drafts\/[a-z0-9_\-]+\.html?$/.test(p)) return true;
   return isValidPagePath(p);
 }
 

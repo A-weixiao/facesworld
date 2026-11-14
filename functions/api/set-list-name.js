@@ -46,7 +46,7 @@ export async function onRequestPost(context) {
 
   // 去掉可能的 .html 后缀后统一补全
   rawPath = rawPath.replace(/\.html?$/i, '');
-  if (!rawPath || !/^[a-zA-Z0-9_\-\.]+$/.test(rawPath)) {
+  if (!rawPath || !/^[a-z0-9_\-]+$/.test(rawPath)) {
     return json({ error: '文件名格式不正确' }, 400);
   }
   const fullPath = '/' + rawPath + '.html';

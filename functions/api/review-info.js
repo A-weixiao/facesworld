@@ -23,7 +23,7 @@ export async function onRequestGet(context) {
   }
 
   if (type === 'draft') {
-    if (!rawPath || !/^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(rawPath)) {
+    if (!rawPath || !/^drafts\/(?:theme_)?[a-z0-9_\-]+(?:\.css)?\.html$/i.test(rawPath)) {
       return json({ error: '路径不合法' }, 400);
     }
     return handleDraftInfo(context, user, rawPath);

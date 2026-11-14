@@ -23,7 +23,7 @@ export async function onRequestPost(context) {
   const body = b.body;
 
   const draftPath = (body.path || '').trim();
-  if (!draftPath || !/^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(draftPath)) {
+  if (!draftPath || !/^drafts\/(?:theme_)?[a-z0-9_\-]+(?:\.css)?\.html$/i.test(draftPath)) {
     return json({ error: '草稿路径不合法' }, 400);
   }
 
@@ -98,7 +98,7 @@ export async function onRequestPost(context) {
     ).run();
 
     // 编辑副本的标题去掉"（编辑副本）"后缀，通知中使用更简洁的标题
-    const isEditCopy = /-edit-\d+\.html?$/i.test(draftPath);
+    const isEditCopy = /_edit_[a-z0-9]+\.html$/i.test(draftPath);
     const titleText = record.title || draftPath;
     const verb = isEditCopy ? '更新' : '新草稿';
 

@@ -30,7 +30,7 @@
       const s = String(url == null ? '' : url).trim();
       if (!s) return '';
       if (/^https?:\/\//i.test(s)) return s;
-      if (allowRelative && /^\/[a-zA-Z0-9_\-\.\/]+$/.test(s)) return s;
+      if (allowRelative && /^\/[a-z0-9_\-\/]+$/.test(s)) return s;
       return '';
     }
 

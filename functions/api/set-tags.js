@@ -26,7 +26,7 @@ const MAX_TAGS = 20;
 const MAX_TAG_LENGTH = 30;
 
 // 标签字符白名单：中文、字母、数字、下划线、连字符
-const TAG_CHAR_RE = /^[\u4e00-\u9fa5a-zA-Z0-9_\-]+$/;
+const TAG_CHAR_RE = /^[\u4e00-\u9fa5a-z0-9_\-]+$/;
 
 // 保留字样。标签中包含"旧"或"保留"即视为保留标签。
 const RESERVED_KEYWORDS = ['旧', '保留'];
@@ -56,7 +56,7 @@ export async function onRequestPost(context) {
   const rawPath = String(body.path || '').trim().replace(/^\//, '');
 
   // 普通草稿改标签走草稿分支。板式草稿不在此列。
-  if (/^drafts\/[a-z0-9-]+\.html?$/i.test(rawPath)) {
+  if (/^drafts\/[a-z0-9-]+\.html$/i.test(rawPath)) {
     return handleDraftTags(context, user, rawPath, body);
   }
 

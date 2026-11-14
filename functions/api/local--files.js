@@ -131,7 +131,7 @@ export async function onRequestPost(context) {
   if (!rawName) return json({ error: '缺少文件名' }, 400);
   
   // 去除所有特殊字符，只留中英文、数字、点、下划线、连字符（防止单引号/空格引发兼容问题）
-  rawName = rawName.replace(/[^a-zA-Z0-9_\-\.\u4e00-\u9fa5]/g, '_').trim();
+  rawName = rawName.replace(/[^a-z0-9_\-\u4e00-\u9fa5]/g, '_').trim();
 
   const m = rawName.match(/\.(png|jpe?g|gif|webp|svg)$/i);
   if (!m) return json({ error: '只支持 png / jpg / gif / webp / svg' }, 400);

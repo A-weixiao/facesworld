@@ -41,7 +41,7 @@ export async function onRequestPost(context) {
   const rawPath = String(body.path || body.pendingPath || '').trim().replace(/^\//, '');
 
   if (type === 'draft') {
-    if (!rawPath || !/^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(rawPath)) {
+    if (!rawPath || !/^drafts\/(?:theme_)?[a-z0-9_\-]+(?:\.css)?\.html$/i.test(rawPath)) {
       return json({ error: '草稿路径不合法' }, 400);
     }
     return handleDraftDecision(context, user, rawPath, decision, reason);

@@ -69,7 +69,7 @@
             '<input type="text" id="paRenamePath" value="' + esc(oldPathNoExt) + '" autocomplete="off">' +
             '<span class="page-rename-suffix">.html</span>' +
           '</div>' +
-          '<div class="page-rename-hint">只能包含小写字母、数字、连字符、点；不能以 trimmed- 或 old- 开头</div>' +
+          '<div class="page-rename-hint">只能包含小写字母、数字、连字符</div>' +
           '<div class="auth-error" id="paRenameError"></div>' +
           '<div class="page-rename-actions">' +
             '<button type="button" class="acc-btn primary" id="paRenameSubmit">保存</button>' +
@@ -130,12 +130,8 @@
         if (!newTitle) { errEl.textContent = '标题不能为空'; return; }
         if (!newPathNoExt) { errEl.textContent = '文件名不能为空'; return; }
 
-        if (!/^[a-zA-Z0-9_\-\.]+$/.test(newPathNoExt)) {
-          errEl.textContent = '文件名只能包含字母、数字、下划线、连字符和点';
-          return;
-        }
-        if (/^(trimmed-|old-)/i.test(newPathNoExt)) {
-          errEl.textContent = '文件名称不能以 trimmed- 或 old- 开头';
+        if (!/^[a-z0-9\-]+$/.test(newPathNoExt)) {
+          errEl.textContent = '文件名只能包含小写字母、数字、连字符';
           return;
         }
 

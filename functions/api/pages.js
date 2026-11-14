@@ -21,7 +21,7 @@ export async function onRequestGet(context) {
   // 单条查询
   if (pathParam) {
     const p = String(pathParam).trim().replace(/^\//, '');
-    if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/i.test(p)) {
+    if (!/^(?:sandbox\/)?[a-z0-9_\-]+\.html?$/i.test(p)) {
       return json({ error: '路径不合法' }, 400);
     }
     return cachedJson(context, '/api/pages?path=' + p, CACHE_TTL, async () => {

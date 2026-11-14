@@ -13,12 +13,12 @@ import { getDraft } from '../_lib/drafts.js';
 const MAX_CONTENT = 500 * 1024;
 
 function isValidDraftPath(p) {
-  return /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(p);
+  return /^drafts\/(?:theme_)?[a-z0-9_\-]+(?:\.css)?\.html$/i.test(p);
 }
 
 async function checkDraftAuth(env, draftPath, user) {
   // 板式展示页由系统生成，禁止任何人编辑
-  if (/^drafts\/theme-[a-z0-9-]+\.html$/.test(draftPath)) {
+  if (/^drafts\/theme_[a-z0-9-]+\.html$/.test(draftPath)) {
     return { ok: false, reason: '板式展示页不可编辑' };
   }
 

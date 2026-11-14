@@ -34,7 +34,7 @@ const DELETE_CONCURRENCY = 8;
 //     路径）。误匹配只会让更多路径被判定为"已引用"，属保守方向的
 //     错误，不会导致有效图片被误删。
 function extractForumImageUrls(text) {
-  const re = /(?:^|[^a-zA-Z0-9])(\/forum-images\/[a-zA-Z0-9_\-\.]+\.(?:png|jpe?g|gif|webp))/gi;
+  const re = /(?:^|[^a-zA-Z0-9])(\/forum-images\/[a-z0-9_\-]+\.(?:png|jpe?g|gif|webp))/gi;
   const seen = {};
   let m;
   while ((m = re.exec(text)) !== null) {
@@ -140,7 +140,7 @@ export async function onRequestPost(context) {
         for (let fi = 0; fi < files.length; fi++) {
           const f = files[fi];
           if (!f || f.type !== 'file') continue;
-          if (!/-edit-[a-z0-9]+\.html?$/i.test(f.name)) continue;
+          if (!/_edit_[a-z0-9]+\.html$/i.test(f.name)) continue;
           if (officialDrafts['drafts/' + f.name]) continue;
           // 不再依赖文件名中的时间戳判断年龄——UUID 格式无时间信息。
           // 表外记录即视为孤儿。

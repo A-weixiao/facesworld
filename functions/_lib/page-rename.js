@@ -23,12 +23,12 @@ export function pushDownName(path) {
   const dir = slashIdx >= 0 ? path.slice(0, slashIdx + 1) : '';
   const name = slashIdx >= 0 ? path.slice(slashIdx + 1) : path;
 
-  const m = name.match(/^trimmed-(.+)\.(html?)$/i);
+  const m = name.match(/^trimmed_(.+)\.(html?)$/i);
   if (m) {
-    return dir + 'old-' + m[1] + '.' + m[2];
+    return dir + 'old_' + m[1] + '.' + m[2];
   }
 
-  return dir + 'old-' + name;
+  return dir + 'old_' + name;
 }
 
 // 探测级联链，返回 [{from, to}, ...]，从浅到深。

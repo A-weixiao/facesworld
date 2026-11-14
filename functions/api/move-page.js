@@ -40,13 +40,13 @@ function computeNewPath(srcPath, target) {
   const ext  = '.' + m[2];
 
   let currentPrefix = '';
-  if (/^old-/.test(base)) currentPrefix = 'old-';
-  else if (/^trimmed-/.test(base)) currentPrefix = 'trimmed-';
+  if (/^old_/.test(base)) currentPrefix = 'old_';
+  else if (/^trimmed_/.test(base)) currentPrefix = 'trimmed_';
 
-  const wantedPrefix = target === 'trimmed' ? 'trimmed-' : 'old-';
+  const wantedPrefix = target === 'trimmed' ? 'trimmed_' : 'old_';
   if (currentPrefix === wantedPrefix) return null;
 
-  base = base.replace(/^(old-|trimmed-)+/, '');
+  base = base.replace(/^(old_|trimmed_)+/, '');
 
   return dir + wantedPrefix + base + ext;
 }
@@ -72,7 +72,7 @@ export async function onRequestPost(context) {
   const pagePath = (body.path || '').trim().replace(/^\//, '');
   const target = body.target;
 
-  if (!pagePath || !/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
+  if (!pagePath || !/^[a-z0-9_\-]+\.html?$/.test(pagePath)) {
     return json({ error: '路径不合法' }, 400);
   }
   if (target !== 'trimmed' && target !== 'old') {

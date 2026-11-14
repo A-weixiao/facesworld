@@ -22,7 +22,7 @@ export async function onRequestPost(context) {
   catch (e) { return json({ error: '请求格式错误' }, 400); }
 
   const pagePath = (body.path || '').trim().replace(/^\//, '');
-  if (!pagePath || !/^[a-zA-Z0-9_\-\.]+\.html?$/.test(pagePath)) {
+  if (!pagePath || !/^[a-z0-9_\-]+\.html?$/.test(pagePath)) {
     return json({ error: '路径不合法' }, 400);
   }
 

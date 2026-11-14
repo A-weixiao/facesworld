@@ -12,7 +12,7 @@ function normalizePath(p) {
   return String(p || '').trim().replace(/^\//, '');
 }
 function isValidPath(p) {
-  return /^[a-zA-Z0-9_\-\.]+\.html?$/.test(p);
+  return /^[a-z0-9_\-]+\.html?$/.test(p);
 }
 
 async function checkComment(env, fullPath, id) {

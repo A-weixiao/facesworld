@@ -28,7 +28,7 @@ export async function onRequestPost(context) {
   const newTitle = typeof body.newTitle === 'string' ? body.newTitle.trim() : null;
   const rawNewPath = typeof body.newPath === 'string' ? body.newPath.trim().replace(/^\//, '') : null;
 
-  if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(oldPath)) {
+  if (!/^(?:sandbox\/)?[a-z0-9_\-]+\.html?$/.test(oldPath)) {
     return json({ error: '原路径不合法' }, 400);
   }
 
@@ -49,13 +49,8 @@ export async function onRequestPost(context) {
       }
       p = 'sandbox/' + p;
     }
-    if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/.test(p)) {
-      return json({ error: '新路径不合法（只能小写字母、数字、连字符、点）' }, 400);
-    }
-    // 禁止管理前缀
-    const baseName = p.replace(/^sandbox\//, '');
-    if (/^(trimmed-|old-)/i.test(baseName)) {
-      return json({ error: '文件名称不能以 trimmed- 或 old- 开头' }, 400);
+    if (!/^(?:sandbox\/)?[a-z0-9\-]+\.html?$/.test(p)) {
+      return json({ error: '新路径不合法（只能小写字母、数字、连字符）' }, 400);
     }
     newPath = p;
   }

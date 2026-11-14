@@ -57,8 +57,8 @@ export async function onRequestPost(context) {
     if (srcContent === null) return json({ error: '源文件不存在' }, 404);
 
     const uniq = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
-    const baseName = srcPath.replace(/\.html?$/i, '');
-    const draftName = baseName + '-edit-' + uniq + '.html';
+    const baseName = srcPath.replace(/\.(md|html?)$/i, '');
+    const draftName = baseName + '_edit_' + uniq + ext;
     const draftPath = 'drafts/' + draftName;
 
     await putFile(

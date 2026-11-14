@@ -34,7 +34,7 @@ function resolveTargetSite(rawTarget) {
 
 export async function publishDraft(env, token, draftPath, user, context) {
   if (/^drafts\/[a-z0-9-]+\.css\.html$/i.test(draftPath) ||
-      /^drafts\/theme-[a-z0-9-]+\.html$/i.test(draftPath)) {
+      /^drafts\/theme_[a-z0-9-]+\.html$/i.test(draftPath)) {
     return await publishTheme(env, token, draftPath, user, context);
   }
 
@@ -42,7 +42,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
 
   if (!record) {
     const rawName = draftPath.replace(/^drafts\//, '');
-    const editMatch = rawName.match(/^(.+)-edit-\d+\.html?$/i);
+    const editMatch = rawName.match(/^(.+)_edit_[a-z0-9]+\.html$/i);
     const checkName = editMatch ? editMatch[1] + '.html' : rawName;
     const targetMetaCheck = await getFileMeta(token, checkName);
     if (targetMetaCheck) {
@@ -66,7 +66,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
   if (record.authorId == null) throw new Error('草稿缺少 authorId');
 
   const rawName = draftPath.replace(/^drafts\//, '');
-  const editMatch = rawName.match(/^(.+)-edit-\d+\.html?$/i);
+  const editMatch = rawName.match(/^(.+)_edit_[a-z0-9]+\.html$/i);
   const isEditCopy = !!editMatch;
 
   const fileName = isEditCopy ? editMatch[1] + '.html' : rawName;
@@ -190,11 +190,11 @@ export async function publishDraft(env, token, draftPath, user, context) {
 
   if (!isEditCopy) {
     try {
-      const trimmedPath = 'trimmed-' + targetPath;
+      const trimmedPath = 'trimmed_' + targetPath;
       const trimmedMeta = await getFileMeta(token, trimmedPath);
 
       if (trimmedMeta) {
-        const oldPath = 'old-' + targetPath;
+        const oldPath = 'old_' + targetPath;
         await cascadePushDown(token, env, oldPath);
         await renameSinglePage(token, env, trimmedPath, oldPath);
       }
@@ -284,7 +284,7 @@ function parseThemeMeta(cssContent) {
 }
 
 function extractThemeId(draftPath) {
-  const m = draftPath.match(/^drafts\/(?:theme-)?([a-z0-9-]+)(?:\.css)?\.html$/i);
+  const m = draftPath.match(/^drafts\/(?:theme_)?([a-z0-9-]+)(?:\.css)?\.html?$/i);
   return m ? m[1] : null;
 }
 
@@ -294,10 +294,10 @@ async function publishTheme(env, token, draftPath, user, context) {
 
   const cssDraftPath      = 'drafts/' + themeId + '.css';
   const previewDraftPath  = 'drafts/' + themeId + '.css.html';
-  const showcaseDraftPath = 'drafts/theme-' + themeId + '.html';
+  const showcaseDraftPath = 'drafts/theme_' + themeId + '.html';
 
   const cssFinalPath      = 'css/' + themeId + '.css';
-  const showcaseFinalPath = 'theme-' + themeId + '.html';
+  const showcaseFinalPath = 'theme_' + themeId + '.html';
 
   const cssContent = await getFileRaw(token, cssDraftPath);
   if (cssContent === null) throw new Error('找不到板式 CSS 文件');

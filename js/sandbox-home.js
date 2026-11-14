@@ -168,6 +168,11 @@
       showFileError('文件名不能包含大写字母，请改用小写');
       return;
     }
+    // 拦截下划线（系统保留字符）
+    if (/_/.test(fname)) {
+      showFileError('文件名不能包含下划线 _（系统保留字符）');
+      return;
+    }
 
     if (type === 'theme') {
       if (!/^[a-z0-9-]+\.css$/.test(fname)) {
@@ -175,8 +180,9 @@
         return;
       }
     } else {
-      if (!/^[a-z0-9-]+\.html?$/.test(fname)) {
-        showFileError('页面文件名格式：小写字母、数字、连字符 + .html');
+      // 页面支持 .md 和 .html 两种后缀
+      if (!/^[a-z0-9-]+\.(md|html?)$/i.test(fname)) {
+        showFileError('页面文件名格式：小写字母、数字、连字符 + .md 或 .html');
         return;
       }
     }

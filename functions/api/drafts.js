@@ -9,6 +9,7 @@ import {
 import {
   listDrafts, upsertDraft, scheduleDraftsMirror
 } from '../_lib/drafts.js';
+import { getPage } from '../_lib/pages.js';
 
 const DRAFTS_DIR = 'drafts';
 
@@ -414,7 +415,7 @@ export async function onRequest(context) {
         const token = await getInstallationToken(env);
         const cssPath = DRAFTS_DIR + '/' + fileName;
         const htmlPath = cssPath + '.html';
-        const showcasePath = DRAFTS_DIR + '/theme-' + themeId + '.html';
+        const showcasePath = DRAFTS_DIR + '/theme_' + themeId + '.html';
 
         if (await getFileMeta(token, cssPath)) {
           return json({ error: '同名板式已存在' }, 409, cors);
@@ -436,7 +437,7 @@ export async function onRequest(context) {
         await putFile(token, htmlPath, buildThemePreviewHtml(themeId, meta),
           'Add theme preview: ' + fileName + '.html (by ' + user.username + ')');
         await putFile(token, showcasePath, buildThemeShowcaseHtml(themeId, meta),
-          'Add theme showcase: theme-' + themeId + '.html (by ' + user.username + ')');
+          'Add theme showcase: theme_' + themeId + '.html (by ' + user.username + ')');
 
         const now = formatDate(new Date());
 
@@ -479,6 +480,10 @@ export async function onRequest(context) {
       }
 
       // ---------- 页面 ----------
+      // 拦截用户手动输入下划线（下划线是系统保留字符，用于 old_/trimmed_/_edit_ 等）
+      if (fileName.includes('_')) {
+        return json({ error: '文件名不能包含下划线 _' }, 400, cors);
+      }
       if (!/^[a-z0-9-]+(\.[a-z0-9]+)?$/.test(fileName)) {
         return json({ error: '文件名不合法' }, 400, cors);
       }
@@ -492,9 +497,30 @@ export async function onRequest(context) {
         return json({ error: '只有站长可以指定子站' }, 403, cors);
       }
 
-      const finalName = /\.html?$/i.test(fileName) ? fileName : fileName + '.html';
+      // 支持 .md 和 .html 两种后缀
+      let finalName;
+      if (/\.(md|html?)$/i.test(fileName)) {
+        finalName = fileName;
+      } else {
+        finalName = fileName + '.md';
+      }
+
+      // -part 迭代页防伪造：验证主页面存在且原作者是当前用户
+      const partMatch = finalName.match(/^(.+)-part(\d+)\.(md|html?)$/i);
+      if (partMatch) {
+        const baseName = partMatch[1];
+        const originalPath = '/' + baseName + '.html';
+        const originalPage = await getPage(env, originalPath);
+        if (!originalPage) {
+          return json({ error: '创建迭代页前，必须先发布主页面：' + baseName }, 403, cors);
+        }
+        if (originalPage.authorId !== user.id) {
+          return json({ error: '迭代页只能由原页面作者创建' }, 403, cors);
+        }
+      }
+
       const draftPath = DRAFTS_DIR + '/' + finalName;
-      const baseName  = finalName.replace(/\.html?$/i, '');
+      const baseName  = finalName.replace(/\.(md|html?)$/i, '');
       const title     = (body.title || '').trim();
 
       // 板式名称仅允许小写字母、数字、连字符；空串表示默认板式

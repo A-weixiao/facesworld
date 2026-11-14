@@ -18,7 +18,7 @@ export async function onRequestGet(context) {
     .trim().replace(/^\//, '');
   const sha = (url.searchParams.get('sha') || '').trim();
 
-  if (!/^(?:sandbox\/)?[a-zA-Z0-9_\-\.]+\.html?$/i.test(pagePath)) {
+  if (!/^(?:sandbox\/)?[a-z0-9_\-]+\.html?$/i.test(pagePath)) {
     return json({ error: '路径不合法' }, 400);
   }
   if (!/^[a-f0-9]{7,40}$/i.test(sha)) {

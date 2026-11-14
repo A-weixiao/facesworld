@@ -28,7 +28,7 @@ export async function onRequestPost(context) {
   const reason = String(body.reason || '').trim();
   const note = String(body.note || '').trim().slice(0, MAX_NOTE);
 
-  if (!/^[a-zA-Z0-9_\-\.]+\.html?$/.test(rawPath)) {
+  if (!/^[a-z0-9_\-]+\.html?$/.test(rawPath)) {
     return json({ error: '路径不合法' }, 400);
   }
   if (!commentId) return json({ error: '缺少评论 ID' }, 400);

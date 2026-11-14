@@ -1392,7 +1392,7 @@
       loginHint.hidden = true;
       return;
     }
-    if (!/^[a-zA-Z0-9_\-\.]+\.html?$/i.test(TARGET)) {
+    if (!/^[a-z0-9_\-]+\.html?$/i.test(TARGET)) {
       countEl.textContent = '';
       listEl.innerHTML = '<div class="forum-empty">非法路径参数</div>';
       formEl.hidden = true;

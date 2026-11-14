@@ -23,7 +23,7 @@ const BACKLINKS_FILE = 'json/backlinks.json';
 const CONCURRENCY = 3;
 
 // 匹配 href="/xxx" / href='/xxx' / href="xxx.html"
-const LINK_RE = /href\s*=\s*["']\/?([a-zA-Z0-9_\-]+)(?:\.html?)?(?:[#?][^"']*)?["']/gi;
+const LINK_RE = /href\s*=\s*["']\/?([a-z0-9_\-]+)(?:\.html?)?(?:[#?][^"']*)?["']/gi;
 
 // 单次抓取失败时记录前 5 条错误，便于排查网络或权限问题。
 async function fetchRaw(token, path, errors) {
@@ -82,7 +82,7 @@ export async function rebuildBacklinks(token, env) {
 
   const validPages = pages.filter(function(p) {
     const path = String(p.path || '').replace(/^\//, '');
-    return path && /^[a-zA-Z0-9_\-\.]+\.html?$/i.test(path);
+    return path && /^[a-z0-9_\-]+\.html?$/i.test(path);
   });
 
   const paths = validPages.map(function(p) {
