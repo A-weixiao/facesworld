@@ -50,7 +50,7 @@
       header: null,
 
       sidebar: `
-${COMMON_POLICIES}
+${COMMON}
         <div class="sidebar-section" data-cols="2">
           <div class="section-title">页面</div>
           <ul data-grid="6">
@@ -73,7 +73,6 @@ ${COMMON_POLICIES}
           <ul data-grid="6">
             <li data-span="6"><a href="/search">页面搜索</a></li>
             <li data-span="6"><a href="/users">用户搜索</a></li>
-            <li data-span="6"><a href="/review">审核页</a></li>
           </ul>
         </div>`,
 
@@ -91,7 +90,7 @@ ${COMMON_POLICIES}
       },
 
       sidebar: `
-${COMMON_POLICIES}
+${COMMON}
         <div class="sidebar-section">
           <div class="section-title">创作</div>
           <ul data-grid="6">
@@ -115,18 +114,18 @@ ${COMMON_POLICIES}
       },
 
       sidebar: `
-${COMMON_POLICIES}
+${COMMON}
         <div class="sidebar-section">
           <div class="section-title">资源中心</div>
           <ul data-grid="6">
             <li data-span="6"><a href="/">全部资源</a></li>
-            <li data-span="6"><a href="/upload.html">发布新资源</a></li>
+            <li data-span="6"><a href="/upload">发布新资源</a></li>
           </ul>
         </div>
         <div class="sidebar-section">
           <div class="section-title">帮助与规范</div>
           <ul data-grid="6">
-            <li data-span="6"><a href="/faq.html">常见问题</a></li>
+            <li data-span="6"><a href="/faq">常见问题</a></li>
             <li data-span="6"><a data-host="main" data-path="/" href="/privacy#版权投诉">版权投诉</a></li>
           </ul>
         </div>`,
@@ -143,28 +142,34 @@ ${COMMON_POLICIES}
         image: null
       },
       sidebar: `
-${COMMON_POLICIES}
+${COMMON}
         <div class="sidebar-section">
           <div class="section-title">总览</div>
           <ul data-grid="6">
             <li data-span="6"><a href="/">仪表盘</a></li>
-            <li data-span="6"><a href="/moderation.html">违规处理</a></li>
+            <li data-span="6"><a href="/moderation">违规处理</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-section">
+          <div class="section-title">管理员须知</div>
+          <ul data-grid="6">
+            <li data-span="3"><a href="/admin-guide">管理员守则</a></li>
           </ul>
         </div>
         <div class="sidebar-section">
           <div class="section-title">审核工作台</div>
           <ul data-grid="6">
-            <li data-span="6"><a href="/review-drafts.html">草稿审核</a></li>
-            <li data-span="6"><a href="/review-images.html">图片审核</a></li>
-            <li data-span="6"><a href="/review-tags.html">标签审核</a></li>
-            <li data-span="6"><a href="/review-downloads.html">资源审核</a></li>
+            <li data-span="3"><a href="/review-drafts">草稿审核</a></li>
+            <li data-span="3"><a href="/review-images">图片审核</a></li>
+            <li data-span="3"><a href="/review-tags">标签审核</a></li>
+            <li data-span="3"><a href="/review-downloads">资源审核</a></li>
           </ul>
         </div>
         <div class="sidebar-section">
           <div class="section-title">人事与系统</div>
           <ul data-grid="6">
-            <li data-span="6"><a href="/users.html">用户管理</a></li>
-            <li data-span="6"><a href="/system.html">系统维护</a></li>
+            <li data-span="6"><a href="/users">用户管理</a></li>
+            <li data-span="6"><a href="/system">系统维护</a></li>
           </ul>
         </div>`,
       footer: null
