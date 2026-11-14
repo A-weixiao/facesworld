@@ -524,6 +524,72 @@
   <script src="/js/boot.js" data-preset="page"></script>
   <script>
     (function () {
+      'use strict';
+
+      const esc = window.fw.esc;
+      const escapeAttr = window.fw.escapeAttr;
+      const contentEl = document.getElementById('rvContent');
+      const titleEl = document.getElementById('reviewPageTitle');
+
+      const urlParams = new URLSearchParams(location.search);
+      const reviewType = urlParams.get('type') || '';
+      
+      const titleMap = {
+        'draft': '草稿审核工作台',
+        'image': '图片审核工作台',
+        'tag': '标签审核工作台',
+        'download': '资源审核工作台'
+      };
+      if (titleMap[reviewType]) {
+        titleEl.textContent = titleMap[reviewType];
+        document.title = titleMap[reviewType] + ' · 职员站';
+      }
+
+      let targetPath = '';
+      let reportId = '';
+      let tagReviewId = '';
+      let downloadId = '';
+      let statsMode = false;
+      let logsMode = false;
+      let errorsMode = false;
+      let isImage = false;
+      const hash = location.hash || '';
+      const mPath = hash.match(/^#path=(.+)$/);
+      const mReport = hash.match(/^#report=(.+)$/);
+      const mTag = hash.match(/^#tag=(.+)$/);
+      const mDownload = hash.match(/^#download=(.+)$/);
+      
+      if (hash === '#stats') {
+        statsMode = true;
+      } else if (hash === '#logs') {
+        logsMode = true;
+      } else if (hash === '#errors') {
+        errorsMode = true;
+      } else if (mPath) {
+        try { targetPath = decodeURIComponent(mPath[1]); }
+        catch (e) { targetPath = mPath[1]; }
+      } else if (mReport) {
+        try { reportId = decodeURIComponent(mReport[1]); }
+        catch (e) { reportId = mReport[1]; }
+      } else if (mTag) {
+        try { tagReviewId = decodeURIComponent(mTag[1]); }
+        catch (e) { tagReviewId = mTag[1]; }
+      } else if (mDownload) {
+        try { downloadId = decodeURIComponent(mDownload[1]); }
+        catch (e) { downloadId = mDownload[1]; }
+      }
+      targetPath = targetPath.trim().replace(/^\//, '');
+      reportId = reportId.trim();
+      tagReviewId = tagReviewId.trim();
+
+      const STATUS_LABEL = {
+        pending: '待审核',
+        approved: '已通过',
+        rejected: '已拒绝',
+        deleted: '已删除',
+        ignored: '已忽略'
+      };
+
       function diffLines(oldStr, newStr) {
         const oldLines = oldStr.split('\n');
         const newLines = newStr.split('\n');
@@ -561,74 +627,17 @@
         return result;
       }
 
-      'use strict';
-
-      const esc = window.fw.esc;
-      const escapeAttr = window.fw.escapeAttr;
-      const contentEl = document.getElementById('rvContent');
-
-      let targetPath = '';
-      let reportId = '';
-      let tagReviewId = '';
-      let downloadId = '';
-      let statsMode = false;
-      let logsMode = false;
-      let errorsMode = false;
-      let isImage = false;
-      const hash = location.hash || '';
-      const mPath = hash.match(/^#path=(.+)$/);
-      const mReport = hash.match(/^#report=(.+)$/);
-      const mTag = hash.match(/^#tag=(.+)$/);
-      const mDownload = hash.match(/^#download=(.+)$/);
-      if (hash === '#stats') {
-        statsMode = true;
-      } else if (hash === '#logs') {
-        logsMode = true;
-      } else if (hash === '#errors') {
-        errorsMode = true;
-      } else if (mPath) {
-        try { targetPath = decodeURIComponent(mPath[1]); }
-        catch (e) { targetPath = mPath[1]; }
-      } else if (mReport) {
-        try { reportId = decodeURIComponent(mReport[1]); }
-        catch (e) { reportId = mReport[1]; }
-      } else if (mTag) {
-        try { tagReviewId = decodeURIComponent(mTag[1]); }
-        catch (e) { tagReviewId = mTag[1]; }
-      } else if (mDownload) {
-        try { downloadId = decodeURIComponent(mDownload[1]); }
-        catch (e) { downloadId = mDownload[1]; }
-      }
-      targetPath = targetPath.trim().replace(/^\//, '');
-      reportId = reportId.trim();
-      tagReviewId = tagReviewId.trim();
-
-      const STATUS_LABEL = {
-        pending: '待审核',
-        approved: '已通过',
-        rejected: '已拒绝',
-        deleted: '已删除',
-        ignored: '已忽略'
-      };
-
       function loadReport() {
         contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-        fetch('/api/report-info?id=' + encodeURIComponent(reportId), {
-          credentials: 'same-origin'
-        })
+        fetch('/api/report-info?id=' + encodeURIComponent(reportId), { credentials: 'same-origin' })
           .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
           .then(function(res) {
             if (!res.ok) {
-              contentEl.innerHTML = '<div class="rv-error">' +
-                esc((res.data && res.data.error) || '加载失败') + '</div>';
+              contentEl.innerHTML = '<div class="rv-error">' + esc((res.data && res.data.error) || '加载失败') + '</div>';
               return;
             }
             if (res.data.forbidden) {
-              contentEl.innerHTML =
-                '<div class="rv-notice">' +
-                  '<div class="rv-notice-title">无权限</div>' +
-                  '你没有权限查看此举报。' +
-                '</div>';
+              contentEl.innerHTML = '<div class="rv-notice"><div class="rv-notice-title">无权限</div>你没有权限查看此举报。</div>';
               return;
             }
             renderReport(res.data);
@@ -654,10 +663,7 @@
 
           commentHtml =
             '<div class="report-comment">' +
-              '<div class="report-comment-head">' +
-                authorHtml +
-                '<span class="report-comment-date">' + esc(comment.date || '') + '</span>' +
-              '</div>' +
+              '<div class="report-comment-head">' + authorHtml + '<span class="report-comment-date">' + esc(comment.date || '') + '</span></div>' +
               '<div class="report-comment-body">' + contentHtml + '</div>' +
             '</div>';
         } else {
@@ -682,7 +688,7 @@
         }
 
         contentEl.innerHTML =
-          '<a class="rv-back-link" href="#">← 返回列表</a>' +
+          '<a class="rv-back-link" href="javascript:history.back()">← 返回列表</a>' +
           '<div class="rv-header">' +
             '<div class="rv-title">举报 · ' + esc(info.reason) + '</div>' +
             '<div class="rv-status">' + esc(info.path) + '</div>' +
@@ -704,11 +710,65 @@
         });
       }
 
+      function loadTagReview() {
+        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
+        fetch('/api/tag-review-info?id=' + encodeURIComponent(tagReviewId), { credentials: 'same-origin' })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              contentEl.innerHTML = '<div class="rv-error">' + esc((res.data && res.data.error) || '加载失败') + '</div>';
+              return;
+            }
+            if (res.data.forbidden) {
+              contentEl.innerHTML = '<div class="rv-notice"><div class="rv-notice-title">无权限</div>你没有权限查看此标签审核。</div>';
+              return;
+            }
+            renderTagReview(res.data);
+          })
+          .catch(function (e) {
+            contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
+          });
+      }
+
+      function renderTagReview(info) {
+        const statusMap = { pending: '待审核', approved: '已通过', rejected: '已拒绝' };
+
+        let actionsHtml = '';
+        if (info.canDecide) {
+          actionsHtml =
+            '<div class="rv-actions">' +
+              '<button type="button" class="rv-btn approve" id="trApprove">通过</button>' +
+              '<button type="button" class="rv-btn reject" id="trReject">拒绝</button>' +
+            '</div>';
+        } else if (info.status === 'approved') {
+          actionsHtml = '<div class="rv-error">已通过。</div>';
+        } else if (info.status === 'rejected') {
+          actionsHtml = '<div class="rv-error">已被拒绝。' + (info.rejectReason ? '<br>原因：' + esc(info.rejectReason) : '') + '</div>';
+        } else {
+          actionsHtml = '<div class="rv-error">你没有权限审核。</div>';
+        }
+
+        contentEl.innerHTML =
+          '<a class="rv-back-link" href="javascript:history.back()">← 返回列表</a>' +
+          '<div class="rv-header">' +
+            '<div class="rv-title">标签审核 · ' + esc(info.tag) + '</div>' +
+            '<div class="rv-status ' + esc(info.status || '') + '">' + esc(statusMap[info.status] || info.status) + '</div>' +
+          '</div>' +
+          '<div class="report-meta">' +
+            '页面：<strong>' + esc(info.pagePath) + '</strong><br>' +
+            '申请者：<strong>' + esc(info.author || '未知') + '</strong>' +
+          '</div>' +
+          actionsHtml;
+
+        const approveBtn = document.getElementById('trApprove');
+        const rejectBtn = document.getElementById('trReject');
+        if (approveBtn) approveBtn.addEventListener('click', function () { tagDecide('approve'); });
+        if (rejectBtn) rejectBtn.addEventListener('click', function () { tagDecide('reject'); });
+      }
+
       function loadDownload() {
         contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-        fetch('/api/downloads/info?id=' + encodeURIComponent(downloadId), {
-          credentials: 'same-origin'
-        })
+        fetch('/api/downloads/info?id=' + encodeURIComponent(downloadId), { credentials: 'same-origin' })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
@@ -733,7 +793,7 @@
         const typeBadge = isPlugin ? '<span style="color:#7aa0c8;">[站内插件]</span>' : '<span style="color:#50c878;">[外部下载]</span>';
 
         contentEl.innerHTML =
-          '<a class="rv-back-link" href="#">← 返回列表</a>' +
+          '<a class="rv-back-link" href="javascript:history.back()">← 返回列表</a>' +
           '<div class="rv-header">' +
             '<div class="rv-title">' + typeBadge + ' ' + esc(record.name) + ' (' + esc(record.version) + ')</div>' +
             '<div class="rv-status pending">待审核</div>' +
@@ -753,119 +813,13 @@
         document.getElementById('dlReject').onclick = function() { decideDownload('reject'); };
       }
 
-      async function decideDownload(decision) {
-        const ok = await window.fw.ui.confirm(decision === 'approve' ? '确定通过该资源？' : '确定拒绝该资源？', { type: decision==='approve'?'info':'warn' });
-        if (!ok) return;
-
-        const btns = contentEl.querySelectorAll('.rv-btn');
-        for (let i = 0; i < btns.length; i++) btns[i].disabled = true;
-
-        try {
-          const r = await fetch('/api/downloads/review', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: downloadId, decision: decision })
-          });
-          const data = await r.json();
-          if (r.ok && data.success) {
-            await window.fw.ui.alert('操作成功。', { type: 'success' });
-            loadDownload();
-          } else {
-            await window.fw.ui.alert('操作失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
-            for (let j = 0; j < btns.length; j++) btns[j].disabled = false;
-          }
-        } catch (e) {
-          await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          for (let k = 0; k < btns.length; k++) btns[k].disabled = false;
-        }
-      }
-
-      function loadTagReview() {
-        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-        fetch('/api/tag-review-info?id=' + encodeURIComponent(tagReviewId), {
-          credentials: 'same-origin'
-        })
-          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-          .then(function (res) {
-            if (!res.ok) {
-              contentEl.innerHTML = '<div class="rv-error">' +
-                esc((res.data && res.data.error) || '加载失败') + '</div>';
-              return;
-            }
-            if (res.data.forbidden) {
-              contentEl.innerHTML =
-                '<div class="rv-notice">' +
-                  '<div class="rv-notice-title">无权限</div>' +
-                  '你没有权限查看此标签审核。' +
-                '</div>';
-              return;
-            }
-            renderTagReview(res.data);
-          })
-          .catch(function (e) {
-            contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
-          });
-      }
-
-      function renderTagReview(info) {
-        const statusMap = {
-          pending: '待审核',
-          approved: '已通过',
-          rejected: '已拒绝'
-        };
-
-        let actionsHtml = '';
-        if (info.canDecide) {
-          actionsHtml =
-            '<div class="rv-actions">' +
-              '<button type="button" class="rv-btn approve" id="trApprove">通过</button>' +
-              '<button type="button" class="rv-btn reject" id="trReject">拒绝</button>' +
-            '</div>';
-        } else if (info.status === 'approved') {
-          actionsHtml = '<div class="rv-error">已通过。</div>';
-        } else if (info.status === 'rejected') {
-          actionsHtml = '<div class="rv-error">已被拒绝。' +
-            (info.rejectReason ? '<br>原因：' + esc(info.rejectReason) : '') +
-          '</div>';
-        } else {
-          actionsHtml = '<div class="rv-error">你没有权限审核。</div>';
-        }
-
-        contentEl.innerHTML =
-          '<a class="rv-back-link" href="#">← 返回列表</a>' +
-          '<div class="rv-header">' +
-            '<div class="rv-title">标签审核 · ' + esc(info.tag) + '</div>' +
-            '<div class="rv-status ' + esc(info.status || '') + '">' +
-              esc(statusMap[info.status] || info.status) +
-            '</div>' +
-          '</div>' +
-          '<div class="report-meta">' +
-            '页面：<strong>' + esc(info.pagePath) + '</strong><br>' +
-            '申请者：<strong>' + esc(info.author || '未知') + '</strong>' +
-          '</div>' +
-          actionsHtml;
-
-        const approveBtn = document.getElementById('trApprove');
-        const rejectBtn = document.getElementById('trReject');
-        if (approveBtn) {
-          approveBtn.addEventListener('click', function () { tagDecide('approve'); });
-        }
-        if (rejectBtn) {
-          rejectBtn.addEventListener('click', function () { tagDecide('reject'); });
-        }
-      }
-
       function loadErrors() {
         contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
         fetch('/api/error-logs?limit=100', { credentials: 'same-origin' })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
-              contentEl.innerHTML = '<div class="rv-notice">' +
-                '<div class="rv-notice-title">加载失败</div>' +
-                esc((res.data && res.data.error) || '未知错误') +
-              '</div>';
+              contentEl.innerHTML = '<div class="rv-notice"><div class="rv-notice-title">加载失败</div>' + esc((res.data && res.data.error) || '未知错误') + '</div>';
               return;
             }
             renderErrors(res.data.logs || [], res.data.stats || []);
@@ -877,7 +831,7 @@
 
       function renderErrors(logs, stats) {
         const head =
-          '<a class="rv-back-link" href="#">← 返回列表</a>' +
+          '<a class="rv-back-link" href="javascript:history.back()">← 返回列表</a>' +
           '<div class="rv-header">' +
             '<div class="rv-title">错误日志</div>' +
             '<div class="rv-status">最近 ' + logs.length + ' 条</div>' +
@@ -885,9 +839,7 @@
 
         let statsHtml = '';
         if (stats.length) {
-          statsHtml = '<div class="rv-stats-hint">最近 24 小时：' +
-            stats.map(function (s) { return esc(s.source) + ' × ' + s.count; }).join(' · ') +
-          '</div>';
+          statsHtml = '<div class="rv-stats-hint">最近 24 小时：' + stats.map(function (s) { return esc(s.source) + ' × ' + s.count; }).join(' · ') + '</div>';
         }
 
         if (!logs.length) {
@@ -897,9 +849,7 @@
 
         const rowsHtml = logs.map(function (log) {
           const dt = fw.util.formatTime(log.createdAt);
-          const ctxText = log.context
-            ? (typeof log.context === 'string' ? log.context : JSON.stringify(log.context))
-            : '';
+          const ctxText = log.context ? (typeof log.context === 'string' ? log.context : JSON.stringify(log.context)) : '';
           return '<div class="rv-stat-item">' +
             '<div class="rv-stat-main">' +
               '<div class="rv-stat-name">' + esc(log.source) + '</div>' +
@@ -919,10 +869,7 @@
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
-              contentEl.innerHTML = '<div class="rv-notice">' +
-                '<div class="rv-notice-title">加载失败</div>' +
-                esc((res.data && res.data.error) || '未知错误') +
-              '</div>';
+              contentEl.innerHTML = '<div class="rv-notice"><div class="rv-notice-title">加载失败</div>' + esc((res.data && res.data.error) || '未知错误') + '</div>';
               return;
             }
             renderLogs(res.data.logs || []);
@@ -934,7 +881,7 @@
 
       function renderLogs(logs) {
         const head =
-          '<a class="rv-back-link" href="#">← 返回列表</a>' +
+          '<a class="rv-back-link" href="javascript:history.back()">← 返回列表</a>' +
           '<div class="rv-header">' +
             '<div class="rv-title">操作日志</div>' +
             '<div class="rv-status">最近 ' + logs.length + ' 条</div>' +
@@ -947,9 +894,7 @@
 
         const rowsHtml = logs.map(function (log) {
           const dt = fw.util.formatTime(log.createdAt);
-          const targetHtml = log.targetName
-            ? ' → ' + esc(log.targetName)
-            : (log.targetId ? ' → ' + esc(log.targetId) : '');
+          const targetHtml = log.targetName ? ' → ' + esc(log.targetName) : (log.targetId ? ' → ' + esc(log.targetId) : '');
 
           let detailHtml = '';
           if (log.details) {
@@ -961,17 +906,13 @@
               parts.push('时长：' + (h >= 24 ? Math.round(h / 24) + ' 天' : h + ' 小时'));
             }
             if (log.details.permanent) parts.push('（永久）');
-            if (parts.length) {
-              detailHtml = '<div class="log-detail">' + esc(parts.join(' · ')) + '</div>';
-            }
+            if (parts.length) detailHtml = '<div class="log-detail">' + esc(parts.join(' · ')) + '</div>';
           }
 
           return '<div class="rv-stat-item">' +
             '<div class="rv-stat-main">' +
               '<div class="rv-stat-name">' +
-                '<strong>' + esc(log.actorName) + '</strong>' +
-                ' · ' + esc(log.actionLabel) +
-                targetHtml +
+                '<strong>' + esc(log.actorName) + '</strong> · ' + esc(log.actionLabel) + targetHtml +
               '</div>' +
               '<div class="rv-stat-meta">' +
                 '<span style="color:var(--text-muted);font-size:0.72rem;">' + esc(dt) + '</span>' +
@@ -990,10 +931,7 @@
           .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
           .then(function(res) {
             if (!res.ok) {
-              contentEl.innerHTML = '<div class="rv-notice">' +
-                '<div class="rv-notice-title">加载失败</div>' +
-                esc((res.data && res.data.error) || '未知错误') +
-              '</div>';
+              contentEl.innerHTML = '<div class="rv-notice"><div class="rv-notice-title">加载失败</div>' + esc((res.data && res.data.error) || '未知错误') + '</div>';
               return;
             }
             renderStats(res.data.stats || []);
@@ -1005,15 +943,12 @@
 
       function renderStats(stats) {
         const head =
-          '<a class="rv-back-link" href="#">← 返回列表</a>' +
+          '<a class="rv-back-link" href="javascript:history.back()">← 返回列表</a>' +
           '<div class="rv-header">' +
             '<div class="rv-title">举报统计</div>' +
             '<div class="rv-status">按被举报次数排序</div>' +
           '</div>' +
-          '<div class="rv-stats-hint">' +
-            '用于识别反复违规的用户。被举报次数多但都"已忽略"，可能只是争议内容；' +
-            '被举报次数多且"已删除"占比高，是升级处置的主要依据。' +
-          '</div>';
+          '<div class="rv-stats-hint">用于识别反复违规的用户。被举报次数多但都"已忽略"，可能只是争议内容；被举报次数多且"已删除"占比高，是升级处置的主要依据。</div>';
 
         if (!stats.length) {
           contentEl.innerHTML = head + '<div class="rv-list-empty">暂无举报记录</div>';
@@ -1069,15 +1004,427 @@
         });
       }
 
+      function showList() {
+        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
+        
+        const apiUrl = '/api/review-list' + (reviewType ? '?type=' + reviewType : '');
+        
+        fetch(apiUrl, { credentials: 'same-origin' })
+          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+          .then(function(res) {
+            if (!res.ok) {
+              contentEl.innerHTML = '<div class="rv-notice"><div class="rv-notice-title">加载失败</div>' + esc((res.data && res.data.error) || '未知错误') + '</div>';
+              return;
+            }
+
+            const drafts = res.data.drafts || [];
+            const images = res.data.images || [];
+            const reports = res.data.reports || [];
+            const tags = res.data.tags || [];
+            const downloads = res.data.downloads || [];
+
+            let html = '';
+
+            if (drafts.length) {
+              html += '<div class="rv-list-section">' +
+                '<div class="rv-list-section-title">草稿（' + drafts.length + '）</div>' +
+                '<div class="rv-list">' +
+                  drafts.map(function(d) {
+                    const authorHtml = d.author ? (typeof window.fw.displayName === 'function' ? window.fw.displayName(d.author, d.authorId) : esc(d.author)) : '';
+                    return '<a class="rv-list-item" href="#path=' + encodeURIComponent(d.path) + '">' +
+                      '<span class="rv-list-type draft">草稿</span>' +
+                      '<span class="rv-list-title">' + esc(d.title) + '</span>' +
+                      '<span class="rv-list-meta">' + (authorHtml ? authorHtml + '<br>' : '') + esc(fw.util.formatTime(d.createdAt)) + '</span>' +
+                    '</a>';
+                  }).join('') +
+                '</div>' +
+              '</div>';
+            }
+
+            if (images.length) {
+              html += '<div class="rv-list-section">' +
+                '<div class="rv-list-section-title">图片（' + images.length + '）</div>' +
+                '<div class="rv-list">' +
+                  images.map(function(d) {
+                    const authorHtml = d.author ? (typeof window.fw.displayName === 'function' ? window.fw.displayName(d.author, d.authorId) : esc(d.author)) : '';
+                    return '<a class="rv-list-item" href="#path=' + encodeURIComponent(d.path) + '">' +
+                      '<span class="rv-list-type image">图片</span>' +
+                      '<span class="rv-list-title">' + esc(d.title) + '</span>' +
+                      '<span class="rv-list-meta">' + (authorHtml ? authorHtml + '<br>' : '') + esc(fw.util.formatTime(d.createdAt)) + '</span>' +
+                    '</a>';
+                  }).join('') +
+                '</div>' +
+              '</div>';
+            }
+
+            if (tags.length) {
+              html += '<div class="rv-list-section">' +
+                '<div class="rv-list-section-title">标签（' + tags.length + '）</div>' +
+                '<div class="rv-list">' +
+                  tags.map(function (t) {
+                    return '<a class="rv-list-item" href="#tag=' + encodeURIComponent(t.id) + '">' +
+                      '<span class="rv-list-type draft">标签</span>' +
+                      '<span class="rv-list-title">' + esc(t.tag) + ' · ' + esc(t.page_path) + '</span>' +
+                      '<span class="rv-list-meta">by ' + esc(t.author_name || '未知') + '<br>' + esc(fw.util.formatTime(t.created_at)) + '</span>' +
+                    '</a>';
+                  }).join('') +
+                '</div>' +
+              '</div>';
+            }
+
+            if (downloads.length) {
+              html += '<div class="rv-list-section">' +
+                '<div class="rv-list-section-title">下载资源（' + downloads.length + '）</div>' +
+                '<div class="rv-list">' +
+                  downloads.map(function(d) {
+                    return '<a class="rv-list-item" href="#download=' + encodeURIComponent(d.id) + '">' +
+                      '<span class="rv-list-type draft">资源</span>' +
+                      '<span class="rv-list-title">' + esc(d.name) + ' (' + esc(d.version) + ')</span>' +
+                      '<span class="rv-list-meta">' + esc(d.pluginType === 'internal' ? '站内插件' : '外部文件') + '<br>' + esc(fw.util.formatTime(d.createdAt)) + '</span>' +
+                    '</a>';
+                  }).join('') +
+                '</div>' +
+              '</div>';
+            }
+
+            if (reports.length) {
+              html += '<div class="rv-list-section">' +
+                '<div class="rv-list-section-title">举报（' + reports.length + '）</div>' +
+                '<div class="rv-list">' +
+                  reports.map(function(r) {
+                    return '<a class="rv-list-item" href="#report=' + encodeURIComponent(r.id) + '">' +
+                      '<span class="rv-list-type report">举报</span>' +
+                      '<span class="rv-list-title">' + esc(r.reason) + ' · ' + esc(r.path) + '</span>' +
+                      '<span class="rv-list-meta">by ' + esc(r.reporter || '未知') + '<br>' + esc(fw.util.formatTime(r.createdAt)) + '</span>' +
+                    '</a>';
+                  }).join('') +
+                '</div>' +
+              '</div>';
+            }
+
+            if (!html) {
+              html = '<div class="rv-list-empty">暂无待审核项</div>';
+            }
+
+            let topBar = '';
+            if (!reviewType) {
+              topBar = '<div class="rv-stats-link-wrap">' +
+                '<a class="rv-stats-link" href="#stats">举报统计</a> ' +
+                '<a class="rv-stats-link" href="#logs">操作日志</a> ' +
+                '<a class="rv-stats-link" href="#errors">错误日志</a>' +
+              '</div>';
+            }
+
+            contentEl.innerHTML = topBar + html;
+          })
+          .catch(function(e) {
+            contentEl.innerHTML = '<div class="rv-notice"><div class="rv-notice-title">网络错误</div>' + esc(e.message) + '</div>';
+          });
+      }
+
+      function loadInfo() {
+        if (statsMode) { loadStats(); return; }
+        if (logsMode) { loadLogs(); return; }
+        if (errorsMode) { loadErrors(); return; }
+        if (reportId) { loadReport(); return; }
+        if (tagReviewId) { loadTagReview(); return; }
+        if (downloadId) { loadDownload(); return; }
+
+        if (!targetPath) {
+          showList();
+          return;
+        }
+
+        const isDraft = /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(targetPath);
+        isImage = /^local--files-pending\/[^/]+$/.test(targetPath);
+
+        const infoUrl = '/api/review-info?type=' + (isDraft ? 'draft' : 'file') + '&path=' + encodeURIComponent(targetPath);
+
+        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
+        fetch(infoUrl, { credentials: 'same-origin' })
+          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+          .then(function(res) {
+            if (!res.ok) {
+              contentEl.innerHTML = '<div class="rv-error">' + esc((res.data && res.data.error) || '加载失败') + '</div>';
+              return;
+            }
+
+            const info = res.data;
+
+            if (info.forbidden) {
+              contentEl.innerHTML = '<div class="rv-notice"><div class="rv-notice-title">无权限</div>你没有权限查看此内容的审核详情。<br>只有指定的审核员和站长可以看到内容。</div>';
+              return;
+            }
+
+            if (!info.canReview && info.title === undefined && info.name === undefined) {
+              renderStatusOnly(info);
+              return;
+            }
+            if (!info.canReview && !info.title && info.name) {
+              renderStatusOnly(info);
+              return;
+            }
+
+            renderFull(info);
+          })
+          .catch(function(e) {
+            contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
+          });
+      }
+
+      function renderStatusOnly(info) {
+        const label = info.status ? (STATUS_LABEL[info.status] || info.status) : '未提交审核';
+        let extra = '';
+        if (info.status === 'rejected' && info.rejectReason) {
+          extra = '<br><br>拒绝原因：' + esc(info.rejectReason);
+        } else if (info.status === 'approved') {
+          extra = '<br><br>已通过审核。';
+        } else if (info.status === 'pending') {
+          extra = '<br><br>审核中，请耐心等待。';
+        }
+        contentEl.innerHTML =
+          '<a class="rv-back-link" href="javascript:history.back()">← 返回列表</a>' +
+          '<div class="rv-notice">' +
+            '<div class="rv-notice-title">' + esc(label) + '</div>' +
+            extra +
+          '</div>';
+      }
+
+      function renderFull(info) {
+        const statusLabel = info.status ? (STATUS_LABEL[info.status] || info.status) : '无审核记录';
+        const statusCls = info.status || '';
+        const displayTitle = info.title || info.name || targetPath;
+
+        let actionsHtml = '';
+        if (info.canReview) {
+          actionsHtml =
+            '<div class="rv-actions">' +
+              '<button type="button" class="rv-btn approve" id="rvApprove">通过</button>' +
+              '<button type="button" class="rv-btn reject" id="rvReject">拒绝</button>' +
+            '</div>';
+        } else if (info.status === 'approved') {
+          actionsHtml = '<div class="rv-error">已通过审核。</div>';
+        } else if (info.status === 'rejected') {
+          actionsHtml = '<div class="rv-error">已被拒绝。' + (info.rejectReason ? '<br>原因：' + esc(info.rejectReason) : '') + '</div>';
+        } else if (info.status === 'pending') {
+          actionsHtml = '<div class="rv-error">你没有权限审核。</div>';
+        } else {
+          actionsHtml = '<div class="rv-error">未提交审核。</div>';
+        }
+
+        const isThemeDraft =
+          /^drafts\/(?:theme-)?[a-z0-9-]+\.css(?:\.html)?$/i.test(targetPath) ||
+          /^drafts\/theme-[a-z0-9-]+\.html$/i.test(targetPath);
+
+        let previewHtml = '';
+        if (info.status === 'pending' && info.canReview) {
+          if (isImage) {
+            previewHtml = '<div class="rv-image-wrap"><img src="/' + escapeAttr(targetPath) + '" alt=""></div>';
+          } else if (isThemeDraft) {
+            const themeIdMatch = targetPath.match(/^drafts\/(?:theme-)?([a-z0-9-]+)(?:\.css)?\.html?$/i);
+            const themeId = themeIdMatch ? themeIdMatch[1] : 'unknown';
+            const sandboxUrl = window.fw.getDomain('sandbox');
+            const showcaseUrl = sandboxUrl + '/drafts/theme-' + themeId + '.html';
+
+            previewHtml =
+              '<div class="rv-theme-warning" style="background: rgba(80, 200, 120, 0.08); border-left-color: #50c878; color: #50c878; margin-bottom: 12px;">' +
+                '✅ <strong>正在预览官方展示页。</strong>请检查所有必要组件（标题、表格、标签页、折叠块等）的样式是否已完全覆盖。' +
+              '</div>' +
+              '<iframe class="rv-preview-frame" src="' + escapeAttr(showcaseUrl) + '" ' +
+                'sandbox="allow-scripts allow-forms allow-popups allow-modals">' +
+              '</iframe>' +
+              '<details style="margin-top: 12px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px;">' +
+                '<summary style="padding: 10px 14px; cursor: pointer; font-size: 0.88rem; color: var(--text-muted); user-select: none;">▶ 点击展开/收起源码（如预览异常时排查）</summary>' +
+                '<pre class="rv-theme-source" id="rvThemeSource" style="margin: 0; border: none; border-top: 1px solid var(--border-light); max-height: 400px;">正在加载…</pre>' +
+              '</details>';
+          } else {
+            previewHtml =
+              '<iframe class="rv-preview-frame" src="/' + escapeAttr(targetPath) + '" ' +
+                'sandbox="allow-scripts allow-forms allow-popups allow-modals">' +
+              '</iframe>';
+          }
+        }
+
+        let tagsHtml = '';
+        if (info.type === 'draft' && Array.isArray(info.tags) && info.tags.length) {
+          tagsHtml = '<div class="rv-tags"><span class="rv-tags-label">标签：</span>' +
+            info.tags.map(function (t) { return '<span class="rv-tag">' + esc(t) + '</span>'; }).join('') +
+          '</div>';
+        }
+
+        let warningsHtml = '';
+        if (info.warnings && info.warnings.length > 0) {
+          warningsHtml = '<div class="rv-theme-warning" style="background: rgba(224, 80, 80, 0.1); border-left-color: #e05050; color: #e05050;">' +
+            '⚠ <strong>系统检测到结构性问题：</strong><br>' +
+            info.warnings.map(function(w) { return '· ' + esc(w); }).join('<br>') +
+            '<br><span style="font-size:0.85em;opacity:0.8;">（除非是极特殊的排版需求，否则应直接拒绝并要求作者恢复骨架）</span>' +
+          '</div>';
+        } else {
+          if (isThemeDraft) {
+            warningsHtml = '<div class="rv-stats-hint" style="border-left-color: #50c878; background: rgba(80,200,120,0.08); color: #50c878; margin-bottom: 12px;">' +
+              '✅ <strong>系统已通过安全扫描：</strong>无外部链接、无新增类名、无隐藏骨架。<br>你只需审查版式美观度与视觉一致性。' +
+            '</div>';
+          } else if (!isImage) {
+            warningsHtml = '<div class="rv-stats-hint" style="border-left-color: #50c878; background: rgba(80,200,120,0.08); color: #50c878; margin-bottom: 12px;">' +
+              '✅ <strong>系统已通过结构扫描：</strong>骨架完整，且未发现明显的「‡ 授权」声明缺失。<br>你只需审查文章内容质量与世界观一致性。' +
+            '</div>';
+          }
+        }
+
+        let diffHtml = '';
+        if (info.originalContent && info.type === 'draft') {
+          diffHtml = '<details style="margin-top: 16px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px;">' +
+            '<summary style="padding: 10px 14px; cursor: pointer; color: var(--text-link); font-size: 0.9rem;">▶ 对比原页面（查看作者修改了什么）</summary>' +
+            '<div id="rvDiffBox" style="padding: 12px; overflow-x: auto; font-family: monospace; font-size: 0.85rem; line-height: 1.5;">' +
+              '<div style="color:var(--text-muted);">正在拉取新内容并计算差异…</div>' +
+            '</div></details>';
+        }
+
+        contentEl.innerHTML =
+          '<a class="rv-back-link" href="javascript:history.back()">← 返回列表</a>' +
+          '<div class="rv-header">' +
+            '<div class="rv-title">' + esc(displayTitle) + '</div>' +
+            '<div class="rv-status ' + esc(statusCls) + '">' + esc(statusLabel) + '</div>' +
+          '</div>' +
+          warningsHtml +
+          tagsHtml +
+          previewHtml +
+          diffHtml +
+          actionsHtml;
+
+        if (isThemeDraft) {
+          (async function loadThemeSource() {
+            const el = document.getElementById('rvThemeSource');
+            if (!el) return;
+            try {
+              let cssPath = targetPath;
+              if (/\.css\.html?$/i.test(cssPath)) cssPath = cssPath.replace(/\.html?$/i, '');
+              else if (/^drafts\/theme-/.test(cssPath)) cssPath = 'drafts/' + cssPath.replace(/^drafts\/theme-/, '').replace(/\.html?$/i, '') + '.css';
+              const r = await fetch('/api/theme-content?path=' + encodeURIComponent(cssPath), { credentials: 'same-origin' });
+              const data = await r.json();
+              if (r.ok && typeof data.content === 'string') el.textContent = data.content;
+              else el.textContent = '加载失败：' + ((data && data.error) || '未知错误');
+            } catch (e) { el.textContent = '网络错误：' + e.message; }
+          })();
+        }
+
+        if (info.originalContent && info.type === 'draft') {
+          fetch('/api/draft-content?path=' + encodeURIComponent(targetPath), { credentials: 'same-origin' })
+            .then(r => r.json())
+            .then(d => {
+              if (!d.content) return;
+              const diffResult = diffLines(info.originalContent, d.content);
+              const box = document.getElementById('rvDiffBox');
+              box.innerHTML = diffResult.map(line => {
+                if (line.type === 'add') return `<div style="background: rgba(80,200,120,0.2); color: #85e0a3;">+ ${esc(line.text)}</div>`;
+                if (line.type === 'del') return `<div style="background: rgba(224,80,80,0.2); color: #f08080;">- ${esc(line.text)}</div>`;
+                return `<div style="color: var(--text-muted); opacity: 0.6;">  ${esc(line.text)}</div>`;
+              }).join('');
+            })
+            .catch(e => {
+              const box = document.getElementById('rvDiffBox');
+              if (box) box.innerHTML = '对比加载失败: ' + e.message;
+            });
+        }
+
+        const approveBtn = document.getElementById('rvApprove');
+        const rejectBtn = document.getElementById('rvReject');
+        if (approveBtn) approveBtn.addEventListener('click', function() { decide('approve'); });
+        if (rejectBtn) rejectBtn.addEventListener('click', function() { decide('reject'); });
+      }
+
+      async function decide(decision) {
+        let reason = '';
+        if (decision === 'reject') {
+          const quickReasons = [
+            '缺授权声明：请在底部补充「‡ 引用/授权」块。',
+            '骨架缺失：你破坏了页面默认骨架（如左侧栏/header），请重新从沙盒站复制一份模版。',
+            '格式错误：请检查标签页、折叠块、评级卡等组件的嵌套关系是否完整。',
+            '标签不规范：请遵循分类（1个）+ 角色（1个）+ 附加（多个）的标签体系。',
+            '内容不完整：文章似乎没有写完，请补充完整后再提交。',
+            '包含风险内容：涉及恐怖/闪烁等描写，但缺少内容警告块。',
+            '自定义原因...'
+          ];
+          const msg = "请选择拒绝理由（输入序号 1-6，或直接输入自定义内容）：\n" +
+                      "1. " + quickReasons[0] + "\n2. " + quickReasons[1] + "\n3. " + quickReasons[2] + "\n" +
+                      "4. " + quickReasons[3] + "\n5. " + quickReasons[4] + "\n6. " + quickReasons[5];
+                      
+          let input = await window.fw.ui.prompt(msg, {
+            title: '拒绝原因',
+            placeholder: '如输入 1，则自动填入第1条理由',
+            defaultValue: '1'
+          });
+          
+          if (input === null) return;
+          const num = parseInt(input, 10);
+          if (num >= 1 && num <= 6) reason = quickReasons[num - 1];
+          else reason = input;
+        } else {
+          const ok2 = await window.fw.ui.confirm(
+            isImage ? '确定通过？通过后图片进入正式目录。' : '确定通过？通过后立即发布为正式页面。',
+            { type: 'warn' }
+          );
+          if (!ok2) return;
+        }
+
+        const allBtns = contentEl.querySelectorAll('.rv-btn');
+        for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = true;
+
+        try {
+          const isDraftNow = /^drafts\//.test(targetPath);
+          const payload = { type: isDraftNow ? 'draft' : 'file', path: targetPath, decision, reason };
+          
+          const resp = await fetch('/api/review-decision', {
+            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await resp.json();
+          
+          if (resp.ok && data.success) {
+            await window.fw.ui.alert(decision === 'approve' ? '已通过。' : '已拒绝。', { type: 'success' });
+            loadInfo();
+          } else {
+            await window.fw.ui.alert('操作失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+            for (let j = 0; j < allBtns.length; j++) allBtns[j].disabled = false;
+          }
+        } catch (e) {
+          await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          for (let k = 0; k < allBtns.length; k++) allBtns[k].disabled = false;
+        }
+      }
+
+      async function decideDownload(decision) {
+        const ok = await window.fw.ui.confirm(decision === 'approve' ? '确定通过该资源？' : '确定拒绝该资源？', { type: decision==='approve'?'info':'warn' });
+        if (!ok) return;
+
+        const btns = contentEl.querySelectorAll('.rv-btn');
+        for (let i = 0; i < btns.length; i++) btns[i].disabled = true;
+
+        try {
+          const r = await fetch('/api/downloads/review', {
+            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: downloadId, decision: decision })
+          });
+          const data = await r.json();
+          if (r.ok && data.success) {
+            await window.fw.ui.alert('操作成功。', { type: 'success' });
+            loadDownload();
+          } else {
+            await window.fw.ui.alert('操作失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
+            for (let j = 0; j < btns.length; j++) btns[j].disabled = false;
+          }
+        } catch (e) {
+          await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+          for (let k = 0; k < btns.length; k++) btns[k].disabled = false;
+        }
+      }
+
       async function tagDecide(decision) {
         let reason = '';
         if (decision === 'reject') {
           const ok = await window.fw.ui.confirm('确定拒绝？', { type: 'warn' });
           if (!ok) return;
-          const r = await window.fw.ui.prompt('拒绝原因（可选）', {
-            placeholder: '例如：不符合标签规范',
-            defaultValue: ''
-          });
+          const r = await window.fw.ui.prompt('拒绝原因（可选）', { placeholder: '例如：不符合标签规范', defaultValue: '' });
           if (r === null) return;
           reason = r;
         } else {
@@ -1090,17 +1437,12 @@
 
         try {
           const r = await fetch('/api/tag-review-decision', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
+            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: tagReviewId, decision: decision, reason: reason })
           });
           const data = await r.json();
           if (r.ok && data.success) {
-            await window.fw.ui.alert(
-              decision === 'approve' ? '已通过。' : '已拒绝。',
-              { type: 'success' }
-            );
+            await window.fw.ui.alert(decision === 'approve' ? '已通过。' : '已拒绝。', { type: 'success' });
             loadTagReview();
           } else {
             await window.fw.ui.alert('操作失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
@@ -1114,12 +1456,7 @@
 
       async function reportDecide(decision) {
         const label = decision === 'delete' ? '删除评论' : '忽略举报';
-        const ok = await window.fw.ui.confirm(
-          decision === 'delete'
-            ? '确定删除该评论？此操作不可撤销。'
-            : '确定忽略这条举报？',
-          { type: decision === 'delete' ? 'danger' : 'warn' }
-        );
+        const ok = await window.fw.ui.confirm(decision === 'delete' ? '确定删除该评论？此操作不可撤销。' : '确定忽略这条举报？', { type: decision === 'delete' ? 'danger' : 'warn' });
         if (!ok) return;
 
         const btns = contentEl.querySelectorAll('.rv-btn');
@@ -1127,9 +1464,7 @@
 
         try {
           const r = await fetch('/api/report-decision', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
+            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: reportId, decision: decision })
           });
           const data = await r.json();
@@ -1151,7 +1486,6 @@
 
       function ensureBanModal() {
         if (banModalEl) return banModalEl;
-
         banModalEl = document.createElement('div');
         banModalEl.className = 'ban-modal';
         banModalEl.id = 'banModal';
@@ -1197,14 +1531,12 @@
 
         document.getElementById('banCancel').addEventListener('click', closeBanModal);
         document.getElementById('banSubmit').addEventListener('click', submitBan);
-
         return banModalEl;
       }
 
       function openBanModal(targetId, targetName) {
         ensureBanModal();
         banTargetId = targetId;
-
         banModalEl.querySelectorAll('input[type="radio"]').forEach(function(inp) {
           inp.checked = false;
           inp.parentNode.classList.remove('checked');
@@ -1216,10 +1548,8 @@
         const permOpt = document.getElementById('banPermOption');
         if (permOpt) {
           const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-          const isOwner = !!(cu && cu.is_owner === true);
-          permOpt.style.display = isOwner ? '' : 'none';
+          permOpt.style.display = (cu && cu.is_owner) ? '' : 'none';
         }
-
         banModalEl.classList.add('open');
       }
 
@@ -1230,7 +1560,6 @@
 
       async function submitBan() {
         if (!banTargetId) return;
-
         const typeEl = banModalEl.querySelector('input[name="banType"]:checked');
         const durEl = banModalEl.querySelector('input[name="banDuration"]:checked');
         const errEl = document.getElementById('banError');
@@ -1239,18 +1568,9 @@
         if (!durEl) { errEl.textContent = '请选择时长'; return; }
 
         const isPerm = durEl.value === 'permanent';
-        if (isPerm) {
-          if (typeEl.value !== 'ban') {
-            errEl.textContent = '永久封禁只能用于"封禁"，不能用于"禁言"';
-            return;
-          }
-          const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-          if (!cu || !cu.is_owner) {
-            errEl.textContent = '只有站长可以执行永久封禁';
-            return;
-          }
-          if (!confirm('永久封禁将无限期关闭该用户的所有写操作。\n\n确定继续？')) return;
-          if (!confirm('最后确认：真的要执行永久封禁吗？')) return;
+        if (isPerm && typeEl.value !== 'ban') {
+          errEl.textContent = '永久封禁只能用于"封禁"';
+          return;
         }
 
         const submitBtn = document.getElementById('banSubmit');
@@ -1259,39 +1579,24 @@
         errEl.textContent = '';
 
         try {
-          const payload = {
-            targetId: banTargetId,
-            action: typeEl.value
-          };
-          if (isPerm) {
-            payload.permanent = true;
-            payload.durationMs = 0;
-          } else {
-            payload.durationMs = Number(durEl.value);
-          }
+          const payload = { targetId: banTargetId, action: typeEl.value };
+          if (isPerm) { payload.permanent = true; payload.durationMs = 0; }
+          else { payload.durationMs = Number(durEl.value); }
 
           const r = await fetch('/api/punish-user', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
+            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
           const data = await r.json();
 
           if (r.ok && data.success) {
             closeBanModal();
-
             if (data.applied) {
-              const label = data.permanent
-                ? '永久封禁'
-                : (typeEl.value === 'mute' ? '禁言' : '封禁');
+              const label = data.permanent ? '永久封禁' : (typeEl.value === 'mute' ? '禁言' : '封禁');
               await window.fw.ui.alert('已执行：' + label + '。', { type: 'success' });
               loadReport();
             } else {
-              await window.fw.ui.alert(
-                data.message || '已记录你的同意',
-                { type: 'info' }
-              );
+              await window.fw.ui.alert(data.message || '已记录你的同意', { type: 'info' });
             }
           } else {
             errEl.textContent = (data && data.error) || '提交失败';
@@ -1305,537 +1610,24 @@
         }
       }
 
-      function showList() {
-        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-        fetch('/api/review-list', { credentials: 'same-origin' })
-          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-          .then(function(res) {
-            if (!res.ok) {
-              contentEl.innerHTML = '<div class="rv-notice">' +
-                '<div class="rv-notice-title">加载失败</div>' +
-                esc((res.data && res.data.error) || '未知错误') +
-              '</div>';
-              return;
-            }
-
-            const drafts = res.data.drafts || [];
-            const images = res.data.images || [];
-            const reports = res.data.reports || [];
-            const tags = res.data.tags || [];
-            const downloads = res.data.downloads || [];
-
-            const statsLink = '<div class="rv-stats-link-wrap">' +
-              '<a class="rv-stats-link" href="#stats">举报统计</a> ' +
-              '<a class="rv-stats-link" href="#logs">操作日志</a> ' +
-              '<a class="rv-stats-link" href="#errors">错误日志</a>' +
-            '</div>';
-
-            if (!drafts.length && !images.length && !reports.length && !tags.length && !downloads.length) {
-              contentEl.innerHTML = statsLink + '<div class="rv-list-empty">暂无待审核项</div>';
-              return;
-            }
-
-            let html = statsLink;
-
-            if (drafts.length) {
-              // 筛选出没有任何警告的草稿（这里假设列表接口返回了 warnings 字段，如果没有，可以暂时用 d.warnings || [] 兜底）
-              const safeDrafts = drafts.filter(function(d) {
-                return !d.warnings || d.warnings.length === 0;
-              });
-              
-              // 如果有安全的草稿，生成批量按钮
-              let batchBtn = '';
-              if (safeDrafts.length > 0) {
-                batchBtn = '<button type="button" class="rv-btn primary" id="rvBatchApprove" style="margin-bottom:12px; width:100%;">一键通过 ' + safeDrafts.length + ' 个无警告草稿</button>';
-              }
-
-              html += '<div class="rv-list-section">' +
-                '<div class="rv-list-section-title">草稿（' + drafts.length + '）</div>' +
-                batchBtn + 
-                '<div class="rv-list">' +
-                  drafts.map(function(d) {
-                    const authorHtml = d.author
-                      ? (typeof window.fw.displayName === 'function'
-                          ? window.fw.displayName(d.author, d.authorId)
-                          : esc(d.author))
-                      : '';
-                    return '<a class="rv-list-item" href="#path=' +
-                      encodeURIComponent(d.path) + '">' +
-                      '<span class="rv-list-type draft">草稿</span>' +
-                      '<span class="rv-list-title">' + esc(d.title) + '</span>' +
-                      '<span class="rv-list-meta">' +
-                        (authorHtml ? authorHtml + '<br>' : '') +
-                        esc(fw.util.formatTime(d.createdAt)) +
-                      '</span>' +
-                    '</a>';
-                  }).join('') +
-                '</div>' +
-              '</div>';
-            }
-
-            if (images.length) {
-              html += '<div class="rv-list-section">' +
-                '<div class="rv-list-section-title">图片（' + images.length + '）</div>' +
-                '<div class="rv-list">' +
-                  images.map(function(d) {
-                    const authorHtml = d.author
-                      ? (typeof window.fw.displayName === 'function'
-                          ? window.fw.displayName(d.author, d.authorId)
-                          : esc(d.author))
-                      : '';
-                    return '<a class="rv-list-item" href="#path=' +
-                      encodeURIComponent(d.path) + '">' +
-                      '<span class="rv-list-type image">图片</span>' +
-                      '<span class="rv-list-title">' + esc(d.title) + '</span>' +
-                      '<span class="rv-list-meta">' +
-                        (authorHtml ? authorHtml + '<br>' : '') +
-                        esc(fw.util.formatTime(d.createdAt)) +
-                      '</span>' +
-                    '</a>';
-                  }).join('') +
-                '</div>' +
-              '</div>';
-            }
-
-            if (tags.length) {
-              html += '<div class="rv-list-section">' +
-                '<div class="rv-list-section-title">标签（' + tags.length + '）</div>' +
-                '<div class="rv-list">' +
-                  tags.map(function (t) {
-                    return '<a class="rv-list-item" href="#tag=' +
-                      encodeURIComponent(t.id) + '">' +
-                      '<span class="rv-list-type draft">标签</span>' +
-                      '<span class="rv-list-title">' + esc(t.tag) + ' · ' +
-                        esc(t.page_path) + '</span>' +
-                      '<span class="rv-list-meta">' +
-                        'by ' + esc(t.author_name || '未知') + '<br>' +
-                        esc(fw.util.formatTime(t.created_at)) +
-                      '</span>' +
-                    '</a>';
-                  }).join('') +
-                '</div>' +
-              '</div>';
-            }
-
-            if (downloads.length) {
-              html += '<div class="rv-list-section">' +
-                '<div class="rv-list-section-title">下载资源（' + downloads.length + '）</div>' +
-                '<div class="rv-list">' +
-                  downloads.map(function(d) {
-                    return '<a class="rv-list-item" href="#download=' +
-                      encodeURIComponent(d.id) + '">' +
-                      '<span class="rv-list-type draft">资源</span>' +
-                      '<span class="rv-list-title">' + esc(d.name) + ' (' + esc(d.version) + ')</span>' +
-                      '<span class="rv-list-meta">' +
-                        esc(d.pluginType === 'internal' ? '站内插件' : '外部文件') + '<br>' +
-                        esc(fw.util.formatTime(d.createdAt)) +
-                      '</span>' +
-                    '</a>';
-                  }).join('') +
-                '</div>' +
-              '</div>';
-            }
-
-            if (reports.length) {
-              html += '<div class="rv-list-section">' +
-                '<div class="rv-list-section-title">举报（' + reports.length + '）</div>' +
-                '<div class="rv-list">' +
-                  reports.map(function(r) {
-                    return '<a class="rv-list-item" href="#report=' +
-                      encodeURIComponent(r.id) + '">' +
-                      '<span class="rv-list-type report">举报</span>' +
-                      '<span class="rv-list-title">' + esc(r.reason) + ' · ' +
-                        esc(r.path) + '</span>' +
-                      '<span class="rv-list-meta">' +
-                        'by ' + esc(r.reporter || '未知') + '<br>' +
-                        esc(fw.util.formatTime(r.createdAt)) +
-                      '</span>' +
-                    '</a>';
-                  }).join('') +
-                '</div>' +
-              '</div>';
-            }
-
-            contentEl.innerHTML = html;
-
-            // ---- 绑定一键通过按钮事件 ----
-            const batchBtnEl = document.getElementById('rvBatchApprove');
-            if (batchBtnEl) {
-              batchBtnEl.addEventListener('click', async function() {
-                if (!await window.fw.ui.confirm(`确定要一键通过这 ${safeDrafts.length} 个草稿吗？`, {type:'warn'})) return;
-                this.disabled = true;
-                this.textContent = '处理中...';
-                
-                let successCount = 0;
-                for (const d of safeDrafts) {
-                  try {
-                    const r = await fetch('/api/review-decision', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ type: 'draft', path: d.path, decision: 'approve' })
-                    });
-                    if (r.ok) successCount++;
-                  } catch (e) {
-                    console.warn('批量通过失败:', d.path, e);
-                  }
-                }
-                await window.fw.ui.alert(`成功通过 ${successCount} 个草稿`, {type:'success'});
-                showList(); // 刷新列表
-              });
-            }
-          })
-          .catch(function(e) {
-            contentEl.innerHTML = '<div class="rv-notice">' +
-              '<div class="rv-notice-title">网络错误</div>' +
-              esc(e.message) +
-            '</div>';
-          });
-      }
-
-      function renderForbidden() {
-        contentEl.innerHTML =
-          '<div class="rv-notice">' +
-            '<div class="rv-notice-title">无权限</div>' +
-            '你没有权限查看此内容的审核详情。<br>' +
-            '只有指定的审核员和站长可以看到内容。' +
-          '</div>';
-      }
-
-      function renderStatusOnly(info) {
-        const label = info.status ? (STATUS_LABEL[info.status] || info.status) : '未提交审核';
-        let extra = '';
-        if (info.status === 'rejected' && info.rejectReason) {
-          extra = '<br><br>拒绝原因：' + esc(info.rejectReason);
-        } else if (info.status === 'approved') {
-          extra = '<br><br>已通过审核。';
-        } else if (info.status === 'pending') {
-          extra = '<br><br>审核中，请耐心等待。';
-        }
-        contentEl.innerHTML =
-          '<div class="rv-notice">' +
-            '<div class="rv-notice-title">' + esc(label) + '</div>' +
-            extra +
-          '</div>';
-      }
-
-      function renderFull(info) {
-        const statusLabel = info.status ? (STATUS_LABEL[info.status] || info.status) : '无审核记录';
-        const statusCls = info.status || '';
-        const displayTitle = info.title || info.name || targetPath;
-
-        let actionsHtml = '';
-        if (info.canReview) {
-          actionsHtml =
-            '<div class="rv-actions">' +
-              '<button type="button" class="rv-btn approve" id="rvApprove">通过</button>' +
-              '<button type="button" class="rv-btn reject" id="rvReject">拒绝</button>' +
-            '</div>';
-        } else if (info.status === 'approved') {
-          actionsHtml = '<div class="rv-error">已通过审核。</div>';
-        } else if (info.status === 'rejected') {
-          actionsHtml = '<div class="rv-error">已被拒绝。' +
-            (info.rejectReason ? '<br>原因：' + esc(info.rejectReason) : '') +
-          '</div>';
-        } else if (info.status === 'pending') {
-          actionsHtml = '<div class="rv-error">你没有权限审核。</div>';
-        } else {
-          actionsHtml = '<div class="rv-error">未提交审核。</div>';
-        }
-
-        const isThemeDraft =
-          /^drafts\/(?:theme-)?[a-z0-9-]+\.css(?:\.html)?$/i.test(targetPath) ||
-          /^drafts\/theme-[a-z0-9-]+\.html$/i.test(targetPath);
-
-        let previewHtml = '';
-        if (info.status === 'pending' && info.canReview) {
-          if (isImage) {
-            previewHtml =
-              '<div class="rv-image-wrap">' +
-                '<img src="/' + escapeAttr(targetPath) + '" alt="">' +
-              '</div>';
-          } else if (isThemeDraft) {
-            const themeIdMatch = targetPath.match(/^drafts\/(?:theme-)?([a-z0-9-]+)(?:\.css)?\.html?$/i);
-            const themeId = themeIdMatch ? themeIdMatch[1] : 'unknown';
-
-            const sandboxUrl = window.fw.getDomain('sandbox');
-            const showcaseUrl = sandboxUrl + '/drafts/theme-' + themeId + '.html';
-
-            previewHtml =
-              '<div class="rv-theme-warning" style="background: rgba(80, 200, 120, 0.08); border-left-color: #50c878; color: #50c878; margin-bottom: 12px;">' +
-                '✅ <strong>正在预览官方展示页。</strong>请检查所有必要组件（标题、表格、标签页、折叠块等）的样式是否已完全覆盖。' +
-              '</div>' +
-              '<iframe class="rv-preview-frame" src="' + escapeAttr(showcaseUrl) + '" ' +
-                'sandbox="allow-scripts allow-forms allow-popups allow-modals">' +
-              '</iframe>' +
-              '<details style="margin-top: 12px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px;">' +
-                '<summary style="padding: 10px 14px; cursor: pointer; font-size: 0.88rem; color: var(--text-muted); user-select: none;">▶ 点击展开/收起源码（如预览异常时排查）</summary>' +
-                '<pre class="rv-theme-source" id="rvThemeSource" style="margin: 0; border: none; border-top: 1px solid var(--border-light); max-height: 400px;">正在加载…</pre>' +
-              '</details>';
-          } else {
-            previewHtml =
-              '<iframe class="rv-preview-frame" src="/' + escapeAttr(targetPath) + '" ' +
-                'sandbox="allow-scripts allow-forms allow-popups allow-modals">' +
-              '</iframe>';
-          }
-        }
-
-        let tagsHtml = '';
-        if (info.type === 'draft' && Array.isArray(info.tags) && info.tags.length) {
-          tagsHtml = '<div class="rv-tags">' +
-            '<span class="rv-tags-label">标签：</span>' +
-            info.tags.map(function (t) {
-              return '<span class="rv-tag">' + esc(t) + '</span>';
-            }).join('') +
-          '</div>';
-        }
-
-        let warningsHtml = '';
-        if (info.warnings && info.warnings.length > 0) {
-          warningsHtml = '<div class="rv-theme-warning" style="background: rgba(224, 80, 80, 0.1); border-left-color: #e05050; color: #e05050;">' +
-            '⚠ <strong>系统检测到结构性问题：</strong><br>' +
-            info.warnings.map(function(w) { return '· ' + esc(w); }).join('<br>') +
-          '</div>';
-        } else {
-          if (isThemeDraft) {
-            warningsHtml = '<div class="rv-stats-hint" style="border-left-color: #50c878; background: rgba(80,200,120,0.08); color: #50c878; margin-bottom: 12px;">' +
-              '✅ <strong>系统已通过安全扫描：</strong>无外部链接、无新增类名、无隐藏骨架。<br>你只需审查版式美观度与视觉一致性。' +
-            '</div>';
-          } else if (!isImage) {
-            warningsHtml = '<div class="rv-stats-hint" style="border-left-color: #50c878; background: rgba(80,200,120,0.08); color: #50c878; margin-bottom: 12px;">' +
-              '✅ <strong>系统已通过结构扫描：</strong>骨架完整，且未发现明显的「‡ 授权」声明缺失。<br>你只需审查文章内容质量。' +
-            '</div>';
-          }
-        }
-        let diffHtml = '';
-        if (info.originalContent && info.type === 'draft') {
-          diffHtml = '<details style="margin-top: 16px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px;">' +
-            '<summary style="padding: 10px 14px; cursor: pointer; color: var(--text-link); font-size: 0.9rem;">▶ 对比原页面（查看作者修改了什么）</summary>' +
-            '<div id="rvDiffBox" style="padding: 12px; overflow-x: auto; font-family: monospace; font-size: 0.85rem; line-height: 1.5;">' +
-              '<div style="color:var(--text-muted);">正在拉取新内容并计算差异…</div>' +
-            '</div></details>';
-        }
-
-        contentEl.innerHTML =
-          '<a class="rv-back-link" href="#">← 返回列表</a>' +
-          '<div class="rv-header">' +
-            '<div class="rv-title">' + esc(displayTitle) + '</div>' +
-            '<div class="rv-status ' + esc(statusCls) + '">' + esc(statusLabel) + '</div>' +
-          '</div>' +
-          warningsHtml +
-          tagsHtml +
-          previewHtml +
-          actionsHtml;
-
-        if (info.originalContent && info.type === 'draft') {
-          fetch('/api/draft-content?path=' + encodeURIComponent(targetPath))
-            .then(r => r.json())
-            .then(d => {
-              if (!d.content) return;
-              const diffResult = diffLines(info.originalContent, d.content);
-              const box = document.getElementById('rvDiffBox');
-              box.innerHTML = diffResult.map(line => {
-                if (line.type === 'add') {
-                  return `<div style="background: rgba(80,200,120,0.2); color: #85e0a3;">+ ${esc(line.text)}</div>`;
-                } else if (line.type === 'del') {
-                  return `<div style="background: rgba(224,80,80,0.2); color: #f08080;">- ${esc(line.text)}</div>`;
-                } else {
-                  return `<div style="color: var(--text-muted); opacity: 0.6;">  ${esc(line.text)}</div>`;
-                }
-              }).join('');
-            })
-            .catch(e => {
-              document.getElementById('rvDiffBox').innerHTML = '对比加载失败: ' + e.message;
-            });
-        }
-
-        if (isThemeDraft) {
-          (async function loadThemeSource() {
-            const el = document.getElementById('rvThemeSource');
-            if (!el) return;
-            try {
-              let cssPath = targetPath;
-              if (/\.css\.html?$/i.test(cssPath)) {
-                cssPath = cssPath.replace(/\.html?$/i, '');
-              } else if (/^drafts\/theme-/.test(cssPath)) {
-                const themeId = cssPath.replace(/^drafts\/theme-/, '').replace(/\.html?$/i, '');
-                cssPath = 'drafts/' + themeId + '.css';
-              }
-
-              const r = await fetch('/api/theme-content?path=' + encodeURIComponent(cssPath), {
-                credentials: 'same-origin'
-              });
-              const data = await r.json();
-              if (r.ok && typeof data.content === 'string') {
-                el.textContent = data.content;
-              } else {
-                el.textContent = '加载失败：' + ((data && data.error) || '未知错误');
-              }
-            } catch (e) {
-              el.textContent = '网络错误：' + e.message;
-            }
-          })();
-        }
-
-        const approveBtn = document.getElementById('rvApprove');
-        const rejectBtn = document.getElementById('rvReject');
-
-        if (approveBtn) {
-          approveBtn.addEventListener('click', function() { decide('approve'); });
-        }
-        if (rejectBtn) {
-          rejectBtn.addEventListener('click', function() { decide('reject'); });
-        }
-      }
-
-      async function decide(decision) {
-        let reason = '';
-        if (decision === 'reject') {
-          const ok = await window.fw.ui.confirm('确定拒绝？', { type: 'warn' });
-          if (!ok) return;
-          const r = await window.fw.ui.prompt('拒绝原因（可选）', {
-            placeholder: '例如：内容不符合要求',
-            defaultValue: ''
-          });
-          if (r === null) return;
-          reason = r;
-        } else {
-          const ok2 = await window.fw.ui.confirm(
-            isImage ? '确定通过？通过后图片进入正式目录。' : '确定通过？通过后立即发布为正式页面。',
-            { type: 'warn' }
-          );
-          if (!ok2) return;
-        }
-
-        const allBtns = contentEl.querySelectorAll('.rv-btn');
-        for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = true;
-
-        try {
-          const isDraftNow = /^drafts\//.test(targetPath);
-          const payload = {
-            type: isDraftNow ? 'draft' : 'file',
-            path: targetPath,
-            decision: decision,
-            reason: reason
-          };
-          const resp = await fetch('/api/review-decision', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          const data = await resp.json();
-          if (resp.ok && data.success) {
-            await window.fw.ui.alert(
-              decision === 'approve' ? '已通过。' : '已拒绝。',
-              { type: 'success' }
-            );
-            loadInfo();
-          } else {
-            await window.fw.ui.alert('操作失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
-            for (let j = 0; j < allBtns.length; j++) allBtns[j].disabled = false;
-          }
-        } catch (e) {
-          await window.fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-          for (let k = 0; k < allBtns.length; k++) allBtns[k].disabled = false;
-        }
-      }
-
-      function loadInfo() {
-        if (statsMode) {
-          loadStats();
-          return;
-        }
-        if (logsMode) {
-          loadLogs();
-          return;
-        }
-        if (errorsMode) {
-          loadErrors();
-          return;
-        }
-        if (reportId) {
-          loadReport();
-          return;
-        }
-        if (tagReviewId) {
-          loadTagReview();
-          return;
-        }
-
-        if (!targetPath) {
-          showList();
-          return;
-        }
-        if (downloadId) {
-          loadDownload();
-          return;
-        }
-
-        const isDraft = /^drafts\/(?:theme-)?[a-z0-9-]+(?:\.css)?\.html?$/i.test(targetPath);
-        isImage = /^local--files-pending\/[^/]+$/.test(targetPath);
-
-        const infoUrl = '/api/review-info?type=' + (isDraft ? 'draft' : 'file') +
-                        '&path=' + encodeURIComponent(targetPath);
-
-        contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-        fetch(infoUrl, { credentials: 'same-origin' })
-          .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
-          .then(function(res) {
-            if (!res.ok) {
-              contentEl.innerHTML = '<div class="rv-error">' +
-                esc((res.data && res.data.error) || '加载失败') + '</div>';
-              return;
-            }
-
-            const info = res.data;
-
-            if (info.forbidden) {
-              renderForbidden();
-              return;
-            }
-
-            if (!info.canReview && info.title === undefined && info.name === undefined) {
-              renderStatusOnly(info);
-              return;
-            }
-            if (!info.canReview && !info.title && info.name) {
-              renderStatusOnly(info);
-              return;
-            }
-
-            renderFull(info);
-          })
-          .catch(function(e) {
-            contentEl.innerHTML = '<div class="rv-error">网络错误：' + esc(e.message) + '</div>';
-          });
-      }
-
       window.addEventListener('hashchange', function () {
         const hash = location.hash || '';
         const mPath = hash.match(/^#path=(.+)$/);
         const mReport = hash.match(/^#report=(.+)$/);
         const mTag = hash.match(/^#tag=(.+)$/);
+        const mDownload = hash.match(/^#download=(.+)$/);
 
-        targetPath = '';
-        reportId = '';
-        tagReviewId = '';
-        statsMode = false;
-        logsMode = false;
+        targetPath = ''; reportId = ''; tagReviewId = ''; downloadId = '';
+        statsMode = false; logsMode = false; errorsMode = false;
 
-        if (hash === '#stats') {
-          statsMode = true;
-        } else if (hash === '#logs') {
-          logsMode = true;
-        } else if (mPath) {
-          try { targetPath = decodeURIComponent(mPath[1]).trim().replace(/^\//, ''); }
-          catch (e) { targetPath = mPath[1].trim().replace(/^\//, ''); }
-        } else if (mReport) {
-          try { reportId = decodeURIComponent(mReport[1]).trim(); }
-          catch (e) { reportId = mReport[1].trim(); }
-        } else if (mTag) {
-          try { tagReviewId = decodeURIComponent(mTag[1]).trim(); }
-          catch (e) { tagReviewId = mTag[1].trim(); }
-        }
+        if (hash === '#stats') statsMode = true;
+        else if (hash === '#logs') logsMode = true;
+        else if (hash === '#errors') errorsMode = true;
+        else if (mPath) { try { targetPath = decodeURIComponent(mPath[1]).trim().replace(/^\//, ''); } catch (e) { targetPath = mPath[1].trim().replace(/^\//, ''); } }
+        else if (mReport) { try { reportId = decodeURIComponent(mReport[1]).trim(); } catch (e) { reportId = mReport[1].trim(); } }
+        else if (mTag) { try { tagReviewId = decodeURIComponent(mTag[1]).trim(); } catch (e) { tagReviewId = mTag[1].trim(); } }
+        else if (mDownload) { try { downloadId = decodeURIComponent(mDownload[1]).trim(); } catch (e) { downloadId = mDownload[1].trim(); } }
+        
         loadInfo();
       });
 

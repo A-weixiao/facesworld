@@ -24,15 +24,7 @@
 (function () {
   'use strict';
 
-  window.fwSites = {
-
-    // ---------- 主站 ----------
-    main: {
-      host: 'https://facesworld.gn0.cc',
-
-      header: null,
-
-      sidebar: `
+  const COMMON = `
         <div class="sidebar-section">
           <div class="section-title">站点导航</div>
           <ul data-grid="6">
@@ -46,9 +38,19 @@
           <div class="section-title">社区</div>
           <ul data-grid="6">
             <li data-span="6"><a href="/rules">站规</a></li>
-            <li data-span="6"><a href="/admin-guide">管理员守则</a></li>
           </ul>
-        </div>
+        </div>`;
+
+  window.fwSites = {
+
+    // ---------- 主站 ----------
+    main: {
+      host: 'https://facesworld.gn0.cc',
+
+      header: null,
+
+      sidebar: `
+${COMMON_POLICIES}
         <div class="sidebar-section" data-cols="2">
           <div class="section-title">页面</div>
           <ul data-grid="6">
@@ -89,15 +91,7 @@
       },
 
       sidebar: `
-        <div class="sidebar-section">
-          <div class="section-title">站点导航</div>
-          <ul data-grid="6">
-            <li data-span="3"><a data-host="main" data-path="/" href="#">主站</a></li>
-            <li data-span="3"><a data-host="sandbox" data-path="/" href="#">沙盒站</a></li>
-            <li data-span="3"><a data-host="admin" data-path="/" href="#">职员站</a></li>
-            <li data-span="3"><a data-host="other" data-path="/" href="#">其他站点</a></li>
-          </ul>
-        </div>
+${COMMON_POLICIES}
         <div class="sidebar-section">
           <div class="section-title">创作</div>
           <ul data-grid="6">
@@ -121,15 +115,7 @@
       },
 
       sidebar: `
-        <div class="sidebar-section">
-          <div class="section-title">站点导航</div>
-          <ul data-grid="6">
-            <li data-span="3"><a data-host="main" data-path="/" href="#">主站</a></li>
-            <li data-span="3"><a data-host="sandbox" data-path="/" href="#">沙盒站</a></li>
-            <li data-span="3"><a data-host="admin" data-path="/" href="#">职员站</a></li>
-            <li data-span="3"><a data-host="other" data-path="/" href="#">其他站点</a></li>
-          </ul>
-        </div>
+${COMMON_POLICIES}
         <div class="sidebar-section">
           <div class="section-title">资源中心</div>
           <ul data-grid="6">
@@ -157,15 +143,7 @@
         image: null
       },
       sidebar: `
-        <div class="sidebar-section">
-          <div class="section-title">站点导航</div>
-          <ul data-grid="6">
-            <li data-span="3"><a data-host="main" data-path="/" href="#">主站</a></li>
-            <li data-span="3"><a data-host="sandbox" data-path="/" href="#">沙盒站</a></li>
-            <li data-span="3"><a data-host="admin" data-path="/" href="#">职员站</a></li>
-            <li data-span="3"><a data-host="other" data-path="/" href="#">其他站点</a></li>
-          </ul>
-        </div>
+${COMMON_POLICIES}
         <div class="sidebar-section">
           <div class="section-title">总览</div>
           <ul data-grid="6">

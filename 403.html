@@ -142,7 +142,7 @@
 
           <div class="sorry-actions">
             <a href="/" class="sorry-btn primary">返回主页</a>
-            <a href="javascript:void(0)" id="sorryLogin" class="sorry-btn">去登录</a>
+            <button type="button" id="sorryLogin" class="sorry-btn" style="font-family: inherit;">去登录</button>
           </div>
 
           <div class="sorry-face">=)</div>
@@ -155,12 +155,20 @@
   <script src="/js/boot.js" data-preset="base"></script>
   <script>
     (function() {
-      var el = document.getElementById('sorryPath');
+      const el = document.getElementById('sorryPath');
+
+      const urlParams = new URLSearchParams(location.search);
+      const fromPath = urlParams.get('from');
+      
       if (el) {
-        el.textContent = location.host + location.pathname + location.search;
+        if (fromPath) {
+          el.textContent = '尝试访问：' + decodeURIComponent(fromPath);
+        } else {
+          el.textContent = location.host + location.pathname;
+        }
       }
 
-      var loginBtn = document.getElementById('sorryLogin');
+      const loginBtn = document.getElementById('sorryLogin');
       if (loginBtn) {
         loginBtn.addEventListener('click', function() {
           if (window.fw && window.fw.openAuth) {

@@ -16,7 +16,7 @@ const MAIN_EXCLUDES = ['sandbox', 'admin', 'drafts', 'download', 'other'];
 
 function render403(context, request) {
   const url = new URL(request.url);
-  url.pathname = '/403.html';
+  url.pathname = '/__internal_render_403__';
   const newReq = new Request(url.toString(), request);
   newReq.headers.set('x-internal-403', '1');
   return context.next(newReq).then(resp => {
@@ -75,7 +75,7 @@ export async function onRequest(context) {
   if (siteType === 'main') {
     for (const dir of MAIN_EXCLUDES) {
       if (path === `/${dir}` || path === `/${dir}/` || path.startsWith(`/${dir}/`)) {
-        return render404(context, request);
+        return render403(context, request);
       }
     }
     return next();
@@ -85,7 +85,7 @@ export async function onRequest(context) {
     const allowedDirs = currentSite.dirs;
     const primaryDir = allowedDirs[0];
 
-    // --- 新增：职员站终极防御 ---
+    // --- 职员站终极防御 ---
     if (currentSite.prefix === 'admin') {
       // 1. 放行静态资源和 API
       if (path.startsWith('/api/') || path.match(/\.(css|js|woff2?|png|jpe?g|gif|svg|ico)$/i)) {
