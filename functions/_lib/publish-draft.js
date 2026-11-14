@@ -25,6 +25,15 @@ import {
 } from './page-rename.js';
 import { syncBacklinksAfterMove } from '../_lib/sync-backlinks.js';
 
+// 在路径中插入前缀，保持目录结构不变。
+//   getArchivedPath('sandbox/xxx.html', 'trimmed-') → 'sandbox/trimmed-xxx.html'
+//   getArchivedPath('xxx.html', 'trimmed-') → 'trimmed-xxx.html'
+function getArchivedPath(targetPath, prefix) {
+  const slashIdx = targetPath.lastIndexOf('/');
+  if (slashIdx === -1) return prefix + targetPath;
+  return targetPath.slice(0, slashIdx + 1) + prefix + targetPath.slice(slashIdx + 1);
+}
+
 function resolveTargetSite(rawTarget) {
   const t = String(rawTarget || 'main');
   if (t === 'main') return 'main';
@@ -43,26 +52,36 @@ export async function publishDraft(env, token, draftPath, user, context) {
 
   if (!record) {
     const rawName = draftPath.replace(/^drafts\//, '');
-    const editMatch = rawName.match(/^(.+)_edit_[a-z0-9]+\.html$/i);
-    const checkName = editMatch ? editMatch[1] + '.html' : rawName;
-    const targetMetaCheck = await getFileMeta(token, checkName);
-    if (targetMetaCheck) {
-      const pageRec = await getPage(env, checkName);
-      if (pageRec) {
-        return {
-          success: true,
-          path: '/' + checkName,
-          resumed: true,
-          overwrite: !!editMatch
-        };
+    const editMatch = rawName.match(/^(.+)-edit-\d+\.html?$/i);
+    const baseName = editMatch ? editMatch[1] + '.html' : rawName;
+
+    // record 为 null 时无法确定目标站，遍历所有可能的目标目录尝试恢复。
+    // 主站根目录、sandbox、download、admin、other 都试一遍。
+    const possiblePrefixes = ['', 'sandbox/', 'download/', 'admin/', 'other/'];
+    let foundPath = null;
+
+    for (let i = 0; i < possiblePrefixes.length; i++) {
+      const checkName = possiblePrefixes[i] + baseName;
+      const targetMetaCheck = await getFileMeta(token, checkName);
+      if (targetMetaCheck) {
+        const pageRec = await getPage(env, checkName);
+        if (pageRec) {
+          foundPath = checkName;
+          break;
+        }
       }
-      throw new Error(
-        '目标文件 ' + checkName + ' 已存在，但 pages 表缺少记录。' +
-        '上次发布可能只完成了一半。请人工处理：' +
-        '删除 ' + checkName + ' 后重新提交草稿，或在 GitHub 上检查该文件。'
-      );
     }
-    throw new Error('找不到该草稿');
+
+    if (foundPath) {
+      return {
+        success: true,
+        path: '/' + foundPath,
+        resumed: true,
+        overwrite: !!editMatch
+      };
+    }
+
+    throw new Error('找不到该草稿，且未在任何目标站中发现残留的已发布文件。');
   }
   if (record.authorId == null) throw new Error('草稿缺少 authorId');
 
@@ -200,11 +219,13 @@ export async function publishDraft(env, token, draftPath, user, context) {
 
   if (!isEditCopy) {
     try {
-      const trimmedPath = 'trimmed_' + targetPath;
+      // 前缀必须加在目录之后、文件名之前
+      // 例如 sandbox/xxx.html → sandbox/trimmed-xxx.html
+      const trimmedPath = getArchivedPath(targetPath, 'trimmed-');
       const trimmedMeta = await getFileMeta(token, trimmedPath);
 
       if (trimmedMeta) {
-        const oldPath = 'old_' + targetPath;
+        const oldPath = getArchivedPath(targetPath, 'old-');
         await cascadePushDown(token, env, oldPath);
         await renameSinglePage(token, env, trimmedPath, oldPath);
       }
