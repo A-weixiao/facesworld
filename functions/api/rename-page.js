@@ -12,6 +12,7 @@ import {
   getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile
 } from '../_lib/github.js';
 import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
+import { syncBacklinksAfterMove } from '../_lib/sync-backlinks.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -128,15 +129,24 @@ export async function onRequestPost(context) {
 
     scheduleMirror(token, env, context);
 
-    // 4. 异步重算反链
+    // 4. 异步修复全站反链链接，并重算反链
     if (context && typeof context.waitUntil === 'function') {
       context.waitUntil(
         (async function () {
           try {
+            // 1. 批量修复其他页面中指向旧路径的链接（只产生 1 个 commit）
+            const { syncBacklinksAfterMove } = await import('../_lib/sync-backlinks.js');
+            const result = await syncBacklinksAfterMove(token, env, oldPath, newPath);
+            
+            if (result.count > 0) {
+              console.log(`[rename-page] 已自动修复 ${result.count} 个页面的引用链接。`);
+            }
+
+            // 2. 因为路径变了，必须重算反链（更新 json/backlinks.json，又产生 1 个 commit）
             const { rebuildBacklinks } = await import('../_lib/backlinks.js');
             await rebuildBacklinks(token, env);
           } catch (e) {
-            console.error('[rename-page] 反链重算失败:', e.message);
+            console.error('[rename-page] 反链修复或重算失败:', e.message);
           }
         })()
       );

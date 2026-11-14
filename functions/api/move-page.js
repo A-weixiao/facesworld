@@ -11,6 +11,7 @@
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';
+import { syncBacklinksAfterMove } from '../_lib/sync-backlinks.js';
 import {
   getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile
 } from '../_lib/github.js';
@@ -404,6 +405,30 @@ async function performMove(token, env, context, pagePath, target, user) {
           await rebuildBacklinks(token, env);
         } catch (e) {
           console.error('[move-page] 反链重算失败:', e.message);
+        }
+      })()
+    );
+  }
+
+  // 6. 异步修复全站反链链接
+  if (context && typeof context.waitUntil === 'function') {
+    context.waitUntil(
+      (async function() {
+        try {
+          // 等待前一步的 D1 更新稍微同步一下
+          await new Promise(r => setTimeout(r, 2000)); 
+          
+          // 1. 批量修复链接（1 个 commit）
+          const result = await syncBacklinksAfterMove(token, env, oldPath, newPath);
+          
+          if (result.count > 0) {
+            console.log(`[move-page] 已自动更新 ${result.count} 个页面的链接。`);
+            // 2. 链接变了，必须重新计算反链（会产生 1 个 commit）
+            const { rebuildBacklinks } = await import('../_lib/backlinks.js');
+            await rebuildBacklinks(token, env);
+          }
+        } catch (e) {
+          console.error('[move-page] 自动更新反链失败:', e.message);
         }
       })()
     );

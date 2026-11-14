@@ -23,6 +23,7 @@ import { formatBeijingDate, SUB_SITE_PREFIXES } from './util.js';
 import {
   cascadePushDown, renameSinglePage
 } from './page-rename.js';
+import { syncBacklinksAfterMove } from '../_lib/sync-backlinks.js';
 
 function resolveTargetSite(rawTarget) {
   const t = String(rawTarget || 'main');
@@ -174,16 +175,25 @@ export async function publishDraft(env, token, draftPath, user, context) {
 
     if (!isEditCopy) {
       try {
-        const r = await env.DB.prepare(
-          'UPDATE forum_comments SET path = ? WHERE path = ?'
-        ).bind(targetFullPath, '/' + draftPath).run();
-        const moved = (r.meta && r.meta.changes) || 0;
-        if (moved > 0) {
-          console.log('[publish-draft] 迁移评论 ' + moved + ' 条：' +
-            '/' + draftPath + ' → ' + targetFullPath);
+        const trimmedPath = 'trimmed_' + targetPath;
+        const trimmedMeta = await getFileMeta(token, trimmedPath);
+
+        if (trimmedMeta) {
+          const oldPath = 'old_' + targetPath;
+          await cascadePushDown(token, env, oldPath);
+          await renameSinglePage(token, env, trimmedPath, oldPath);
+
+          if (context) {
+            context.waitUntil(
+              (async () => {
+                 await new Promise(r => setTimeout(r, 2000));
+                 await syncBacklinksAfterMove(token, env, trimmedPath, oldPath, context);
+              })()
+            );
+          }
         }
       } catch (e) {
-        console.warn('[publish-draft] 评论迁移失败:', e.message);
+        console.warn('[publish-draft] 归档降级失败:', e.message);
       }
     }
   }

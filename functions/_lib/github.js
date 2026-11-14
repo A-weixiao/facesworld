@@ -448,3 +448,59 @@ function b64EncodeBytes(bytes) {
   for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
   return btoa(s);
 }
+
+// 批量提交多个文件（只生成一个 commit）
+export async function commitMultipleFiles(token, files, message) {
+  // files 格式: [{ path: 'xxx.html', content: '...' }]
+
+  // 1. 获取当前 main 分支的最新 commit SHA
+  const refRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/ref/heads/${BRANCH}`, {
+    headers: { 'Authorization': 'token ' + token, 'User-Agent': 'facesworld-site' }
+  });
+  const refData = await refRes.json();
+  const latestCommitSha = refData.object.sha;
+
+  // 2. 获取该 commit 对应的 tree SHA
+  const commitRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/commits/${latestCommitSha}`, {
+    headers: { 'Authorization': 'token ' + token, 'User-Agent': 'facesworld-site' }
+  });
+  const commitData = await commitRes.json();
+  const baseTreeSha = commitData.tree.sha;
+
+  // 3. 为每个文件创建 blob
+  const tree = [];
+  for (const file of files) {
+    const blobRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/blobs`, {
+      method: 'POST',
+      headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json', 'User-Agent': 'facesworld-site' },
+      body: JSON.stringify({ content: b64EncodeUnicode(file.content), encoding: 'base64' })
+    });
+    const blobData = await blobRes.json();
+    tree.push({ path: file.path, mode: '100644', type: 'blob', sha: blobData.sha });
+  }
+
+  // 4. 创建新的 tree
+  const newTreeRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/trees`, {
+    method: 'POST',
+    headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json', 'User-Agent': 'facesworld-site' },
+    body: JSON.stringify({ base_tree: baseTreeSha, tree })
+  });
+  const newTreeData = await newTreeRes.json();
+
+  // 5. 创建新的 commit
+  const newCommitRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/commits`, {
+    method: 'POST',
+    headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json', 'User-Agent': 'facesworld-site' },
+    body: JSON.stringify({ message, tree: newTreeData.sha, parents: [latestCommitSha] })
+  });
+  const newCommitData = await newCommitRes.json();
+
+  // 6. 更新分支 ref 指向新 commit
+  await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`, {
+    method: 'PATCH',
+    headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json', 'User-Agent': 'facesworld-site' },
+    body: JSON.stringify({ sha: newCommitData.sha, force: false })
+  });
+
+  return newCommitData.sha;
+}

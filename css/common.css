@@ -5378,3 +5378,43 @@ body.editor-page.is-resizing * {
 .ed-context-item.danger { color: #e05050; }
 .ed-context-item.danger:hover { background: rgba(224, 80, 80, 0.1); }
 .ed-context-sep { height: 1px; background: var(--border-light); margin: 4px 0; }
+
+/* 强制锁定编辑器面板，防止任何元素溢出撑爆屏幕 */
+.page-source-edit-panel {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-source-edit-body {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-source-edit-editor {
+  width: 100%;
+  max-width: 100%;
+  height: 500px; /* 给一个基础高度 */
+  overflow: hidden;
+  position: relative;
+}
+
+/* 覆盖 CodeMirror 自带的样式，防止高度失控 */
+.page-source-edit-editor .CodeMirror {
+  height: 100% !important;
+  max-height: 500px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.page-source-edit-editor .CodeMirror-scroll {
+  max-height: 500px !important;
+  overflow-y: auto !important;
+}
