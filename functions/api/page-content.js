@@ -20,7 +20,6 @@ const MAX_CONTENT = 1024 * 1024;
 
 const STYLE_RE  = /(<!--\s*STYLE_START\s*-->)([\s\S]*?)(<!--\s*STYLE_END\s*-->)/;
 const EDIT_RE   = /(<!--\s*EDIT_START\s*-->)([\s\S]*?)(<!--\s*EDIT_END\s*-->)/;
-const SCRIPT_RE = /(<!--\s*SCRIPT_START\s*-->)([\s\S]*?)(<!--\s*SCRIPT_END\s*-->)/;
 
 // 可编辑路径。三类：
 //   板式草稿：drafts/xxx.css.html 或 drafts/theme-xxx.html
@@ -97,17 +96,14 @@ export async function onRequestGet(context) {
 
     const styleInner  = extractSection(content, STYLE_RE);
     const editInner   = extractSection(content, EDIT_RE);
-    const scriptInner = extractSection(content, SCRIPT_RE);
 
     return json({
       path: '/' + pagePath,
       content: content,
       style: styleInner || '',
       editable: editInner !== null ? editInner : content,
-      script: scriptInner || '',
       hasStyleBoundary:  styleInner !== null,
-      hasEditBoundary:   editInner !== null,
-      hasScriptBoundary: scriptInner !== null
+      hasEditBoundary:   editInner !== null
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
@@ -133,7 +129,6 @@ export async function onRequestPost(context) {
 
   const hasStyle    = typeof body.style === 'string';
   const hasEditable = typeof body.editable === 'string';
-  const hasScript   = typeof body.script === 'string';
   const hasContent  = typeof body.content === 'string';
 
   if (!hasStyle && !hasEditable && !hasScript && !hasContent) {
@@ -197,13 +192,6 @@ export async function onRequestPost(context) {
           return json({ error: '文件缺少 EDIT_START / EDIT_END 标记' }, 400);
         }
         merged = mergeSection(merged, EDIT_RE, body.editable);
-      }
-
-      if (hasScript) {
-        if (!SCRIPT_RE.test(merged)) {
-          return json({ error: '文件缺少 SCRIPT_START / SCRIPT_END 标记' }, 400);
-        }
-        merged = mergeSection(merged, SCRIPT_RE, body.script);
       }
 
       finalContent = merged;

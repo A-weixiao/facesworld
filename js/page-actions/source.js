@@ -86,8 +86,6 @@
     const STYLE_END_MARK    = '<!-- STYLE_END -->';
     const EDIT_START_MARK   = '<!-- EDIT_START -->';
     const EDIT_END_MARK     = '<!-- EDIT_END -->';
-    const SCRIPT_START_MARK = '<!-- SCRIPT_START -->';
-    const SCRIPT_END_MARK   = '<!-- SCRIPT_END -->';
 
     // 创建面板 DOM
     const panel = document.createElement('div');
@@ -264,11 +262,9 @@
       
       const st = extract(STYLE_START_MARK, STYLE_END_MARK);
       const ed = extract(EDIT_START_MARK, EDIT_END_MARK);
-      const sc = extract(SCRIPT_START_MARK, SCRIPT_END_MARK);
       
       if (st !== null) html = replaceSec(html, STYLE_START_MARK, STYLE_END_MARK, st);
       if (ed !== null) html = replaceSec(html, EDIT_START_MARK, EDIT_END_MARK, ed);
-      if (sc !== null) html = replaceSec(html, SCRIPT_START_MARK, SCRIPT_END_MARK, sc);
       
       const injectScript = `
         <script>
@@ -493,12 +489,10 @@
           }
           const st = extract(STYLE_START_MARK, STYLE_END_MARK);
           const ed = extract(EDIT_START_MARK, EDIT_END_MARK);
-          const sc = extract(SCRIPT_START_MARK, SCRIPT_END_MARK);
           
           if (st !== null) payload.style = st;
           if (ed !== null) payload.editable = ed;
-          if (sc !== null) payload.script = sc;
-          if (st === null && ed === null && sc === null) payload.content = text;
+          if (st === null && ed === null) payload.content = text;
         } else {
           payload.content = text;
         }

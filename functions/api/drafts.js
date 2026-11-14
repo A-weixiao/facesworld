@@ -336,8 +336,6 @@ ${themeLink}  <!-- STYLE_START -->
   </div>
 
   <script src="/js/boot.js" data-preset="theme-preview"></script>
-  <!-- SCRIPT_START -->
-  <!-- SCRIPT_END -->
 </body>
 </html>`;
 }
