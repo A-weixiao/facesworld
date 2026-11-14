@@ -1,10 +1,18 @@
 /* ================================================================
    Face's World 维基公共样式
    ----------------------------------------------------------------
-   0. 自托管字体   1. 主题变量     2. 全局重置    3. 布局骨架
-   4. 通用排版     5. 内容组件     6. 账号认证    7. 通用弹窗
-   8. 页面工具卡片  9. 用户页面    10. 评级卡     11. 板式编辑器
-   12. 主题过渡
+   0. 自托管字体           1. 主题变量           2. 全局重置
+   3. 布局骨架             4. 通用排版           5. 内容组件
+   6. 账号与认证           7. 通用弹窗           8. 页面底部工具卡片
+   9. 用户页面            10. 评级卡            11. 板式编辑器
+   12. 主题过渡           13. 响应式汇总
+
+   附加模块：
+   A. 素材授权声明折叠块        B. 修订历史面板
+   C. 警告弹窗 + 警告记录       D. 关注按钮
+   E. 迭代导航                  F. 快捷键弹窗
+   G. 编辑器通用 UI / 全屏 IDE / 资源管理器
+   H. 纯 CSS 弹窗               I. 代码复制按钮 / 图片灯箱
    ================================================================ */
 
 /* ================================================================
@@ -258,9 +266,42 @@ textarea,
   outline-offset: 2px;
 }
 
-/* --- 全站滚动条 --- */
+/* --- 全站滚动条（统一在此处定义，其余模块不再重复） --- */
 
-/* ===== 干掉编辑器内部的白条 ===== */
+html,
+body,
+.CodeMirror-vscrollbar,
+.CodeMirror-hscrollbar,
+.CodeMirror-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-main) var(--bg-body);
+}
+
+::-webkit-scrollbar {
+  width: 10px !important;
+  height: 10px !important;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-body) !important;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-main) !important;
+  border-radius: 5px !important;
+  border: 2px solid var(--bg-body) !important;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-hover) !important;
+}
+
+/* Firefox（不支持 ::-webkit-scrollbar，走原生属性） */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-light) transparent;
+  }
+}
+
+/* 编辑器内部滚动条：深色底，防止出现白条 */
 .page-source-edit-editor .CodeMirror-vscrollbar,
 .page-source-edit-editor .CodeMirror-hscrollbar {
   background: #1e1e1e !important;
@@ -271,7 +312,6 @@ textarea,
   background: #ffffff !important;
 }
 
-/* 只作用于编辑器内部的滚动条 */
 .page-source-edit-editor ::-webkit-scrollbar {
   width: 10px !important;
   height: 10px !important;
@@ -289,14 +329,6 @@ textarea,
 }
 [data-theme="light"] .page-source-edit-editor ::-webkit-scrollbar-thumb {
   border-color: #ffffff !important;
-}
-
-/* Firefox（不支持 ::-webkit-scrollbar，走原生属性） */
-@supports not selector(::-webkit-scrollbar) {
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--border-light) transparent;
-  }
 }
 
 body {
@@ -427,21 +459,6 @@ html.sidebar-collapsed .left-sidebar {
    想开网格：在 <ul> 上加 data-grid="N"（N = 2 / 3 / 4 / 6）
              每个 <li> 默认占 1 列；
              想跨列：在 <li> 上加 data-span="K"
-   ------------------------------------------------------------
-   示例：
-     <ul data-grid="2">
-       <li><a>占 1/2</a></li>
-       <li><a>占 1/2</a></li>
-     </ul>
-
-     <ul data-grid="6">
-       <li data-span="6"><a>整行</a></li>
-       <li data-span="3"><a>占 1/2</a></li>
-       <li data-span="3"><a>占 1/2</a></li>
-       <li data-span="2"><a>占 1/3</a></li>
-       <li data-span="2"><a>占 1/3</a></li>
-       <li data-span="2"><a>占 1/3</a></li>
-     </ul>
    ============================================================ */
 
 /* 提高特异性到 0,2,2 —— 压过主题 CSS 里的 .left-sidebar ul { display: block } */
@@ -1761,6 +1778,8 @@ img.acc-avatar {
   flex-shrink: 0;
 }
 
+/* 注意：编辑器头部 / 摘要输入框在「G. 编辑器通用 UI」有 IDE 覆盖版，
+   这里保留基础嵌入版，供普通页面使用。 */
 .page-source-edit-header {
   display: flex;
   align-items: center;
@@ -1840,6 +1859,10 @@ img.acc-avatar {
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .page-source-edit-preview {
@@ -1861,6 +1884,10 @@ img.acc-avatar {
   min-height: 0;
   background: #1e1e1e;
   position: relative;
+  width: 100%;
+  max-width: 100%;
+  height: 500px; /* 基础高度，IDE 模式会覆盖 */
+  overflow: hidden;
 }
 
 /* 删除 .CodeMirror-scroll 的 max-height 限制，让它跟着父容器走 */
@@ -1869,38 +1896,8 @@ img.acc-avatar {
   scrollbar-color: var(--border-light) transparent;
 }
 
-/* ===== 2. 彻底干掉全站白条 ===== */
-html, body, .CodeMirror-vscrollbar, .CodeMirror-hscrollbar, .CodeMirror-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-main) var(--bg-body);
-}
-::-webkit-scrollbar {
-  width: 10px !important;
-  height: 10px !important;
-}
-::-webkit-scrollbar-track {
-  background: var(--bg-body) !important;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--border-main) !important;
-  border-radius: 5px !important;
-  border: 2px solid var(--bg-body) !important;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--border-hover) !important;
-}
-
-.page-source-edit-editor .CodeMirror-vscrollbar,
-.page-source-edit-editor .CodeMirror-hscrollbar {
-  background: #1e1e1e !important;
-  outline: none !important;
-}
-[data-theme="light"] .page-source-edit-editor .CodeMirror-vscrollbar,
-[data-theme="light"] .page-source-edit-editor .CodeMirror-hscrollbar {
-  background: #ffffff !important;
-}
-
-/* 右下角填空块防白闪 */
+/* 编辑器内部滚动条、全站滚动条已在第 2 节统一定义，此处不再重复。
+   仅保留 CodeMirror 特有的右下角填空块防白闪。 */
 .page-source-edit-editor .CodeMirror-gutter-filler,
 .page-source-edit-editor .CodeMirror-scrollbar-filler {
   background: #1e1e1e;
@@ -4209,7 +4206,7 @@ html.theme-transitioning *::after {
 }
 
 /* ============================================================
-   素材授权声明折叠块（页面底部）
+   A. 素材授权声明折叠块（页面底部）
    —— 触发按钮无框无背景，仅显示 "‡ 授权"
    —— 展开内容为素材卡片列表，每张卡片带边框
    用法见下方 HTML 模板；JS 逻辑复用 .collapsible-block
@@ -4296,7 +4293,7 @@ html.theme-transitioning *::after {
 }
 
 /* ============================================================
-   修订历史面板
+   B. 修订历史面板
    ============================================================ */
 
 .page-history-panel {
@@ -4535,7 +4532,7 @@ html.theme-transitioning *::after {
 }
 
 /* ============================================================
-   警告弹窗 + 警告记录
+   C. 警告弹窗 + 警告记录
    ============================================================ */
 
 /* 警告弹窗：三选一 */
@@ -4682,7 +4679,7 @@ html.theme-transitioning *::after {
 }
 
 /* ============================================================
-   关注按钮（用户页头部）
+   D. 关注按钮（用户页头部）
    ============================================================ */
 
 .user-follow-btn {
@@ -4732,7 +4729,7 @@ html.theme-transitioning *::after {
 }
 
 /* ============================================================
-   迭代导航（页面顶部 + 底部自动注入）
+   E. 迭代导航（页面顶部 + 底部自动注入）
    ============================================================ */
 
 .iteration-nav {
@@ -4769,7 +4766,7 @@ a.iteration-nav-item:hover {
 }
 
 /* ============================================================
-   快捷键弹窗
+   F. 快捷键弹窗
    ============================================================ */
 .shortcut-modal {
   position: fixed;
@@ -4858,17 +4855,12 @@ kbd {
 }
 
 /* ============================================================
-   编辑器通用 UI 组件 (菜单栏、按钮、底栏)
+   G. 编辑器通用 UI / 全屏 IDE / 资源管理器
    ============================================================ */
-.page-source-edit-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 14px;
-  background: var(--bg-sidebar);
-  border-bottom: 1px solid var(--border-light);
-  gap: 12px;
-}
+
+/* 注意：.page-source-edit-header 基础样式已在 8.3 定义，
+   此处只补 IDE 需要的子元素与菜单栏。 */
+
 .pseh-left {
   display: flex;
   align-items: center;
@@ -4890,27 +4882,7 @@ kbd {
   gap: 8px;
   flex-shrink: 0;
 }
-.pseh-center {
-  flex: 1;
-  min-width: 0;
-  padding: 0 16px;
-  display: flex;
-  align-items: center;
-}
-.page-source-edit-summary {
-  width: 100%;
-  padding: 6px 12px;
-  background: var(--bg-content);
-  border: 1px solid var(--border-light);
-  color: var(--text-secondary);
-  font-family: inherit;
-  font-size: 0.82rem;
-  border-radius: 4px;
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.2s;
-}
-.page-source-edit-summary:focus { border-color: var(--border-hover); }
+/* .pseh-center 与 .page-source-edit-summary 已在 B 段定义，此处不重复。 */
 
 /* 菜单栏下拉 */
 .pseh-menu-bar {
@@ -4978,7 +4950,7 @@ kbd {
   margin: 4px 0;
 }
 
-/* 底部状态栏 */
+/* 底部状态栏按钮 */
 .page-source-edit-shortcut-btn {
   margin-left: auto;
   background: transparent;
@@ -5012,23 +4984,7 @@ body.editor-page .vsb-item {
   color: var(--text-muted) !important;
   font-size: 0.72rem !important;
 }
-.vsb-item {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 8px;
-  height: 100%;
-  transition: background 0.2s, color 0.2s;
-}
-.vsb-item:hover:not(.page-source-edit-stats-autosave) {
-  background: var(--nav-hover-bg);
-  color: var(--text-primary);
-  cursor: default;
-}
-.page-source-edit-stats-autosave {
-  color: var(--text-muted);
-  opacity: 0.7;
-  font-style: italic;
-}
+
 @keyframes flashSave {
   0% { opacity: 1; color: var(--text-link-hover); }
   100% { opacity: 0.5; color: var(--text-muted); }
@@ -5389,24 +5345,8 @@ body.editor-page.is-resizing * {
   flex-direction: column;
 }
 
-.page-source-edit-body {
-  position: relative;
-  width: 100%;
-  max-width: 100%;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.page-source-edit-editor {
-  width: 100%;
-  max-width: 100%;
-  height: 500px; /* 给一个基础高度 */
-  overflow: hidden;
-  position: relative;
-}
-
-/* 覆盖 CodeMirror 自带的样式，防止高度失控 */
+/* .page-source-edit-body / .page-source-edit-editor 基础高度
+   已在 8.3 合并定义，这里补 CodeMirror 的高度约束。 */
 .page-source-edit-editor .CodeMirror {
   height: 100% !important;
   max-height: 500px !important;
@@ -5420,7 +5360,7 @@ body.editor-page.is-resizing * {
 }
 
 /* ============================================================
-   纯 CSS 弹窗组件 (无 JS)
+   H. 纯 CSS 弹窗组件 (无 JS)
    ============================================================ */
 
 /* 隐藏触发用的 checkbox */
@@ -5540,4 +5480,35 @@ body.editor-page.is-resizing * {
   background: var(--nav-hover-bg);
   border-color: var(--border-hover);
   color: var(--text-link-hover);
+}
+
+/* ============================================================
+   I. 代码复制按钮 / 图片灯箱
+   ============================================================ */
+
+.pre-wrap .pre-copy-btn {
+  position: absolute;
+  top: 6px; right: 6px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-light);
+  border-radius: 3px;
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.pre-wrap:hover .pre-copy-btn { opacity: 1; }
+@media (max-width: 768px) { .pre-wrap .pre-copy-btn { opacity: 0.6; } }
+
+.fw-lightbox {
+  position: fixed; inset: 0; z-index: 99999;
+  background: rgba(0,0,0,0.9);
+  align-items: center; justify-content: center;
+  cursor: zoom-out;
+}
+.fw-lightbox img {
+  max-width: 95vw; max-height: 95vh;
+  object-fit: contain;
 }

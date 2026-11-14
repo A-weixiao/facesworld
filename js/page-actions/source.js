@@ -509,6 +509,19 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
+
+        if (r.status === 409) {
+          isDirty = true; // 标记为脏数据，防止用户关闭
+          saveBtn.disabled = false;
+          saveBtn.textContent = '保存';
+          statusEl.textContent = '保存冲突';
+          
+          const msg = '保存失败：页面已被他人修改。\n\n' +
+                      '为了防止覆盖别人的心血，请点击「复制代码」备份你当前的内容，然后刷新页面获取最新版本。';
+          await window.fw.ui.alert(msg, { type: 'warn' });
+          return;
+        }
+
         const data = await r.json();
         
         if (r.ok && data.success) {

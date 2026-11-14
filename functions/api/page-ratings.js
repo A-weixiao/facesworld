@@ -78,6 +78,14 @@ export async function onRequestGet(context) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
+  
+  // 防刷：同一 IP 1 小时内给同一页面最多评 5 次（正常只有 1 次）
+  const ip = getClientIP(request);
+  const path = (body.path || '').trim().replace(/^\//, '');
+  const rl = await checkRateLimit(env, `rate-ip:${ip}:${path}`, 60 * 60 * 1000, 5);
+  if (!rl.ok) {
+    return json({ error: '操作过于频繁，请稍后再试' }, 429);
+  }
   const r = await requireLogin(request, env);
   if (r.error) return r.error;
   const user = r.user;
@@ -86,7 +94,6 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const path = (body.path || '').trim().replace(/^\//, '');
   if (!isValidPagePath(path)) return json({ error: '路径不合法' }, 400);
   const fullPath = '/' + path;
 

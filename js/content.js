@@ -562,3 +562,52 @@
     start();
   }
 })();
+
+// ============================================================
+// 代码块自动加“复制”按钮
+// ============================================================
+(function M6_9_codeCopy() {
+  'use strict';
+  document.querySelectorAll('.region-content pre, .forum-content pre').forEach(pre => {
+    if (pre.parentNode.classList.contains('pre-wrap')) return; // 防重复
+    const wrap = document.createElement('div');
+    wrap.className = 'pre-wrap';
+    wrap.style.position = 'relative';
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+
+    const btn = document.createElement('button');
+    btn.className = 'pre-copy-btn';
+    btn.textContent = '复制';
+    btn.onclick = function() {
+      window.fw.util.copyText(pre.innerText).then(() => {
+        btn.textContent = '已复制';
+        setTimeout(() => btn.textContent = '复制', 1500);
+      }).catch(() => {
+        window.fw.ui.alert('复制失败，请手动选中', {type: 'error'});
+      });
+    };
+    wrap.appendChild(btn);
+  });
+})();
+
+// ============================================================
+// 图片点击全屏查看
+// ============================================================
+(function M6_10_imageLightbox() {
+  'use strict';
+  const modal = document.createElement('div');
+  modal.className = 'fw-lightbox';
+  modal.innerHTML = '<img src="" alt="">';
+  modal.style.display = 'none';
+  document.body.appendChild(modal);
+
+  document.addEventListener('click', function(e) {
+    if (e.target.tagName === 'IMG' && e.target.closest('.region-content')) {
+      modal.querySelector('img').src = e.target.src;
+      modal.style.display = 'flex';
+    } else if (e.target === modal || e.target.tagName === 'IMG' && e.target.closest('.fw-lightbox')) {
+      modal.style.display = 'none';
+    }
+  });
+})();

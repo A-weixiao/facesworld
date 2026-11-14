@@ -1,0 +1,40 @@
+name: Backup Repository
+
+on:
+  schedule:
+    # 每周一 UTC 04:00（北京时间 12:00）
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 创建备份
+        run: |
+          # 排除不必要的大文件和目录
+          tar -czf repo-backup.tar.gz \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='tests' \
+            .
+
+      - name: 推送到 backup 分支
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          
+          # 切换到备份分支（如果不存在则创建）
+          git checkout -B backup
+          
+          # 将打包文件加入提交
+          git add repo-backup.tar.gz -f
+          git commit -m "Auto backup $(date -u +%Y-%m-%d)"
+          
+          # 强制推送到远端的 backup 分支
+          git push origin backup --force

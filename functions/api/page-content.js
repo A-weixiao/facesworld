@@ -223,6 +223,9 @@ export async function onRequestPost(context) {
 
     return json({ success: true, path: '/' + pagePath });
   } catch (e) {
+    if (e.name === 'ConflictError') {
+      return json({ error: '页面已被他人修改，请刷新页面获取最新版本后再编辑。' }, 409);
+    }
     return json({ error: e.message || String(e) }, 500);
   }
 }
