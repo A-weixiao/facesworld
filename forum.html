@@ -720,8 +720,8 @@
 
         <div class="forum-count" id="forumCount">正在加载…</div>
         <ul class="forum-list" id="forumList"></ul>
-        <div id="fw-license-root"></div>
       </div>
+      <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
     <div class="report-modal" id="reportModal">
@@ -770,7 +770,6 @@
 
     let TARGET = getQueryPath();
 
-    // 自动补全 .html 后缀，兼容无后缀页面进入评论区
     if (TARGET && !/\.[a-z0-9]+$/i.test(TARGET)) {
       TARGET += '.html';
     }
@@ -789,7 +788,6 @@
     const countEl      = document.getElementById('forumCount');
     const listEl       = document.getElementById('forumList');
 
-    // 职员帖逻辑
     const staffBtn = document.getElementById('forumStaffBtn');
     if (staffBtn) {
       staffBtn.addEventListener('click', async function() {
@@ -800,16 +798,13 @@
         
         if (mode !== '1' && mode !== '2') return;
 
-        // 如果是锁帖模式，校验回复层级
         if (mode === '2') {
           if (!replyTo) {
             return window.fw.ui.alert('锁帖只能针对已有的讨论串发布。请点击某条评论的「回复」，再选择锁帖。', { type: 'warn' });
           }
 
-          // 从 comments 数组中查找被回复的目标评论
           const targetComment = comments.find(c => c.id === replyTo.id);
-          
-          // 如果目标评论存在，且它自己有 parentId，说明管理员是在回复一条子评论
+
           if (targetComment && targetComment.parentId) {
             return window.fw.ui.alert('为了确保锁帖醒目可见，锁帖只能作为第一级子评论发布（即直接回复楼层主），不能回复在子评论下。', { type: 'warn' });
           }
@@ -819,18 +814,15 @@
         let template = '';
 
         if (mode === '1') {
-          // 普通职员帖模板
           template = `# 职员帖：警告\n---\n日期：${today}\n用户 @（填写用户名） 违反《（填写站规/政策名）》第（填写条数）条：\n\`\`\`\n（在这里粘贴违规原文）\n\`\`\`\n\n**处理结果：**\n（填写处理结果，如：已删除评论，账号禁言3天）\n\n---\n此帖开放回复`;
         } else if (mode === '2') {
-          // 锁帖模板
           template = `# 职员帖：锁帖\n---\n禁止在此条讨论串下继续回复，否则按站规处理。\n---\n此帖不开放回复`;
         }
 
         inputEl.value = template;
         charCountEl.textContent = inputEl.value.length;
         inputEl.focus();
-        
-        // 光标移到最后
+
         inputEl.setSelectionRange(template.length, template.length);
       });
     }
@@ -1000,8 +992,7 @@
       if (currentUser) {
         formEl.hidden = false;
         loginHint.hidden = true;
-        
-        // 控制职员帖按钮的显隐
+
         const staffBtn = document.getElementById('forumStaffBtn');
         if (staffBtn) {
           staffBtn.style.display = isModerator ? 'inline-block' : 'none';

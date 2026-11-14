@@ -111,6 +111,7 @@ function buildThemePreviewHtml(themeId, meta) {
         <div class="page-title">${titleEsc}</div>
         <p>正在加载…</p>
       </div>
+      <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>
@@ -265,8 +266,8 @@ function buildThemeShowcaseHtml(themeId, meta) {
     <main class="page-container">
       <div class="region-content">
 ${bodyContent}
-        <div id="fw-license-root"></div>
       </div>
+      <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>
@@ -329,8 +330,8 @@ ${themeLink}  <!-- STYLE_START -->
         <div class="page-title">${renderFaceInTitle(titleEsc)}</div>
         <!-- EDIT_START -->
         <!-- EDIT_END -->
-        <div id="fw-license-root"></div>
       </div>
+      <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>
