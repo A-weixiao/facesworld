@@ -84,7 +84,7 @@ ${COMMON}
       host: 'https://sandbox.facesworld.gn0.cc',
 
       header: {
-        title: 'Face\'s World 沙盒站',
+        title: 'Face\'s World沙盒站',
         subtitle: '千仞高塔，筑基于此',
         image: null
       },
@@ -108,7 +108,7 @@ ${COMMON}
       host: 'https://download.facesworld.gn0.cc',
 
       header: {
-        title: 'Face\'s World 下载站',
+        title: 'Face\'s World下载站',
         subtitle: '万般利器，皆汇于斯',
         image: null
       },
@@ -137,7 +137,7 @@ ${COMMON}
     admin: {
       host: 'https://admin.facesworld.gn0.cc',
       header: {
-        title: '职员站',
+        title: 'Face\'s World职员站',
         subtitle: '维持世界的秩序',
         image: null
       },
@@ -172,6 +172,19 @@ ${COMMON}
             <li data-span="6"><a href="/system">系统维护</a></li>
           </ul>
         </div>`,
+      footer: null
+    },
+
+    // ---------- 其他站点 ----------
+    other: {
+      host: 'https://other.facesworld.gn0.cc',
+      header: {
+        title: 'Face\'s World站点',
+        subtitle: '边缘与过渡',
+        image: null
+      },
+      sidebar: `
+        ${COMMON}`,
       footer: null
     }
   };
