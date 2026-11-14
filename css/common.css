@@ -5418,3 +5418,126 @@ body.editor-page.is-resizing * {
   max-height: 500px !important;
   overflow-y: auto !important;
 }
+
+/* ============================================================
+   纯 CSS 弹窗组件 (无 JS)
+   ============================================================ */
+
+/* 隐藏触发用的 checkbox */
+.css-modal-toggle {
+  display: none !important;
+}
+
+/* 遮罩层默认隐藏 */
+.css-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--modal-overlay);
+  z-index: 10000;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+/* 核心魔法：当 checkbox 被选中时，显示遮罩 */
+.css-modal-toggle:checked ~ .css-modal-overlay {
+  display: flex;
+  opacity: 1;
+}
+
+/* 弹窗盒子（复用 ui-modal-box 的样式） */
+.css-modal-box {
+  background: var(--modal-bg);
+  border: 1px solid var(--modal-border);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+  border-radius: 4px;
+  padding: 22px 26px 18px;
+  width: 100%;
+  max-width: 440px;
+  max-height: 90vh;
+  overflow-y: auto;
+  transform: scale(0.94) translateY(-6px);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.css-modal-toggle:checked ~ .css-modal-overlay .css-modal-box {
+  transform: scale(1) translateY(0);
+}
+
+/* 标题 */
+.css-modal-title {
+  font-size: 1.1rem;
+  color: var(--modal-title);
+  font-weight: normal;
+  letter-spacing: 2px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--modal-border);
+  text-align: center;
+}
+
+/* 内容区 */
+.css-modal-content {
+  color: var(--modal-text);
+  font-size: 0.95rem;
+  line-height: 1.8;
+  margin-bottom: 20px;
+  word-break: break-word;
+}
+
+/* 按钮区 */
+.css-modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+/* 按钮样式（复用 ui-modal-btn） */
+.css-modal-btn {
+  padding: 8px 22px;
+  background: var(--modal-btn-bg);
+  border: 1px solid var(--modal-btn-border);
+  color: var(--modal-btn-text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  min-width: 84px;
+  text-align: center;
+  user-select: none;
+}
+
+.css-modal-btn:hover {
+  background: var(--modal-btn-hover);
+  color: var(--modal-btn-hover-text);
+  border-color: var(--border-hover);
+}
+
+.css-modal-btn.primary {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+
+/* 触发按钮（用 label 模拟按钮） */
+.css-modal-trigger {
+  display: inline-block;
+  padding: 6px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-link);
+  cursor: pointer;
+  user-select: none;
+  border-radius: 4px;
+  transition: 0.2s;
+}
+
+.css-modal-trigger:hover {
+  background: var(--nav-hover-bg);
+  border-color: var(--border-hover);
+  color: var(--text-link-hover);
+}

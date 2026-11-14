@@ -54,25 +54,77 @@ async function handleDraftInfo(context, user, draftPath) {
       try {
         const token = await getInstallationToken(env);
         const content = await getFileRaw(token, draftPath);
-        if (content) {
-          if (!/<aside[^>]*id="leftSidebar"/i.test(content)) warnings.push('缺失侧栏骨架 (<aside id="leftSidebar">)');
-          if (!/<header[^>]*class="site-header"/i.test(content)) warnings.push('缺失头部骨架 (<header class="site-header">)');
-          if (!/<!--\s*EDIT_START\s*-->/.test(content)) warnings.push('缺失正文标记 (<!-- EDIT_START -->)');
-          if (!/<!--\s*EDIT_END\s*-->/.test(content)) warnings.push('缺失正文标记 (<!-- EDIT_END -->)');
+      if (content) {
+        // 1. 骨架完整性检查
+        if (!/<aside[^>]*id="leftSidebar"/i.test(content)) warnings.push('缺失侧栏骨架 (<aside id="leftSidebar">)');
+        if (!/<header[^>]*class="site-header"/i.test(content)) warnings.push('缺失头部骨架 (<header class="site-header">)');
+        if (!/<!--\s*EDIT_START\s*-->/.test(content)) warnings.push('缺失正文标记 (<!-- EDIT_START -->)');
+        if (!/<!--\s*EDIT_END\s*-->/ .test(content)) warnings.push('缺失正文标记 (<!-- EDIT_END -->)');
 
-          // 授权检查：JS 注入依赖此容器
-          const hasLicenseRoot = /id=["']fw-license-root["']/i.test(content);
-          if (!hasLicenseRoot) {
-            warnings.push('页面缺失授权容器 (<div id="fw-license-root"></div>)，系统无法自动注入版权声明。');
+        // 2. 版权声明检查
+        const hasLicenseRoot = /id=["']fw-license-root["']/i.test(content);
+        if (!hasLicenseRoot) {
+          warnings.push('页面缺失授权容器 (<div id="fw-license-root"></div>)，系统无法自动注入版权声明。');
+        }
+
+        // 3. 脚本拦截
+        const hasScriptTag = /<script/i.test(content);
+        const hasInlineEvent = /\bon[a-z]+\s*=/i.test(content);
+        // 放行 javascript:; 和 javascript:void(0);，拦截真正执行代码的伪协议
+        const hasJsProtocol = /href\s*=\s*["']?\s*javascript:(?!;|void\(0\);)/i.test(content);
+        if (hasScriptTag || hasInlineEvent || hasJsProtocol) {
+          warnings.push('严重违规：页面包含 <script> 标签、内联事件（如 onclick）或 javascript: 协议。出于安全考虑，请删除相关代码。');
+        }
+
+        // 4. 声明式事件总线安全检查
+        const FW_ALLOWED_ACTIONS = ['toggle', 'add', 'remove', 'scroll', 'copy', 'attr', 'style'];
+        const fwOnMatches = content.matchAll(/data-fw-on=["']([^"']+)["']/gi);
+        let invalidActionFound = false;
+
+        for (const match of fwOnMatches) {
+          const parts = match[1].split('|');
+          const action = (parts[0] || '').trim().toLowerCase();
+          
+          if (!FW_ALLOWED_ACTIONS.includes(action)) {
+            warnings.push(`违规：发现未授权的交互动作 data-fw-on="${action}"。只能使用白名单内的动作（toggle/add/remove/scroll/copy/attr/style）。`);
+            invalidActionFound = true;
+            break;
           }
 
-          // 警告块检查：简单的高危词匹配
-          const hasHighRiskWords = /(血肉|尸体|内脏|剥皮|断肢|血腥)/.test(content);
-          const hasWarningBlock = /class=["'][^"']*(tut-warn|notice-box|darkblock)[^"']*["']/i.test(content);
-          if (hasHighRiskWords && !hasWarningBlock) {
-            warnings.push('文本包含潜在的生理不适描写，但未发现内容警告块。');
+          // 深度检查 attr 和 style 动作
+          if (action === 'attr') {
+            const attrName = (parts[2] || '').trim().toLowerCase();
+            if (attrName.indexOf('on') === 0 || attrName === 'href') {
+              warnings.push(`违规：禁止通过 data-fw-on="attr" 动态修改 on* 事件或 href 属性。`);
+              invalidActionFound = true;
+              break;
+            }
+          }
+          if (action === 'style') {
+            const styleProp = (parts[2] || '').trim().toLowerCase();
+            if (['position', 'z-index', 'display', 'visibility'].includes(styleProp)) {
+              warnings.push(`违规：禁止通过 data-fw-on="style" 动态修改危险样式 (${styleProp})。`);
+              invalidActionFound = true;
+              break;
+            }
           }
         }
+
+        if (invalidActionFound) {
+          warnings.push('系统已拦截违规交互代码，请修改。');
+        }
+
+        // 5. 其他内容警告 (生理不适 / 缺失授权)
+        const hasImages = /<img[^>]+src=["']\/local--files\//i.test(content);
+        if (hasImages && !hasLicenseRoot) {
+           // ...
+        }
+        const hasHighRiskWords = /(血肉|尸体|内脏|剥皮|断肢|血腥)/.test(content);
+        const hasWarningBlock = /class=["'][^"']*(tut-warn|notice-box|darkblock)[^"']*["']/i.test(content);
+        if (hasHighRiskWords && !hasWarningBlock) {
+          warnings.push('文本包含潜在的生理不适描写，但未发现内容警告块。');
+        }
+      }
       } catch (e) {
         console.warn('[review-info] 骨架检测失败:', e.message);
       }
