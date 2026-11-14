@@ -1,11 +1,4 @@
 {
-  "/admin-guide.html": [
-    {
-      "path": "/rules.html",
-      "title": "站规",
-      "authorId": 1
-    }
-  ],
   "/regions.html": [
     {
       "path": "/index.html",
