@@ -145,7 +145,6 @@ export async function onRequestGet(context) {
 export async function onRequestPost(context) {
   const { request, env } = context;
   const url = new URL(request.url);
-  const path = normalizePath(url.searchParams.get('path') || '');
 
   const cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > 100 * 1024) {
@@ -159,6 +158,9 @@ export async function onRequestPost(context) {
   const b = await readJsonBody(request);
   if (b.error) return b.error;
   const body = b.body;
+
+  // 前端把 path 放在 body 里（与 DELETE 一致）；同时兼容 ?path= 旧传法
+  const path = normalizePath(body.path || url.searchParams.get('path') || '');
 
   const content = String(body.content || '').trim();
   const parentId = String(body.parentId || '').trim() || null;
