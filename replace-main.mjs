@@ -13,7 +13,7 @@ files.forEach(file => {
   // 1. 读取文件，清理可能存在的 BOM 头
   let content = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
   
-  const startTag = '<div class="page-container">';
+  const startTag = '<main class="page-container">';
   const startIdx = content.indexOf(startTag);
   
   if (startIdx === -1) return; // 如果没找到，跳过
@@ -24,12 +24,12 @@ files.forEach(file => {
   let matched = false;
 
   while (i < content.length) {
-    if (content.startsWith('<div', i)) {
+    if (content.startsWith('<main', i)) {
       depth++;
-      i += 4; 
-    } else if (content.startsWith('</div>', i)) {
+      i += 5; 
+    } else if (content.startsWith('</main>', i)) {
       depth--;
-      i += 6; 
+      i += 7; 
       if (depth === 0) {
         // 3. 找到匹配的闭合标签了！
         const endIdx = i - 6; 

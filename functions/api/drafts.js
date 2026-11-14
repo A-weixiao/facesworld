@@ -106,12 +106,12 @@ function buildThemePreviewHtml(themeId, meta) {
   </button>
   <div class="wiki-wrapper">
     <header class="site-header"></header>
-    <div class="page-container">
+    <main class="page-container">
       <div class="region-content" id="themeContent">
         <div class="page-title">${titleEsc}</div>
         <p>正在加载…</p>
       </div>
-    </div>
+    </main>
     <footer class="site-footer"></footer>
   </div>
 
@@ -262,12 +262,12 @@ function buildThemeShowcaseHtml(themeId, meta) {
   </button>
   <div class="wiki-wrapper">
     <header class="site-header"></header>
-    <div class="page-container">
+    <main class="page-container">
       <div class="region-content">
 ${bodyContent}
         <div id="fw-license-root"></div>
       </div>
-    </div>
+    </main>
     <footer class="site-footer"></footer>
   </div>
 
@@ -324,14 +324,14 @@ ${themeLink}  <!-- STYLE_START -->
   <div class="wiki-wrapper">
     <header class="site-header"></header>
 
-    <div class="page-container">
+    <main class="page-container">
       <div class="region-content">
         <div class="page-title">${renderFaceInTitle(titleEsc)}</div>
         <!-- EDIT_START -->
         <!-- EDIT_END -->
         <div id="fw-license-root"></div>
       </div>
-    </div>
+    </main>
     <footer class="site-footer"></footer>
   </div>
 

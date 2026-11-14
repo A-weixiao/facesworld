@@ -294,7 +294,7 @@ ${user.is_owner ? `
   </button>
   <div class="wiki-wrapper">
     <header class="site-header"></header>
-    <div class="page-container">
+    <main class="page-container">
       <div class="region-content">
         <div class="user-header-block">
           ${avatarHtml}
@@ -331,7 +331,7 @@ ${user.is_owner ? `
           </section>
         </div>
       </div>
-    </div>
+    </main>
     <footer class="site-footer"></footer>
   </div>
 
@@ -376,10 +376,12 @@ function renderNotFound(username) {
   </button>
   <div class="wiki-wrapper">
     <header class="site-header"></header>
-    <div class="page-container"><div class="region-content">
-      <div class="page-title">用户不存在</div>
-      <p>未找到用户 <strong>${esc(username)}</strong>。</p>
-    </div></div>
+    <main class="page-container">
+      <div class="region-content">
+        <div class="page-title">用户不存在</div>
+        <p>未找到用户 <strong>${esc(username)}</strong>。</p>
+      </div>
+    </main>
     <footer class="site-footer"></footer>
   </div>
 
