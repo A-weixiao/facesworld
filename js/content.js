@@ -140,7 +140,7 @@
             </div>
             <div class="collapsible-block-unfolded" style="display:none;">
               <div class="collapsible-block-unfolded-link">
-                <a class="collapsible-block-link" href="javascript:;">收起</a>
+                <a class="collapsible-block-link" href="javascript:;">‡ 收起</a>
               </div>
               <div class="collapsible-block-content">
                 <div class="license-item">
@@ -179,7 +179,39 @@
       // 7. 扫描并注入图片授权
       injectImageLicenses(root);
     })
-    .catch(e => console.warn('加载版权信息失败', e));
+    .catch(e => {
+      console.warn('加载版权信息失败，启用兜底声明', e);
+      const pageUrl = location.origin + pagePath.replace(/\.html?$/i, '.html');
+      const pageTitle = pagePath.replace(/\.html?$/i, '');
+      root.innerHTML = `
+        <div class="license-block">
+          <div class="collapsible-block">
+            <div class="collapsible-block-folded">
+              <a class="collapsible-block-link" href="javascript:;">‡ 引用/授权</a>
+            </div>
+            <div class="collapsible-block-unfolded" style="display:none;">
+              <div class="collapsible-block-content">
+                <div class="license-item">
+                  <div class="license-row">
+                    <span class="license-value">“${window.fw.esc(pageTitle)}”，来自Face's World维基。原文链接：<a href="${pageUrl}">${pageUrl}</a>。遵循 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank">CC BY-SA 4.0</a> 协议。</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      // 绑定折叠逻辑
+      const block = root.querySelector('.collapsible-block');
+      if (block) {
+        const foldedLink = block.querySelector('.collapsible-block-folded a');
+        const unfoldedLink = block.querySelector('.collapsible-block-unfolded-link a');
+        const foldedDiv = block.querySelector('.collapsible-block-folded');
+        const unfoldedDiv = block.querySelector('.collapsible-block-unfolded');
+        if (foldedLink) foldedLink.addEventListener('click', function(e) { e.preventDefault(); foldedDiv.style.display = 'none'; unfoldedDiv.style.display = 'block'; });
+        if (unfoldedLink) unfoldedLink.addEventListener('click', function(e) { e.preventDefault(); unfoldedDiv.style.display = 'none'; foldedDiv.style.display = 'block'; });
+      }
+    });
 
   // 图片授权注入逻辑（独立出来）
       (function injectImageLicenses() {

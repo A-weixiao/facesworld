@@ -44,6 +44,19 @@ export async function logError(env, source, error, context) {
 
     if (recent) return;
 
+    if (env.WEBHOOK_URL) {
+      // 飞书/企业微信/Discord/Telegram 皆可用（大部分支持 text 或 content 字段）
+      const payload = {
+        msgtype: "text",
+        text: { content: `🚨 网站异常\n来源: ${source}\n错误: ${message}` }
+      };
+      fetch(env.WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+
     await env.DB.prepare(
       'INSERT INTO error_logs (source, message, stack, context, created_at) ' +
       'VALUES (?, ?, ?, ?, ?)'

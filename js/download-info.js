@@ -60,6 +60,8 @@
 
     // 主按钮 HTML
     let btnHtml = '';
+    let warningHtml = '';
+
     if (record.plugin_type === 'internal') {
       // 检查是否已启用
       const isEnabled = activePlugins.some(p => p.id === record.id);
@@ -68,6 +70,15 @@
       } else {
         btnHtml = `<button type="button" class="ui-modal-btn primary" id="btnTogglePlugin" data-action="enable" data-id="${record.id}">启用插件</button>`;
       }
+
+      warningHtml = `
+        <div class="notice-box" style="border-left-color: #f0a030; background: rgba(240,160,48,0.08); margin-top: 15px; padding: 12px 16px;">
+          <div class="text" style="font-size: 0.85rem; line-height: 1.6;">
+            <strong>⚠️ 插件安全提示：</strong><br>
+            站内插件（CSS/JS）将直接在当前页面运行。即使经过人工审核，也无法保证绝对安全。<br>
+            <strong>强烈建议</strong>在启用前下载下方源代码，发送给你的 AI 助手审查是否存在恶意收集信息或篡改页面的代码。
+          </div>
+        </div>`;
     } else {
       // 外部资源：走统计接口下载
       if (record.main_file_url || record.source_code_url) {
@@ -94,6 +105,7 @@
           <div style="color:var(--text-muted); font-size:0.9rem; margin-top:5px;">${fw.esc(record.os_support || '全平台适用')}</div>
           ${isExt ? `<div style="color:#e05050; font-size:0.9rem; margin-top:5px;">这是${typeLabel}，需要配合主包使用。</div>` : ''}
           <div style="margin-top:15px; display:flex; gap:10px;">${btnHtml}${updateBtnHtml}${deleteBtnHtml}</div>
+          ${warningHtml}
           ${depsHtml}
         </div>
       </div>

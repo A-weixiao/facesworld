@@ -1338,8 +1338,20 @@
             let html = statsLink;
 
             if (drafts.length) {
+              // 筛选出没有任何警告的草稿（这里假设列表接口返回了 warnings 字段，如果没有，可以暂时用 d.warnings || [] 兜底）
+              const safeDrafts = drafts.filter(function(d) {
+                return !d.warnings || d.warnings.length === 0;
+              });
+              
+              // 如果有安全的草稿，生成批量按钮
+              let batchBtn = '';
+              if (safeDrafts.length > 0) {
+                batchBtn = '<button type="button" class="rv-btn primary" id="rvBatchApprove" style="margin-bottom:12px; width:100%;">一键通过 ' + safeDrafts.length + ' 个无警告草稿</button>';
+              }
+
               html += '<div class="rv-list-section">' +
                 '<div class="rv-list-section-title">草稿（' + drafts.length + '）</div>' +
+                batchBtn + 
                 '<div class="rv-list">' +
                   drafts.map(function(d) {
                     const authorHtml = d.author
@@ -1445,6 +1457,32 @@
             }
 
             contentEl.innerHTML = html;
+
+            // ---- 绑定一键通过按钮事件 ----
+            const batchBtnEl = document.getElementById('rvBatchApprove');
+            if (batchBtnEl) {
+              batchBtnEl.addEventListener('click', async function() {
+                if (!await window.fw.ui.confirm(`确定要一键通过这 ${safeDrafts.length} 个草稿吗？`, {type:'warn'})) return;
+                this.disabled = true;
+                this.textContent = '处理中...';
+                
+                let successCount = 0;
+                for (const d of safeDrafts) {
+                  try {
+                    const r = await fetch('/api/review-decision', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ type: 'draft', path: d.path, decision: 'approve' })
+                    });
+                    if (r.ok) successCount++;
+                  } catch (e) {
+                    console.warn('批量通过失败:', d.path, e);
+                  }
+                }
+                await window.fw.ui.alert(`成功通过 ${successCount} 个草稿`, {type:'success'});
+                showList(); // 刷新列表
+              });
+            }
           })
           .catch(function(e) {
             contentEl.innerHTML = '<div class="rv-notice">' +
