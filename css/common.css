@@ -1147,87 +1147,98 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
 .scp-image-block.block-right { clear: right; }
 .scp-image-block.block-left  { clear: left; }
 
-/* --- 5.4 inline 装饰：= ) ( | ∫ 拼成表情 --- */
+/* ================================================================
+   5.4 空图片框（伪图片占位符）
+   ----------------------------------------------------------------
+   用于在无实际图片时，展示图案、乱码或占位内容。
+   默认比例为 1:1。如果需要自定义比例，在 style 里覆盖：
+   <div class="empty-image-box" style="aspect-ratio: 16 / 9;">...</div>
+   ================================================================ */
 
-.level-title {
-  font-size: clamp(1.5rem, 3.5vw + 0.8rem, 2rem);
-  font-weight: bold;
-  color: var(--text-primary);
-  letter-spacing: 4px;
-  margin-bottom: 4px;
+.empty-image-box {
+  width: 100%;
+  aspect-ratio: 1 / 1; /* 默认正方形 */
+  background: var(--bg-card);
+  border: 1px dashed var(--border-main);
+  border-radius: 4px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  box-sizing: border-box;
+  transition: border-color 0.2s, background 0.2s;
 }
-.level-title .smile-icon {
-  font-size: 2rem;
+
+.empty-image-box:hover {
+  border-color: var(--border-hover);
+}
+
+/* 针对里面的图案，默认给一个适中的大小 */
+.empty-image-box .face-icon {
+  font-size: 4rem; /* 根据比例自适应的话，可以用 vw 或 cqw，这里用固定大小 */
+}
+
+/* 如果框内有纯文本提示（如“暂无图片”） */
+.empty-image-box .placeholder-text {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+}
+
+/* --- 5.5 inline 装饰：= ) ( | ∫ 拼成表情 --- */
+
+/* 1. 基础容器：所有脸共用 */
+.face-icon {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  vertical-align: middle;
   line-height: 1;
+  margin: 0 2px;
+  font-size: 0.8em;
+  height: 0.9em;
+  width: 0.6em; /* 默认宽度 */
+}
+
+/* 2. 内部符号：统一旋转 90 度 */
+.face-icon .eq,
+.face-icon .mouth {
+  display: block;
+  transform: rotate(90deg);
+  transform-origin: center center;
+  line-height: 1;
+}
+
+/* 3. 默认挤压间距 */
+.face-icon .eq {
+  margin-bottom: -0.2em;
+}
+.face-icon .mouth {
+  margin-top: -0.2em;
+}
+
+/* 4. 大标题中的尺寸适配 */
+.level-title .face-icon {
+  font-size: 2rem;
   height: 1.2em;
   width: 0.8em;
 }
-.level-title .smile-icon .eq {
-  display: block;
-  transform: rotate(90deg);
-  transform-origin: center center;
-  line-height: 1;
+.level-title .face-icon .eq {
   margin-bottom: -0.25em;
 }
-.level-title .smile-icon .paren {
-  display: block;
-  transform: rotate(90deg);
-  transform-origin: center center;
-  line-height: 1;
+.level-title .face-icon .mouth {
   margin-top: -0.25em;
 }
 
-.inline-smile, .inline-cry, .inline-flat, .inline-joycry {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.8em;
-  line-height: 1;
-  vertical-align: middle;
-  height: 0.9em;
-  margin: 0 2px;
+/* 5. 特殊变种：笑哭 =∫ */
+.face-icon.face-serif {
+  width: 1.2em; /* 因为 ∫ 字宽，需要稍微加宽 */
 }
-.inline-smile, .inline-cry, .inline-flat { width: 0.6em; }
-.inline-joycry { width: 1.2em; }
-
-.inline-smile .eq, .inline-cry .eq, .inline-flat .eq, .inline-joycry .eq {
-  display: block;
-  transform: rotate(90deg);
-  transform-origin: center center;
-  line-height: 1;
-  margin-bottom: -0.2em;
-}
-.inline-smile .paren, .inline-cry .paren {
-  display: block;
-  transform: rotate(90deg);
-  transform-origin: center center;
-  line-height: 1;
-  margin-top: -0.2em;
-}
-.inline-flat .pipe {
-  display: block;
-  transform: rotate(90deg);
-  transform-origin: center center;
-  line-height: 1;
-  margin-top: -0.2em;
-}
-.inline-joycry .mouth-char {
-  display: block;
-  font-size: inherit;
-  line-height: 1;
-  transform: rotate(90deg);
-  transform-origin: center center;
-  margin-top: -0.2em;
+.face-icon.face-serif .mouth {
   font-family: serif;
+  font-size: 1.1em;
 }
 
 /* ================================================================

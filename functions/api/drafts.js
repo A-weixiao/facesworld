@@ -33,16 +33,16 @@ function escHtml(s) {
 function renderFaceInTitle(escapedTitle) {
   return escapedTitle.replace(/=(\)|\(|\||∫)/g, function(m, sym) {
     if (sym === ')') {
-      return '<span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span>';
+      return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">)</span></span>';
     }
     if (sym === '(') {
-      return '<span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span>';
+      return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">(</span></span>';
     }
     if (sym === '|') {
-      return '<span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span>';
+      return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">|</span></span>';
     }
     if (sym === '∫') {
-      return '<span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span>';
+      return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">∫</span></span>';
     }
     return m;
   });
@@ -140,7 +140,7 @@ function buildThemeShowcaseHtml(themeId, meta) {
     '          </div>',
     '        </div>',
     '        <p>',
-    '          <strong>Region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span>-1</strong> 类似于一座典型的西方城市。<s>道路呈街区状排列，每条道路上都分布着各种建筑。</s>它们用途多样，<i>并通过次干道，小巷，广场和停车场相互连接。</i>除公园外，<strong>region <span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span>-1</strong> 中不存在任何野外地形，<span style="text-decoration: underline;">也不存在大片森林或是平原。</span>',
+    '          <strong>Region <span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">)</span></span>-1</strong> 类似于一座典型的西方城市。<s>道路呈街区状排列，每条道路上都分布着各种建筑。</s>它们用途多样，<i>并通过次干道，小巷，广场和停车场相互连接。</i>除公园外，<strong>region <span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">)</span></span>-1</strong> 中不存在任何野外地形，<span style="text-decoration: underline;">也不存在大片森林或是平原。</span>',
     '        </p>',
     '',
     '        <div class="wiki-tabs">',

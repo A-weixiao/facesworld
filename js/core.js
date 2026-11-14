@@ -76,16 +76,16 @@
     const src = esc(String(text == null ? '' : text));
     return src.replace(/=(\)|\(|\||∫)/g, function(m, sym) {
       if (sym === ')') {
-        return '<span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span>';
+        return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">)</span></span>';
       }
       if (sym === '(') {
-        return '<span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span>';
+        return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">(</span></span>';
       }
       if (sym === '|') {
-        return '<span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span>';
+        return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">|</span></span>';
       }
       if (sym === '∫') {
-        return '<span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span>';
+        return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">∫</span></span>';
       }
       return m;
     });
@@ -1042,16 +1042,16 @@
   function renderFaces(text) {
     return String(text || '').replace(/=(\)|\(|\||∫)/g, function(m, sym) {
       if (sym === ')') {
-        return '<span class="inline-smile"><span class="eq">=</span><span class="paren">)</span></span>';
+        return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">)</span></span>';
       }
       if (sym === '(') {
-        return '<span class="inline-cry"><span class="eq">=</span><span class="paren">(</span></span>';
+        return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">(</span></span>';
       }
       if (sym === '|') {
-        return '<span class="inline-flat"><span class="eq">=</span><span class="pipe">|</span></span>';
+        return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">|</span></span>';
       }
       if (sym === '∫') {
-        return '<span class="inline-joycry"><span class="eq">=</span><span class="mouth-char">∫</span></span>';
+        return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">∫</span></span>';
       }
       return m;
     });
