@@ -435,8 +435,6 @@
 //
 // 轮询间隔 60 秒，最多 120 次（2 小时）。用户取消刷新后延迟 5 分钟
 // 再检查。页面隐藏时暂停轮询。
-//
-// 工具页与几乎不变的页面不轮询，见 SKIP 表。
 
 (function M6_6_updateWatcher() {
   'use strict';
@@ -447,24 +445,6 @@
   } else if (!/\.html?$/i.test(pagePath)) {
     return;
   }
-
-  const SKIP = {
-    '/sandbox': 1,
-    '/review': 1,
-    '/search': 1,
-    '/forum': 1,
-    '/users': 1,
-    '/themes': 1,
-    '/local--files': 1,
-    '/timeline': 1,
-    '/random-region': 1,
-    '/random-entity': 1,
-    '/random-object': 1,
-    '/random-event': 1,
-    '/terms': 1,
-    '/privacy': 1
-  };
-  if (SKIP[pagePath]) return;
 
   const POLL_INTERVAL = 60 * 1000;
   const MAX_POLLS = 120;
