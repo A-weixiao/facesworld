@@ -209,6 +209,29 @@ export async function onRequestPost(context) {
       finalContent = merged;
     }
 
+    // 提取并更新反向链接索引
+    if (pagePath.endsWith('.html')) {
+      const sourceFull = '/' + pagePath;
+      // 简单正则：只抓取 href="/xxx" 或 href="/xxx.html" 这种站内链接
+      const linkRegex = /href\s*=\s*["']\/?([a-zA-Z0-9_\-]+)(?:\.html?)?(?:[#?][^"']*)?["']/gi;
+      const links = new Set();
+      let match;
+      while ((match = linkRegex.exec(finalContent)) !== null) {
+        let target = match[1];
+        if (!/\.html?$/i.test(target)) target += '.html';
+        if ('/' + target !== sourceFull) links.add('/' + target);
+      }
+
+      if (links.size > 0) {
+        // 先删除旧的出链，再插入新的
+        const statements = [env.DB.prepare('DELETE FROM page_links WHERE source = ?').bind(sourceFull)];
+        for (const target of links) {
+          statements.push(env.DB.prepare('INSERT OR IGNORE INTO page_links (source, target) VALUES (?, ?)').bind(sourceFull, target));
+        }
+        await env.DB.batch(statements);
+      }
+    }
+
     const commitMessage = editSummary
       ? 'Edit ' + pagePath + ': ' + editSummary + ' (by ' + user.username + ')'
       : 'Edit ' + pagePath + ' (by ' + user.username + ')';

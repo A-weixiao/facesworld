@@ -268,7 +268,18 @@
       clearTag.addEventListener('click', () => { tagInput.value = ''; tagInput.focus(); search(); });
       searchBtn.addEventListener('click', search);
       resetBtn.addEventListener('click', reset);
-      keywordInput.addEventListener('keydown', e => { if(e.key === 'Enter') search(); });
+      let searchTimer;
+      keywordInput.addEventListener('input', function() {
+        clearTimeout(searchTimer);
+        const q = this.value.trim();
+        if (!q) { render([]); return; }
+        
+        searchTimer = setTimeout(async () => {
+          const res = await fetch('/api/search?q=' + encodeURIComponent(q));
+          const data = await res.json();
+          render(data.results || []); // 使用现成的 render 函数
+        }, 300);
+      });
       tagInput.addEventListener('keydown', e => { if(e.key === 'Enter') search(); });
       sortSelect.addEventListener('change', function() {
         search();

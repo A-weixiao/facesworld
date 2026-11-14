@@ -10,62 +10,33 @@
 // 反链仅对正式页面有意义，草稿不参与反链计算。
 
 import { json } from '../_lib/auth.js';
-import { getInstallationToken, getFileRaw } from '../_lib/github.js';
 import { cachedJson } from '../_lib/cache.js';
 import { isValidPagePath } from '../_lib/util.js';
-
-const CACHE_TTL = 30;
 
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
-  const target = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
-  if (!isValidPagePath(target)) return json({ error: '路径不合法' }, 400);
+  const targetPath = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
 
-  const fullTarget = '/' + target;
-  const cacheKey = '/api/backlinks?path=' + target;
+  if (!isValidPagePath(targetPath)) return json({ error: '路径不合法' }, 400);
+  const fullTarget = '/' + targetPath;
 
-  return cachedJson(context, cacheKey, CACHE_TTL, async () => {
-    let rawList = [];
-    try {
-      const token = await getInstallationToken(env);
-      const raw = await getFileRaw(token, 'json/backlinks.json');
-      if (raw) {
-        let data = JSON.parse(raw);
-        if (data && typeof data === 'object' && !Array.isArray(data)) {
-          const list = data[fullTarget];
-          if (Array.isArray(list)) rawList = list;
-        }
-      }
-    } catch (e) {
-      throw new Error(e.message || String(e));
-    }
+  return cachedJson(context, '/api/backlinks?path=' + targetPath, 60, async () => {
+    // 查数据库：谁链到了我？
+    const { results } = await env.DB.prepare(
+      "SELECT l.source AS path, p.title, p.author, p.author_id " +
+      "FROM page_links l " +
+      "LEFT JOIN pages p ON p.path = l.source " +
+      "WHERE l.target = ? LIMIT 100"
+    ).bind(fullTarget).all();
 
-    const authorIds = [];
-    const seen = {};
-    rawList.forEach(function(item) {
-      const id = item && item.authorId;
-      if (id != null && !seen[id]) { seen[id] = 1; authorIds.push(id); }
-    });
-
-    const usernameMap = {};
-    if (authorIds.length > 0) {
-      try {
-        const placeholders = authorIds.map(() => '?').join(',');
-        const res = await env.DB.prepare(
-          'SELECT id, username FROM users WHERE id IN (' + placeholders + ')'
-        ).bind(...authorIds).all();
-        (res.results || []).forEach(function(u) { usernameMap[u.id] = u.username; });
-      } catch (e) {}
-    }
-
-    const backlinks = rawList.map(function(item) {
-      if (!item) return null;
-      const id = (item.authorId != null) ? item.authorId : null;
-      const authorName = (id != null && usernameMap[id]) ? usernameMap[id] : null;
-      const authorDeleted = (id != null && !authorName);
-      return { path: item.path, title: item.title, author: authorName, authorId: id, authorDeleted };
-    }).filter(x => x);
+    const backlinks = (results || []).map(r => ({
+      path: r.path,
+      title: r.title || r.path,
+      author: r.author || '未知',
+      authorId: r.author_id || null,
+      authorDeleted: !r.author_id
+    }));
 
     return { backlinks };
   });

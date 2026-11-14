@@ -17,6 +17,11 @@ export async function onRequestGet(context) {
   const url = new URL(request.url);
   const pathParam = url.searchParams.get('path');
   const tag = url.searchParams.get('tag');
+  if (tag) {
+    // 如果带了 tag，只返回这个 tag 的数据
+    const { results } = await env.DB.prepare("SELECT * FROM pages WHERE tags LIKE ?").bind(`%"${tag}"%`).all();
+    return json({ pages: results });
+  }
 
   // 单条查询
   if (pathParam) {

@@ -708,6 +708,7 @@
             </div>
             <div class="forum-form-actions-right">
               <button type="button" class="acc-btn" id="forumCancel">清空</button>
+              <button type="button" class="acc-btn" id="forumStaffBtn" style="display: none; color: #e05050; border-color: rgba(224,80,80,0.5);">职员帖</button>
               <button type="button" class="acc-btn primary" id="forumSubmit">发表</button>
             </div>
           </div>
@@ -787,6 +788,52 @@
     const loginBtn     = document.getElementById('forumLoginBtn');
     const countEl      = document.getElementById('forumCount');
     const listEl       = document.getElementById('forumList');
+
+    // 职员帖逻辑
+    const staffBtn = document.getElementById('forumStaffBtn');
+    if (staffBtn) {
+      staffBtn.addEventListener('click', async function() {
+        const mode = await window.fw.ui.prompt(
+          '请选择职员帖类型：\n输入 "1" 发普通职员帖（允许回复）\n输入 "2" 发锁帖声明（禁止回复）',
+          { title: '发布职员帖', defaultValue: '1' }
+        );
+        
+        if (mode !== '1' && mode !== '2') return;
+
+        // 如果是锁帖模式，校验回复层级
+        if (mode === '2') {
+          if (!replyTo) {
+            return window.fw.ui.alert('锁帖只能针对已有的讨论串发布。请点击某条评论的「回复」，再选择锁帖。', { type: 'warn' });
+          }
+
+          // 从 comments 数组中查找被回复的目标评论
+          const targetComment = comments.find(c => c.id === replyTo.id);
+          
+          // 如果目标评论存在，且它自己有 parentId，说明管理员是在回复一条子评论
+          if (targetComment && targetComment.parentId) {
+            return window.fw.ui.alert('为了确保锁帖醒目可见，锁帖只能作为第一级子评论发布（即直接回复楼层主），不能回复在子评论下。', { type: 'warn' });
+          }
+        }
+
+        const today = new Date().toISOString().slice(0, 10);
+        let template = '';
+
+        if (mode === '1') {
+          // 普通职员帖模板
+          template = `# 职员帖：警告\n---\n日期：${today}\n用户 @（填写用户名） 违反《（填写站规/政策名）》第（填写条数）条：\n\`\`\`\n（在这里粘贴违规原文）\n\`\`\`\n\n**处理结果：**\n（填写处理结果，如：已删除评论，账号禁言3天）\n\n---\n此帖开放回复`;
+        } else if (mode === '2') {
+          // 锁帖模板
+          template = `# 职员帖：锁帖\n---\n禁止在此条讨论串下继续回复，否则按站规处理。\n---\n此帖不开放回复`;
+        }
+
+        inputEl.value = template;
+        charCountEl.textContent = inputEl.value.length;
+        inputEl.focus();
+        
+        // 光标移到最后
+        inputEl.setSelectionRange(template.length, template.length);
+      });
+    }
 
     let comments = [];
     let currentUser = null;
@@ -938,7 +985,6 @@
           listEl.innerHTML = '<div class="forum-empty">无法读取评论</div>';
         });
     }
-
     function refreshUserUI() {
       const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
       currentUser = cu || null;
@@ -946,13 +992,20 @@
 
       if (cu && window.fw.roles) {
         const r = window.fw.roles;
-        if (r.owners.indexOf(cu.username) !== -1) isModerator = true;
-        else if (r.admins.indexOf(cu.username) !== -1) isModerator = true;
+        if (r.owners.indexOf(cu.username) !== -1 || r.admins.indexOf(cu.username) !== -1) {
+          isModerator = true;
+        }
       }
 
       if (currentUser) {
         formEl.hidden = false;
         loginHint.hidden = true;
+        
+        // 控制职员帖按钮的显隐
+        const staffBtn = document.getElementById('forumStaffBtn');
+        if (staffBtn) {
+          staffBtn.style.display = isModerator ? 'inline-block' : 'none';
+        }
       } else {
         formEl.hidden = true;
         loginHint.hidden = false;
