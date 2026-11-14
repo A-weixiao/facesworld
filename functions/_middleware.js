@@ -3,7 +3,7 @@
 
 import { getUserFromRequest } from './_lib/auth.js';
 
-const COMMON = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$|403\.html$)/;
+const COMMON = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$|403\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\\.html$|policy-license\\.html$|policy-account\\.html$|policy-rating\\.html$)/;
 
 const SUB_SITES = {
   'sandbox': { dirs: ['sandbox', 'drafts'] },
