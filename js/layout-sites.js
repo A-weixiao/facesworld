@@ -28,8 +28,6 @@
 
     // ---------- 主站 ----------
     main: {
-      // 域名仅作记录用途，实际地址由 js/config.js 控制。
-      // 换域名时无需修改本文件。
       host: 'https://facesworld.gn0.cc',
 
       header: null,
@@ -82,8 +80,6 @@
 
     // ---------- 沙盒站 ----------
     sandbox: {
-      // 域名仅作记录用途，实际地址由 js/config.js 控制。
-      // 换域名时无需修改本文件。
       host: 'https://sandbox.facesworld.gn0.cc',
 
       header: {
@@ -150,7 +146,50 @@
         </div>`,
 
       footer: null
-    }
+    },
 
+    // ---------- 职员站 ----------
+    admin: {
+      host: 'https://admin.facesworld.gn0.cc',
+      header: {
+        title: '职员站',
+        subtitle: '维持世界的秩序',
+        image: null
+      },
+      sidebar: `
+        <div class="sidebar-section">
+          <div class="section-title">站点导航</div>
+          <ul data-grid="6">
+            <li data-span="3"><a data-host="main" data-path="/" href="#">主站</a></li>
+            <li data-span="3"><a data-host="sandbox" data-path="/" href="#">沙盒站</a></li>
+            <li data-span="3"><a data-host="admin" data-path="/" href="#">职员站</a></li>
+            <li data-span="3"><a data-host="other" data-path="/" href="#">其他站点</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-section">
+          <div class="section-title">总览</div>
+          <ul data-grid="6">
+            <li data-span="6"><a href="/">仪表盘</a></li>
+            <li data-span="6"><a href="/moderation.html">违规处理</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-section">
+          <div class="section-title">审核工作台</div>
+          <ul data-grid="6">
+            <li data-span="6"><a href="/review-drafts.html">草稿审核</a></li>
+            <li data-span="6"><a href="/review-images.html">图片审核</a></li>
+            <li data-span="6"><a href="/review-tags.html">标签审核</a></li>
+            <li data-span="6"><a href="/review-downloads.html">资源审核</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-section">
+          <div class="section-title">人事与系统</div>
+          <ul data-grid="6">
+            <li data-span="6"><a href="/users.html">用户管理</a></li>
+            <li data-span="6"><a href="/system.html">系统维护</a></li>
+          </ul>
+        </div>`,
+      footer: null
+    }
   };
 })();

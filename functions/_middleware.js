@@ -1,7 +1,9 @@
 // 根级中间件：基于主域名动态解析子站
 // 职责：识别请求属于主站还是子站，并对子站请求做路径重写
 
-const COMMON = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$)/;
+import { getUserFromRequest } from './_lib/auth.js';
+
+const COMMON = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$|403\.html$)/;
 
 const SUB_SITES = {
   'sandbox': { dirs: ['sandbox', 'drafts'] },
@@ -11,6 +13,16 @@ const SUB_SITES = {
 };
 
 const MAIN_EXCLUDES = ['sandbox', 'admin', 'drafts', 'download', 'other'];
+
+function render403(context, request) {
+  const url = new URL(request.url);
+  url.pathname = '/403.html';
+  const newReq = new Request(url.toString(), request);
+  newReq.headers.set('x-internal-403', '1');
+  return context.next(newReq).then(resp => {
+    return new Response(resp.body, { status: 403, headers: resp.headers });
+  });
+}
 
 function render404(context, request) {
   const url = new URL(request.url);
@@ -25,8 +37,10 @@ function render404(context, request) {
 export async function onRequest(context) {
   const { request, env, next } = context;
 
-  // 1. 防止内部 404 递归
-  if (request.headers.get('x-internal-404') === '1') return next();
+  // 1. 防止内部错误页递归
+  if (request.headers.get('x-internal-404') === '1' || request.headers.get('x-internal-403') === '1') {
+    return next();
+  }
 
   const url = new URL(request.url);
   const host = url.hostname;
@@ -67,12 +81,25 @@ export async function onRequest(context) {
     return next();
   }
   
-  // 6. 子站逻辑
   if (siteType === 'sub') {
     const allowedDirs = currentSite.dirs;
     const primaryDir = allowedDirs[0];
 
-    // 请求的本身就是子站目录（如 /sandbox/xxx），直接放行
+    // --- 新增：职员站终极防御 ---
+    if (currentSite.prefix === 'admin') {
+      // 1. 放行静态资源和 API
+      if (path.startsWith('/api/') || path.match(/\.(css|js|woff2?|png|jpe?g|gif|svg|ico)$/i)) {
+        return next();
+      }
+      // 2. 拦截页面请求，校验权限
+      const user = await getUserFromRequest(request, env);
+      if (!user || (!user.is_admin && !user.is_owner)) {
+        // 如果不是管理员，返回 403 页面
+        return render403(context, request);
+      }
+    }
+    
+    // 请求的本身就是子站目录，直接放行
     for (const dir of allowedDirs) {
       if (path === `/${dir}` || path.startsWith(`/${dir}/`)) {
         return next();
