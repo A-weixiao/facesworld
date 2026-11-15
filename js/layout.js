@@ -117,12 +117,6 @@
       <div class="header-center">
         <h1><a href="/">${hEsc(headerTitle)}</a></h1>
         <div class="subtitle">${hEsc(headerSubtitle)}</div>
-      </div>
-      <div class="theme-toggle-wrapper">
-        <div class="theme-switch" id="themeSwitch">
-          <div class="option" data-theme="light" id="themeSun">☀</div>
-          <div class="option" data-theme="dark" id="themeMoon">☽</div>
-        </div>
       </div>`;
   }
 
@@ -176,6 +170,10 @@
 // 主题切换
 // ============================================================
 //
+// 明暗主题切换逻辑已移至个人主页的「偏好设置」。
+// 此处只保留一个全局入口：任何页面都可以派发 fw-theme-change 事件来
+// 切换主题，或调用 fw.setTheme(theme)。顶部不再显示开关。
+//
 // 仅对深色 / 浅色两套默认板式生效。data-theme 为其他值（如
 // moonlight）时本段整体跳过，由板式 CSS 自行处理配色。
 
@@ -183,27 +181,10 @@
   'use strict';
 
   const html = document.documentElement;
-  const currentTheme = html.getAttribute('data-theme');
-  const isSpecialTheme = currentTheme && currentTheme !== 'dark' && currentTheme !== 'light';
-  if (isSpecialTheme) return;
-
   let themeTransitionTimer = null;
 
-  function updateThemeSwitchUI() {
-    const current = html.getAttribute('data-theme');
-    const opts = document.querySelectorAll('.theme-switch .option');
-    for (let i = 0; i < opts.length; i++) {
-      opts[i].classList.toggle('active', opts[i].getAttribute('data-theme') === current);
-    }
-  }
-
-  document.addEventListener('click', function (e) {
-    const opt = e.target.closest && e.target.closest('.theme-switch .option');
-    if (!opt) return;
-    const theme = opt.getAttribute('data-theme');
-    if (theme !== 'light' && theme !== 'dark') return;
-    e.preventDefault();
-
+  function applyTheme(theme) {
+    if (theme !== 'light' && theme !== 'dark' && theme !== 'moonlight') return;
     if (html.getAttribute('data-theme') === theme) return;
 
     // .theme-transitioning 使所有元素的颜色、边框、阴影在 350ms 内
@@ -214,15 +195,19 @@
     try {
       localStorage.setItem('theme', theme);
     } catch (e) {}
-    updateThemeSwitchUI();
 
     clearTimeout(themeTransitionTimer);
     themeTransitionTimer = setTimeout(function () {
       html.classList.remove('theme-transitioning');
     }, 400);
-  });
+  }
 
-  setTimeout(updateThemeSwitchUI, 0);
+  window.fw = window.fw || {};
+  window.fw.setTheme = applyTheme;
+
+  window.addEventListener('fw-theme-change', function (e) {
+    if (e && e.detail && e.detail.theme) applyTheme(e.detail.theme);
+  });
 })();
 
 // ============================================================

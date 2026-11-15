@@ -556,6 +556,124 @@
       });
     }
 
+    // ---------- 明暗主题 ----------
+
+    const themeSelect = el('usThemeMode');
+    if (themeSelect) {
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      themeSelect.value = current;
+      themeSelect.addEventListener('change', async function () {
+        const next = themeSelect.value;
+        const prev = document.documentElement.getAttribute('data-theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try {
+          localStorage.setItem('theme', next);
+        } catch (e) {}
+        // 通知已加载的页面（如板式展示页）主题已变
+        window.dispatchEvent(new CustomEvent('fw-theme-change', { detail: { theme: next } }));
+        themeSelect.blur();
+        // 明暗由 theme-init.js 从 localStorage 读取，不写库
+        if (window.fw && fw.ui && fw.ui.toast) {
+          fw.ui.toast(prev === next ? '主题未变化' : '主题已切换');
+        }
+      });
+    }
+
+    // ---------- 绑定邮箱 ----------
+
+    const bindEmailInput = el('usBindEmail');
+    const bindCodeInput = el('usBindCode');
+    const bindSendBtn = el('usSendBindCode');
+    const bindSubmitBtn = el('usBindEmailSubmit');
+    const bindMsg = el('usBindEmailMsg');
+
+    function setBindMsg(text, color) {
+      if (!bindMsg) return;
+      bindMsg.textContent = text;
+      bindMsg.style.color = color || 'var(--text-muted)';
+    }
+
+    if (bindSendBtn && bindEmailInput) {
+      let bindCountdown = 0;
+      bindSendBtn.addEventListener('click', async function () {
+        const email = bindEmailInput.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          setBindMsg('请输入正确的邮箱地址', '#e05050');
+          return;
+        }
+        bindSendBtn.disabled = true;
+        setBindMsg('发送中…');
+        try {
+          const r = await fetch('/api/send-email-code', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, purpose: 'bind' }),
+          });
+          const res = await r.json();
+          if (r.ok && res.success) {
+            setBindMsg('验证码已发送，请查收邮件（含垃圾箱）', '#50c878');
+            bindCountdown = 60;
+            bindSendBtn.textContent = bindCountdown + 's';
+            const timer = setInterval(function () {
+              bindCountdown--;
+              if (bindCountdown <= 0) {
+                clearInterval(timer);
+                bindSendBtn.disabled = false;
+                bindSendBtn.textContent = '获取验证码';
+              } else {
+                bindSendBtn.textContent = bindCountdown + 's';
+              }
+            }, 1000);
+          } else {
+            setBindMsg((res && res.error) || '发送失败', '#e05050');
+            bindSendBtn.disabled = false;
+          }
+        } catch (e) {
+          setBindMsg('网络错误：' + e.message, '#e05050');
+          bindSendBtn.disabled = false;
+        }
+      });
+    }
+
+    if (bindSubmitBtn && bindEmailInput && bindCodeInput) {
+      bindSubmitBtn.addEventListener('click', async function () {
+        const email = bindEmailInput.value.trim();
+        const code = bindCodeInput.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          setBindMsg('请输入正确的邮箱地址', '#e05050');
+          return;
+        }
+        if (!/^\d{6}$/.test(code)) {
+          setBindMsg('请输入 6 位验证码', '#e05050');
+          return;
+        }
+        bindSubmitBtn.disabled = true;
+        setBindMsg('绑定中…');
+        try {
+          const r = await fetch('/api/bind-email', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, code }),
+          });
+          const res = await r.json();
+          if (r.ok && res.success) {
+            setBindMsg('绑定成功，正在刷新…', '#50c878');
+            setTimeout(function () {
+              location.reload();
+            }, 800);
+          } else {
+            setBindMsg((res && res.error) || '绑定失败', '#e05050');
+            bindSubmitBtn.disabled = false;
+          }
+        } catch (e) {
+          setBindMsg('网络错误：' + e.message, '#e05050');
+          bindSubmitBtn.disabled = false;
+        }
+      });
+    }
+
     // ---------- Tab 缩进偏好 ----------
 
     const tabSizeSelect = el('usTabSize');

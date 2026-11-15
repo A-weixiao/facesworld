@@ -15,6 +15,17 @@ function avatarColor(username) {
   return 'hsl(' + hue + ',55%,38%)';
 }
 
+// 邮箱掩码：a***@example.com。服务端只回显掩码，完整地址不下发。
+function maskEmail(email) {
+  const e = String(email || '').trim();
+  if (!e || e.indexOf('@') < 0) return '';
+  const parts = e.split('@');
+  const name = parts[0];
+  const domain = parts[1];
+  if (name.length <= 1) return '*@' + domain;
+  return name[0] + '***@' + domain;
+}
+
 function roleTag(user) {
   if (user.is_owner) return '<span class="role-tag owner">站长</span>';
   if (user.former_owner) return '<span class="role-tag former-owner">旧站长</span>';
@@ -236,7 +247,44 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
         </div>
 
         <div class="settings-section">
-          <div class="settings-section-title">创作者设置</div>
+          <div class="settings-section-title">邮箱</div>
+          <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 8px;line-height:1.6;">
+            邮箱用于登录与找回账号，也可以直接用邮箱验证码登录。
+          </p>
+          ${
+            user.email
+              ? `<div class="settings-row">
+            <span class="settings-row-label">已绑定</span>
+            <span style="font-size:0.85rem;color:var(--text-secondary);">${esc(maskEmail(user.email))}</span>
+          </div>`
+              : `<div class="settings-row">
+            <span class="settings-row-label">状态</span>
+            <span style="font-size:0.85rem;color:#e0a050;">未绑定</span>
+          </div>
+          <div class="settings-row" style="display:flex;gap:8px;">
+            <input type="email" id="usBindEmail" placeholder="输入邮箱" autocomplete="email"
+              style="flex:1;padding:6px 10px;border:1px solid var(--border-light);border-radius:4px;background:var(--bg-input);color:var(--text-primary);font-size:0.85rem;">
+            <button type="button" class="user-setting-btn" id="usSendBindCode" style="white-space:nowrap;">获取验证码</button>
+          </div>
+          <div class="settings-row" style="display:flex;gap:8px;">
+            <input type="text" id="usBindCode" placeholder="邮箱验证码" autocomplete="one-time-code" maxlength="6"
+              style="flex:1;padding:6px 10px;border:1px solid var(--border-light);border-radius:4px;background:var(--bg-input);color:var(--text-primary);font-size:0.85rem;">
+            <button type="button" class="user-setting-btn primary" id="usBindEmailSubmit" style="white-space:nowrap;">绑定</button>
+          </div>
+          <div id="usBindEmailMsg" style="font-size:0.8rem;margin-top:6px;min-height:1.2em;"></div>`
+          }
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">偏好设置</div>
+          <div class="settings-row">
+            <label class="settings-row-label" for="usThemeMode">明暗主题</label>
+            <select class="settings-select" id="usThemeMode">
+              <option value="dark">暗色</option>
+              <option value="light">亮色</option>
+              <option value="moonlight">海上生明月</option>
+            </select>
+          </div>
           <div class="settings-row">
             <label class="settings-row-label" for="usTabSize">Tab 键缩进</label>
             <select class="settings-select" id="usTabSize">
@@ -260,18 +308,6 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
           </div>
         </div>
 
-${
-  user.is_owner
-    ? `
-        <div class="settings-section">
-          <div class="settings-section-title">特殊选项</div>
-          <div class="user-settings-actions">
-            <button type="button" class="user-setting-btn" id="usRebuildBacklinks">重建反链</button>
-          </div>
-        </div>
-`
-    : ''
-}
         <div class="settings-section settings-section-danger">
           <div class="settings-section-title">危险设置</div>
           <div class="user-settings-actions">
@@ -363,6 +399,9 @@ ${
     notifyLike: user.notify_like !== 0,
     notifyReply: user.notify_reply !== 0,
     notifyMention: user.notify_mention !== 0,
+    // 邮箱绑定状态。完整地址不下发，只给掩码。
+    emailBound: !!user.email,
+    emailMasked: maskEmail(user.email),
   }).replace(/</g, '\\u003c')};</script>
   <script src="/js/user-page.js"></script>
 </body>

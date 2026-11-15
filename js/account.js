@@ -67,6 +67,9 @@
             <button type="button" class="acc-btn primary" id="authSubmit">登录</button>
           </div>
           <div class="auth-switch" id="authSwitch"></div>
+          <div class="auth-switch">
+            <a href="javascript:;" id="authEmailLoginToggle" style="font-size:13px;">使用邮箱登录</a>
+          </div>
         </div>
       </div>`;
     document.body.insertAdjacentHTML('beforeend', modalHTML);
@@ -164,16 +167,31 @@
     window._authOpenedAt = Date.now();
     window._turnstileToken = null;
     authMode = mode;
-    authTitle.textContent = mode === 'login' ? '登录' : '注册';
-    authSubmit.textContent = mode === 'login' ? '登录' : '注册';
+    const isLogin = mode === 'login' || mode === 'email-login';
+    authTitle.textContent = isLogin ? '登录' : '注册';
+    authSubmit.textContent = isLogin ? '登录' : '注册';
 
     document.getElementById('authSwitch').innerHTML =
-      mode === 'login'
-        ? '还没有账号？<a id="authSwitchLink">去注册</a>'
-        : '已有账号？<a id="authSwitchLink">去登录</a>';
+      mode === 'register'
+        ? '已有账号？<a id="authSwitchLink">去登录</a>'
+        : '还没有账号？<a id="authSwitchLink">去注册</a>';
     document.getElementById('authSwitchLink').addEventListener('click', function () {
-      openAuth(mode === 'login' ? 'register' : 'login');
+      openAuth(mode === 'register' ? 'login' : 'register');
     });
+
+    // 邮箱登录切换链接：仅登录时显示，两种登录方式互为切换
+    const emailToggle = document.getElementById('authEmailLoginToggle');
+    if (emailToggle) {
+      if (mode === 'register') {
+        emailToggle.parentNode.hidden = true;
+      } else {
+        emailToggle.parentNode.hidden = false;
+        emailToggle.textContent = mode === 'email-login' ? '使用用户名密码登录' : '使用邮箱登录';
+        emailToggle.onclick = function () {
+          openAuth(mode === 'email-login' ? 'login' : 'email-login');
+        };
+      }
+    }
 
     const agreeRow = document.getElementById('authAgreeRow');
     const agreeCheck = document.getElementById('authAgreeCheck');
@@ -198,6 +216,17 @@
     const passwordHint = document.getElementById('authPasswordHint');
     if (usernameHint) usernameHint.hidden = mode !== 'register';
     if (passwordHint) passwordHint.hidden = mode !== 'register';
+
+    // 邮箱登录模式下，用户名与密码行隐藏，只留邮箱 + 验证码
+    const userRow = authUser.parentNode;
+    const passRowEl = authPass.parentNode;
+    if (mode === 'email-login') {
+      userRow.style.display = 'none';
+      passRowEl.style.display = 'none';
+    } else {
+      userRow.style.display = '';
+      passRowEl.style.display = '';
+    }
 
     if (mode === 'register') {
       // 显示邮箱和验证码行
@@ -235,10 +264,22 @@
       agreeRow.hidden = false;
       agreeCheck.checked = false;
       authSubmit.disabled = true;
+    } else if (mode === 'email-login') {
+      // 邮箱登录：显示邮箱 + 验证码，隐藏密码与用户名
+      emailRow.style.display = 'flex';
+      emailCodeRow.style.display = 'block';
+      authEmail.placeholder = '注册时绑定的邮箱';
+      authEmailCode.placeholder = '邮箱验证码';
+
+      agreeRow.hidden = true;
+      agreeCheck.checked = false;
+      authSubmit.disabled = false;
     } else {
-      // 登录模式下隐藏邮箱和验证码行
+      // 用户名密码登录：隐藏邮箱和验证码行
       emailRow.style.display = 'none';
       emailCodeRow.style.display = 'none';
+      authEmail.placeholder = '邮箱';
+      authEmailCode.placeholder = '邮箱验证码';
 
       agreeRow.hidden = true;
       agreeCheck.checked = false;
@@ -251,7 +292,8 @@
     authEmail.value = '';
     authEmailCode.value = '';
     authModal.hidden = false;
-    authUser.focus();
+    if (mode === 'email-login') authEmail.focus();
+    else authUser.focus();
   }
 
   // 注册模式下，提交按钮的可用性由协议勾选与 Turnstile 验证共同决定
@@ -316,7 +358,10 @@
     authError.textContent = '';
 
     try {
-      const res = await apiPost('/api/send-email-code', { email });
+      // purpose：邮箱登录发 login 验证码，注册发 register 验证码。
+      // 后端分别存 KV（code:login:... / code:register:...），互不通用。
+      const purpose = authMode === 'email-login' ? 'login' : 'register';
+      const res = await apiPost('/api/send-email-code', { email, purpose });
       if (res.ok && res.data.success) {
         authError.textContent = '验证码已发送，请查看邮件（可能被拦截在垃圾箱）';
         authError.style.color = '#50c878'; // 绿色提示
@@ -361,6 +406,42 @@
       authError.textContent = '';
 
       apiPost('/api/login', { username: u, password: p })
+        .then(function (res) {
+          if (res.ok && res.data.user) {
+            currentUser = res.data.user;
+            renderAccountArea();
+            closeAuth();
+          } else {
+            authError.textContent = (res.data && res.data.error) || '操作失败';
+          }
+        })
+        .catch(function (e) {
+          authError.textContent = '网络错误：' + e.message;
+        })
+        .finally(function () {
+          authSubmit.disabled = false;
+          authSubmit.textContent = '登录';
+        });
+      return;
+    }
+
+    // 邮箱验证码登录
+    if (authMode === 'email-login') {
+      const em = authEmail.value.trim();
+      const ec = authEmailCode.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+        authError.textContent = '请输入正确的邮箱地址';
+        return;
+      }
+      if (!/^\d{6}$/.test(ec)) {
+        authError.textContent = '请输入 6 位邮箱验证码';
+        return;
+      }
+      authSubmit.disabled = true;
+      authSubmit.textContent = '提交中…';
+      authError.textContent = '';
+
+      apiPost('/api/login-email', { email: em, code: ec })
         .then(function (res) {
           if (res.ok && res.data.user) {
             currentUser = res.data.user;
