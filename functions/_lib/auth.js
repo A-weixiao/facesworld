@@ -143,7 +143,8 @@ export async function getUserFromRequest(request, env) {
     if (!token) return null;
     const row = await env.DB.prepare(
       'SELECT s.token, s.expires_at, u.id, u.username, ' +
-        'u.is_owner, u.is_admin, u.mute_until, u.ban_until, u.last_active_at, u.trusted ' +
+        'u.is_owner, u.is_admin, u.mute_until, u.ban_until, u.last_active_at, u.trusted, ' +
+        'u.email, u.created_at ' +
         'FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?',
     )
       .bind(token)
@@ -167,6 +168,9 @@ export async function getUserFromRequest(request, env) {
       muted: muteUntil > now,
       banned: banUntil > now,
       lastActiveAt: Number(row.last_active_at) || 0,
+      // 邮箱绑定状态与注册时间：供未绑定邮箱的梯度惩罚使用
+      email: row.email || '',
+      created_at: Number(row.created_at) || 0,
     };
   })();
 

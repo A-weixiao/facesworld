@@ -2,6 +2,7 @@
 // 职责：CSRF 同源校验 + 禁言 / 封禁拦截。业务逻辑不在此处理。
 
 import { json, getUserFromRequest } from '../_lib/auth.js';
+import { emailPenaltyStage, isAllowedByStage } from '../_lib/email-penalty.js';
 
 // 禁言与封禁的边界
 //
@@ -29,13 +30,19 @@ import { json, getUserFromRequest } from '../_lib/auth.js';
 //   delete-account 中检查 ban_until > now 后予以拒绝。
 const ACCOUNT_PATHS = {
   '/api/login': 1,
+  '/api/login-email': 1,
   '/api/register': 1,
   '/api/logout': 1,
   '/api/bootstrap': 1,
   '/api/delete-account': 1,
   '/api/change-password': 1,
+  '/api/change-username': 1,
   '/api/update-preferences': 1,
+  '/api/update-profile': 1,
   '/api/messages': 1,
+  // 绑定邮箱 + 取验证码：未绑定邮箱的惩罚必须留出自救通道
+  '/api/bind-email': 1,
+  '/api/send-email-code': 1,
 };
 
 const MUTE_ONLY_PATHS = {
@@ -124,6 +131,20 @@ export async function onRequest(context) {
     // 举报）由 MUTE_ONLY_PATHS 放行。
     if (user.muted && !MUTE_ONLY_PATHS[url.pathname]) {
       return json({ error: '你已被禁言，暂时无法执行此操作' }, 403);
+    }
+
+    // 未绑定邮箱的梯度惩罚。已封禁/已禁言账号不叠加（上面已拦截，
+    // emailPenaltyStage 内部也会跳过），避免提示语互相覆盖。
+    const penalty = emailPenaltyStage(user);
+    if (penalty.stage > 0 && !isAllowedByStage(url.pathname, penalty.stage, request.method)) {
+      return json(
+        {
+          error: penalty.message,
+          emailPenaltyStage: penalty.stage,
+          needBindEmail: true,
+        },
+        403,
+      );
     }
   }
 

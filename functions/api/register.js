@@ -62,7 +62,7 @@ export async function onRequestPost(context) {
   if (!token) return json({ error: '缺少人机验证' }, 400);
 
   // 先校验邮箱验证码
-  const expectedCode = await env.EMAIL_KV.get(`code:${email}`);
+  const expectedCode = await env.EMAIL_KV.get(`code:register:${email}`);
   if (!expectedCode || expectedCode !== emailCode) {
     return json({ error: '邮箱验证码错误或已过期' }, 400);
   }
@@ -108,7 +108,7 @@ export async function onRequestPost(context) {
     return json({ error: '注册失败：' + msg }, 500);
   }
 
-  await env.EMAIL_KV.delete(`code:${email}`);
+  await env.EMAIL_KV.delete(`code:register:${email}`);
 
   const sessionToken = await createSession(env, userId);
 

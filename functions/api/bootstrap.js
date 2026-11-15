@@ -5,8 +5,19 @@
 // 附带职责：以惰性方式触发过期数据清理（每小时最多一次）
 
 import { json, getUserFromRequest } from '../_lib/auth.js';
+import { emailPenaltyStage } from '../_lib/email-penalty.js';
 
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+
+// 邮箱掩码：a***@example.com。前端只用于展示"已绑定 xxx"，
+// 完整地址不下发，避免被 XSS 或抓包直接拿到。
+function maskEmail(email) {
+  const e = String(email || '').trim();
+  if (!e || e.indexOf('@') < 0) return '';
+  const [name, domain] = e.split('@');
+  if (name.length <= 1) return '*@' + domain;
+  return name[0] + '***@' + domain;
+}
 
 // 惰性清理：距上次清理超过 1 小时才触发。
 // 高 QPS 下首个请求触发后一小时不再触发；低 QPS 下有人访问即检查。
@@ -77,7 +88,7 @@ export async function onRequestGet(context) {
     const user = await getUserFromRequest(request, env);
     if (user) {
       const row = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame FROM users WHERE id = ?',
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame, email, review_prefs FROM users WHERE id = ?',
       )
         .bind(user.id)
         .first();
@@ -94,6 +105,16 @@ export async function onRequestGet(context) {
           created_at: row.created_at,
           tab_size: row.tab_size || 2,
           show_frame: row.show_frame !== 0,
+          // 邮箱只回显掩码，绝不把完整地址发给前端
+          email: row.email || '',
+          emailMasked: maskEmail(row.email),
+          emailPenaltyStage: emailPenaltyStage({
+            email: row.email,
+            is_owner: !!row.is_owner,
+            banned: user.banned,
+            muted: user.muted,
+            created_at: Number(row.created_at) || 0,
+          }).stage,
           review_prefs: row.review_prefs
             ? JSON.parse(row.review_prefs)
             : { draft: true, image: true, tag: true, download: true },
