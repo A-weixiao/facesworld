@@ -74,12 +74,26 @@ export async function onRequestGet(context) {
     // 举报
     if (!type || type === 'report') {
       const rRows = await env.DB.prepare(
-        'SELECT id, comment_id, comment_path, reporter_name, reason, note, created_at, comment_author_name, comment_content FROM comment_reports WHERE status = ? ORDER BY created_at DESC LIMIT 200'
+        'SELECT ' +
+        '  r.id, r.comment_id, r.comment_path, r.reporter_name, r.reason, r.note, r.created_at, ' +
+        '  r.comment_author_name, ' +
+        '  c.content AS comment_content, c.author AS comment_author ' +
+        'FROM comment_reports r ' +
+        'LEFT JOIN forum_comments c ON r.comment_id = c.id ' +
+        'WHERE r.status = ? ORDER BY r.created_at DESC LIMIT 200'
       ).bind('pending').all();
+      
       reports = (rRows.results || []).map(r => ({
-        id: r.id, commentId: r.comment_id, path: r.comment_path,
-        reporter: r.reporter_name, reason: r.reason, note: r.note, createdAt: r.created_at,
-        commentAuthor: r.comment_author_name, commentContent: r.comment_content
+        id: r.id, 
+        commentId: r.comment_id, 
+        path: r.comment_path,
+        reporter: r.reporter_name, 
+        reason: r.reason, 
+        note: r.note, 
+        createdAt: r.created_at,
+        // 优先用 forum_comments 里的内容，如果评论被删了，用快照里的作者名
+        commentAuthor: r.comment_author || r.comment_author_name || '未知', 
+        commentContent: r.comment_content || '（评论已被删除）'
       }));
     }
 
