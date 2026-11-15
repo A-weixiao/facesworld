@@ -89,21 +89,35 @@ export async function onRequestPost(context) {
   };
 
   try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: `Face's World 维基 <${fromEmail}>`,
-        to: [email],
-        subject: `【Face's World维基】${TITLES[purpose]}`,
-        html: `<p>你好，</p><p>你的${TITLES[purpose]}是：<strong style="font-size:24px;color:#e05050;">${code}</strong></p><p>请在 5 分钟内完成${
-          purpose === 'login' ? '登录' : purpose === 'bind' ? '绑定' : '注册'
-        }。如非本人操作请忽略此邮件。</p>`,
-      }),
-    });
+    // 加超时：Resend 在收件域名不可达或自身拥塞时可能长时间不响应，
+    // 而 Pages Functions 有执行时长上限。超时后按失败处理，让用户重试，
+    // 而不是让请求挂在那里直到网关断开（前端表现为"网络错误"）。
+    const controller = new AbortController();
+    const timer = setTimeout(function () {
+      controller.abort();
+    }, 15000);
+
+    let res;
+    try {
+      res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: `Face's World 维基 <${fromEmail}>`,
+          to: [email],
+          subject: `【Face's World维基】${TITLES[purpose]}`,
+          html: `<p>你好，</p><p>你的${TITLES[purpose]}是：<strong style="font-size:24px;color:#e05050;">${code}</strong></p><p>请在 5 分钟内完成${
+            purpose === 'login' ? '登录' : purpose === 'bind' ? '绑定' : '注册'
+          }。如非本人操作请忽略此邮件。</p>`,
+        }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
 
     if (!res.ok) {
       throw new Error(`Resend API 返回状态 ${res.status}`);
@@ -113,7 +127,8 @@ export async function onRequestPost(context) {
     // 发信失败，删掉验证码和冷却时间，允许用户重试
     await env.EMAIL_KV.delete(`code:${purpose}:${email}`);
     await env.EMAIL_KV.delete(cooldownKey);
-    console.error('[send-email-code] 发信失败:', e.message);
+    const msg = e && e.name === 'AbortError' ? '发信服务超时' : e.message;
+    console.error('[send-email-code] 发信失败:', msg);
     return json({ error: '验证码发送失败，请稍后重试' }, 500);
   }
 }
