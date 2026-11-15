@@ -159,10 +159,10 @@ ${COMMON}
         <div class="sidebar-section">
           <div class="section-title">审核工作台</div>
           <ul data-grid="6">
-            <li data-span="3"><a href="/review-drafts">草稿审核</a></li>
-            <li data-span="3"><a href="/review-images">图片审核</a></li>
-            <li data-span="3"><a href="/review-tags">标签审核</a></li>
-            <li data-span="3"><a href="/review-downloads">资源审核</a></li>
+            <li data-span="6"><a href="/review.html?type=draft">草稿审核</a></li>
+            <li data-span="6"><a href="/review.html?type=image">图片审核</a></li>
+            <li data-span="6"><a href="/review.html?type=tag">标签审核</a></li>
+            <li data-span="6"><a href="/review.html?type=download">资源审核</a></li>
           </ul>
         </div>
         <div class="sidebar-section">
