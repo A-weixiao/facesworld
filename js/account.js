@@ -132,6 +132,90 @@
       });
     }
     window.dispatchEvent(new CustomEvent('authchange', { detail: { user: currentUser } }));
+    maybeShowEmailReminder();
+  }
+
+  // ---------- 未绑定邮箱的进站提示 ----------
+  //
+  // 后端已按注册时长分级（_lib/email-penalty.js），这里只负责提示。
+  // 提示条每 24 小时最多出现一次，用户可手动关闭，避免每次刷新都弹。
+  //
+  // 分级文案与后端保持一致：
+  //   stage 1（>7 天）  禁发言
+  //   stage 2（>30 天） 加禁编辑
+  //   stage 3（>90 天） 等同封禁
+  const EMAIL_REMIND_KEY = 'fw-email-remind-at';
+  const EMAIL_REMIND_INTERVAL = 24 * 60 * 60 * 1000;
+
+  function maybeShowEmailReminder() {
+    if (!currentUser) return;
+    if (currentUser.email) return; // 已绑定
+    if (currentUser.is_owner) return; // 站长不提示
+
+    const stage = Number(currentUser.emailPenaltyStage) || 0;
+    if (stage <= 0) return; // 还在宽限期内，不打扰
+
+    // 免打扰：同一浏览器 24 小时内不再提示
+    try {
+      const last = Number(localStorage.getItem(EMAIL_REMIND_KEY)) || 0;
+      if (Date.now() - last < EMAIL_REMIND_INTERVAL) return;
+    } catch (e) {}
+
+    // 只在自己的用户页提示（那里有绑定入口），其他页面提示会打断阅读。
+    // 用户页路径形如 /users/<uid>。
+    const isUserPage = /^\/users\//.test(location.pathname);
+    if (!isUserPage) {
+      // 非用户页给一条可跳转的顶部提示条，不阻断操作
+      renderEmailBanner(stage);
+      return;
+    }
+    renderEmailBanner(stage);
+  }
+
+  function renderEmailBanner(stage) {
+    if (document.getElementById('fwEmailBanner')) return;
+
+    const MSG = {
+      1: '你还没有绑定邮箱。注册已超过 7 天，发言功能已暂停。',
+      2: '你还没有绑定邮箱。注册已超过 30 天，编辑与评分功能已暂停。',
+      3: '你还没有绑定邮箱。注册已超过 90 天，内容操作已全部暂停。',
+    };
+    const text = MSG[stage] || MSG[1];
+
+    const banner = document.createElement('div');
+    banner.id = 'fwEmailBanner';
+    const uid = currentUser.id != null ? currentUser.id : '';
+    banner.innerHTML =
+      '<div style="position:fixed;left:0;right:0;bottom:0;z-index:9000;' +
+      'background:var(--bg-nav);border-top:1px solid #c08030;' +
+      'padding:10px 16px;display:flex;align-items:center;gap:12px;' +
+      'font-size:.85rem;color:var(--text-primary);box-shadow:0 -2px 12px rgba(0,0,0,.3);">' +
+      '<span style="flex:1;">' +
+      window.fw.esc(text) +
+      '</span>' +
+      '<a href="/users/' +
+      encodeURIComponent(String(uid)) +
+      '" style="white-space:nowrap;padding:4px 12px;background:#c08030;color:#fff;' +
+      'border-radius:4px;text-decoration:none;font-size:.82rem;">去绑定</a>' +
+      '<button type="button" id="fwEmailBannerClose" style="background:none;border:none;' +
+      'color:var(--text-muted);cursor:pointer;font-size:1.1rem;line-height:1;padding:0 4px;">×</button>' +
+      '</div>';
+
+    document.body.appendChild(banner);
+
+    function dismiss() {
+      banner.remove();
+      try {
+        localStorage.setItem(EMAIL_REMIND_KEY, String(Date.now()));
+      } catch (e) {}
+    }
+
+    const btn = document.getElementById('fwEmailBannerClose');
+    if (btn) btn.addEventListener('click', dismiss);
+
+    // 点了"去绑定"也记一次，避免到页面后又被提示
+    const link = banner.querySelector('a[href^="/users/"]');
+    if (link) link.addEventListener('click', dismiss);
   }
 
   // 读取未读消息数并显示于账号区。全局暴露 fw.refreshUnreadBadge()，

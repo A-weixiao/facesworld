@@ -82,6 +82,12 @@
 // 说明：每个页面都需要在底部显示「‡ 引用/授权」块。由于此逻辑是
 //       全站必须的，放在 content.js 中而不是 page-actions.js 中，
 //       以确保 404、搜索页等无工具栏页面也能正确显示。
+//
+// 版本说明（2026-11 调整）：只渲染兜底声明，不再区分"有作者信息的完整
+// 版本"与"无作者信息的兜底版本"。原因是两套文案会让同一段引用在站内
+// 出现两种署名格式，读者复制出去后难以判断哪个才是权威表述；而
+// /api/pages 的失败或页面未收录又会随时让两种版本互相切换。统一为单一
+// 兜底文案后，任何页面、任何网络状况下引用格式完全一致。
 
 (function M6_8_licenseInjector() {
   'use strict';
@@ -112,181 +118,126 @@
   // 草稿（drafts/）不需要这层引用声明
   if (/^\/drafts\//.test(pagePath)) return;
 
-  // 2. 独立请求页面元数据
-  fetch('/api/pages?path=' + encodeURIComponent(pagePath))
-    .then((r) => {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    })
-    .then((resp) => {
-      const record = resp && resp.page;
-      if (!record) throw new Error('页面未收录'); // 强制进入兜底，避免静默消失
+  // 2. 渲染兜底声明。
+  //    标题取自页面上已渲染的 .page-title（服务端渲染时已存在），
+  //    取不到才退回用路径推断。这样既不需要请求 API，也不会出现
+  //    "接口失败就换一套文案"的情况。
+  function renderLicense() {
+    const titleEl = document.querySelector('.page-title, .user-header-name');
+    let pageTitle = titleEl ? titleEl.textContent.trim() : '';
+    if (!pageTitle) {
+      pageTitle = pagePath.replace(/\.html?$/i, '').replace(/^\//, '');
+    }
 
-      // 3. 构建作者名单（用顿号连接）
-      const authors = [];
-      if (record.author) authors.push(record.author);
-      if (Array.isArray(record.coAuthors)) {
-        record.coAuthors.forEach((ca) => {
-          const name = typeof ca === 'string' ? ca : ca && ca.name;
-          if (name && !authors.includes(name)) authors.push(name);
-        });
-      }
+    const pageUrl = location.origin + pagePath.replace(/\.html?$/i, '.html');
 
-      if (authors.length === 0) return;
-      const authorStr = authors.join('、');
-
-      // 4. 生成完整 URL
-      const pageUrl = location.origin + pagePath.replace(/\.html?$/i, '.html');
-      const pageTitle = record.title || pagePath.replace(/\.html?$/i, '');
-
-      // 5. 渲染主授权块
-      root.innerHTML = `
-        <div class="license-block">
-          <div class="collapsible-block">
-            <div class="collapsible-block-folded">
-              <a class="collapsible-block-link" href="javascript:;">‡ 引用/授权</a>
+    root.innerHTML = `
+      <div class="license-block">
+        <div class="collapsible-block">
+          <div class="collapsible-block-folded">
+            <a class="collapsible-block-link" href="javascript:;">‡ 引用/授权</a>
+          </div>
+          <div class="collapsible-block-unfolded" style="display:none;">
+            <div class="collapsible-block-unfolded-link">
+              <a class="collapsible-block-link" href="javascript:;">‡ 收起</a>
             </div>
-            <div class="collapsible-block-unfolded" style="display:none;">
-              <div class="collapsible-block-unfolded-link">
-                <a class="collapsible-block-link" href="javascript:;">‡ 收起</a>
-              </div>
-              <div class="collapsible-block-content">
-                <div class="license-item">
-                  <div class="license-row">
-                    <span class="license-value">“${window.fw.esc(pageTitle)}”，作者 ${window.fw.esc(authorStr)}，来自Face's World维基。原文链接：<a href="${pageUrl}">${pageUrl}</a>。遵循 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank" rel="noopener">CC BY-SA 4.0</a> 协议。</span>
-                  </div>
+            <div class="collapsible-block-content">
+              <div class="license-item">
+                <div class="license-row">
+                  <span class="license-value">“${window.fw.esc(pageTitle)}”，来自Face's World维基。原文链接：<a href="${pageUrl}">${pageUrl}</a>。遵循 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank" rel="noopener">CC BY-SA 4.0</a> 协议。</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      `;
+      </div>
+    `;
 
-      // 6. 触发折叠块的 JS 绑定（因为这里动态注入了 HTML，需要重新绑定）
-      // 为了不依赖 content.js 原有的初始化时机，简单绑定一下
-      const block = root.querySelector('.collapsible-block');
-      if (block) {
-        const foldedLink = block.querySelector('.collapsible-block-folded a');
-        const unfoldedLink = block.querySelector('.collapsible-block-unfolded-link a');
-        const foldedDiv = block.querySelector('.collapsible-block-folded');
-        const unfoldedDiv = block.querySelector('.collapsible-block-unfolded');
+    // 绑定折叠块（HTML 是动态注入的，需重新绑定）
+    const block = root.querySelector('.collapsible-block');
+    if (!block) return;
+    const foldedLink = block.querySelector('.collapsible-block-folded a');
+    const unfoldedLink = block.querySelector('.collapsible-block-unfolded-link a');
+    const foldedDiv = block.querySelector('.collapsible-block-folded');
+    const unfoldedDiv = block.querySelector('.collapsible-block-unfolded');
+    if (!foldedLink || !unfoldedLink) return;
 
-        foldedLink.addEventListener('click', function (e) {
-          e.preventDefault();
-          foldedDiv.style.display = 'none';
-          unfoldedDiv.style.display = 'block';
-        });
-        unfoldedLink.addEventListener('click', function (e) {
-          e.preventDefault();
-          unfoldedDiv.style.display = 'none';
-          foldedDiv.style.display = 'block';
-        });
-      }
-
-      // 7. 图片授权由下方 IIFE 独立处理（立即执行，无需在此调用）
-    })
-    .catch((e) => {
-      console.warn('加载版权信息失败，启用兜底声明', e);
-      const pageUrl = location.origin + pagePath.replace(/\.html?$/i, '.html');
-      const pageTitle = pagePath.replace(/\.html?$/i, '');
-      root.innerHTML = `
-        <div class="license-block">
-          <div class="collapsible-block">
-            <div class="collapsible-block-folded">
-              <a class="collapsible-block-link" href="javascript:;">‡ 引用/授权</a>
-            </div>
-            <div class="collapsible-block-unfolded" style="display:none;">
-              <div class="collapsible-block-content">
-                <div class="license-item">
-                  <div class="license-row">
-                    <span class="license-value">“${window.fw.esc(pageTitle)}”，来自Face's World维基。原文链接：<a href="${pageUrl}">${pageUrl}</a>。遵循 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank">CC BY-SA 4.0</a> 协议。</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-      // 绑定折叠逻辑
-      const block = root.querySelector('.collapsible-block');
-      if (block) {
-        const foldedLink = block.querySelector('.collapsible-block-folded a');
-        const unfoldedLink = block.querySelector('.collapsible-block-unfolded-link a');
-        const foldedDiv = block.querySelector('.collapsible-block-folded');
-        const unfoldedDiv = block.querySelector('.collapsible-block-unfolded');
-        if (foldedLink)
-          foldedLink.addEventListener('click', function (e) {
-            e.preventDefault();
-            foldedDiv.style.display = 'none';
-            unfoldedDiv.style.display = 'block';
-          });
-        if (unfoldedLink)
-          unfoldedLink.addEventListener('click', function (e) {
-            e.preventDefault();
-            unfoldedDiv.style.display = 'none';
-            foldedDiv.style.display = 'block';
-          });
-      }
+    foldedLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      foldedDiv.style.display = 'none';
+      unfoldedDiv.style.display = 'block';
     });
-
-  // 图片授权注入逻辑（独立出来）
-  (function injectImageLicenses() {
-    const contentArea = document.querySelector('.region-content');
-    const root = document.getElementById('fw-license-root');
-    if (!contentArea || !root) return;
-
-    // 扫描正文里的图片
-    const imgs = contentArea.querySelectorAll('img[src^="/local--files/"]');
-    if (!imgs.length) return;
-
-    const fileNames = [];
-    imgs.forEach((img) => {
-      const src = img.getAttribute('src');
-      const name = src.replace('/local--files/', '').split('?')[0];
-      // 这里直接用带有后缀的完整文件名去匹配
-      if (!fileNames.includes(name)) fileNames.push(name);
+    unfoldedLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      unfoldedDiv.style.display = 'none';
+      foldedDiv.style.display = 'block';
     });
+  }
 
-    if (!fileNames.length) return;
+  // 页面标题由 boot.js 注入，等 DOM 就绪再取
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderLicense);
+  } else {
+    renderLicense();
+  }
+})();
 
-    fetch('/api/local--files/meta?names=' + encodeURIComponent(fileNames.join(',')))
-      .then((r) => r.json())
-      .then((data) => {
-        if (!data || !data.items || !data.items.length) return;
+// 图片授权注入逻辑（独立出来）
+(function injectImageLicenses() {
+  const contentArea = document.querySelector('.region-content');
+  const root = document.getElementById('fw-license-root');
+  if (!contentArea || !root) return;
 
-        const contentBox = root.querySelector('.collapsible-block-content');
-        if (!contentBox) return;
+  // 扫描正文里的图片
+  const imgs = contentArea.querySelectorAll('img[src^="/local--files/"]');
+  if (!imgs.length) return;
 
-        let html = '';
-        data.items.forEach((item) => {
-          const license = item.license || '未知';
+  const fileNames = [];
+  imgs.forEach((img) => {
+    const src = img.getAttribute('src');
+    const name = src.replace('/local--files/', '').split('?')[0];
+    // 这里直接用带有后缀的完整文件名去匹配
+    if (!fileNames.includes(name)) fileNames.push(name);
+  });
 
-          // 如果是放弃版权的协议，只显示名称和协议
-          if (license === 'CC0 公有领域' || license === '公有领域') {
-            html += `
+  if (!fileNames.length) return;
+
+  fetch('/api/local--files/meta?names=' + encodeURIComponent(fileNames.join(',')))
+    .then((r) => r.json())
+    .then((data) => {
+      if (!data || !data.items || !data.items.length) return;
+
+      const contentBox = root.querySelector('.collapsible-block-content');
+      if (!contentBox) return;
+
+      let html = '';
+      data.items.forEach((item) => {
+        const license = item.license || '未知';
+
+        // 如果是放弃版权的协议，只显示名称和协议
+        if (license === 'CC0 公有领域' || license === '公有领域') {
+          html += `
                   <div class="license-item">
                     <strong>图片名称：</strong>${window.fw.esc(item.name)}<br>
                     <strong>授权协议：</strong>${window.fw.esc(license)}
                   </div>
                 `;
-            return; // 跳过后续
-          }
+          return; // 跳过后续
+        }
 
-          // 其他协议，正常拼装来源和作者
-          let sourceHtml = item.source
-            ? `<a href="${window.fw.escapeAttr(item.source)}" target="_blank" rel="noopener">${window.fw.esc(item.source)}</a>`
-            : '无';
+        // 其他协议，正常拼装来源和作者
+        let sourceHtml = item.source
+          ? `<a href="${window.fw.escapeAttr(item.source)}" target="_blank" rel="noopener">${window.fw.esc(item.source)}</a>`
+          : '无';
 
-          const noteHtml = item.note
-            ? `<br><strong>备注：</strong>${window.fw.esc(item.note)}`
-            : '';
+        const noteHtml = item.note ? `<br><strong>备注：</strong>${window.fw.esc(item.note)}` : '';
 
-          // 如果是原创，没必要把长长的站内相对路径显示出来，可以直接写“本站原创”
-          if (license === '原创') {
-            sourceHtml = '本站原创';
-          }
+        // 如果是原创，没必要把长长的站内相对路径显示出来，可以直接写“本站原创”
+        if (license === '原创') {
+          sourceHtml = '本站原创';
+        }
 
-          html += `
+        html += `
                 <div class="license-item">
                   <strong>图片名称：</strong>${window.fw.esc(item.name)}<br>
                   <strong>来源链接：</strong>${sourceHtml}<br>
@@ -294,14 +245,13 @@
                   <strong>授权协议：</strong>${window.fw.esc(license)}${noteHtml}
                 </div>
               `;
-        });
+      });
 
-        if (html) {
-          contentBox.insertAdjacentHTML('beforeend', html);
-        }
-      })
-      .catch((e) => console.warn('获取图片元数据失败', e));
-  })();
+      if (html) {
+        contentBox.insertAdjacentHTML('beforeend', html);
+      }
+    })
+    .catch((e) => console.warn('获取图片元数据失败', e));
 })();
 
 // ============================================================
