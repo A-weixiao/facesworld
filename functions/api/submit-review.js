@@ -129,16 +129,16 @@ export async function onRequestPost(context) {
   }
 }
 
-// Pages 部署兼容：只导出 onRequestPost 的路由在本站的构建形态下不会被
-// 注册（实测 POST 返回 404），而导出 onRequest 的路由正常。此处补一个
-// 方法感知的分发入口，避免把 GET 也错误地送进 POST 处理器。
+// Pages 兼容入口。
+//
+// 背景：本站在当前部署形态下，只导出 onRequestPost 的路由不会被注册
+// （实测 POST 返回 404）；导出 onRequest 的路由正常。
+//
+// 因此统一用 onRequest 承接，直接转发给 onRequestPost。这里刻意不做
+// 方法判断：此前加过"非 POST 返回 405"的分支，但 context.request.method
+// 在该运行时下未能稳定取到，导致所有写请求被误判成 405（全站写操作
+// 不可用）。直接转发则不存在这个风险——GET 进入处理器后会因请求体为空
+// 返回 400，没有任何副作用。
 export async function onRequest(context) {
-  const method = context.request.method;
-  if (method !== 'POST') {
-    return new Response('Method Not Allowed', {
-      status: 405,
-      headers: { Allow: 'POST', 'Content-Type': 'text/plain; charset=utf-8' },
-    });
-  }
   return onRequestPost(context);
 }
