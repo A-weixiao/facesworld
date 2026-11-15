@@ -236,8 +236,9 @@
       payload.theme = themeSelect.value;
     }
 
-    // 目标站仅在站长可见时提交。服务端会再次校验 is_owner。
-    if (type === 'page' && targetSelect && !targetSelect.hidden) {
+    // 直接提交目标站。如果普通用户看不到这个控件，targetSelect 的值可能是空或 main。
+    // 服务端会严格校验 is_owner 权限。
+    if (type === 'page' && targetSelect) {
       payload.target = targetSelect.value || 'main';
     }
 
