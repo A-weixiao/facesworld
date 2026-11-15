@@ -50,8 +50,11 @@
     }
 
     (async function init() {
+      // 未登录或页面未注入 targetUserId 时不要去请求，
+      // 否则会发出 /api/follow?targetId=undefined 并拿到 400。
+      if (targetUserId == null || targetUserId === '' || targetUserId === 'undefined') return;
       try {
-        const r = await fetch('/api/follow?targetId=' + targetUserId, {
+        const r = await fetch('/api/follow?targetId=' + encodeURIComponent(targetUserId), {
           credentials: 'same-origin',
         });
         const d = await r.json();

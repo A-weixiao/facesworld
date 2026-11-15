@@ -18,6 +18,31 @@ const VALID_PURPOSES = { register: 1, login: 1, bind: 1 };
 export async function onRequest(context) {
   const { request, env } = context;
 
+  // 整体兜底：未捕获异常会让 Pages 返回 1101（"Worker threw exception"），
+  // 前端只能看到"网络错误"，完全无法定位。这里统一转成 JSON 500，
+  // 并在日志里打出具体绑定缺失情况。
+  try {
+    return await handle(context);
+  } catch (e) {
+    console.error('[send-email-code] 未捕获异常:', (e && e.stack) || e);
+    // 把常见配置问题翻译成可读信息，便于自行排查
+    const missing = [];
+    if (!env.EMAIL_KV) missing.push('EMAIL_KV');
+    if (!env.RESEND_API_KEY) missing.push('RESEND_API_KEY');
+    if (!env.DB) missing.push('DB');
+    return json(
+      {
+        error: '验证码服务暂时不可用，请稍后重试',
+        detail: missing.length ? '缺少绑定: ' + missing.join(', ') : String(e && e.message),
+      },
+      500,
+    );
+  }
+}
+
+async function handle(context) {
+  const { request, env } = context;
+
   const cl = request.headers.get('content-length');
   if (cl && parseInt(cl, 10) > 10 * 1024) {
     return json({ error: '请求过大' }, 413);
@@ -52,9 +77,17 @@ export async function onRequest(context) {
   }
 
   // 3. 邮箱冷却：1 分钟内只能发一次（按用途分别冷却）
+  //
+  // EMAIL_KV 绑定缺失或不可用时，这里会抛异常。冷却检查属于保护措施，
+  // 不该因为它失效就拒绝服务——降级为"不冷却"，继续走后面的流程，
+  // 由 IP 限流兜底防刷。
   const cooldownKey = `cooldown:${purpose}:${email}`;
-  if (await env.EMAIL_KV.get(cooldownKey)) {
-    return json({ error: '发送过于频繁，请 1 分钟后再试' }, 429);
+  try {
+    if (await env.EMAIL_KV.get(cooldownKey)) {
+      return json({ error: '发送过于频繁，请 1 分钟后再试' }, 429);
+    }
+  } catch (e) {
+    console.warn('[send-email-code] KV 冷却检查失败，降级放行:', e && e.message);
   }
 
   // 4. 检查邮箱注册状态。
@@ -76,6 +109,13 @@ export async function onRequest(context) {
   const code = Math.floor(100000 + Math.random() * 900000).toString();
 
   // 6. 存入 KV：5 分钟过期。键里带 purpose，三种用途的验证码互不通用。
+  //
+  // 存验证码是必须成功的步骤——存不进去用户就永远验不过。这里显式检查
+  // 绑定是否存在，给出可读错误，而不是让异常冒泡成 1101。
+  if (!env.EMAIL_KV) {
+    console.error('[send-email-code] EMAIL_KV 绑定缺失');
+    return json({ error: '验证码服务未配置，请联系站长' }, 500);
+  }
   await env.EMAIL_KV.put(`code:${purpose}:${email}`, code, { expirationTtl: 300 });
   await env.EMAIL_KV.put(cooldownKey, '1', { expirationTtl: 60 });
 
@@ -124,9 +164,14 @@ export async function onRequest(context) {
     }
     return json({ success: true });
   } catch (e) {
-    // 发信失败，删掉验证码和冷却时间，允许用户重试
-    await env.EMAIL_KV.delete(`code:${purpose}:${email}`);
-    await env.EMAIL_KV.delete(cooldownKey);
+    // 发信失败，删掉验证码和冷却时间，允许用户重试。
+    // 清理本身也要保护——KV 不可用时 delete 会二次抛异常。
+    try {
+      await env.EMAIL_KV.delete(`code:${purpose}:${email}`);
+      await env.EMAIL_KV.delete(cooldownKey);
+    } catch (e2) {
+      console.warn('[send-email-code] 清理 KV 失败:', e2 && e2.message);
+    }
     const msg = e && e.name === 'AbortError' ? '发信服务超时' : e.message;
     console.error('[send-email-code] 发信失败:', msg);
     return json({ error: '验证码发送失败，请稍后重试' }, 500);
