@@ -21,6 +21,9 @@ export async function onRequestGet(context) {
         activeUserIds: [],
         activeUsernames: [],
         usernamesById: {},
+        // 用户名 → UID。用户主页链接统一用 UID（用户名可变，原号主
+        // 注销后可能被他人占用），前端渲染 @ 提及与作者链接需要这张表。
+        idsByUsername: {},
         avatars: {},
         owners: [],
         admins: [],
@@ -43,6 +46,7 @@ export async function onRequestGet(context) {
           roles.activeUserIds.push(u.id);
           roles.activeUsernames.push(u.username);
           roles.usernamesById[u.id] = u.username;
+          roles.idsByUsername[u.username] = u.id;
           if (u.avatar_url) {
             roles.avatars[u.username] = u.avatar_url;
             roles.avatarsById[u.id] = u.avatar_url;

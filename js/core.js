@@ -180,15 +180,14 @@
 
     // @ 提及。前导不能为字母、数字、@ 或 /，避免 email 与 URL 中的
     // @ 被误判。
+    // 链接用 UID：fw.userLink 查 roles.idsByUsername，查不到时退回
+    // 用户名路径，服务端会 301 到 UID。
     out = out.replace(/(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})/g, function (m, prefix, name) {
-      return (
-        prefix +
-        '<a class="mention" href="/users/' +
-        encodeURIComponent(name) +
-        '">@' +
-        name +
-        '</a>'
-      );
+      const href =
+        window.fw && window.fw.userLink
+          ? window.fw.userLink(name)
+          : '/users/' + encodeURIComponent(name);
+      return prefix + '<a class="mention" href="' + href + '">@' + name + '</a>';
     });
 
     // 还原代码段
@@ -410,7 +409,11 @@
     // 前导不能为 \w、@ 或 /，避免 email 与 URL 中的 @ 被误判。
     // 后续不能为 \w，避免 @user123abc 被截断为 @user123。
     src = src.replace(/(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})(?=[^\w]|$)/g, function (m, prefix, name) {
-      return prefix + '[@' + name + '](/users/' + encodeURIComponent(name) + ')';
+      const href =
+        window.fw && window.fw.userLink
+          ? window.fw.userLink(name)
+          : '/users/' + encodeURIComponent(name);
+      return prefix + '[@' + name + '](' + href + ')';
     });
 
     // 还原被保护的 Markdown 链接

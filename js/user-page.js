@@ -1125,10 +1125,12 @@
 
             if (r.ok && res.success) {
               close();
-              await fw.ui.alert('用户名已改为「' + res.username + '」\n\n页面将跳转到新地址。', {
+              // 主页地址是 /users/<uid>，改用户名不影响 URL，无需跳转，
+              // 原地刷新即可看到新名字。
+              await fw.ui.alert('用户名已改为「' + res.username + '」', {
                 type: 'success',
               });
-              location.href = '/users/' + encodeURIComponent(res.username);
+              location.reload();
               return;
             }
             errEl.textContent = (res && res.error) || '更改失败';

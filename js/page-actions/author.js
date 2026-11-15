@@ -189,7 +189,7 @@
             // 手动编辑 pages.json。此处不渲染移除按钮，以免误导。
             html += '</span>';
           } else {
-            html += `<span class="page-author-item"><a class="page-author-inner" href="/users/${encodeURIComponent(liveName)}">${innerContent}</a>`;
+            html += `<span class="page-author-item"><a class="page-author-inner" href="${esc(window.fw.userLink(a.id != null ? a.id : liveName))}">${innerContent}</a>`;
             if (!a.primary) {
               html += `<button type="button" class="page-author-remove" data-name="${esc(a.name)}"${a.id != null ? ' data-id="' + a.id + '"' : ''} title="移除共同创作者">−</button>`;
             }

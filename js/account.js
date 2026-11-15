@@ -102,11 +102,11 @@
 
       // 沙盒域名下用户主页位于主站，需使用绝对地址。
       // 主站域名由 fw.getDomain('') 提供。
+      // 链接用 UID（fw.userLink 会查 idsByUsername），不用用户名。
       const isSandbox = location.hostname.indexOf('sandbox.') === 0;
       const profileUrl =
         (isSandbox ? window.fw.getDomain('') : '') +
-        '/users/' +
-        encodeURIComponent(currentUser.username);
+        window.fw.userLink(currentUser.id != null ? currentUser.id : currentUser.username);
 
       accountArea.innerHTML =
         '<a href="' +
@@ -551,6 +551,7 @@
     activeUserIds: [],
     activeUsernames: [],
     usernamesById: {},
+    idsByUsername: {},
     avatars: {},
     owners: [],
     admins: [],
@@ -562,6 +563,33 @@
   };
   window.fw.rolesLoaded = false;
   window.fw.rolesLoadFailed = false;
+
+  // 生成用户主页链接。规范地址是 /users/<uid>——用户名可变，且原号主
+  // 注销后可能被他人占用，用用户名做链接会指向错误的人。
+  //
+  // 拿不到 UID 时（roles 未加载完，或该用户已注销）退回用户名，
+  // 服务端会把用户名路径 301 到 UID。
+  window.fw.userLink = function (arg) {
+    // 支持传 UID（数字）或用户名（字符串）
+    let uid = null;
+    if (typeof arg === 'number') {
+      uid = arg;
+    } else if (typeof arg === 'string') {
+      const r = window.fw.roles || {};
+      const map = r.idsByUsername || {};
+      uid = map[arg] != null ? map[arg] : null;
+    } else if (arg && typeof arg === 'object') {
+      if (arg.id != null) uid = arg.id;
+      else if (arg.username) {
+        const r = window.fw.roles || {};
+        const map = r.idsByUsername || {};
+        uid = map[arg.username] != null ? map[arg.username] : null;
+      }
+    }
+    if (uid != null) return '/users/' + encodeURIComponent(String(uid));
+    const name = typeof arg === 'string' ? arg : (arg && arg.username) || '';
+    return '/users/' + encodeURIComponent(name);
+  };
 
   window.fw.rolesReady = Promise.all([
     fetch('/api/bootstrap', { credentials: 'same-origin' })
@@ -594,6 +622,7 @@
           activeUserIds: r.activeUserIds || [],
           activeUsernames: r.activeUsernames || [],
           usernamesById: r.usernamesById || {},
+          idsByUsername: r.idsByUsername || {},
           avatars: r.avatars || {},
           owners: r.owners || [],
           admins: r.admins || [],

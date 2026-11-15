@@ -510,6 +510,24 @@ export async function onRequestGet(context) {
       });
     }
 
+    // 老链接兼容：用用户名访问时 301 跳到 UID 链接。
+    //
+    // 原因：用户名可变且可被他人重新占用。原号主注销后，新用户注册同名
+    // 账号会"继承"所有指向旧主页的链接，指向错误的人。UID 永不变，
+    // 因此统一用 UID 作为规范地址。
+    //
+    // 注意：只对用户名形态做跳转，数字路径本身就是规范地址。
+    if (numericId === null) {
+      const canonical = '/users/' + user.id;
+      const url = new URL(request.url);
+      if (url.pathname !== canonical) {
+        return new Response(null, {
+          status: 301,
+          headers: { Location: canonical + url.search },
+        });
+      }
+    }
+
     const viewer = await getUserFromRequest(request, env);
     const isSelf = !!(viewer && viewer.id === user.id);
 
