@@ -137,9 +137,16 @@
    * @param {string} hex   用户选的主色，如 '#c05050'
    * @param {number} mix   上色强度 0~1。0 = 完全不上色（保持原灰度），
    *                       1 = 完全采用用户颜色的饱和度。
+   * @param {boolean} [silent] 为 true 时不写入 localStorage（仅预览用）
    */
-  function applyCustomColor(hex, mix) {
+  function applyCustomColor(hex, mix, silent) {
     clearCustomColor();
+
+    // 板式优先：板式自带一套配色，任何情况下都不叠加自定义色。
+    // 这一步放在最前面，保证无论从哪个入口调用都受同一约束。
+    const theme = document.documentElement.getAttribute('data-theme');
+    if (theme && theme !== 'dark' && theme !== 'light') return false;
+
     const base = hexToRgb(hex);
     if (!base) return false;
 
@@ -165,26 +172,50 @@
     style.textContent = lines.join('\n');
     document.head.appendChild(style);
 
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ hex: hex, mix: strength }));
-    } catch (e) {}
+    if (!silent) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ hex: hex, mix: strength }));
+      } catch (e) {}
+    }
 
     return true;
   }
 
-  function restoreCustomColor() {
+  // 读取已保存的配置。enabled 为 false 时不恢复——开关默认关闭，
+  // 只有用户主动勾选过才会把 enabled 置为 true。
+  function readSaved() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return false;
+      if (!raw) return null;
       const obj = JSON.parse(raw);
-      if (!obj || !obj.hex) return false;
-      // 板式主题有自己的一套配色，不叠加自定义色
-      const theme = document.documentElement.getAttribute('data-theme');
-      if (theme && theme !== 'dark' && theme !== 'light') return false;
-      return applyCustomColor(obj.hex, obj.mix);
+      if (!obj || !obj.hex) return null;
+      return obj;
     } catch (e) {
-      return false;
+      return null;
     }
+  }
+
+  function restoreCustomColor() {
+    const obj = readSaved();
+    if (!obj) return false;
+    // 兼容旧数据：没有 enabled 字段时视为未启用，不自动套用
+    if (obj.enabled !== true) return false;
+    // 板式优先，applyCustomColor 内部也会再挡一次
+    const theme = document.documentElement.getAttribute('data-theme');
+    if (theme && theme !== 'dark' && theme !== 'light') return false;
+    return applyCustomColor(obj.hex, obj.mix);
+  }
+
+  // 开关打开时要标记 enabled，关闭时保留颜色但标记为未启用，
+  // 这样下次进入页面不会自动套用。
+  function setEnabled(on) {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const obj = raw ? JSON.parse(raw) : {};
+      if (!obj || !obj.hex) return;
+      obj.enabled = !!on;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+    } catch (e) {}
   }
 
   function resetCustomColor() {
@@ -199,15 +230,23 @@
     apply: applyCustomColor,
     reset: resetCustomColor,
     restore: restoreCustomColor,
+    setEnabled: setEnabled,
+    readSaved: readSaved,
     vars: COLOR_VARS,
   };
 
-  // 主题切换后需要按新主题的灰度重新计算
+  // 主题切换后按新主题的灰度重新计算。
+  // 切到板式时 applyCustomColor 会拒绝生效，等于自动让位给板式。
   window.addEventListener('fw-theme-change', function () {
-    setTimeout(restoreCustomColor, 60);
+    setTimeout(function () {
+      if (restoreCustomColor()) return;
+      // 板式下清掉残留的自定义色，避免板式被旧配色污染
+      const theme = document.documentElement.getAttribute('data-theme');
+      if (theme && theme !== 'dark' && theme !== 'light') clearCustomColor();
+    }, 60);
   });
 
-  // 页面加载时恢复（theme-init.js 已先设好 data-theme）
+  // 页面加载时恢复。只有用户之前明确启用过（enabled === true）才套用。
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', restoreCustomColor);
   } else {

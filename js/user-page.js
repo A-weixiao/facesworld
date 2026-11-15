@@ -557,26 +557,43 @@
     }
 
     // ---------- 明暗主题 ----------
+    //
+    // 只有明暗两档。板式（如 moonlight）优先于明暗：当前若是板式，
+    // 下拉框禁用并显示"跟随板式"，不提供切换，避免把板式覆盖成
+    // dark / light。
+    //
+    // 板式页面的 data-theme 由页面 HTML 直接写死（如
+    // theme-moonlight.html 的 data-theme="moonlight"），theme-init.js
+    // 遇到非 dark/light 的值时不读取 localStorage，所以板式天然优先。
 
     const themeSelect = el('usThemeMode');
     if (themeSelect) {
-      const current = document.documentElement.getAttribute('data-theme') || 'dark';
-      themeSelect.value = current;
-      themeSelect.addEventListener('change', async function () {
-        const next = themeSelect.value;
-        const prev = document.documentElement.getAttribute('data-theme') || 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        try {
-          localStorage.setItem('theme', next);
-        } catch (e) {}
-        // 通知已加载的页面（如板式展示页）主题已变
-        window.dispatchEvent(new CustomEvent('fw-theme-change', { detail: { theme: next } }));
-        themeSelect.blur();
-        // 明暗由 theme-init.js 从 localStorage 读取，不写库
-        if (window.fw && fw.ui && fw.ui.toast) {
-          fw.ui.toast(prev === next ? '主题未变化' : '主题已切换');
-        }
-      });
+      const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+      const isBoard = currentTheme !== 'dark' && currentTheme !== 'light';
+
+      if (isBoard) {
+        // 板式优先：不提供明暗切换
+        themeSelect.disabled = true;
+        themeSelect.innerHTML = '<option value="">跟随板式</option>';
+        themeSelect.value = '';
+      } else {
+        themeSelect.value = currentTheme;
+        themeSelect.addEventListener('change', function () {
+          const next = themeSelect.value;
+          if (next !== 'dark' && next !== 'light') return;
+          document.documentElement.setAttribute('data-theme', next);
+          try {
+            localStorage.setItem('theme', next);
+          } catch (e) {}
+          // 通知其他模块（如板式展示页、自定义颜色）主题已变
+          window.dispatchEvent(new CustomEvent('fw-theme-change', { detail: { theme: next } }));
+          themeSelect.blur();
+          // 明暗由 theme-init.js 从 localStorage 读取，不写库
+          if (window.fw && fw.ui && fw.ui.toast) {
+            fw.ui.toast(next === 'light' ? '已切换到亮色' : '已切换到暗色');
+          }
+        });
+      }
     }
 
     // ---------- 绑定邮箱 ----------
@@ -675,6 +692,11 @@
     }
 
     // ---------- 自定义颜色主题（实验性） ----------
+    //
+    // 默认关闭且默认收起。只有用户主动勾选"启用"才展开取色器并生效。
+    // 已保存过自定义色时不自动恢复展开，避免一进设置页就被面板占满；
+    // 但若之前已启用，custom-color.js 会在页面加载时自动恢复配色，
+    // 此处只把开关状态同步为"已启用"。
 
     const colorToggle = el('usCustomColorToggle');
     const colorPanel = el('usCustomColorPanel');
@@ -684,7 +706,6 @@
     let colorPicker = null;
 
     if (colorToggle && colorPanel && colorRoot && window.fw.createColorPicker) {
-      // 已有自定义色时，开关默认打开并展开面板
       let saved = null;
       try {
         const raw = localStorage.getItem('fw-custom-accent');
@@ -693,36 +714,52 @@
 
       colorPicker = window.fw.createColorPicker(colorRoot, {
         onChange: function (hex, mix) {
-          // 实时预览：拖动时立刻生效，不用点"应用"
-          if (window.fw.customColor) window.fw.customColor.apply(hex, mix);
+          // 实时预览。silent=true 表示只是拖动预览，不落盘——
+          // 是否持久化由开关状态决定，避免"没启用却被记住"。
+          if (window.fw.customColor) {
+            window.fw.customColor.apply(hex, mix, !colorToggle.checked);
+          }
         },
       });
 
+      // 面板始终收起，未勾选前不显示
+      colorPanel.hidden = true;
+
       if (saved && saved.hex) {
-        colorToggle.checked = true;
-        colorPanel.hidden = false;
+        // 之前保存过颜色：开关状态取决于当时是否启用，面板保持收起
+        colorToggle.checked = saved.enabled === true;
         colorPicker.setColor(saved.hex, saved.mix);
       } else {
+        colorToggle.checked = false;
         colorPicker.setColor('#c05050', 0.6);
       }
 
       colorToggle.addEventListener('change', function () {
-        colorPanel.hidden = !colorToggle.checked;
-        if (!colorToggle.checked && window.fw.customColor) {
+        const on = colorToggle.checked;
+        colorPanel.hidden = !on;
+        if (!window.fw.customColor) return;
+
+        if (!on) {
+          // 关闭：立即撤掉配色，并标记为未启用（保留颜色值）
           window.fw.customColor.reset();
-        } else if (colorToggle.checked && colorPicker) {
-          const c = colorPicker.getColor();
-          if (window.fw.customColor) window.fw.customColor.apply(c.hex, c.mix);
+          return;
         }
+
+        // 打开：套用当前取色器颜色，并持久化为已启用
+        const c = colorPicker.getColor();
+        window.fw.customColor.apply(c.hex, c.mix);
+        window.fw.customColor.setEnabled(true);
       });
 
       if (colorApply) {
         colorApply.addEventListener('click', function () {
           const c = colorPicker.getColor();
           if (window.fw.customColor && window.fw.customColor.apply(c.hex, c.mix)) {
+            // 点"应用"视为明确启用，持久化后下次进站自动套用
+            window.fw.customColor.setEnabled(true);
             fw.ui.alert('已应用自定义颜色。', { type: 'success' });
           } else {
-            fw.ui.alert('应用失败，请换一个颜色试试。', { type: 'error' });
+            fw.ui.alert('应用失败。板式主题自带配色，无法叠加自定义颜色。', { type: 'error' });
           }
         });
       }

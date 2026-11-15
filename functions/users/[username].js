@@ -282,7 +282,6 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
             <select class="settings-select" id="usThemeMode">
               <option value="dark">暗色</option>
               <option value="light">亮色</option>
-              <option value="moonlight">海上生明月</option>
             </select>
           </div>
           <div class="settings-row">

@@ -184,7 +184,9 @@
   let themeTransitionTimer = null;
 
   function applyTheme(theme) {
-    if (theme !== 'light' && theme !== 'dark' && theme !== 'moonlight') return;
+    // 只接受明暗两档。板式（如 moonlight）不由用户切换，由页面自身
+    // 在 HTML 上写死 data-theme，优先级高于明暗偏好。
+    if (theme !== 'light' && theme !== 'dark') return;
     if (html.getAttribute('data-theme') === theme) return;
 
     // .theme-transitioning 使所有元素的颜色、边框、阴影在 350ms 内
