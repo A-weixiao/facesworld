@@ -9,12 +9,8 @@
 // 注销后用户名可被新用户重新注册；旧页面的作者不会指向新用户
 // （id 不同）。
 
-import {
-  json, requireLogin, readJsonBody, hashPassword, makeClearCookie
-} from '../_lib/auth.js';
-import {
-  getInstallationToken, getFileMeta, deleteFile
-} from '../_lib/github.js';
+import { json, requireLogin, readJsonBody, hashPassword, makeClearCookie } from '../_lib/auth.js';
+import { getInstallationToken, getFileMeta, deleteFile } from '../_lib/github.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
 
 export async function onRequestPost(context) {
@@ -37,33 +33,45 @@ export async function onRequestPost(context) {
   if (!password) return json({ error: '请输入密码' }, 400);
 
   const row = await env.DB.prepare(
-    'SELECT password_hash, password_salt, avatar_url, is_owner, ban_until FROM users WHERE id = ?'
-  ).bind(user.id).first();
+    'SELECT password_hash, password_salt, avatar_url, is_owner, ban_until FROM users WHERE id = ?',
+  )
+    .bind(user.id)
+    .first();
   if (!row) return json({ error: '用户不存在' }, 404);
 
   // 封禁期间不允许注销
   const banUntil = Number(row.ban_until) || 0;
   if (banUntil > Date.now()) {
-    return json({
-      error: '账号处于封禁期，暂时无法注销。请等待封禁解除后再试。'
-    }, 403);
+    return json(
+      {
+        error: '账号处于封禁期，暂时无法注销。请等待封禁解除后再试。',
+      },
+      403,
+    );
   }
 
   // 现任站长不允许直接注销
   if (row.is_owner) {
-    return json({
-      error: '现任站长不能注销账号。请先到任一用户页面使用「接替站长身份」，把站长身份交给他人后再注销。'
-    }, 400);
+    return json(
+      {
+        error:
+          '现任站长不能注销账号。请先到任一用户页面使用「接替站长身份」，把站长身份交给他人后再注销。',
+      },
+      400,
+    );
   }
 
   // 兜底：is_owner 被异常置 0 时，若站点已无任何站长则拒绝
   const ownerCount = await env.DB.prepare(
-    'SELECT COUNT(*) AS c FROM users WHERE is_owner = 1'
+    'SELECT COUNT(*) AS c FROM users WHERE is_owner = 1',
   ).first();
   if (!ownerCount || ownerCount.c === 0) {
-    return json({
-      error: '当前站点没有其他站长，无法注销此账号。请先任命一位站长。'
-    }, 400);
+    return json(
+      {
+        error: '当前站点没有其他站长，无法注销此账号。请先任命一位站长。',
+      },
+      400,
+    );
   }
 
   const hash = await hashPassword(password, row.password_salt);
@@ -76,7 +84,7 @@ export async function onRequestPost(context) {
   try {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
-      env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id)
+      env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
     ]);
   } catch (e) {
     return json({ error: '注销失败：' + e.message }, 500);
@@ -88,8 +96,10 @@ export async function onRequestPost(context) {
       // 仅接受 avatars/user-{id}.{ext} 格式，拒绝任何包含 .. 的路径
       const clean = avatarUrl.replace(/^\//, '').split('?')[0];
       const expectedPrefix = 'avatars/user-' + user.id + '.';
-      if (clean.indexOf(expectedPrefix) === 0 &&
-          /^avatars\/user-\d+\.(png|jpe?g|gif|webp)$/i.test(clean)) {
+      if (
+        clean.indexOf(expectedPrefix) === 0 &&
+        /^avatars\/user-\d+\.(png|jpe?g|gif|webp)$/i.test(clean)
+      ) {
         const token = await getInstallationToken(env);
         const meta = await getFileMeta(token, clean);
         if (meta) {
@@ -101,9 +111,5 @@ export async function onRequestPost(context) {
     }
   }
 
-  return json(
-    { success: true },
-    200,
-    { 'Set-Cookie': makeClearCookie('sid', env) }
-  );
+  return json({ success: true }, 200, { 'Set-Cookie': makeClearCookie('sid', env) });
 }

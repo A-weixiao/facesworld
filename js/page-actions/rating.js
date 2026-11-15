@@ -4,7 +4,7 @@
 // 说明：草稿页无评分按钮，初始化时整体跳过评分部分，
 //       反向链接部分仍初始化
 
-(function() {
+(function () {
   'use strict';
   window.fw = window.fw || {};
   window.fw.pageActions = window.fw.pageActions || {};
@@ -36,7 +36,10 @@
     let ratersOpen = false;
 
     function renderRate() {
-      if (!rateData) { rateScoreEl.textContent = '…'; return; }
+      if (!rateData) {
+        rateScoreEl.textContent = '…';
+        return;
+      }
 
       const s = Number(rateData.score) || 0;
       const count = Number(rateData.count) || 0;
@@ -67,29 +70,38 @@
         return;
       }
 
-      rateRatersBox.innerHTML = raters.map(function(r) {
-        let cls, display;
-        if (r.rating === 1)       { cls = 'up';      display = '+1'; }
-        else if (r.rating === -1) { cls = 'down';    display = '-1'; }
-        else                      { cls = 'neutral'; display = '✕';  }
+      rateRatersBox.innerHTML = raters
+        .map(function (r) {
+          let cls, display;
+          if (r.rating === 1) {
+            cls = 'up';
+            display = '+1';
+          } else if (r.rating === -1) {
+            cls = 'down';
+            display = '-1';
+          } else {
+            cls = 'neutral';
+            display = '✕';
+          }
 
-        let nameHtml;
-        if (r.username && typeof window.fw.displayName === 'function') {
-          nameHtml = window.fw.displayName(r.username, r.userId);
-        } else if (r.username) {
-          nameHtml = esc(r.username);
-        } else {
-          nameHtml = '<span class="deleted-user">de-registered</span>';
-        }
-        return `<div class="rate-rater"><span class="rate-rater-name">${nameHtml}</span><span class="rate-rater-score ${cls}">${display}</span></div>`;
-      }).join('');
+          let nameHtml;
+          if (r.username && typeof window.fw.displayName === 'function') {
+            nameHtml = window.fw.displayName(r.username, r.userId);
+          } else if (r.username) {
+            nameHtml = esc(r.username);
+          } else {
+            nameHtml = '<span class="deleted-user">de-registered</span>';
+          }
+          return `<div class="rate-rater"><span class="rate-rater-name">${nameHtml}</span><span class="rate-rater-score ${cls}">${display}</span></div>`;
+        })
+        .join('');
     }
 
     async function loadRateData() {
       rateScoreEl.textContent = '…';
       try {
         const r = await fetch('/api/page-ratings?path=' + encodeURIComponent(pagePath), {
-          credentials: 'same-origin'
+          credentials: 'same-origin',
         });
         const d = await r.json();
         if (r.ok) {
@@ -104,10 +116,13 @@
       }
     }
 
-    rateBtn.addEventListener('click', function() {
+    rateBtn.addEventListener('click', function () {
       const willOpen = ratePanel.hidden;
       closeAllBlocks('paRatePanel');
-      if (!willOpen) { ratePanel.hidden = true; return; }
+      if (!willOpen) {
+        ratePanel.hidden = true;
+        return;
+      }
       ratePanel.hidden = false;
       if (!rateLoaded) loadRateData();
       else renderRate();
@@ -115,19 +130,22 @@
 
     function submitRating(rating) {
       const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-      if (!cu) { if (window.fw.openAuth) window.fw.openAuth('login'); return; }
+      if (!cu) {
+        if (window.fw.openAuth) window.fw.openAuth('login');
+        return;
+      }
 
       // 已选中同一评分时点击视为取消（发送 null）。
       // 未选中时发送对应值（1 / 0 / -1 均为有效评分）。
-      const send = (rateData && rateData.myRating === rating) ? null : rating;
+      const send = rateData && rateData.myRating === rating ? null : rating;
 
-      (async function() {
+      (async function () {
         try {
           const r = await fetch('/api/page-ratings', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: pagePath, rating: send })
+            body: JSON.stringify({ path: pagePath, rating: send }),
           });
           const data = await r.json();
           if (r.ok) {
@@ -135,7 +153,7 @@
               score: data.score,
               count: data.count,
               myRating: data.myRating,
-              raters: data.raters
+              raters: data.raters,
             };
             rateLoaded = true;
             renderRate();
@@ -148,17 +166,22 @@
       })();
     }
 
-    rateUpBtn.addEventListener('click', function() { submitRating(1); });
-    rateDownBtn.addEventListener('click', function() { submitRating(-1); });
-    rateNoneBtn.addEventListener('click', function() { submitRating(0); });
+    rateUpBtn.addEventListener('click', function () {
+      submitRating(1);
+    });
+    rateDownBtn.addEventListener('click', function () {
+      submitRating(-1);
+    });
+    rateNoneBtn.addEventListener('click', function () {
+      submitRating(0);
+    });
 
-    rateRatersToggle.addEventListener('click', function() {
+    rateRatersToggle.addEventListener('click', function () {
       ratersOpen = !ratersOpen;
       rateRatersBox.hidden = !ratersOpen;
 
       const n = rateData && Array.isArray(rateData.raters) ? rateData.raters.length : 0;
-      rateRatersToggle.textContent =
-        (ratersOpen ? '−' : '+') + ' 为此页评分的人（' + n + '）';
+      rateRatersToggle.textContent = (ratersOpen ? '−' : '+') + ' 为此页评分的人（' + n + '）';
 
       if (ratersOpen) renderRate();
     });
@@ -173,34 +196,40 @@
         const head = '<div class="backlinks-title">反向链接（' + links.length + '）</div>';
 
         if (!links.length) {
-          backlinksPanel.innerHTML = head +
-            '<div class="backlinks-empty">暂无页面链接到本页</div>';
+          backlinksPanel.innerHTML = head + '<div class="backlinks-empty">暂无页面链接到本页</div>';
           return;
         }
 
-        backlinksPanel.innerHTML = head +
+        backlinksPanel.innerHTML =
+          head +
           '<ul class="backlinks-list">' +
-            links.map(function(l) {
+          links
+            .map(function (l) {
               const p = String(l.path || '').replace(/^\//, '');
               const title = fw.util.stripHtml(l.title || p);
               let authorHtml = '';
               if (l.authorDeleted) {
                 authorHtml = '<span class="backlink-author deleted-user">de-registered</span>';
               } else if (l.author) {
-                const nameHtml = (typeof window.fw.displayName === 'function')
-                  ? window.fw.displayName(l.author, l.authorId)
-                  : esc(l.author);
+                const nameHtml =
+                  typeof window.fw.displayName === 'function'
+                    ? window.fw.displayName(l.author, l.authorId)
+                    : esc(l.author);
                 authorHtml = '<span class="backlink-author">' + nameHtml + '</span>';
               }
               return `<li><a href="/${esc(p)}"><span class="backlink-title">${esc(title)}</span>${authorHtml}</a></li>`;
-            }).join('') +
+            })
+            .join('') +
           '</ul>';
       }
 
-      backlinksBtn.addEventListener('click', function() {
+      backlinksBtn.addEventListener('click', function () {
         const willOpen = backlinksPanel.hidden;
         closeAllBlocks('paBacklinksPanel');
-        if (!willOpen) { backlinksPanel.hidden = true; return; }
+        if (!willOpen) {
+          backlinksPanel.hidden = true;
+          return;
+        }
         backlinksPanel.hidden = false;
         if (backlinksLoaded) return;
 
@@ -208,14 +237,14 @@
           '<div class="backlinks-title">反向链接</div>' +
           '<div class="backlinks-loading">正在加载…</div>';
 
-        (async function() {
+        (async function () {
           try {
             const res = await window.fw.fetchWithFallback(
               '/api/backlinks?path=' + encodeURIComponent(pagePath),
-              '/json/backlinks.json'
+              '/json/backlinks.json',
             );
             if (!res.ok) throw new Error('加载失败');
-            
+
             let links = [];
             if (res.isFallback) {
               // 镜像文件是一个 Object，key 为页面 path
@@ -224,13 +253,15 @@
             } else {
               links = res.data.backlinks || [];
             }
-            
+
             renderBacklinks(links);
             backlinksLoaded = true;
           } catch (e) {
             backlinksPanel.innerHTML =
               '<div class="backlinks-title">反向链接</div>' +
-              '<div class="backlinks-error">加载失败：' + esc(e.message) + '</div>';
+              '<div class="backlinks-error">加载失败：' +
+              esc(e.message) +
+              '</div>';
           }
         })();
       });

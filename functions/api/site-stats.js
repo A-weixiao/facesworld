@@ -17,14 +17,14 @@ export async function onRequestGet(context) {
     const usersRow = await env.DB.prepare('SELECT COUNT(*) AS c FROM users').first();
     const commentsRow = await env.DB.prepare('SELECT COUNT(*) AS c FROM forum_comments').first();
     const themesRow = await env.DB.prepare(
-      "SELECT COUNT(*) AS c FROM pages WHERE tags LIKE '%\"板式\"%'"
+      'SELECT COUNT(*) AS c FROM pages WHERE tags LIKE \'%"板式"%\'',
     ).first();
 
     return {
       pages: (pagesRow && pagesRow.c) || 0,
       users: (usersRow && usersRow.c) || 0,
       comments: (commentsRow && commentsRow.c) || 0,
-      themes: (themesRow && themesRow.c) || 0
+      themes: (themesRow && themesRow.c) || 0,
     };
   });
 }

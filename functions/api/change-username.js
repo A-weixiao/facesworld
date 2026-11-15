@@ -6,9 +6,7 @@
 // pages / drafts / forum_comments 中的 author 字段降级为历史快照，
 // 不参与显示判断。
 
-import {
-  json, requireLogin, readJsonBody, hashPassword, validateUsername
-} from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody, hashPassword, validateUsername } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
 
 export async function onRequestPost(context) {
@@ -43,9 +41,9 @@ export async function onRequestPost(context) {
   if (uErr) return json({ error: uErr }, 400);
 
   try {
-    const row = await env.DB.prepare(
-      'SELECT password_hash, password_salt FROM users WHERE id = ?'
-    ).bind(user.id).first();
+    const row = await env.DB.prepare('SELECT password_hash, password_salt FROM users WHERE id = ?')
+      .bind(user.id)
+      .first();
     if (!row) return json({ error: '用户不存在' }, 404);
 
     const hash = await hashPassword(password, row.password_salt);
@@ -53,19 +51,19 @@ export async function onRequestPost(context) {
       return json({ error: '密码错误' }, 401);
     }
 
-    const taken = await env.DB.prepare(
-      'SELECT id FROM users WHERE username = ?'
-    ).bind(newUsername).first();
+    const taken = await env.DB.prepare('SELECT id FROM users WHERE username = ?')
+      .bind(newUsername)
+      .first();
     if (taken) return json({ error: '新用户名已被占用' }, 409);
 
-    await env.DB.prepare(
-      'UPDATE users SET username = ? WHERE id = ?'
-    ).bind(newUsername, user.id).run();
+    await env.DB.prepare('UPDATE users SET username = ? WHERE id = ?')
+      .bind(newUsername, user.id)
+      .run();
 
     return json({
       success: true,
       username: newUsername,
-      message: '改名成功。'
+      message: '改名成功。',
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

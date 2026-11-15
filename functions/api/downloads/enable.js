@@ -22,17 +22,23 @@ export async function onRequestPost(context) {
 
   try {
     if (action === 'enable') {
-      const dl = await env.DB.prepare("SELECT version FROM downloads WHERE id = ? AND plugin_type = 'internal'").bind(dlId).first();
+      const dl = await env.DB.prepare(
+        "SELECT version FROM downloads WHERE id = ? AND plugin_type = 'internal'",
+      )
+        .bind(dlId)
+        .first();
       if (!dl) return json({ error: '资源不存在或不是站内插件' }, 404);
 
       await env.DB.prepare(
-        "INSERT OR REPLACE INTO user_plugins (user_id, download_id, current_version, enabled_at) " +
-        "VALUES (?, ?, ?, ?)"
-      ).bind(user.id, dlId, dl.version, Date.now()).run();
+        'INSERT OR REPLACE INTO user_plugins (user_id, download_id, current_version, enabled_at) ' +
+          'VALUES (?, ?, ?, ?)',
+      )
+        .bind(user.id, dlId, dl.version, Date.now())
+        .run();
     } else {
-      await env.DB.prepare(
-        "DELETE FROM user_plugins WHERE user_id = ? AND download_id = ?"
-      ).bind(user.id, dlId).run();
+      await env.DB.prepare('DELETE FROM user_plugins WHERE user_id = ? AND download_id = ?')
+        .bind(user.id, dlId)
+        .run();
     }
 
     return json({ success: true });

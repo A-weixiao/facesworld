@@ -10,7 +10,7 @@
 //   设置面板（仅本人）
 //   管理面板（管理员 / 站长查看他人时）
 
-(function() {
+(function () {
   'use strict';
 
   const fw = window.fw || {};
@@ -22,7 +22,9 @@
   const targetUserId = data.userId;
   let tabSize = data.tabSize || 2;
 
-  function el(id) { return document.getElementById(id); }
+  function el(id) {
+    return document.getElementById(id);
+  }
 
   // ============================================================
   // 关注按钮
@@ -50,13 +52,15 @@
     (async function init() {
       try {
         const r = await fetch('/api/follow?targetId=' + targetUserId, {
-          credentials: 'same-origin'
+          credentials: 'same-origin',
         });
         const d = await r.json();
         if (!r.ok || !d) return;
         isFollowing = !!d.isFollowing;
         render(d.followerCount || 0);
-      } catch (e) { /* 静默 */ }
+      } catch (e) {
+        /* 静默 */
+      }
     })();
 
     btn.addEventListener('click', async function () {
@@ -77,8 +81,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             targetId: targetUserId,
-            action: next ? 'follow' : 'unfollow'
-          })
+            action: next ? 'follow' : 'unfollow',
+          }),
         });
         const d = await r.json();
         if (r.ok && d.success) {
@@ -104,12 +108,14 @@
 
   const tabs = document.querySelectorAll('.user-tab');
   const panes = document.querySelectorAll('.user-pane');
-  tabs.forEach(function(tab) {
-    tab.addEventListener('click', function() {
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
       const key = this.getAttribute('data-tab');
-      tabs.forEach(function(t) { t.classList.remove('active'); });
+      tabs.forEach(function (t) {
+        t.classList.remove('active');
+      });
       this.classList.add('active');
-      panes.forEach(function(p) {
+      panes.forEach(function (p) {
         if (p.getAttribute('data-pane') === key) {
           p.hidden = false;
           p.classList.add('active');
@@ -144,7 +150,9 @@
     let loaded = false;
     let messages = [];
 
-    function esc(s) { return window.fw.esc(s); }
+    function esc(s) {
+      return window.fw.esc(s);
+    }
 
     function updateBadge(n) {
       if (badge) {
@@ -166,34 +174,49 @@
         return;
       }
 
-      listEl.innerHTML = messages.map(function(m) {
-        // silent = 1 表示用户已关闭该类型通知，不显示未读红竖条
-        const isUnread = !m.read_at && !m.silent;
+      listEl.innerHTML = messages
+        .map(function (m) {
+          // silent = 1 表示用户已关闭该类型通知，不显示未读红竖条
+          const isUnread = !m.read_at && !m.silent;
 
-        let senderName;
-        if (m.from_username) {
-          senderName = (typeof window.fw.displayName === 'function')
-            ? window.fw.displayName(m.from_username, m.from_user_id)
-            : esc(m.from_username);
-        } else {
-          senderName = '<span class="msg-sender-system">系统</span>';
-        }
+          let senderName;
+          if (m.from_username) {
+            senderName =
+              typeof window.fw.displayName === 'function'
+                ? window.fw.displayName(m.from_username, m.from_user_id)
+                : esc(m.from_username);
+          } else {
+            senderName = '<span class="msg-sender-system">系统</span>';
+          }
 
-        // 预览文本：剥离 HTML 标签后压缩空白并截断
-        const flat = String(m.content || '')
-          .replace(/<[^>]*>/g, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-        const preview = flat.length > 60 ? flat.slice(0, 60) + '…' : flat;
+          // 预览文本：剥离 HTML 标签后压缩空白并截断
+          const flat = String(m.content || '')
+            .replace(/<[^>]*>/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          const preview = flat.length > 60 ? flat.slice(0, 60) + '…' : flat;
 
-        return '<div class="msg-item' + (isUnread ? ' msg-unread' : '') + '" ' +
-          'data-id="' + esc(m.id) + '">' +
-          '<span class="msg-sender">' + senderName + '</span>' +
-          '<span class="msg-preview">' + esc(preview) + '</span>' +
-          '<span class="msg-time">' + esc(fw.util.formatTime(m.created_at)) + '</span>' +
-          '<div class="msg-detail" hidden></div>' +
-        '</div>';
-      }).join('');
+          return (
+            '<div class="msg-item' +
+            (isUnread ? ' msg-unread' : '') +
+            '" ' +
+            'data-id="' +
+            esc(m.id) +
+            '">' +
+            '<span class="msg-sender">' +
+            senderName +
+            '</span>' +
+            '<span class="msg-preview">' +
+            esc(preview) +
+            '</span>' +
+            '<span class="msg-time">' +
+            esc(fw.util.formatTime(m.created_at)) +
+            '</span>' +
+            '<div class="msg-detail" hidden></div>' +
+            '</div>'
+          );
+        })
+        .join('');
     }
 
     async function fetchMessages() {
@@ -210,12 +233,13 @@
         renderList();
         loaded = true;
       } catch (e) {
-        listEl.innerHTML = '<div class="user-messages-empty">网络错误：' + esc(e.message) + '</div>';
+        listEl.innerHTML =
+          '<div class="user-messages-empty">网络错误：' + esc(e.message) + '</div>';
       }
     }
 
     // 点击展开 / 折叠。点击详情内的链接或在详情中选中文字时不折叠。
-    listEl.addEventListener('click', async function(e) {
+    listEl.addEventListener('click', async function (e) {
       const item = e.target.closest && e.target.closest('.msg-item');
       if (!item) return;
 
@@ -228,7 +252,9 @@
 
       const id = item.getAttribute('data-id');
       if (!id) return;
-      const m = messages.find(function(x) { return x.id === id; });
+      const m = messages.find(function (x) {
+        return x.id === id;
+      });
       if (!m) return;
 
       const detailEl = item.querySelector('.msg-detail');
@@ -241,9 +267,10 @@
 
       item.classList.add('msg-expanded');
       detailEl.hidden = false;
-      detailEl.innerHTML = (typeof window.fw.renderMarkdown === 'function')
-        ? window.fw.renderMarkdown(m.content)
-        : esc(m.content).replace(/\n/g, '<br>');
+      detailEl.innerHTML =
+        typeof window.fw.renderMarkdown === 'function'
+          ? window.fw.renderMarkdown(m.content)
+          : esc(m.content).replace(/\n/g, '<br>');
 
       if (!m.read_at) {
         try {
@@ -251,7 +278,7 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: id })
+            body: JSON.stringify({ id: id }),
           });
           const res = await r.json();
           if (res && res.success) {
@@ -265,7 +292,7 @@
       }
     });
 
-    tab.addEventListener('click', function() {
+    tab.addEventListener('click', function () {
       if (!loaded) fetchMessages();
     });
 
@@ -307,11 +334,11 @@
 
     const avatarBtn = el('usEditAvatar');
     if (avatarBtn) {
-      avatarBtn.addEventListener('click', function() {
+      avatarBtn.addEventListener('click', function () {
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = 'image/*';
-        input.addEventListener('change', function() {
+        input.addEventListener('change', function () {
           const file = input.files && input.files[0];
           if (!file) return;
           if (file.size > 5 * 1024 * 1024) {
@@ -319,9 +346,9 @@
             return;
           }
           const reader = new FileReader();
-          reader.onload = function() {
+          reader.onload = function () {
             const img = new Image();
-            img.onload = async function() {
+            img.onload = async function () {
               // 居中裁剪为 256×256。短边为裁剪边长。
               const size = Math.min(img.width, img.height);
               const sx = (img.width - size) / 2;
@@ -341,7 +368,7 @@
                   method: 'POST',
                   credentials: 'same-origin',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ avatar: dataUrl })
+                  body: JSON.stringify({ avatar: dataUrl }),
                 });
                 const res = await r.json();
 
@@ -349,10 +376,9 @@
                   location.reload();
                   return;
                 }
-                await fw.ui.alert(
-                  '上传失败：' + ((res && res.error) || '未知错误'),
-                  { type: 'error' }
-                );
+                await fw.ui.alert('上传失败：' + ((res && res.error) || '未知错误'), {
+                  type: 'error',
+                });
               } catch (e) {
                 await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
               }
@@ -360,7 +386,9 @@
               avatarBtn.disabled = false;
               avatarBtn.textContent = '更改头像';
             };
-            img.onerror = function() { fw.ui.alert('图片格式无法解析', { type: 'error' }); };
+            img.onerror = function () {
+              fw.ui.alert('图片格式无法解析', { type: 'error' });
+            };
             img.src = reader.result;
           };
           reader.readAsDataURL(file);
@@ -394,10 +422,7 @@
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
         if (line.trim() === '') continue;
-        const escaped = line
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;');
+        const escaped = line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         out.push('<p>' + escaped + '</p>');
       }
       return out.join('\n');
@@ -411,9 +436,7 @@
         .replace(/<\/p>/gi, '\n')
         .replace(/<\/div>/gi, '\n')
         .replace(/<\/li>/gi, '\n');
-      return (tmp.textContent || tmp.innerText || '')
-        .replace(/\n{2,}/g, '\n')
-        .trim();
+      return (tmp.textContent || tmp.innerText || '').replace(/\n{2,}/g, '\n').trim();
     }
 
     function setMode(mode) {
@@ -431,7 +454,7 @@
     }
 
     if (bioBtn && bioEditor) {
-      bioBtn.addEventListener('click', function() {
+      bioBtn.addEventListener('click', function () {
         const rawBio = data.bio || '';
         const rawCss = data.bio_css || '';
 
@@ -456,22 +479,22 @@
         bioBtn.disabled = true;
         bioBtn.textContent = '编辑中…';
 
-        setTimeout(function() {
+        setTimeout(function () {
           (hasHtml ? bioHtml : bioTextarea).focus();
         }, 50);
       });
 
-      bioAdvancedToggle.addEventListener('click', function() {
+      bioAdvancedToggle.addEventListener('click', function () {
         setMode(bioAdvanced.hidden ? 'advanced' : 'basic');
       });
 
-      bioCancel.addEventListener('click', function() {
+      bioCancel.addEventListener('click', function () {
         bioEditor.hidden = true;
         bioBtn.disabled = false;
         bioBtn.textContent = '更改个人简介';
       });
 
-      bioSave.addEventListener('click', async function() {
+      bioSave.addEventListener('click', async function () {
         let bioValue, cssValue;
 
         if (bioAdvanced.hidden) {
@@ -499,7 +522,7 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ bio: bioValue, bio_css: cssValue })
+            body: JSON.stringify({ bio: bioValue, bio_css: cssValue }),
           });
           const res = await r.json();
 
@@ -507,10 +530,7 @@
             location.reload();
             return;
           }
-          await fw.ui.alert(
-            '保存失败：' + ((res && res.error) || '未知错误'),
-            { type: 'error' }
-          );
+          await fw.ui.alert('保存失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
         } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
         }
@@ -524,14 +544,14 @@
 
     const changeUsernameBtn = el('usChangeUsername');
     if (changeUsernameBtn) {
-      changeUsernameBtn.addEventListener('click', function() {
+      changeUsernameBtn.addEventListener('click', function () {
         openChangeUsernameModal();
       });
     }
 
     const changePasswordBtn = el('usChangePassword');
     if (changePasswordBtn) {
-      changePasswordBtn.addEventListener('click', function() {
+      changePasswordBtn.addEventListener('click', function () {
         openChangePasswordModal();
       });
     }
@@ -541,7 +561,7 @@
     const tabSizeSelect = el('usTabSize');
     if (tabSizeSelect) {
       tabSizeSelect.value = String(tabSize);
-      tabSizeSelect.addEventListener('change', async function() {
+      tabSizeSelect.addEventListener('change', async function () {
         const newSize = Number(tabSizeSelect.value);
         const oldValue = tabSize;
         tabSizeSelect.disabled = true;
@@ -551,7 +571,7 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tabSize: newSize })
+            body: JSON.stringify({ tabSize: newSize }),
           });
           const res = await r.json();
 
@@ -562,10 +582,7 @@
             }
           } else {
             tabSizeSelect.value = String(oldValue);
-            fw.ui.alert(
-              '保存失败：' + ((res && res.error) || '未知错误'),
-              { type: 'error' }
-            );
+            fw.ui.alert('保存失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
           }
         } catch (e) {
           tabSizeSelect.value = String(oldValue);
@@ -591,7 +608,7 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ showFrame: newVal })
+            body: JSON.stringify({ showFrame: newVal }),
           });
           const res = await r.json();
 
@@ -621,7 +638,7 @@
       if (!selectEl) return;
       selectEl.value = data[key] ? '1' : '0';
 
-      selectEl.addEventListener('change', async function() {
+      selectEl.addEventListener('change', async function () {
         const newVal = selectEl.value === '1';
         const oldVal = selectEl.value;
         selectEl.disabled = true;
@@ -634,7 +651,7 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(payload),
           });
           const res = await r.json();
 
@@ -642,10 +659,7 @@
             data[key] = newVal;
           } else {
             selectEl.value = oldVal;
-            fw.ui.alert(
-              '保存失败：' + ((res && res.error) || '未知错误'),
-              { type: 'error' }
-            );
+            fw.ui.alert('保存失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
           }
         } catch (e) {
           selectEl.value = oldVal;
@@ -656,8 +670,8 @@
       });
     }
 
-    bindNotifySelect('usNotifyLike',    'notifyLike',    'notifyLike');
-    bindNotifySelect('usNotifyReply',   'notifyReply',   'notifyReply');
+    bindNotifySelect('usNotifyLike', 'notifyLike', 'notifyLike');
+    bindNotifySelect('usNotifyReply', 'notifyReply', 'notifyReply');
     bindNotifySelect('usNotifyMention', 'notifyMention', 'notifyMention');
 
     // ---------- 重建反链（仅站长） ----------
@@ -666,12 +680,12 @@
 
     const rebuildBtn = el('usRebuildBacklinks');
     if (rebuildBtn) {
-      rebuildBtn.addEventListener('click', async function() {
+      rebuildBtn.addEventListener('click', async function () {
         const ok = await fw.ui.confirm(
           '重建反链会扫描所有页面 HTML，可能需要几秒到几十秒。\n\n' +
-          '用于修复：手动改 GitHub 上的 HTML 后反链没更新。\n\n' +
-          '确定继续？',
-          { title: '重建反链', type: 'warn' }
+            '用于修复：手动改 GitHub 上的 HTML 后反链没更新。\n\n' +
+            '确定继续？',
+          { title: '重建反链', type: 'warn' },
         );
         if (!ok) return;
 
@@ -684,21 +698,22 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: 'backlinks' })
+            body: JSON.stringify({ type: 'backlinks' }),
           });
           const res = await r.json();
           if (r.ok && res.success) {
             await fw.ui.alert(
               '反链重建完成。\n\n' +
-              '扫描页面：' + (res.pageCount || 0) + ' 个\n' +
-              '目标页面：' + (res.targetCount || 0) + ' 个',
-              { type: 'success' }
+                '扫描页面：' +
+                (res.pageCount || 0) +
+                ' 个\n' +
+                '目标页面：' +
+                (res.targetCount || 0) +
+                ' 个',
+              { type: 'success' },
             );
           } else {
-            await fw.ui.alert(
-              '重建失败：' + ((res && res.error) || '未知错误'),
-              { type: 'error' }
-            );
+            await fw.ui.alert('重建失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
           }
         } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
@@ -713,8 +728,8 @@
 
     const logoutBtn = el('usLogout');
     if (logoutBtn) {
-      logoutBtn.addEventListener('click', async function() {
-        if (!await fw.ui.confirm('确定退出登录？', { type: 'warn' })) return;
+      logoutBtn.addEventListener('click', async function () {
+        if (!(await fw.ui.confirm('确定退出登录？', { type: 'warn' }))) return;
         try {
           await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
           location.href = '/';
@@ -731,35 +746,31 @@
 
     const deleteAccountBtn = el('usDeleteAccount');
     if (deleteAccountBtn) {
-      deleteAccountBtn.addEventListener('click', async function() {
+      deleteAccountBtn.addEventListener('click', async function () {
+        if (
+          !(await fw.ui.confirm('你的账号将被永久删除。此操作不可撤销。\n\n确定继续？', {
+            title: '注销账号',
+            type: 'danger',
+          }))
+        )
+          return;
 
-        if (!await fw.ui.confirm(
-          '你的账号将被永久删除。此操作不可撤销。\n\n确定继续？',
-          { title: '注销账号', type: 'danger' }
-        )) return;
-
-        const usernameInput = await fw.ui.prompt(
-          '请输入你的用户名以确认：\n\n    ' + username,
-          {
-            title: '第二次确认',
-            type: 'warn',
-            placeholder: username,
-            validate: function(v) {
-              if (String(v).trim() !== username) return '用户名不匹配';
-              return null;
-            }
-          }
-        );
+        const usernameInput = await fw.ui.prompt('请输入你的用户名以确认：\n\n    ' + username, {
+          title: '第二次确认',
+          type: 'warn',
+          placeholder: username,
+          validate: function (v) {
+            if (String(v).trim() !== username) return '用户名不匹配';
+            return null;
+          },
+        });
         if (usernameInput === null) return;
 
-        const password = await fw.ui.prompt(
-          '请输入你的账号密码：',
-          {
-            title: '最后一步',
-            type: 'danger',
-            password: true
-          }
-        );
+        const password = await fw.ui.prompt('请输入你的账号密码：', {
+          title: '最后一步',
+          type: 'danger',
+          password: true,
+        });
         if (password === null) return;
         if (!password) {
           await fw.ui.alert('密码不能为空，已取消。', { type: 'warn' });
@@ -774,19 +785,18 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: password })
+            body: JSON.stringify({ password: password }),
           });
           const res = await r.json();
 
           if (r.ok) {
             await fw.ui.alert('账号已注销。\n\n即将返回主页。', { type: 'success' });
-            setTimeout(function() { location.href = '/'; }, 1500);
+            setTimeout(function () {
+              location.href = '/';
+            }, 1500);
             return;
           }
-          await fw.ui.alert(
-            '注销失败：' + ((res && res.error) || '未知错误'),
-            { type: 'error' }
-          );
+          await fw.ui.alert('注销失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
         } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
         }
@@ -811,11 +821,13 @@
       const old = document.getElementById(opts.id);
       if (old) old.parentNode.removeChild(old);
 
-      const fieldsHtml = opts.fields.map(function(f) {
-        return `<div class="ui-modal-input-wrap">
+      const fieldsHtml = opts.fields
+        .map(function (f) {
+          return `<div class="ui-modal-input-wrap">
           <input type="${f.type || 'text'}" class="ui-modal-input" id="${f.id}" placeholder="${f.placeholder || ''}" autocomplete="${f.autocomplete || 'off'}">
         </div>`;
-      }).join('');
+        })
+        .join('');
 
       const overlay = document.createElement('div');
       overlay.className = 'ui-modal';
@@ -833,37 +845,44 @@
         </div>`;
 
       document.body.appendChild(overlay);
-      requestAnimationFrame(function() { overlay.classList.add('show'); });
+      requestAnimationFrame(function () {
+        overlay.classList.add('show');
+      });
 
       const errEl = overlay.querySelector('#' + opts.id + '-error');
       const cancelBtn = overlay.querySelector('#' + opts.id + '-cancel');
       const submitBtn = overlay.querySelector('#' + opts.id + '-submit');
-      const inputs = opts.fields.map(function(f) {
+      const inputs = opts.fields.map(function (f) {
         return overlay.querySelector('#' + f.id);
       });
 
-      setTimeout(function() { inputs[0].focus(); }, 60);
+      setTimeout(function () {
+        inputs[0].focus();
+      }, 60);
 
       function close() {
         overlay.classList.remove('show');
-        setTimeout(function() {
+        setTimeout(function () {
           if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
         }, 200);
       }
 
       cancelBtn.addEventListener('click', close);
-      overlay.addEventListener('click', function(e) {
+      overlay.addEventListener('click', function (e) {
         if (e.target === overlay) close();
       });
 
-      submitBtn.addEventListener('click', async function() {
+      submitBtn.addEventListener('click', async function () {
         const values = {};
-        opts.fields.forEach(function(f, i) {
+        opts.fields.forEach(function (f, i) {
           values[f.id] = inputs[i].value;
         });
 
         const err = opts.validate ? opts.validate(values) : null;
-        if (err) { errEl.textContent = err; return; }
+        if (err) {
+          errEl.textContent = err;
+          return;
+        }
 
         submitBtn.disabled = true;
         const oldText = submitBtn.textContent;
@@ -874,18 +893,20 @@
           await opts.onSubmit(values, { submitBtn, close, errEl });
         } catch (e) {
           // 调用方未捕获异常时在此显示，避免静默丢失
-          if (errEl) errEl.textContent = '出错了：' + (e && e.message || e);
+          if (errEl) errEl.textContent = '出错了：' + ((e && e.message) || e);
         } finally {
           submitBtn.disabled = false;
           submitBtn.textContent = oldText;
         }
       });
 
-      inputs.forEach(function(inp) {
-        inp.addEventListener('keydown', function(e) {
+      inputs.forEach(function (inp) {
+        inp.addEventListener('keydown', function (e) {
           if (e.key === 'Enter') submitBtn.click();
         });
-        inp.addEventListener('input', function() { errEl.textContent = ''; });
+        inp.addEventListener('input', function () {
+          errEl.textContent = '';
+        });
       });
     }
 
@@ -898,30 +919,34 @@
         submittingLabel: '更改中…',
         fields: [
           { id: 'cuNew', type: 'text', placeholder: '新用户名（3-20 字符）', autocomplete: 'off' },
-          { id: 'cuPwd', type: 'password', placeholder: '当前密码', autocomplete: 'current-password' }
+          {
+            id: 'cuPwd',
+            type: 'password',
+            placeholder: '当前密码',
+            autocomplete: 'current-password',
+          },
         ],
-        validate: function(v) {
+        validate: function (v) {
           if (!v.cuNew.trim()) return '请填写新用户名';
           if (!v.cuPwd) return '请输入密码';
           if (v.cuNew.trim() === username) return '新用户名和当前用户名相同';
           return null;
         },
-        onSubmit: async function(v, { close, errEl }) {
+        onSubmit: async function (v, { close, errEl }) {
           try {
             const r = await fetch('/api/change-username', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ newUsername: v.cuNew.trim(), password: v.cuPwd })
+              body: JSON.stringify({ newUsername: v.cuNew.trim(), password: v.cuPwd }),
             });
             const res = await r.json();
 
             if (r.ok && res.success) {
               close();
-              await fw.ui.alert(
-                '用户名已改为「' + res.username + '」\n\n页面将跳转到新地址。',
-                { type: 'success' }
-              );
+              await fw.ui.alert('用户名已改为「' + res.username + '」\n\n页面将跳转到新地址。', {
+                type: 'success',
+              });
               location.href = '/users/' + encodeURIComponent(res.username);
               return;
             }
@@ -929,7 +954,7 @@
           } catch (e) {
             errEl.textContent = '网络错误：' + e.message;
           }
-        }
+        },
       });
     }
 
@@ -940,11 +965,26 @@
         submitLabel: '确认更改',
         submittingLabel: '更改中…',
         fields: [
-          { id: 'cpOld', type: 'password', placeholder: '当前密码', autocomplete: 'current-password' },
-          { id: 'cpNew', type: 'password', placeholder: '新密码（至少 8 位）', autocomplete: 'new-password' },
-          { id: 'cpConfirm', type: 'password', placeholder: '再次输入新密码', autocomplete: 'new-password' }
+          {
+            id: 'cpOld',
+            type: 'password',
+            placeholder: '当前密码',
+            autocomplete: 'current-password',
+          },
+          {
+            id: 'cpNew',
+            type: 'password',
+            placeholder: '新密码（至少 8 位）',
+            autocomplete: 'new-password',
+          },
+          {
+            id: 'cpConfirm',
+            type: 'password',
+            placeholder: '再次输入新密码',
+            autocomplete: 'new-password',
+          },
         ],
-        validate: function(v) {
+        validate: function (v) {
           if (!v.cpOld) return '请输入当前密码';
           if (!v.cpNew) return '请输入新密码';
           if (v.cpNew.length < 8) return '密码至少需要 8 位';
@@ -952,13 +992,13 @@
           if (v.cpNew === v.cpOld) return '新密码不能和旧密码相同';
           return null;
         },
-        onSubmit: async function(v, { close, errEl }) {
+        onSubmit: async function (v, { close, errEl }) {
           try {
             const r = await fetch('/api/change-password', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ oldPassword: v.cpOld, newPassword: v.cpNew })
+              body: JSON.stringify({ oldPassword: v.cpOld, newPassword: v.cpNew }),
             });
             const res = await r.json();
 
@@ -971,7 +1011,7 @@
           } catch (e) {
             errEl.textContent = '网络错误：' + e.message;
           }
-        }
+        },
       });
     }
   }
@@ -1026,9 +1066,9 @@
       document.body.insertAdjacentHTML('beforeend', warnModalHtml);
     }
 
-    const warnModal  = document.getElementById('warnModal');
+    const warnModal = document.getElementById('warnModal');
     const warnReason = document.getElementById('warnReason');
-    const warnError  = document.getElementById('warnError');
+    const warnError = document.getElementById('warnError');
     const warnCancel = document.getElementById('warnCancel');
     const warnSubmit = document.getElementById('warnSubmit');
 
@@ -1042,7 +1082,9 @@
       }
       warnModal.hidden = false;
     }
-    function closeWarnModal() { warnModal.hidden = true; }
+    function closeWarnModal() {
+      warnModal.hidden = true;
+    }
 
     warnCancel.addEventListener('click', closeWarnModal);
     warnModal.addEventListener('click', function (e) {
@@ -1060,7 +1102,10 @@
 
     warnSubmit.addEventListener('click', async function () {
       const checked = warnModal.querySelector('input[name="warnLevel"]:checked');
-      if (!checked) { warnError.textContent = '请选择警告类型'; return; }
+      if (!checked) {
+        warnError.textContent = '请选择警告类型';
+        return;
+      }
 
       warnSubmit.disabled = true;
       warnSubmit.textContent = '发送中…';
@@ -1074,8 +1119,8 @@
           body: JSON.stringify({
             targetId: targetUserId,
             level: checked.value,
-            reason: warnReason.value.trim()
-          })
+            reason: warnReason.value.trim(),
+          }),
         });
         const res = await r.json();
         if (r.ok && res.success) {
@@ -1120,8 +1165,8 @@
       document.body.insertAdjacentHTML('beforeend', modalHtml);
     }
 
-    const punishModal  = document.getElementById('punishModal');
-    const punishTitle  = document.getElementById('punishTitle');
+    const punishModal = document.getElementById('punishModal');
+    const punishTitle = document.getElementById('punishTitle');
     const punishCancel = document.getElementById('punishCancel');
     let pendingPunish = null;
 
@@ -1145,11 +1190,11 @@
     }
 
     punishCancel.addEventListener('click', closePunishModal);
-    punishModal.addEventListener('click', function(e) {
+    punishModal.addEventListener('click', function (e) {
       if (e.target === punishModal) closePunishModal();
     });
-    punishModal.querySelectorAll('.punish-durations button').forEach(function(b) {
-      b.addEventListener('click', function() {
+    punishModal.querySelectorAll('.punish-durations button').forEach(function (b) {
+      b.addEventListener('click', function () {
         if (!pendingPunish) return;
         const raw = b.getAttribute('data-ms');
         const p = pendingPunish;
@@ -1157,7 +1202,12 @@
 
         if (raw === 'permanent') {
           // 永久封禁需双重确认
-          if (!confirm('永久封禁将无限期关闭该用户的所有写操作。\n\n只能通过站内申诉或邮件联系站长解除。\n\n确定继续？')) return;
+          if (
+            !confirm(
+              '永久封禁将无限期关闭该用户的所有写操作。\n\n只能通过站内申诉或邮件联系站长解除。\n\n确定继续？',
+            )
+          )
+            return;
           if (!confirm('最后确认：真的要对这个用户执行永久封禁吗？')) return;
           submitPunishment(p.btn, p.action, 0, true);
         } else {
@@ -1180,27 +1230,28 @@
             targetId: targetUserId,
             action: action,
             durationMs: durationMs || 0,
-            permanent: permanent === true
-          })
+            permanent: permanent === true,
+          }),
         });
         const res = await r.json();
 
         if (r.ok && res.success) {
           if (res.applied) {
-            const label = res.permanent ? '永久封禁' : ({
-              mute: '禁言', ban: '封禁',
-              unmute: '解除禁言', unban: '解除封禁'
-            }[action] || action);
+            const label = res.permanent
+              ? '永久封禁'
+              : {
+                  mute: '禁言',
+                  ban: '封禁',
+                  unmute: '解除禁言',
+                  unban: '解除封禁',
+                }[action] || action;
             await fw.ui.alert('已执行：' + label + '\n\n页面将刷新。', { type: 'success' });
             location.reload();
             return;
           }
           await fw.ui.alert(res.message || '已记录你的同意', { type: 'info' });
         } else {
-          await fw.ui.alert(
-            '失败：' + ((res && res.error) || '未知错误'),
-            { type: 'error' }
-          );
+          await fw.ui.alert('失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
         }
       } catch (e) {
         await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
@@ -1228,7 +1279,7 @@
 
       try {
         const r = await fetch('/api/warn-list?userId=' + targetUserId, {
-          credentials: 'same-origin'
+          credentials: 'same-origin',
         });
         const data = await r.json();
         if (!r.ok || !data) return;
@@ -1242,43 +1293,69 @@
         box.hidden = false;
 
         const parts = [];
-        if (stats.remind)     parts.push('提醒 ' + stats.remind);
-        if (stats.warn)       parts.push('警告 ' + stats.warn);
+        if (stats.remind) parts.push('提醒 ' + stats.remind);
+        if (stats.warn) parts.push('警告 ' + stats.warn);
         if (stats.severeWarn) parts.push('严重警告 ' + stats.severeWarn);
 
-        let html = '<div class="user-warn-summary">' +
+        let html =
+          '<div class="user-warn-summary">' +
           (parts.length ? parts.join(' · ') : '无未撤销处分') +
           '</div>';
 
         const recent = warnings.slice(0, 5);
         if (recent.length) {
-          html += '<ul class="user-warn-list">' + recent.map(function (w) {
-            const levelLabel = { remind: '提醒', warn: '警告', severe_warn: '严重警告' }[w.level] || w.level;
-            const levelCls = w.level === 'severe_warn' ? 'severe' : (w.level === 'warn' ? 'warn' : 'remind');
-            const dt = fw.util.formatTime(w.issuedAt);
-            const revoked = w.revokedAt ? '<span class="user-warn-revoked">（已撤销）</span>' : '';
-            let revokeBtn = '';
-            const cu = fw.getCurrentUser && fw.getCurrentUser();
-            const isOwner = cu && cu.is_owner === true;
-            if (!w.revokedAt && isOwner) {
-              revokeBtn = '<button type="button" class="user-warn-revoke-btn" data-id="' + w.id + '" title="撤销此警告">撤销</button>';
-            }
+          html +=
+            '<ul class="user-warn-list">' +
+            recent
+              .map(function (w) {
+                const levelLabel =
+                  { remind: '提醒', warn: '警告', severe_warn: '严重警告' }[w.level] || w.level;
+                const levelCls =
+                  w.level === 'severe_warn' ? 'severe' : w.level === 'warn' ? 'warn' : 'remind';
+                const dt = fw.util.formatTime(w.issuedAt);
+                const revoked = w.revokedAt
+                  ? '<span class="user-warn-revoked">（已撤销）</span>'
+                  : '';
+                let revokeBtn = '';
+                const cu = fw.getCurrentUser && fw.getCurrentUser();
+                const isOwner = cu && cu.is_owner === true;
+                if (!w.revokedAt && isOwner) {
+                  revokeBtn =
+                    '<button type="button" class="user-warn-revoke-btn" data-id="' +
+                    w.id +
+                    '" title="撤销此警告">撤销</button>';
+                }
 
-            return '<li class="user-warn-item ' + levelCls + (w.revokedAt ? ' is-revoked' : '') + '">' +
-              '<span class="user-warn-level ' + levelCls + '">' + levelLabel + '</span>' +
-              '<span class="user-warn-time">' + dt + '</span>' +
-              '<span class="user-warn-by">by ' + fw.esc(w.issuedByName || '管理员') + '</span>' +
-              revoked +
-              revokeBtn +
-              (w.reason ? '<div class="user-warn-reason">' + fw.esc(w.reason) + '</div>' : '') +
-            '</li>';
-          }).join('') + '</ul>';
+                return (
+                  '<li class="user-warn-item ' +
+                  levelCls +
+                  (w.revokedAt ? ' is-revoked' : '') +
+                  '">' +
+                  '<span class="user-warn-level ' +
+                  levelCls +
+                  '">' +
+                  levelLabel +
+                  '</span>' +
+                  '<span class="user-warn-time">' +
+                  dt +
+                  '</span>' +
+                  '<span class="user-warn-by">by ' +
+                  fw.esc(w.issuedByName || '管理员') +
+                  '</span>' +
+                  revoked +
+                  revokeBtn +
+                  (w.reason ? '<div class="user-warn-reason">' + fw.esc(w.reason) + '</div>' : '') +
+                  '</li>'
+                );
+              })
+              .join('') +
+            '</ul>';
         }
 
         list.innerHTML = html;
 
-        list.querySelectorAll('.user-warn-revoke-btn').forEach(function(btn) {
-          btn.addEventListener('click', async function() {
+        list.querySelectorAll('.user-warn-revoke-btn').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
             const warnId = Number(this.getAttribute('data-id'));
             if (!warnId) return;
 
@@ -1293,7 +1370,7 @@
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'revoke', id: warnId })
+                body: JSON.stringify({ action: 'revoke', id: warnId }),
               });
               const res = await resp.json();
               if (resp.ok && res.success) {
@@ -1319,10 +1396,11 @@
 
     const muteBtn = el('uaToggleMute');
     if (muteBtn) {
-      muteBtn.addEventListener('click', async function() {
+      muteBtn.addEventListener('click', async function () {
         const mode = muteBtn.getAttribute('data-mode');
         if (mode === 'unmute') {
-          if (!await fw.ui.confirm('确定解除「' + username + '」的禁言？', { type: 'warn' })) return;
+          if (!(await fw.ui.confirm('确定解除「' + username + '」的禁言？', { type: 'warn' })))
+            return;
           submitPunishment(muteBtn, 'unmute', 0);
         } else {
           openPunishModal(muteBtn, 'mute');
@@ -1332,10 +1410,11 @@
 
     const banBtn = el('uaToggleBan');
     if (banBtn) {
-      banBtn.addEventListener('click', async function() {
+      banBtn.addEventListener('click', async function () {
         const mode = banBtn.getAttribute('data-mode');
         if (mode === 'unban') {
-          if (!await fw.ui.confirm('确定解除「' + username + '」的封禁？', { type: 'warn' })) return;
+          if (!(await fw.ui.confirm('确定解除「' + username + '」的封禁？', { type: 'warn' })))
+            return;
           submitPunishment(banBtn, 'unban', 0);
         } else {
           openPunishModal(banBtn, 'ban');
@@ -1347,15 +1426,18 @@
 
     const adminToggle = el('uaToggleAdmin');
     if (adminToggle) {
-      adminToggle.addEventListener('click', async function() {
+      adminToggle.addEventListener('click', async function () {
         const mode = adminToggle.getAttribute('data-mode');
         const makeAdmin = mode === 'add';
-        if (!await fw.ui.confirm(
-          makeAdmin
-            ? '确定将「' + username + '」设为管理员？'
-            : '确定取消「' + username + '」的管理员权限？',
-          { type: 'warn' }
-        )) return;
+        if (
+          !(await fw.ui.confirm(
+            makeAdmin
+              ? '确定将「' + username + '」设为管理员？'
+              : '确定取消「' + username + '」的管理员权限？',
+            { type: 'warn' },
+          ))
+        )
+          return;
 
         adminToggle.disabled = true;
         const oldText = adminToggle.textContent;
@@ -1366,19 +1448,18 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username: username, admin: makeAdmin })
+            body: JSON.stringify({ username: username, admin: makeAdmin }),
           });
           const res = await r.json();
 
           if (r.ok) {
-            await fw.ui.alert('已' + (makeAdmin ? '设为管理员' : '取消管理员') + '。', { type: 'success' });
+            await fw.ui.alert('已' + (makeAdmin ? '设为管理员' : '取消管理员') + '。', {
+              type: 'success',
+            });
             location.reload();
             return;
           }
-          await fw.ui.alert(
-            '失败：' + ((res && res.error) || '未知错误'),
-            { type: 'error' }
-          );
+          await fw.ui.alert('失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
         } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
         }
@@ -1394,17 +1475,19 @@
 
     const trustToggle = el('uaToggleTrust');
     if (trustToggle) {
-      trustToggle.addEventListener('click', async function() {
+      trustToggle.addEventListener('click', async function () {
         const isCurrentlyTrusted = trustToggle.textContent.trim() === '不再信任此用户';
         const makeTrusted = !isCurrentlyTrusted;
 
         const ok = await fw.ui.confirm(
           makeTrusted
-            ? '确定信任「' + username + '」？\n\n' +
-              '该用户修改个人简介时可以绕过 HTML / CSS 白名单过滤。\n\n' +
-              '只应信任你完全信赖的人。'
+            ? '确定信任「' +
+                username +
+                '」？\n\n' +
+                '该用户修改个人简介时可以绕过 HTML / CSS 白名单过滤。\n\n' +
+                '只应信任你完全信赖的人。'
             : '确定取消信任「' + username + '」？',
-          { title: makeTrusted ? '信任此用户' : '不再信任此用户', type: 'warn' }
+          { title: makeTrusted ? '信任此用户' : '不再信任此用户', type: 'warn' },
         );
         if (!ok) return;
 
@@ -1419,23 +1502,20 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               targetId: targetUserId,
-              trusted: makeTrusted
-            })
+              trusted: makeTrusted,
+            }),
           });
           const res = await r.json();
 
           if (r.ok && res.success) {
             await fw.ui.alert(
               '已' + (makeTrusted ? '信任' : '取消信任') + '「' + username + '」。',
-              { type: 'success' }
+              { type: 'success' },
             );
             location.reload();
             return;
           }
-          await fw.ui.alert(
-            '失败：' + ((res && res.error) || '未知错误'),
-            { type: 'error' }
-          );
+          await fw.ui.alert('失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
         } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
         }
@@ -1452,35 +1532,41 @@
 
     const transferBtn = el('uaTransferOwner');
     if (transferBtn) {
-      transferBtn.addEventListener('click', async function() {
+      transferBtn.addEventListener('click', async function () {
+        if (
+          !(await fw.ui.confirm(
+            '你正在把「站长」身份转给用户：\n\n    ' +
+              username +
+              '\n\n' +
+              '接替后：\n' +
+              '  · 对方成为新站长\n' +
+              '  · 你降为「旧站长」（权限等同管理员）\n\n' +
+              '此操作不可逆，确定继续？',
+            { title: '接替站长身份', type: 'danger' },
+          ))
+        )
+          return;
 
-        if (!await fw.ui.confirm(
-          '你正在把「站长」身份转给用户：\n\n    ' + username + '\n\n' +
-          '接替后：\n' +
-          '  · 对方成为新站长\n' +
-          '  · 你降为「旧站长」（权限等同管理员）\n\n' +
-          '此操作不可逆，确定继续？',
-          { title: '接替站长身份', type: 'danger' }
-        )) return;
+        if (
+          !(await fw.ui.confirm(
+            '真的要把站长身份转给「' +
+              username +
+              '」？\n\n' +
+              '请认真考虑：接替后你无法通过任何界面把身份拿回来。',
+            { title: '再次确认', type: 'danger' },
+          ))
+        )
+          return;
 
-        if (!await fw.ui.confirm(
-          '真的要把站长身份转给「' + username + '」？\n\n' +
-          '请认真考虑：接替后你无法通过任何界面把身份拿回来。',
-          { title: '再次确认', type: 'danger' }
-        )) return;
-
-        const inputName = await fw.ui.prompt(
-          '请输入对方的用户名以确认：\n\n    ' + username,
-          {
-            title: '第三次确认',
-            type: 'danger',
-            placeholder: username,
-            validate: function(v) {
-              if (String(v).trim() !== username) return '用户名不匹配';
-              return null;
-            }
-          }
-        );
+        const inputName = await fw.ui.prompt('请输入对方的用户名以确认：\n\n    ' + username, {
+          title: '第三次确认',
+          type: 'danger',
+          placeholder: username,
+          validate: function (v) {
+            if (String(v).trim() !== username) return '用户名不匹配';
+            return null;
+          },
+        });
         if (inputName === null) return;
 
         const inputKeyword = await fw.ui.prompt(
@@ -1488,11 +1574,11 @@
           {
             title: '第四次确认',
             type: 'danger',
-            validate: function(v) {
+            validate: function (v) {
               if (String(v).trim() !== '我确认接替站长身份，一切后果自负') return '文字不匹配';
               return null;
-            }
-          }
+            },
+          },
         );
         if (inputKeyword === null) return;
 
@@ -1501,26 +1587,23 @@
           {
             title: '第五次确认',
             type: 'danger',
-            validate: function(v) {
+            validate: function (v) {
               if (String(v).trim() !== '333') return '数字不匹配';
               return null;
-            }
-          }
+            },
+          },
         );
         if (inputCount === null) return;
 
-        const password = await fw.ui.prompt(
-          '请输入你的账号密码以完成接替：',
-          {
-            title: '最后一步',
-            type: 'danger',
-            password: true,
-            validate: function(v) {
-              if (!v) return '密码不能为空';
-              return null;
-            }
-          }
-        );
+        const password = await fw.ui.prompt('请输入你的账号密码以完成接替：', {
+          title: '最后一步',
+          type: 'danger',
+          password: true,
+          validate: function (v) {
+            if (!v) return '密码不能为空';
+            return null;
+          },
+        });
         if (password === null) return;
 
         transferBtn.disabled = true;
@@ -1531,25 +1614,28 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username: username, password: password })
+            body: JSON.stringify({ username: username, password: password }),
           });
           const res = await r.json();
 
           if (r.ok) {
             await fw.ui.alert(
               '接替完成\n\n' +
-              '新站长：' + res.newOwner + '\n' +
-              '旧站长：' + res.formerOwner + '\n\n' +
-              '将在 2 秒后返回主页。',
-              { type: 'success' }
+                '新站长：' +
+                res.newOwner +
+                '\n' +
+                '旧站长：' +
+                res.formerOwner +
+                '\n\n' +
+                '将在 2 秒后返回主页。',
+              { type: 'success' },
             );
-            setTimeout(function() { location.href = '/'; }, 2000);
+            setTimeout(function () {
+              location.href = '/';
+            }, 2000);
             return;
           }
-          await fw.ui.alert(
-            '接替失败：' + ((res && res.error) || '未知错误'),
-            { type: 'error' }
-          );
+          await fw.ui.alert('接替失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
         } catch (e) {
           await fw.ui.alert('网络错误：' + e.message, { type: 'error' });
         }
@@ -1559,5 +1645,4 @@
       });
     }
   }
-
 })();

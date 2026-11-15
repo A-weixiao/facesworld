@@ -30,7 +30,7 @@ export async function onRequestPost(context) {
   const body = b.body;
 
   const action = String(body.action || '').trim();
-  if (action === 'add')    return handleAdd(context, user, body);
+  if (action === 'add') return handleAdd(context, user, body);
   if (action === 'remove') return handleRemove(context, user, body);
   return json({ error: 'action 必须是 add 或 remove' }, 400);
 }
@@ -38,11 +38,11 @@ export async function onRequestPost(context) {
 async function handleAdd(context, user, body) {
   const { env } = context;
 
-  const pagePath   = (body.path || '').trim().replace(/^\//, '');
+  const pagePath = (body.path || '').trim().replace(/^\//, '');
   const coUsername = (body.username || '').trim();
-  const coUserId   = body.userId;
-  const rawLabel   = (body.label || '').trim();
-  const label      = rawLabel || DEFAULT_LABEL;
+  const coUserId = body.userId;
+  const rawLabel = (body.label || '').trim();
+  const label = rawLabel || DEFAULT_LABEL;
 
   if (!pagePath) return json({ error: '参数不完整' }, 400);
   if (!coUsername && coUserId == null) {
@@ -73,16 +73,16 @@ async function handleAdd(context, user, body) {
       if (!Number.isFinite(uid) || uid <= 0 || uid !== Math.floor(uid)) {
         return json({ error: '用户 ID 格式不正确' }, 400);
       }
-      target = await env.DB.prepare(
-        'SELECT id, username FROM users WHERE id = ?'
-      ).bind(uid).first();
+      target = await env.DB.prepare('SELECT id, username FROM users WHERE id = ?')
+        .bind(uid)
+        .first();
     } else {
       if (!/^[a-zA-Z0-9_]{3,20}$/.test(coUsername)) {
         return json({ error: '用户名格式不正确' }, 400);
       }
-      target = await env.DB.prepare(
-        'SELECT id, username FROM users WHERE username = ?'
-      ).bind(coUsername).first();
+      target = await env.DB.prepare('SELECT id, username FROM users WHERE username = ?')
+        .bind(coUsername)
+        .first();
     }
     if (!target) return json({ error: '用户不存在' }, 404);
     if (target.id === user.id) {
@@ -93,7 +93,7 @@ async function handleAdd(context, user, body) {
 
     // 规范化：早期的纯字符串条目升级为 { name, label }
     const normalized = [];
-    record.coAuthors.forEach(function(ca) {
+    record.coAuthors.forEach(function (ca) {
       if (typeof ca === 'string' && ca) {
         normalized.push({ name: ca, label: DEFAULT_LABEL });
       } else if (ca && ca.name) {
@@ -112,7 +112,7 @@ async function handleAdd(context, user, body) {
       }
     });
 
-    const exists = normalized.some(function(c) {
+    const exists = normalized.some(function (c) {
       if (c.id != null && target.id != null) return c.id === target.id;
       return c.name === target.username;
     });
@@ -131,9 +131,8 @@ async function handleAdd(context, user, body) {
       success: true,
       username: target.username,
       label: label,
-      coAuthors: normalized
+      coAuthors: normalized,
     });
-
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }
@@ -142,9 +141,9 @@ async function handleAdd(context, user, body) {
 async function handleRemove(context, user, body) {
   const { env } = context;
 
-  const pagePath   = (body.path || '').trim().replace(/^\//, '');
+  const pagePath = (body.path || '').trim().replace(/^\//, '');
   const targetName = (body.name || '').trim();
-  const targetId   = body.userId;
+  const targetId = body.userId;
 
   if (!pagePath || !targetName) {
     return json({ error: '参数不完整' }, 400);
@@ -176,7 +175,7 @@ async function handleRemove(context, user, body) {
     if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
     const before = record.coAuthors.length;
 
-    record.coAuthors = record.coAuthors.filter(function(ca) {
+    record.coAuthors = record.coAuthors.filter(function (ca) {
       if (!ca) return false;
       if (typeof ca === 'string') return ca !== targetName;
       if (!ca.name || ca.name !== targetName) return true;
@@ -193,7 +192,6 @@ async function handleRemove(context, user, body) {
     scheduleMirror(token, env, context);
 
     return json({ success: true, coAuthors: record.coAuthors });
-
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

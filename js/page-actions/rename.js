@@ -3,7 +3,7 @@
 // 依赖 ctx：record / pagePath / esc / closeAllBlocks
 // 说明：草稿仅支持修改标题，文件名创建后不可改
 
-(function() {
+(function () {
   'use strict';
   window.fw = window.fw || {};
   window.fw.pageActions = window.fw.pageActions || {};
@@ -49,30 +49,36 @@
         renamePanel.innerHTML =
           '<div class="page-rename-header"><span>重命名标题</span></div>' +
           '<div class="page-rename-row">' +
-            '<label class="page-rename-label">标题</label>' +
-            '<input type="text" id="paRenameTitle" value="' + esc(record.title || '') + '" autocomplete="off">' +
+          '<label class="page-rename-label">标题</label>' +
+          '<input type="text" id="paRenameTitle" value="' +
+          esc(record.title || '') +
+          '" autocomplete="off">' +
           '</div>' +
           '<div class="page-rename-hint">草稿只支持改标题。文件名创建后不可改。</div>' +
           '<div class="auth-error" id="paRenameError"></div>' +
           '<div class="page-rename-actions">' +
-            '<button type="button" class="acc-btn primary" id="paRenameSubmit">保存</button>' +
+          '<button type="button" class="acc-btn primary" id="paRenameSubmit">保存</button>' +
           '</div>';
       } else {
         renamePanel.innerHTML =
           '<div class="page-rename-header"><span>重命名</span></div>' +
           '<div class="page-rename-row">' +
-            '<label class="page-rename-label">标题</label>' +
-            '<input type="text" id="paRenameTitle" value="' + esc(record.title || '') + '" autocomplete="off">' +
+          '<label class="page-rename-label">标题</label>' +
+          '<input type="text" id="paRenameTitle" value="' +
+          esc(record.title || '') +
+          '" autocomplete="off">' +
           '</div>' +
           '<div class="page-rename-row">' +
-            '<label class="page-rename-label">文件名</label>' +
-            '<input type="text" id="paRenamePath" value="' + esc(oldPathNoExt) + '" autocomplete="off">' +
-            '<span class="page-rename-suffix">.html</span>' +
+          '<label class="page-rename-label">文件名</label>' +
+          '<input type="text" id="paRenamePath" value="' +
+          esc(oldPathNoExt) +
+          '" autocomplete="off">' +
+          '<span class="page-rename-suffix">.html</span>' +
           '</div>' +
           '<div class="page-rename-hint">只能包含小写字母、数字、连字符</div>' +
           '<div class="auth-error" id="paRenameError"></div>' +
           '<div class="page-rename-actions">' +
-            '<button type="button" class="acc-btn primary" id="paRenameSubmit">保存</button>' +
+          '<button type="button" class="acc-btn primary" id="paRenameSubmit">保存</button>' +
           '</div>';
       }
 
@@ -81,9 +87,13 @@
       const errEl = document.getElementById('paRenameError');
       const submitBtn = document.getElementById('paRenameSubmit');
 
-      titleInput.addEventListener('input', function () { errEl.textContent = ''; });
+      titleInput.addEventListener('input', function () {
+        errEl.textContent = '';
+      });
       if (pathInput) {
-        pathInput.addEventListener('input', function () { errEl.textContent = ''; });
+        pathInput.addEventListener('input', function () {
+          errEl.textContent = '';
+        });
       }
 
       submitBtn.addEventListener('click', async function () {
@@ -92,8 +102,14 @@
 
         // 草稿：仅处理标题
         if (isDraftPath) {
-          if (!newTitle) { errEl.textContent = '标题不能为空'; return; }
-          if (newTitle === record.title) { errEl.textContent = '没有变化'; return; }
+          if (!newTitle) {
+            errEl.textContent = '标题不能为空';
+            return;
+          }
+          if (newTitle === record.title) {
+            errEl.textContent = '没有变化';
+            return;
+          }
 
           submitBtn.disabled = true;
           submitBtn.textContent = '保存中…';
@@ -104,7 +120,7 @@
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: pagePath, title: newTitle })
+              body: JSON.stringify({ path: pagePath, title: newTitle }),
             });
             const data = await r.json();
 
@@ -127,8 +143,14 @@
         // 正式页面：修改标题与 / 或文件名
         const newPathNoExt = pathInput.value.trim().replace(/\.html?$/i, '');
 
-        if (!newTitle) { errEl.textContent = '标题不能为空'; return; }
-        if (!newPathNoExt) { errEl.textContent = '文件名不能为空'; return; }
+        if (!newTitle) {
+          errEl.textContent = '标题不能为空';
+          return;
+        }
+        if (!newPathNoExt) {
+          errEl.textContent = '文件名不能为空';
+          return;
+        }
 
         if (!/^[a-z0-9\-]+$/.test(newPathNoExt)) {
           errEl.textContent = '文件名只能包含小写字母、数字、连字符';
@@ -146,9 +168,12 @@
 
         if (pathChanged) {
           const ok = await fw.ui.confirm(
-            '文件名将从：\n  ' + oldPathOnly + '\n改为：\n  ' + newPathNoExt +
-            '\n\n页面 URL 会改变。旧链接将失效。确定继续？',
-            { title: '重命名', type: 'warn' }
+            '文件名将从：\n  ' +
+              oldPathOnly +
+              '\n改为：\n  ' +
+              newPathNoExt +
+              '\n\n页面 URL 会改变。旧链接将失效。确定继续？',
+            { title: '重命名', type: 'warn' },
           );
           if (!ok) return;
         }
@@ -166,7 +191,7 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(payload),
           });
           const data = await r.json();
 
@@ -174,7 +199,7 @@
             if (pathChanged) {
               await fw.ui.alert(
                 '重命名成功。\n\n页面已移至：/' + data.to + '\n\n即将跳转到新地址。',
-                { type: 'success' }
+                { type: 'success' },
               );
               // 防止出现双斜杠
               const targetPath = data.to.startsWith('/') ? data.to : '/' + data.to;
@@ -199,7 +224,10 @@
     renameBtn.addEventListener('click', function () {
       const willOpen = renamePanel.hidden;
       closeAllBlocks('paRenamePanel');
-      if (!willOpen) { renamePanel.hidden = true; return; }
+      if (!willOpen) {
+        renamePanel.hidden = true;
+        return;
+      }
       renamePanel.hidden = false;
       render();
     });

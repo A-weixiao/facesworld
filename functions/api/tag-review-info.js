@@ -18,9 +18,7 @@ export async function onRequestGet(context) {
   }
 
   try {
-    const row = await env.DB.prepare(
-      'SELECT * FROM tag_reviews WHERE id = ?'
-    ).bind(id).first();
+    const row = await env.DB.prepare('SELECT * FROM tag_reviews WHERE id = ?').bind(id).first();
 
     if (!row) return json({ error: '审核记录不存在' }, 404);
 
@@ -40,7 +38,7 @@ export async function onRequestGet(context) {
       createdAt: row.created_at,
       decidedAt: row.decided_at,
       rejectReason: row.reject_reason,
-      canDecide: isModerator && row.status === 'pending'
+      canDecide: isModerator && row.status === 'pending',
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

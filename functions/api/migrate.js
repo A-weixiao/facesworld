@@ -9,7 +9,11 @@
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';
 import {
-  getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile
+  getInstallationToken,
+  getFileRaw,
+  getFileMeta,
+  putFile,
+  deleteFile,
 } from '../_lib/github.js';
 import { listPages } from '../_lib/pages.js';
 import { upsertDraft, clearAllDrafts, listDrafts } from '../_lib/drafts.js';
@@ -26,8 +30,11 @@ export async function onRequestPost(context) {
   if (!user.is_owner) return json({ error: '只有站长可以执行迁移' }, 403);
 
   let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: '请求格式错误' }, 400);
+  }
 
   const type = String(body.type || '').trim();
   if (type !== 'drafts' && type !== 'pages' && type !== 'forums') {
@@ -38,11 +45,11 @@ export async function onRequestPost(context) {
     action: 'migrate',
     targetType: 'system',
     targetId: type,
-    details: { type: type }
+    details: { type: type },
   });
 
   if (type === 'drafts') return migrateDrafts(context);
-  if (type === 'pages')  return migratePages(context);
+  if (type === 'pages') return migratePages(context);
   return migrateForums(context);
 }
 
@@ -54,8 +61,11 @@ async function migrateDrafts(context) {
     if (!raw) return json({ error: 'drafts.json 不存在' }, 500);
 
     let drafts;
-    try { drafts = JSON.parse(raw); }
-    catch (e) { return json({ error: 'drafts.json 格式错误' }, 500); }
+    try {
+      drafts = JSON.parse(raw);
+    } catch (e) {
+      return json({ error: 'drafts.json 格式错误' }, 500);
+    }
     if (!Array.isArray(drafts)) return json({ error: 'drafts.json 不是数组' }, 500);
 
     await clearAllDrafts(env);
@@ -86,7 +96,7 @@ async function migrateDrafts(context) {
       sourceCount: drafts.length,
       imported,
       skipped,
-      d1Count: verify.length
+      d1Count: verify.length,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
@@ -101,8 +111,11 @@ async function migratePages(context) {
     if (!raw) return json({ error: 'pages.json 不存在' }, 500);
 
     let pages;
-    try { pages = JSON.parse(raw); }
-    catch (e) { return json({ error: 'pages.json 格式错误' }, 500); }
+    try {
+      pages = JSON.parse(raw);
+    } catch (e) {
+      return json({ error: 'pages.json 格式错误' }, 500);
+    }
     if (!Array.isArray(pages)) return json({ error: 'pages.json 不是数组' }, 500);
 
     // 构造原子 batch：先 DELETE 全部，再 INSERT 全部。
@@ -123,21 +136,21 @@ async function migratePages(context) {
         statements.push(
           env.DB.prepare(
             'INSERT OR REPLACE INTO pages ' +
-            '(path, title, tags, author, author_id, date, co_authors, move_votes, move_vote_target, allow_move_by_admin, last_moved_at) ' +
-            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+              '(path, title, tags, author, author_id, date, co_authors, move_votes, move_vote_target, allow_move_by_admin, last_moved_at) ' +
+              'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           ).bind(
             p.path,
             p.title || '',
             JSON.stringify(p.tags || []),
             p.author || '',
-            (p.authorId != null) ? p.authorId : null,
+            p.authorId != null ? p.authorId : null,
             p.date || '',
             JSON.stringify(p.coAuthors || []),
             JSON.stringify(p.moveVotes || []),
             p.moveVoteTarget || null,
             p.allowMoveByAdmin ? 1 : 0,
-            p.lastMovedAt || 0
-          )
+            p.lastMovedAt || 0,
+          ),
         );
         imported++;
       } catch (e) {
@@ -160,7 +173,7 @@ async function migratePages(context) {
       sourceCount: pages.length,
       imported,
       skipped,
-      d1Count: verify.length
+      d1Count: verify.length,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
@@ -178,8 +191,11 @@ async function migrateForums(context) {
     }
 
     let data;
-    try { data = JSON.parse(raw); }
-    catch (e) { return json({ error: 'forums.json 格式错误' }, 500); }
+    try {
+      data = JSON.parse(raw);
+    } catch (e) {
+      return json({ error: 'forums.json 格式错误' }, 500);
+    }
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
       return json({ error: 'forums.json 结构不是对象' }, 500);
     }
@@ -195,19 +211,25 @@ async function migrateForums(context) {
 
       for (let ci = 0; ci < list.length; ci++) {
         const c = list[ci];
-        if (!c || !c.id || !c.content) { skipped++; continue; }
+        if (!c || !c.id || !c.content) {
+          skipped++;
+          continue;
+        }
 
-        const authorId = (typeof c.authorId === 'number') ? c.authorId : 0;
+        const authorId = typeof c.authorId === 'number' ? c.authorId : 0;
         const author = c.author || 'unknown';
-        const createdAt = (typeof c.ts === 'number')
-          ? c.ts
-          : (Date.parse((c.date || '').replace(' ', 'T')) || Date.now());
+        const createdAt =
+          typeof c.ts === 'number'
+            ? c.ts
+            : Date.parse((c.date || '').replace(' ', 'T')) || Date.now();
         const dateStr = c.date || '';
 
         try {
           await env.DB.prepare(
-            'INSERT OR IGNORE INTO forum_comments (id, path, author_id, author, content, created_at, date_str) VALUES (?, ?, ?, ?, ?, ?, ?)'
-          ).bind(c.id, path, authorId, author, c.content, createdAt, dateStr).run();
+            'INSERT OR IGNORE INTO forum_comments (id, path, author_id, author, content, created_at, date_str) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          )
+            .bind(c.id, path, authorId, author, c.content, createdAt, dateStr)
+            .run();
           imported++;
         } catch (e) {
           skipped++;
@@ -229,7 +251,7 @@ async function migrateForums(context) {
           token,
           backupPath,
           rawOriginal,
-          'Backup forums.json before migration (' + imported + ' comments imported)'
+          'Backup forums.json before migration (' + imported + ' comments imported)',
         );
       }
 
@@ -238,7 +260,7 @@ async function migrateForums(context) {
           token,
           FORUM_FILE,
           'Migrate: rename forums.json to ' + backupPath,
-          meta.sha
+          meta.sha,
         );
       } catch (e) {
         console.warn('[migrate-forums] 删原文件失败，保留原样:', e.message);
@@ -250,7 +272,7 @@ async function migrateForums(context) {
       type: 'forums',
       imported,
       skipped,
-      message: '已导入 ' + imported + ' 条，跳过 ' + skipped + ' 条'
+      message: '已导入 ' + imported + ' 条，跳过 ' + skipped + ' 条',
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

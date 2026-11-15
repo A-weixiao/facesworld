@@ -17,9 +17,7 @@
 //           后可在页面底部"作者"面板中调整，或直接修改 D1。
 
 import { json, requireOwner } from '../_lib/auth.js';
-import {
-  getInstallationToken, listDir, getFileRaw, listCommits
-} from '../_lib/github.js';
+import { getInstallationToken, listDir, getFileRaw, listCommits } from '../_lib/github.js';
 import { getPage, upsertPage } from '../_lib/pages.js';
 import { formatBeijingDate } from '../_lib/util.js';
 
@@ -29,7 +27,9 @@ const SUB_SITE_DIRS = ['sandbox', 'download', 'admin', 'other'];
 const THROTTLE_MS = 120;
 
 function sleep(ms) {
-  return new Promise(function(r) { setTimeout(r, ms); });
+  return new Promise(function (r) {
+    setTimeout(r, ms);
+  });
 }
 
 function extractTitle(html, fallback) {
@@ -53,8 +53,11 @@ export async function onRequestPost(context) {
   const user = r.user;
 
   let body;
-  try { body = await request.json(); }
-  catch (e) { body = {}; }
+  try {
+    body = await request.json();
+  } catch (e) {
+    body = {};
+  }
 
   const dryRun = body.dryRun === true;
 
@@ -83,7 +86,10 @@ export async function onRequestPost(context) {
 
         try {
           const existing = await getPage(env, fullPath);
-          if (existing) { skipped.push(fullPath); continue; }
+          if (existing) {
+            skipped.push(fullPath);
+            continue;
+          }
 
           const html = await getFileRaw(token, relPath);
           if (html === null) {
@@ -116,7 +122,7 @@ export async function onRequestPost(context) {
               moveVotes: [],
               moveVoteTarget: null,
               allowMoveByAdmin: false,
-              lastMovedAt: 0
+              lastMovedAt: 0,
             });
           }
 
@@ -137,7 +143,7 @@ export async function onRequestPost(context) {
       failedCount: failed.length,
       imported: imported,
       skipped: skipped,
-      failed: failed
+      failed: failed,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

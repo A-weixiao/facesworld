@@ -21,8 +21,10 @@ export async function sendMessage(env, userId, content, from, silent) {
   try {
     await env.DB.prepare(
       'INSERT INTO user_messages (id, user_id, from_user_id, from_username, content, created_at, read_at, silent) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, NULL, ?)'
-    ).bind(id, userId, fromId, fromName, String(content).slice(0, 2000), now, silentFlag).run();
+        'VALUES (?, ?, ?, ?, ?, ?, NULL, ?)',
+    )
+      .bind(id, userId, fromId, fromName, String(content).slice(0, 2000), now, silentFlag)
+      .run();
     return id;
   } catch (e) {
     console.warn('[messages] sendMessage failed:', e.message);
@@ -34,8 +36,10 @@ export async function listMessages(env, userId, limit) {
   const n = Math.min(Math.max(limit || 100, 1), 500);
   const res = await env.DB.prepare(
     'SELECT id, from_user_id, from_username, content, created_at, read_at, silent ' +
-    'FROM user_messages WHERE user_id = ? ORDER BY created_at DESC LIMIT ?'
-  ).bind(userId, n).all();
+      'FROM user_messages WHERE user_id = ? ORDER BY created_at DESC LIMIT ?',
+  )
+    .bind(userId, n)
+    .all();
   return res.results || [];
 }
 
@@ -44,32 +48,38 @@ export async function listMessages(env, userId, limit) {
 export async function unreadCount(env, userId) {
   const row = await env.DB.prepare(
     'SELECT COUNT(*) AS c FROM user_messages ' +
-    'WHERE user_id = ? AND read_at IS NULL AND (silent IS NULL OR silent = 0)'
-  ).bind(userId).first();
+      'WHERE user_id = ? AND read_at IS NULL AND (silent IS NULL OR silent = 0)',
+  )
+    .bind(userId)
+    .first();
   return row ? row.c : 0;
 }
 
 export async function markRead(env, userId, messageId) {
   await env.DB.prepare(
-    'UPDATE user_messages SET read_at = ? WHERE id = ? AND user_id = ? AND read_at IS NULL'
-  ).bind(Date.now(), messageId, userId).run();
+    'UPDATE user_messages SET read_at = ? WHERE id = ? AND user_id = ? AND read_at IS NULL',
+  )
+    .bind(Date.now(), messageId, userId)
+    .run();
 }
 
 export async function markAllRead(env, userId) {
-  await env.DB.prepare(
-    'UPDATE user_messages SET read_at = ? WHERE user_id = ? AND read_at IS NULL'
-  ).bind(Date.now(), userId).run();
+  await env.DB.prepare('UPDATE user_messages SET read_at = ? WHERE user_id = ? AND read_at IS NULL')
+    .bind(Date.now(), userId)
+    .run();
 }
 
 // 根据偏好筛选活跃审核员
 export async function getActiveReviewers(env, prefKey, excludeUserId, limit = 2) {
   // 查出所有管理员和站长，按活跃时间倒序
   const res = await env.DB.prepare(
-    'SELECT id, username, review_prefs FROM users WHERE (is_admin = 1 OR is_owner = 1) AND id != ? ORDER BY last_active_at DESC'
-  ).bind(excludeUserId).all();
+    'SELECT id, username, review_prefs FROM users WHERE (is_admin = 1 OR is_owner = 1) AND id != ? ORDER BY last_active_at DESC',
+  )
+    .bind(excludeUserId)
+    .all();
 
   const reviewers = [];
-  for (const user of (res.results || [])) {
+  for (const user of res.results || []) {
     let prefs = { draft: true, image: true, tag: true, download: true };
     if (user.review_prefs) {
       try {
@@ -78,7 +88,7 @@ export async function getActiveReviewers(env, prefKey, excludeUserId, limit = 2)
         prefs = Object.assign(prefs, parsed);
       } catch (e) {}
     }
-    
+
     // 如果用户开启了此项审核通知
     if (prefs[prefKey] !== false) {
       reviewers.push(user);
@@ -88,7 +98,9 @@ export async function getActiveReviewers(env, prefKey, excludeUserId, limit = 2)
 
   // 兜底：如果因为所有人都关了此项，导致找不到人，强制返回站长（is_owner=1）
   if (reviewers.length === 0) {
-    const owner = await env.DB.prepare('SELECT id, username FROM users WHERE is_owner = 1 LIMIT 1').first();
+    const owner = await env.DB.prepare(
+      'SELECT id, username FROM users WHERE is_owner = 1 LIMIT 1',
+    ).first();
     if (owner && owner.id !== excludeUserId) reviewers.push(owner);
   }
 

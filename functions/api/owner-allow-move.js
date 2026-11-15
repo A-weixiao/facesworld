@@ -18,8 +18,11 @@ export async function onRequestPost(context) {
   }
 
   let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: '请求格式错误' }, 400);
+  }
 
   const pagePath = (body.path || '').trim().replace(/^\//, '');
   if (!pagePath || !/^[a-z0-9_\-]+\.html?$/.test(pagePath)) {

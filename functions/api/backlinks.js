@@ -24,18 +24,20 @@ export async function onRequestGet(context) {
   return cachedJson(context, '/api/backlinks?path=' + targetPath, 60, async () => {
     // 查数据库：谁链到了我？
     const { results } = await env.DB.prepare(
-      "SELECT l.source AS path, p.title, p.author, p.author_id " +
-      "FROM page_links l " +
-      "LEFT JOIN pages p ON p.path = l.source " +
-      "WHERE l.target = ? LIMIT 100"
-    ).bind(fullTarget).all();
+      'SELECT l.source AS path, p.title, p.author, p.author_id ' +
+        'FROM page_links l ' +
+        'LEFT JOIN pages p ON p.path = l.source ' +
+        'WHERE l.target = ? LIMIT 100',
+    )
+      .bind(fullTarget)
+      .all();
 
-    const backlinks = (results || []).map(r => ({
+    const backlinks = (results || []).map((r) => ({
       path: r.path,
       title: r.title || r.path,
       author: r.author || '未知',
       authorId: r.author_id || null,
-      authorDeleted: !r.author_id
+      authorDeleted: !r.author_id,
     }));
 
     return { backlinks };

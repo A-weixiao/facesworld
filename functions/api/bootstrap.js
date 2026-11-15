@@ -13,16 +13,14 @@ const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 // context.waitUntil 保证不阻塞响应。
 function scheduleCleanup(context, env) {
   context.waitUntil(
-    (async function() {
+    (async function () {
       try {
         const now = Date.now();
 
         // 表不存在时静默跳过（首次部署或新 fork）
         let row = null;
         try {
-          row = await env.DB.prepare(
-            "SELECT value FROM meta WHERE key = 'last_cleanup'"
-          ).first();
+          row = await env.DB.prepare("SELECT value FROM meta WHERE key = 'last_cleanup'").first();
         } catch (e) {
           console.warn('[bootstrap] meta 表不可用，跳过清理:', e.message);
           return;
@@ -33,33 +31,39 @@ function scheduleCleanup(context, env) {
 
         // 先写入时间戳，防止并发请求重复触发。
         // 不保证严格原子，最坏情况数个请求各删 100 条，幂等无害。
-        await env.DB.prepare(
-          "INSERT OR REPLACE INTO meta (key, value) VALUES ('last_cleanup', ?)"
-        ).bind(String(now)).run();
+        await env.DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('last_cleanup', ?)")
+          .bind(String(now))
+          .run();
 
         // 单次清理上限为 1000 条，剩余记录留待下一周期。
         // 使用 LIMIT 防止单条 SQL 在大表上超时。
         await env.DB.prepare(
-          "DELETE FROM sessions WHERE token IN (" +
-          "  SELECT token FROM sessions WHERE expires_at < ? LIMIT 1000" +
-          ")"
-        ).bind(new Date().toISOString()).run();
+          'DELETE FROM sessions WHERE token IN (' +
+            '  SELECT token FROM sessions WHERE expires_at < ? LIMIT 1000' +
+            ')',
+        )
+          .bind(new Date().toISOString())
+          .run();
 
         await env.DB.prepare(
-          "DELETE FROM forum_delete_log WHERE rowid IN (" +
-          "  SELECT rowid FROM forum_delete_log WHERE deleted_at < ? LIMIT 1000" +
-          ")"
-        ).bind(now - 7 * 24 * 60 * 60 * 1000).run();
+          'DELETE FROM forum_delete_log WHERE rowid IN (' +
+            '  SELECT rowid FROM forum_delete_log WHERE deleted_at < ? LIMIT 1000' +
+            ')',
+        )
+          .bind(now - 7 * 24 * 60 * 60 * 1000)
+          .run();
 
         await env.DB.prepare(
-          "DELETE FROM error_logs WHERE rowid IN (" +
-          "  SELECT rowid FROM error_logs WHERE created_at < ? LIMIT 1000" +
-          ")"
-        ).bind(now - 7 * 24 * 60 * 60 * 1000).run();
+          'DELETE FROM error_logs WHERE rowid IN (' +
+            '  SELECT rowid FROM error_logs WHERE created_at < ? LIMIT 1000' +
+            ')',
+        )
+          .bind(now - 7 * 24 * 60 * 60 * 1000)
+          .run();
       } catch (e) {
         console.error('[bootstrap] cleanup failed:', e.message);
       }
-    })()
+    })(),
   );
 }
 
@@ -73,8 +77,10 @@ export async function onRequestGet(context) {
     const user = await getUserFromRequest(request, env);
     if (user) {
       const row = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame FROM users WHERE id = ?'
-      ).bind(user.id).first();
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame FROM users WHERE id = ?',
+      )
+        .bind(user.id)
+        .first();
       if (row) {
         userInfo = {
           id: row.id,
@@ -88,7 +94,9 @@ export async function onRequestGet(context) {
           created_at: row.created_at,
           tab_size: row.tab_size || 2,
           show_frame: row.show_frame !== 0,
-          review_prefs: row.review_prefs ? JSON.parse(row.review_prefs) : { draft: true, image: true, tag: true, download: true }
+          review_prefs: row.review_prefs
+            ? JSON.parse(row.review_prefs)
+            : { draft: true, image: true, tag: true, download: true },
         };
       }
 
@@ -97,7 +105,9 @@ export async function onRequestGet(context) {
       if (nowTs - (user.lastActiveAt || 0) > 30 * 60 * 1000) {
         context.waitUntil(
           env.DB.prepare('UPDATE users SET last_active_at = ? WHERE id = ?')
-            .bind(nowTs, user.id).run().catch(function() {})
+            .bind(nowTs, user.id)
+            .run()
+            .catch(function () {}),
         );
       }
     }

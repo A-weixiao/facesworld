@@ -42,7 +42,6 @@
         </div>`;
 
   window.fwSites = {
-
     // ---------- 主站 ----------
     main: {
       host: 'https://facesworld.gn0.cc',
@@ -76,7 +75,7 @@ ${COMMON}
           </ul>
         </div>`,
 
-      footer: null
+      footer: null,
     },
 
     // ---------- 沙盒站 ----------
@@ -84,9 +83,9 @@ ${COMMON}
       host: 'https://sandbox.facesworld.gn0.cc',
 
       header: {
-        title: 'Face\'s World沙盒站',
+        title: "Face's World沙盒站",
         subtitle: '千仞高塔，筑基于此',
-        image: null
+        image: null,
       },
 
       sidebar: `
@@ -100,7 +99,7 @@ ${COMMON}
           </ul>
         </div>`,
 
-      footer: null
+      footer: null,
     },
 
     // ---------- 下载站 ----------
@@ -108,9 +107,9 @@ ${COMMON}
       host: 'https://download.facesworld.gn0.cc',
 
       header: {
-        title: 'Face\'s World下载站',
+        title: "Face's World下载站",
         subtitle: '万般利器，皆汇于斯',
-        image: null
+        image: null,
       },
 
       sidebar: `
@@ -130,16 +129,16 @@ ${COMMON}
           </ul>
         </div>`,
 
-      footer: null
+      footer: null,
     },
 
     // ---------- 职员站 ----------
     admin: {
       host: 'https://admin.facesworld.gn0.cc',
       header: {
-        title: 'Face\'s World职员站',
+        title: "Face's World职员站",
         subtitle: '维持世界的秩序',
-        image: null
+        image: null,
       },
       sidebar: `
 ${COMMON}
@@ -172,20 +171,20 @@ ${COMMON}
             <li data-span="6"><a href="/system">系统维护</a></li>
           </ul>
         </div>`,
-      footer: null
+      footer: null,
     },
 
     // ---------- 其他站点 ----------
     other: {
       host: 'https://other.facesworld.gn0.cc',
       header: {
-        title: 'Face\'s World站点',
+        title: "Face's World站点",
         subtitle: '边缘与过渡',
-        image: null
+        image: null,
       },
       sidebar: `
         ${COMMON}`,
-      footer: null
-    }
+      footer: null,
+    },
   };
 })();

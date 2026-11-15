@@ -39,9 +39,9 @@ async function handleDraftInfo(context, user, draftPath) {
   const { env } = context;
 
   try {
-    const review = await env.DB.prepare(
-      'SELECT * FROM draft_reviews WHERE draft_path = ?'
-    ).bind(draftPath).first();
+    const review = await env.DB.prepare('SELECT * FROM draft_reviews WHERE draft_path = ?')
+      .bind(draftPath)
+      .first();
 
     const isOwner = user.is_owner === true;
     const isAdmin = user.is_admin === true;
@@ -51,7 +51,9 @@ async function handleDraftInfo(context, user, draftPath) {
     // 判断是否是站长特权操作（草稿作者是站长，或当前审核员是站长）
     let isAuthorOwner = false;
     if (review && review.author_id) {
-      const authorRow = await env.DB.prepare('SELECT is_owner FROM users WHERE id = ?').bind(review.author_id).first();
+      const authorRow = await env.DB.prepare('SELECT is_owner FROM users WHERE id = ?')
+        .bind(review.author_id)
+        .first();
       if (authorRow && authorRow.is_owner) isAuthorOwner = true;
     }
     // 如果当前审核员是站长，也可以忽略所有警告
@@ -59,25 +61,34 @@ async function handleDraftInfo(context, user, draftPath) {
     const skipSecurityWarnings = isAuthorOwner || isAuditorOwner;
 
     // 骨架完整性自动检测（仅限网页草稿）
-    let warnings = [];
+    const warnings = [];
     if (!/\.css(\.html)?$/i.test(draftPath) && !/^drafts\/theme-/.test(draftPath)) {
       try {
         const token = await getInstallationToken(env);
         const content = await getFileRaw(token, draftPath);
         if (content) {
           // 1. 骨架检查（不管是谁，骨架破坏还是会报红字，提醒你一下，但你可以无视）
-          if (!/<aside[^>]*id="leftSidebar"/i.test(content)) warnings.push('缺失侧栏骨架 (<aside id="leftSidebar">)');
-          if (!/<header[^>]*class="site-header"/i.test(content)) warnings.push('缺失头部骨架 (<header class="site-header">)');
-          if (!/<!--\s*EDIT_START\s*-->/.test(content)) warnings.push('缺失正文标记 (<!-- EDIT_START -->)');
-          if (!/<!--\s*EDIT_END\s*-->/ .test(content)) warnings.push('缺失正文标记 (<!-- EDIT_END -->)');
+          if (!/<aside[^>]*id="leftSidebar"/i.test(content))
+            warnings.push('缺失侧栏骨架 (<aside id="leftSidebar">)');
+          if (!/<header[^>]*class="site-header"/i.test(content))
+            warnings.push('缺失头部骨架 (<header class="site-header">)');
+          if (!/<!--\s*EDIT_START\s*-->/.test(content))
+            warnings.push('缺失正文标记 (<!-- EDIT_START -->)');
+          if (!/<!--\s*EDIT_END\s*-->/.test(content))
+            warnings.push('缺失正文标记 (<!-- EDIT_END -->)');
 
           // 2. 版权声明检查
           const hasLicenseRoot = /id=["']fw-license-root["']/i.test(content);
           if (!hasLicenseRoot) {
-            warnings.push('页面缺失授权容器 (<div id="fw-license-root"></div>)，系统无法自动注入版权声明。');
+            warnings.push(
+              '页面缺失授权容器 (<div id="fw-license-root"></div>)，系统无法自动注入版权声明。',
+            );
           }
 
           // 3. 脚本拦截（仅对非站长生效）
+          // invalidActionFound 需在 if 块外声明：块内的检测结果要在块外
+          // 追加"已拦截"提示，声明在块内会导致块外读取时 ReferenceError。
+          let invalidActionFound = false;
           if (!skipSecurityWarnings) {
             const hasScriptTag = /<script/i.test(content);
             const hasInlineEvent = /\bon[a-z]+\s*=/i.test(content);
@@ -87,9 +98,16 @@ async function handleDraftInfo(context, user, draftPath) {
             }
 
             // 4. 声明式事件总线安全检查（仅对非站长生效）
-            const FW_ALLOWED_ACTIONS = ['toggle', 'add', 'remove', 'scroll', 'copy', 'attr', 'style'];
+            const FW_ALLOWED_ACTIONS = [
+              'toggle',
+              'add',
+              'remove',
+              'scroll',
+              'copy',
+              'attr',
+              'style',
+            ];
             const fwOnMatches = content.matchAll(/data-fw-on=["']([^"']+)["']/gi);
-            let invalidActionFound = false;
             for (const match of fwOnMatches) {
               const parts = match[1].split('|');
               const action = (parts[0] || '').trim().toLowerCase();
@@ -111,7 +129,9 @@ async function handleDraftInfo(context, user, draftPath) {
               if (action === 'style') {
                 const styleProp = (parts[2] || '').trim().toLowerCase();
                 if (['position', 'z-index', 'display', 'visibility'].includes(styleProp)) {
-                  warnings.push(`违规：禁止通过 data-fw-on="style" 动态修改危险样式 (${styleProp})。`);
+                  warnings.push(
+                    `违规：禁止通过 data-fw-on="style" 动态修改危险样式 (${styleProp})。`,
+                  );
                   invalidActionFound = true;
                   break;
                 }
@@ -119,13 +139,15 @@ async function handleDraftInfo(context, user, draftPath) {
             }
           }
 
-        if (invalidActionFound) {
-          warnings.push('系统已拦截违规交互代码，请修改。');
-        }
+          if (invalidActionFound) {
+            warnings.push('系统已拦截违规交互代码，请修改。');
+          }
 
           // 5. 内容警告检查（谁都要注意）
           const hasHighRiskWords = /(血肉|尸体|内脏|剥皮|断肢|血腥)/.test(content);
-          const hasWarningBlock = /class=["'][^"']*(tut-warn|notice-box|darkblock)[^"']*["']/i.test(content);
+          const hasWarningBlock = /class=["'][^"']*(tut-warn|notice-box|darkblock)[^"']*["']/i.test(
+            content,
+          );
           if (hasHighRiskWords && !hasWarningBlock) {
             warnings.push('文本包含潜在的生理不适描写，但未发现内容警告块。');
           }
@@ -176,7 +198,7 @@ async function handleDraftInfo(context, user, draftPath) {
         decidedAt: review ? review.decided_at : null,
         type: 'draft',
         warnings: warnings,
-        originalContent: originalContent // 把原文件传给前端
+        originalContent: originalContent, // 把原文件传给前端
       });
     }
 
@@ -187,7 +209,7 @@ async function handleDraftInfo(context, user, draftPath) {
         canReview: false,
         rejectReason: review && status === 'rejected' ? review.reject_reason : null,
         decidedAt: review ? review.decided_at : null,
-        type: 'draft'
+        type: 'draft',
       });
     }
 
@@ -201,9 +223,9 @@ async function handleFileInfo(context, user, pendingPath) {
   const { env } = context;
 
   try {
-    const review = await env.DB.prepare(
-      'SELECT * FROM file_reviews WHERE pending_path = ?'
-    ).bind(pendingPath).first();
+    const review = await env.DB.prepare('SELECT * FROM file_reviews WHERE pending_path = ?')
+      .bind(pendingPath)
+      .first();
 
     if (!review) {
       return json({ forbidden: true, status: null, type: 'image' });
@@ -227,7 +249,7 @@ async function handleFileInfo(context, user, pendingPath) {
         canReview,
         rejectReason: review.reject_reason,
         decidedAt: review.decided_at,
-        type: 'image'
+        type: 'image',
       });
     }
 
@@ -239,7 +261,7 @@ async function handleFileInfo(context, user, pendingPath) {
         canReview: false,
         rejectReason: review.status === 'rejected' ? review.reject_reason : null,
         decidedAt: review.decided_at,
-        type: 'image'
+        type: 'image',
       });
     }
 

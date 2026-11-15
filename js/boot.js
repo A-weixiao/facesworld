@@ -19,7 +19,7 @@
 // 注意：本文件必须同步引用，不得加 async 或 defer 属性。加 async 会
 // 导致 document.write 失效。
 
-(function() {
+(function () {
   'use strict';
 
   // ============================================================
@@ -33,14 +33,14 @@
   //   content.js     独立
   //   account.js     依赖 fw.esc
 
-  var BASE = [
+  const BASE = [
     '/js/config.js',
     '/js/core.js',
     '/js/layout-sites.js',
     '/js/layout.js',
     '/js/content.js',
     '/js/account.js',
-    '/js/plugins.js'
+    '/js/plugins.js',
   ];
 
   // ============================================================
@@ -50,22 +50,21 @@
   // 顺序固定：主入口先执行并完成 fetch，子模块依次注册到
   // window.fw.pageActions。fetch 返回时调用各子模块的 register。
 
-  var PAGE_ACTIONS = [
+  const PAGE_ACTIONS = [
     '/js/page-actions.js',
     '/js/page-actions/author.js',
     '/js/page-actions/source.js',
     '/js/page-actions/rating.js',
     '/js/page-actions/tags.js',
     '/js/page-actions/rename.js',
-    '/js/page-actions/history.js'
+    '/js/page-actions/history.js',
   ];
 
   // ============================================================
   // 预设
   // ============================================================
 
-  var PRESETS = {
-
+  const PRESETS = {
     // 仅基础模块。不含工具卡片。适用于不需要评分、评论等交互的页面。
     base: BASE,
 
@@ -73,41 +72,28 @@
     page: BASE.concat(PAGE_ACTIONS),
 
     // 总览列表页。额外加载 list-page.js。
-    'page-list': BASE.concat(PAGE_ACTIONS, [
-      '/js/list-page.js'
-    ]),
+    'page-list': BASE.concat(PAGE_ACTIONS, ['/js/list-page.js']),
 
     // 主站首页。额外加载 spa.js。
-    'page-spa': BASE.concat(PAGE_ACTIONS, [
-      '/js/spa.js'
-    ]),
+    'page-spa': BASE.concat(PAGE_ACTIONS, ['/js/spa.js']),
 
     // 评论区。额外加载 Markdown 渲染依赖。
-    forum: BASE.concat([
-      '/js/vendor/marked.min.js',
-      '/js/vendor/purify.min.js'
-    ]),
+    forum: BASE.concat(['/js/vendor/marked.min.js', '/js/vendor/purify.min.js']),
 
     // 用户主页。额外加载 user-page.js。
-    user: BASE.concat([
-      '/js/user-page.js'
-    ]),
+    user: BASE.concat(['/js/user-page.js']),
 
     // 沙盒站主页。额外加载新建表单逻辑。
     'sandbox-home': BASE.concat(PAGE_ACTIONS, [
       '/js/sandbox-home.js',
       '/js/vendor/marked.min.js',
-      '/js/vendor/purify.min.js'
+      '/js/vendor/purify.min.js',
     ]),
 
     // 沙盒站草稿列表。额外加载草稿列表逻辑。
-    sandbox: BASE.concat(PAGE_ACTIONS, [
-      '/js/sandbox.js'
-    ]),
+    sandbox: BASE.concat(PAGE_ACTIONS, ['/js/sandbox.js']),
     // 板式预览页。额外加载板式编辑器。
-    'theme-preview': BASE.concat(PAGE_ACTIONS, [
-      '/js/theme-editor.js'
-    ]),
+    'theme-preview': BASE.concat(PAGE_ACTIONS, ['/js/theme-editor.js']),
   };
 
   // ============================================================
@@ -117,14 +103,14 @@
   // currentScript 在现代浏览器中返回当前执行中的 script 元素。
   // 旧浏览器无此属性时回退至最后一个 script 标签——boot.js 执行时
   // 它通常即为最后一个。
-  var script = document.currentScript;
+  let script = document.currentScript;
   if (!script) {
-    var scripts = document.getElementsByTagName('script');
+    const scripts = document.getElementsByTagName('script');
     script = scripts[scripts.length - 1];
   }
 
-  var preset = (script && script.getAttribute('data-preset')) || 'base';
-  var modules = PRESETS[preset];
+  const preset = (script && script.getAttribute('data-preset')) || 'base';
+  let modules = PRESETS[preset];
 
   if (!modules) {
     // 未知预设名：回退至 base 并打印警告，避免页面空白
@@ -138,7 +124,7 @@
 
   // 结尾的 <\/script> 用于防止 HTML 解析器把本字符串当作脚本结束
   // 标签。在 <script> 内部直接写 </script> 会提前截断脚本。
-  for (var i = 0; i < modules.length; i++) {
+  for (let i = 0; i < modules.length; i++) {
     document.write('<script src="' + modules[i] + '"><\/script>');
   }
 })();

@@ -14,10 +14,10 @@ export async function onRequestGet(context) {
   return cachedJson(context, '/api/users-list', CACHE_TTL, async () => {
     const res = await env.DB.prepare(
       'SELECT id, username, bio, avatar_url, is_owner, is_admin, former_owner, created_at ' +
-      'FROM users ORDER BY created_at DESC'
+        'FROM users ORDER BY created_at DESC',
     ).all();
 
-    const users = (res.results || []).map(function(u) {
+    const users = (res.results || []).map(function (u) {
       return {
         id: u.id,
         username: u.username,
@@ -26,7 +26,7 @@ export async function onRequestGet(context) {
         is_owner: !!u.is_owner,
         is_admin: !!u.is_admin,
         former_owner: !!u.former_owner,
-        created_at: u.created_at || ''
+        created_at: u.created_at || '',
       };
     });
     return { users };

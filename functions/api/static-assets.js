@@ -15,23 +15,23 @@ export async function onRequestGet(context) {
     // 不影响另一目录的结果。
     const [cssList, jsList] = await Promise.all([
       listDir(token, 'css').catch(() => []),
-      listDir(token, 'js').catch(() => [])
+      listDir(token, 'js').catch(() => []),
     ]);
 
     const formatFiles = (list, prefix) => {
       if (!Array.isArray(list)) return [];
       return list
-        .filter(f => f.type === 'file')
-        .map(f => ({
+        .filter((f) => f.type === 'file')
+        .map((f) => ({
           name: f.name,
           path: `/${prefix}/${f.name}`,
-          size: f.size
+          size: f.size,
         }));
     };
 
     return json({
       css: formatFiles(cssList, 'css'),
-      js: formatFiles(jsList, 'js')
+      js: formatFiles(jsList, 'js'),
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

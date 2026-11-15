@@ -1,0 +1,14 @@
+# Prettier 忽略清单
+# vendor 是压缩过的第三方代码，格式化会破坏 source map
+js/vendor/**
+
+# 依赖与产物
+node_modules/
+tests/playwright-report/
+tests/test-results/
+
+# 非代码
+*.json
+*.md
+*.yml
+*.yaml

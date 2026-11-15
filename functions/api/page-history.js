@@ -12,7 +12,9 @@ import { getInstallationToken, listCommits } from '../_lib/github.js';
 import { getPage } from '../_lib/pages.js';
 
 function parseCommitMessage(message) {
-  const text = String(message || '').split('\n')[0].trim();
+  const text = String(message || '')
+    .split('\n')[0]
+    .trim();
   const m = text.match(/^(.*?)\s*\(by ([^)]+)\)\s*$/);
   if (!m) return { action: text, user: null };
   return { action: m[1].trim(), user: m[2].trim() };
@@ -26,8 +28,7 @@ export async function onRequestGet(context) {
   const user = r.user;
 
   const url = new URL(request.url);
-  const pagePath = (url.searchParams.get('path') || '')
-    .trim().replace(/^\//, '');
+  const pagePath = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
   const limit = Number(url.searchParams.get('limit')) || 30;
 
   if (!/^(?:sandbox\/)?[a-z0-9_\-]+\.html?$/i.test(pagePath)) {
@@ -57,13 +58,13 @@ export async function onRequestGet(context) {
         action: parsed.action,
         user: parsed.user,
         authorName: c.authorName,
-        committedAt: c.committedAt
+        committedAt: c.committedAt,
       };
     });
 
     return json({
       path: pagePath,
-      revisions: revisions
+      revisions: revisions,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

@@ -10,9 +10,7 @@
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';
-import {
-  getInstallationToken, getFileMeta, deleteFile
-} from '../_lib/github.js';
+import { getInstallationToken, getFileMeta, deleteFile } from '../_lib/github.js';
 import { getPage, scheduleMirror } from '../_lib/pages.js';
 import { getDraft, deleteDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
 
@@ -23,8 +21,11 @@ export async function onRequestPost(context) {
   if (!user) return json({ error: '请先登录' }, 401);
 
   let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: '请求格式错误' }, 400);
+  }
 
   const rawPath = (body.path || '').trim().replace(/^\//, '');
 
@@ -58,7 +59,7 @@ export async function onRequestPost(context) {
           token,
           rawPath,
           'Delete draft: ' + rawPath + ' (by ' + user.username + ')',
-          fileMeta.sha
+          fileMeta.sha,
         );
       }
 
@@ -71,10 +72,10 @@ export async function onRequestPost(context) {
           env.DB.prepare('DELETE FROM draft_reviews WHERE draft_path = ?').bind(rawPath),
           env.DB.prepare(
             'DELETE FROM forum_likes WHERE comment_id IN (' +
-            '  SELECT id FROM forum_comments WHERE path = ?' +
-            ')'
+              '  SELECT id FROM forum_comments WHERE path = ?' +
+              ')',
           ).bind(fullDraftPath),
-          env.DB.prepare('DELETE FROM forum_comments WHERE path = ?').bind(fullDraftPath)
+          env.DB.prepare('DELETE FROM forum_comments WHERE path = ?').bind(fullDraftPath),
         ]);
       } catch (e) {
         console.warn('[delete-page] 批量清理草稿关联数据失败:', e.message);
@@ -104,11 +105,11 @@ export async function onRequestPost(context) {
       env.DB.prepare('DELETE FROM pages WHERE path = ?').bind(fullPath),
       env.DB.prepare(
         'DELETE FROM forum_likes WHERE comment_id IN (' +
-        '  SELECT id FROM forum_comments WHERE path = ?' +
-        ')'
+          '  SELECT id FROM forum_comments WHERE path = ?' +
+          ')',
       ).bind(fullPath),
       env.DB.prepare('DELETE FROM forum_comments WHERE path = ?').bind(fullPath),
-      env.DB.prepare('DELETE FROM page_ratings WHERE path = ?').bind(fullPath)
+      env.DB.prepare('DELETE FROM page_ratings WHERE path = ?').bind(fullPath),
     ]);
 
     // D1 已成功后再删 GitHub 文件。失败时仅留下一个孤儿 HTML，
@@ -120,7 +121,7 @@ export async function onRequestPost(context) {
           token,
           pagePath,
           'Delete: ' + pagePath + ' (by ' + user.username + ')',
-          fileMeta.sha
+          fileMeta.sha,
         );
       } catch (e) {
         console.warn('[delete-page] GitHub 文件删除失败（D1 已删）:', pagePath, e.message);
@@ -131,21 +132,21 @@ export async function onRequestPost(context) {
 
     // 异步重算反链
     context.waitUntil(
-      (async function() {
+      (async function () {
         try {
           const { rebuildBacklinks } = await import('../_lib/backlinks.js');
           await rebuildBacklinks(token, env);
         } catch (e) {
           console.error('[delete-page] 反链重算失败:', e.message);
         }
-      })()
+      })(),
     );
 
     await logAction(env, user, {
       action: 'page_delete',
       targetType: 'page',
       targetId: pagePath,
-      targetName: record.title || pagePath
+      targetName: record.title || pagePath,
     });
 
     return json({ success: true, deleted: pagePath, type: 'page' });

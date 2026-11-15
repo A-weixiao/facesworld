@@ -16,8 +16,10 @@ export async function onRequestGet(context) {
     if (user) {
       // 按状态分组统计草稿数
       const draftsRes = await env.DB.prepare(
-        'SELECT status, COUNT(*) AS c FROM drafts WHERE author_id = ? GROUP BY status'
-      ).bind(user.id).all();
+        'SELECT status, COUNT(*) AS c FROM drafts WHERE author_id = ? GROUP BY status',
+      )
+        .bind(user.id)
+        .all();
 
       const byStatus = { revision: 0, pending: 0, ready: 0 };
       let total = 0;
@@ -28,24 +30,24 @@ export async function onRequestGet(context) {
       });
 
       // 已发布至 pages 表的数量
-      const pubRes = await env.DB.prepare(
-        'SELECT COUNT(*) AS c FROM pages WHERE author_id = ?'
-      ).bind(user.id).first();
+      const pubRes = await env.DB.prepare('SELECT COUNT(*) AS c FROM pages WHERE author_id = ?')
+        .bind(user.id)
+        .first();
 
       my = {
         drafts: {
           total: total,
           revision: byStatus.revision,
           pending: byStatus.pending,
-          ready: byStatus.ready
+          ready: byStatus.ready,
         },
-        published: (pubRes && pubRes.c) || 0
+        published: (pubRes && pubRes.c) || 0,
       };
     }
 
     // 全站最近更新的 10 条草稿
     const recentRes = await env.DB.prepare(
-      'SELECT path, title, author, author_id, date, status FROM drafts ORDER BY date DESC LIMIT 10'
+      'SELECT path, title, author, author_id, date, status FROM drafts ORDER BY date DESC LIMIT 10',
     ).all();
 
     const recent = (recentRes.results || []).map(function (r) {
@@ -55,7 +57,7 @@ export async function onRequestGet(context) {
         author: r.author || '',
         authorId: r.author_id != null ? r.author_id : null,
         date: r.date || '',
-        status: r.status || 'revision'
+        status: r.status || 'revision',
       };
     });
 

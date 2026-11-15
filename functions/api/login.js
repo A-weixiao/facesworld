@@ -2,9 +2,7 @@
 // 权限：公开
 // 限流：按 IP 每分钟 30 次；按 IP + 用户名 每分钟 3 次
 
-import {
-  json, makeSetCookie, hashPassword, createSession, SESSION_DAYS
-} from '../_lib/auth.js';
+import { json, makeSetCookie, hashPassword, createSession, SESSION_DAYS } from '../_lib/auth.js';
 import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
 
 // 用户不存在时执行的假盐，用于消除时间差，防止用户名枚举。
@@ -20,8 +18,11 @@ export async function onRequestPost(context) {
   }
 
   let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: '请求格式错误' }, 400);
+  }
 
   const username = (body.username || '').trim();
   const password = body.password || '';
@@ -44,22 +45,24 @@ export async function onRequestPost(context) {
     return json({ error: '尝试次数过多，请 1 分钟后再试' }, 429);
   }
 
-  const rlUser = await checkRateLimit(
-    env, 'login:' + ip + ':' + username, 60 * 1000, 3
-  );
+  const rlUser = await checkRateLimit(env, 'login:' + ip + ':' + username, 60 * 1000, 3);
   if (!rlUser.ok) {
     return json({ error: '尝试次数过多，请 1 分钟后再试' }, 429);
   }
 
   const user = await env.DB.prepare(
     'SELECT id, username, password_hash, password_salt, ' +
-    'bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame ' +
-    'FROM users WHERE username = ?'
-  ).bind(username).first();
+      'bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame ' +
+      'FROM users WHERE username = ?',
+  )
+    .bind(username)
+    .first();
 
   // 用户不存在时同样执行一次假 PBKDF2，消除时间差
   if (!user) {
-    try { await hashPassword(password, DUMMY_SALT); } catch (e) {}
+    try {
+      await hashPassword(password, DUMMY_SALT);
+    } catch (e) {}
     return json({ error: '用户名或密码错误' }, 401);
   }
 
@@ -82,10 +85,10 @@ export async function onRequestPost(context) {
         former_owner: !!user.former_owner,
         created_at: user.created_at,
         tab_size: user.tab_size || 2,
-        show_frame: user.show_frame !== 0
-      }
+        show_frame: user.show_frame !== 0,
+      },
     },
     200,
-    { 'Set-Cookie': makeSetCookie('sid', token, SESSION_DAYS * 24 * 3600, env) }
+    { 'Set-Cookie': makeSetCookie('sid', token, SESSION_DAYS * 24 * 3600, env) },
   );
 }

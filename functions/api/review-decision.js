@@ -5,7 +5,11 @@
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileMeta, getFileBinary, putBinaryFile, deleteFile
+  getInstallationToken,
+  getFileMeta,
+  getFileBinary,
+  putBinaryFile,
+  deleteFile,
 } from '../_lib/github.js';
 import { getDraft } from '../_lib/drafts.js';
 import { publishDraft } from '../_lib/publish-draft.js';
@@ -22,12 +26,17 @@ export async function onRequestPost(context) {
   if (!user) return json({ error: '请先登录' }, 401);
 
   let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: '请求格式错误' }, 400);
+  }
 
   const type = String(body.type || 'draft').trim();
   const decision = String(body.decision || '').trim();
-  const reason = String(body.reason || '').trim().slice(0, MAX_REASON);
+  const reason = String(body.reason || '')
+    .trim()
+    .slice(0, MAX_REASON);
 
   if (type !== 'draft' && type !== 'file') {
     return json({ error: 'type 必须是 draft 或 file' }, 400);
@@ -38,7 +47,9 @@ export async function onRequestPost(context) {
 
   // 草稿 path 形如 drafts/xxx.html，图片 path 形如
   // local--files-pending/xxx
-  const rawPath = String(body.path || body.pendingPath || '').trim().replace(/^\//, '');
+  const rawPath = String(body.path || body.pendingPath || '')
+    .trim()
+    .replace(/^\//, '');
 
   if (type === 'draft') {
     if (!rawPath || !/^drafts\/(?:theme_)?[a-z0-9_\-]+(?:\.css)?\.html$/i.test(rawPath)) {
@@ -57,9 +68,9 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
   const { env } = context;
 
   try {
-    const review = await env.DB.prepare(
-      'SELECT * FROM draft_reviews WHERE draft_path = ?'
-    ).bind(draftPath).first();
+    const review = await env.DB.prepare('SELECT * FROM draft_reviews WHERE draft_path = ?')
+      .bind(draftPath)
+      .first();
 
     if (!review) return json({ error: '找不到审核记录' }, 404);
     if (review.status !== 'pending') {
@@ -90,15 +101,17 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
 
     if (decision === 'reject') {
       await env.DB.prepare(
-        'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ?, reject_reason = ? WHERE draft_path = ?'
-      ).bind('rejected', user.id, now, reason || null, draftPath).run();
+        'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ?, reject_reason = ? WHERE draft_path = ?',
+      )
+        .bind('rejected', user.id, now, reason || null, draftPath)
+        .run();
 
       await logAction(env, user, {
         action: 'review_reject',
         targetType: 'draft',
         targetId: draftPath,
         targetName: draftTitle,
-        details: { reason: reason || '' }
+        details: { reason: reason || '' },
       });
 
       let msg = '您的作品《' + draftTitle + '》未通过审核。';
@@ -111,9 +124,9 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
     // approve：调用 publishDraft 完成发布
     const token = await getInstallationToken(env);
 
-    const authorRow = await env.DB.prepare(
-      'SELECT id, username FROM users WHERE id = ?'
-    ).bind(review.author_id).first();
+    const authorRow = await env.DB.prepare('SELECT id, username FROM users WHERE id = ?')
+      .bind(review.author_id)
+      .first();
     if (!authorRow) return json({ error: '草稿作者不存在' }, 404);
 
     const authorUser = { id: authorRow.id, username: authorRow.username };
@@ -122,15 +135,17 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
       const result = await publishDraft(env, token, draftPath, authorUser, context);
 
       await env.DB.prepare(
-        'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE draft_path = ?'
-      ).bind('approved', user.id, now, draftPath).run();
+        'UPDATE draft_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE draft_path = ?',
+      )
+        .bind('approved', user.id, now, draftPath)
+        .run();
 
       await logAction(env, user, {
         action: 'review_approve',
         targetType: 'draft',
         targetId: draftPath,
         targetName: draftTitle,
-        details: { path: result.path || '' }
+        details: { path: result.path || '' },
       });
 
       const approvedMsg = result.overwrite
@@ -142,17 +157,19 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
         success: true,
         decision: 'approve',
         path: result.path,
-        overwrite: result.overwrite || false
+        overwrite: result.overwrite || false,
       });
     } catch (err) {
       // 发布失败时，审核记录回滚至 pending，允许再次审核
       await env.DB.prepare(
-        'UPDATE draft_reviews SET status = ?, decided_by = NULL, decided_at = NULL WHERE draft_path = ?'
-      ).bind('pending', draftPath).run();
+        'UPDATE draft_reviews SET status = ?, decided_by = NULL, decided_at = NULL WHERE draft_path = ?',
+      )
+        .bind('pending', draftPath)
+        .run();
 
       await logError(env, err._source || 'review.publishDraft', err, {
         draftPath: draftPath,
-        reviewerId: user.id
+        reviewerId: user.id,
       });
 
       return json({ error: '提交失败：' + err.message }, 500);
@@ -166,9 +183,9 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
   const { env, request } = context;
 
   try {
-    const review = await env.DB.prepare(
-      'SELECT * FROM file_reviews WHERE pending_path = ?'
-    ).bind(pendingPath).first();
+    const review = await env.DB.prepare('SELECT * FROM file_reviews WHERE pending_path = ?')
+      .bind(pendingPath)
+      .first();
 
     if (!review) return json({ error: '找不到审核记录' }, 404);
     if (review.status !== 'pending') {
@@ -195,15 +212,17 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
       } catch (e) {}
 
       await env.DB.prepare(
-        'UPDATE file_reviews SET status = ?, decided_by = ?, decided_at = ?, reject_reason = ? WHERE pending_path = ?'
-      ).bind('rejected', user.id, now, reason || null, pendingPath).run();
+        'UPDATE file_reviews SET status = ?, decided_by = ?, decided_at = ?, reject_reason = ? WHERE pending_path = ?',
+      )
+        .bind('rejected', user.id, now, reason || null, pendingPath)
+        .run();
 
       await logAction(env, user, {
         action: 'review_reject',
         targetType: 'file',
         targetId: pendingPath,
         targetName: review.final_name,
-        details: { reason: reason || '' }
+        details: { reason: reason || '' },
       });
 
       let msg = '您上传的图片「' + review.final_name + '」未通过审核。';
@@ -225,7 +244,7 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
     if (!meta) {
       return json({ error: '无法读取待审核文件（文件不存在）' }, 404);
     }
-    
+
     // GitHub Contents API 对于大于 1MB 的文件，meta.content 会为空。
     // 因此需要判断：如果有 content 直接用；如果没有（大文件），则通过 raw API 读取二进制。
     let b64 = '';
@@ -247,23 +266,25 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
       token,
       finalPath,
       b64,
-      'Approve file: ' + review.final_name + ' (by ' + user.username + ')'
+      'Approve file: ' + review.final_name + ' (by ' + user.username + ')',
     );
 
     // 记录文件归属，供"我的图片"、图片举报、批量清理等功能使用
     try {
       await env.DB.prepare(
         'INSERT OR REPLACE INTO local_files ' +
-        '(name, uploader_id, uploader_name, approved_at, approved_by, license_meta) ' +
-        'VALUES (?, ?, ?, ?, ?, ?)'
-      ).bind(
-        review.final_name,
-        review.uploader_id,
-        review.uploader_name,
-        now,
-        user.id,
-        review.license_meta || ''
-      ).run();
+          '(name, uploader_id, uploader_name, approved_at, approved_by, license_meta) ' +
+          'VALUES (?, ?, ?, ?, ?, ?)',
+      )
+        .bind(
+          review.final_name,
+          review.uploader_id,
+          review.uploader_name,
+          now,
+          user.id,
+          review.license_meta || '',
+        )
+        .run();
     } catch (e) {
       console.warn('[review-decision] 写 local_files 失败:', e.message);
     }
@@ -274,14 +295,16 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
     } catch (e) {}
 
     await env.DB.prepare(
-      'UPDATE file_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE pending_path = ?'
-    ).bind('approved', user.id, now, pendingPath).run();
+      'UPDATE file_reviews SET status = ?, decided_by = ?, decided_at = ? WHERE pending_path = ?',
+    )
+      .bind('approved', user.id, now, pendingPath)
+      .run();
 
     await logAction(env, user, {
       action: 'review_approve',
       targetType: 'file',
       targetId: pendingPath,
-      targetName: review.final_name
+      targetName: review.final_name,
     });
 
     // 清除当前边缘节点的图片列表缓存。
@@ -295,10 +318,14 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
       console.warn('[review-decision] 清缓存失败:', e.message);
     }
 
-    context.waitUntil(sendMessage(env, review.uploader_id,
-      '您上传的图片「' + review.final_name + '」已通过审核。',
-      null
-    ));
+    context.waitUntil(
+      sendMessage(
+        env,
+        review.uploader_id,
+        '您上传的图片「' + review.final_name + '」已通过审核。',
+        null,
+      ),
+    );
 
     return json({ success: true, decision: 'approve', name: review.final_name });
   } catch (e) {

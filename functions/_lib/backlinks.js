@@ -44,18 +44,22 @@ async function mapLimit(items, limit, fn) {
   let cursor = 0;
   const workers = [];
   for (let w = 0; w < Math.min(limit, items.length); w++) {
-    workers.push((async function() {
-      while (true) {
-        const i = cursor++;
-        if (i >= items.length) return;
-        try {
-          results[i] = await fn(items[i], i);
-        } catch (e) {
-          results[i] = null;
+    workers.push(
+      (async function () {
+        while (true) {
+          const i = cursor++;
+          if (i >= items.length) return;
+          try {
+            results[i] = await fn(items[i], i);
+          } catch (e) {
+            results[i] = null;
+          }
+          await new Promise(function (r) {
+            setTimeout(r, 80);
+          });
         }
-        await new Promise(function(r) { setTimeout(r, 80); });
-      }
-    })());
+      })(),
+    );
   }
   await Promise.all(workers);
   return results;
@@ -80,18 +84,18 @@ export async function rebuildBacklinks(token, env) {
 
   const pages = await listPages(env);
 
-  const validPages = pages.filter(function(p) {
+  const validPages = pages.filter(function (p) {
     const path = String(p.path || '').replace(/^\//, '');
     return path && /^[a-z0-9_\-]+\.html?$/i.test(path);
   });
 
-  const paths = validPages.map(function(p) {
+  const paths = validPages.map(function (p) {
     return String(p.path || '').replace(/^\//, '');
   });
 
   const validPaths = new Set(paths);
 
-  const htmls = await mapLimit(paths, CONCURRENCY, function(p) {
+  const htmls = await mapLimit(paths, CONCURRENCY, function (p) {
     return fetchRaw(token, p, fetchErrors);
   });
 
@@ -121,17 +125,17 @@ export async function rebuildBacklinks(token, env) {
 
       if (!incoming[target]) incoming[target] = [];
       incoming[target].push({
-        path:     '/' + src,
-        title:    rec.title || rec.path,
+        path: '/' + src,
+        title: rec.title || rec.path,
         // 仅存 authorId。用户名由 /api/backlinks 每次查询 D1 获取，
         // 用户改名后无需重建反链。
-        authorId: (rec.authorId != null) ? rec.authorId : null
+        authorId: rec.authorId != null ? rec.authorId : null,
       });
     }
   }
 
   const result = {};
-  Object.keys(incoming).forEach(function(target) {
+  Object.keys(incoming).forEach(function (target) {
     if (incoming[target].length) {
       result['/' + target] = incoming[target];
     }
@@ -146,7 +150,7 @@ export async function rebuildBacklinks(token, env) {
     function () {
       return jsonText;
     },
-    'Rebuild backlinks (' + targetCount + ' targets)'
+    'Rebuild backlinks (' + targetCount + ' targets)',
   );
 
   return {
@@ -154,11 +158,13 @@ export async function rebuildBacklinks(token, env) {
     pageCount: paths.length,
     targetCount: Object.keys(result).length,
     _debug: {
-      nonNullHtmls: htmls.filter(function(h) { return h; }).length,
+      nonNullHtmls: htmls.filter(function (h) {
+        return h;
+      }).length,
       firstHtmlLen: htmls[0] ? htmls[0].length : 0,
       firstHtmlHead: htmls[0] ? htmls[0].slice(0, 120) : null,
       samplePaths: paths.slice(0, 3),
-      errors: fetchErrors
-    }
+      errors: fetchErrors,
+    },
   };
 }

@@ -26,9 +26,11 @@ export async function onRequestGet(context) {
   try {
     const rows = await env.DB.prepare(
       'SELECT id, level, reason, issued_by, issued_by_name, issued_at, ' +
-      'revoked_at, revoked_by ' +
-      'FROM user_warnings WHERE user_id = ? ORDER BY issued_at DESC LIMIT 100'
-    ).bind(targetId).all();
+        'revoked_at, revoked_by ' +
+        'FROM user_warnings WHERE user_id = ? ORDER BY issued_at DESC LIMIT 100',
+    )
+      .bind(targetId)
+      .all();
 
     const warnings = (rows.results || []).map(function (w) {
       return {
@@ -39,12 +41,14 @@ export async function onRequestGet(context) {
         issuedByName: w.issued_by_name,
         issuedAt: w.issued_at,
         revokedAt: w.revoked_at || null,
-        revokedBy: w.revoked_by || null
+        revokedBy: w.revoked_by || null,
       };
     });
 
     // 统计仅计算未撤销的记录
-    let remindCount = 0, warnCount = 0, severeCount = 0;
+    let remindCount = 0,
+      warnCount = 0,
+      severeCount = 0;
     warnings.forEach(function (w) {
       if (w.revokedAt) return;
       if (w.level === 'remind') remindCount++;
@@ -58,8 +62,8 @@ export async function onRequestGet(context) {
         remind: remindCount,
         warn: warnCount,
         severeWarn: severeCount,
-        total: remindCount + warnCount + severeCount
-      }
+        total: remindCount + warnCount + severeCount,
+      },
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

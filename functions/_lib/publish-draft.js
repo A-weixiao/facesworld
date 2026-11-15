@@ -14,15 +14,11 @@
 // target_site 在创建时已校验，但手动修改 D1 或异常数据仍可能产生非法
 // 值，发布时再次校验并回退至 main。
 
-import {
-  getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile
-} from './github.js';
+import { getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile } from './github.js';
 import { getPage, upsertPage, scheduleMirror } from './pages.js';
 import { getDraft, deleteDraft, scheduleDraftsMirror } from './drafts.js';
 import { formatBeijingDate, SUB_SITE_PREFIXES } from './util.js';
-import {
-  cascadePushDown, renameSinglePage
-} from './page-rename.js';
+import { cascadePushDown, renameSinglePage } from './page-rename.js';
 import { syncBacklinksAfterMove } from '../_lib/sync-backlinks.js';
 
 // 在路径中插入前缀，保持目录结构不变。
@@ -43,8 +39,10 @@ function resolveTargetSite(rawTarget) {
 }
 
 export async function publishDraft(env, token, draftPath, user, context) {
-  if (/^drafts\/[a-z0-9-]+\.css\.html$/i.test(draftPath) ||
-      /^drafts\/theme_[a-z0-9-]+\.html$/i.test(draftPath)) {
+  if (
+    /^drafts\/[a-z0-9-]+\.css\.html$/i.test(draftPath) ||
+    /^drafts\/theme_[a-z0-9-]+\.html$/i.test(draftPath)
+  ) {
     return await publishTheme(env, token, draftPath, user, context);
   }
 
@@ -77,7 +75,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
         success: true,
         path: '/' + foundPath,
         resumed: true,
-        overwrite: !!editMatch
+        overwrite: !!editMatch,
       };
     }
 
@@ -93,7 +91,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
 
   // 目标站由草稿记录决定。非法值回退至 main。
   const targetSite = resolveTargetSite(record.target);
-  const targetPrefix = (targetSite === 'main') ? '' : (targetSite + '/');
+  const targetPrefix = targetSite === 'main' ? '' : targetSite + '/';
   const targetPath = targetPrefix + fileName;
   const targetFullPath = '/' + targetPath;
 
@@ -105,8 +103,11 @@ export async function publishDraft(env, token, draftPath, user, context) {
       // 草稿文件已被删除，视为写入已完成，跳过
     } else {
       let targetContent = null;
-      try { targetContent = await getFileRaw(token, targetPath); }
-      catch (e) { throw new Error('读取目标文件失败：' + e.message); }
+      try {
+        targetContent = await getFileRaw(token, targetPath);
+      } catch (e) {
+        throw new Error('读取目标文件失败：' + e.message);
+      }
 
       if (targetContent === draftContent) {
         // 内容相同，跳过 putFile
@@ -116,7 +117,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
           targetPath,
           draftContent,
           'Update: ' + targetPath + ' (edit copy by ' + user.username + ')',
-          targetMeta.sha
+          targetMeta.sha,
         );
       } else {
         throw new Error('目标目录已存在同名文件 ' + targetPath + '，且内容不同');
@@ -128,7 +129,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
       token,
       targetPath,
       draftContent,
-      'Publish: ' + targetPath + ' (by ' + user.username + ')'
+      'Publish: ' + targetPath + ' (by ' + user.username + ')',
     );
   }
 
@@ -142,9 +143,8 @@ export async function publishDraft(env, token, draftPath, user, context) {
       await upsertPage(env, {
         path: targetFullPath,
         title: cleanTitle,
-        tags: (Array.isArray(record.tags) && record.tags.length)
-          ? record.tags
-          : (existingPage.tags || []),
+        tags:
+          Array.isArray(record.tags) && record.tags.length ? record.tags : existingPage.tags || [],
         author: existingPage.author,
         authorId: existingPage.authorId,
         date: existingPage.date,
@@ -152,14 +152,14 @@ export async function publishDraft(env, token, draftPath, user, context) {
         moveVotes: existingPage.moveVotes || [],
         moveVoteTarget: existingPage.moveVoteTarget || null,
         allowMoveByAdmin: existingPage.allowMoveByAdmin || false,
-        lastMovedAt: existingPage.lastMovedAt || 0
+        lastMovedAt: existingPage.lastMovedAt || 0,
       });
     } else {
       let currentAuthor2 = record.author;
       try {
-        const uRow = await env.DB.prepare(
-          'SELECT username FROM users WHERE id = ?'
-        ).bind(record.authorId).first();
+        const uRow = await env.DB.prepare('SELECT username FROM users WHERE id = ?')
+          .bind(record.authorId)
+          .first();
         if (uRow && uRow.username) currentAuthor2 = uRow.username;
       } catch (e) {}
 
@@ -169,15 +169,15 @@ export async function publishDraft(env, token, draftPath, user, context) {
         tags: record.tags || [],
         author: currentAuthor2,
         authorId: record.authorId,
-        date: record.date || formatBeijingDate()
+        date: record.date || formatBeijingDate(),
       });
     }
   } else {
     let currentAuthor = record.author;
     try {
-      const uRow = await env.DB.prepare(
-        'SELECT username FROM users WHERE id = ?'
-      ).bind(record.authorId).first();
+      const uRow = await env.DB.prepare('SELECT username FROM users WHERE id = ?')
+        .bind(record.authorId)
+        .first();
       if (uRow && uRow.username) currentAuthor = uRow.username;
     } catch (e) {
       console.warn('[publish-draft] 查当前用户名失败:', e.message);
@@ -189,7 +189,7 @@ export async function publishDraft(env, token, draftPath, user, context) {
       tags: record.tags || [],
       author: currentAuthor,
       authorId: record.authorId,
-      date: record.date || formatBeijingDate()
+      date: record.date || formatBeijingDate(),
     });
 
     if (!isEditCopy) {
@@ -205,9 +205,9 @@ export async function publishDraft(env, token, draftPath, user, context) {
           if (context) {
             context.waitUntil(
               (async () => {
-                 await new Promise(r => setTimeout(r, 2000));
-                 await syncBacklinksAfterMove(token, env, trimmedPath, oldPath, context);
-              })()
+                await new Promise((r) => setTimeout(r, 2000));
+                await syncBacklinksAfterMove(token, env, trimmedPath, oldPath, context);
+              })(),
             );
           }
         }
@@ -250,53 +250,66 @@ export async function publishDraft(env, token, draftPath, user, context) {
     scheduleDraftsMirror(token, env, context);
 
     context.waitUntil(
-      (async function() {
+      (async function () {
         try {
           const { rebuildBacklinks } = await import('./backlinks.js');
           await rebuildBacklinks(token, env);
         } catch (e) {
           console.error('[publish-draft] 反链重算失败:', e.message);
         }
-      })()
+      })(),
     );
   }
 
   if (!isEditCopy && context && typeof context.waitUntil === 'function') {
-    context.waitUntil((async function () {
-      try {
-        const followers = await env.DB.prepare(
-          'SELECT follower_id FROM user_follows WHERE followee_id = ?'
-        ).bind(record.authorId).all();
+    context.waitUntil(
+      (async function () {
+        try {
+          const followers = await env.DB.prepare(
+            'SELECT follower_id FROM user_follows WHERE followee_id = ?',
+          )
+            .bind(record.authorId)
+            .all();
 
-        const ids = (followers.results || []).map(function (r) { return r.follower_id; });
-        if (!ids.length) return;
+          const ids = (followers.results || []).map(function (r) {
+            return r.follower_id;
+          });
+          if (!ids.length) return;
 
-        const recipients = ids.filter(function (id) { return id !== user.id; });
-        if (!recipients.length) return;
+          const recipients = ids.filter(function (id) {
+            return id !== user.id;
+          });
+          if (!recipients.length) return;
 
-        const { sendMessage } = await import('./messages.js');
+          const { sendMessage } = await import('./messages.js');
 
-        const title = record.title || targetPath;
-        const url = '/' + targetPath;
-        const msg =
-          '你关注的 ' + user.username + ' 发布了新页面：\n\n' +
-          '《' + title + '》\n\n' +
-          '查看：' + url;
+          const title = record.title || targetPath;
+          const url = '/' + targetPath;
+          const msg =
+            '你关注的 ' +
+            user.username +
+            ' 发布了新页面：\n\n' +
+            '《' +
+            title +
+            '》\n\n' +
+            '查看：' +
+            url;
 
-        for (let i = 0; i < recipients.length; i++) {
-          context.waitUntil(sendMessage(env, recipients[i], msg, null));
+          for (let i = 0; i < recipients.length; i++) {
+            context.waitUntil(sendMessage(env, recipients[i], msg, null));
+          }
+        } catch (e) {
+          console.warn('[publish-draft] 通知关注者失败:', e.message);
         }
-      } catch (e) {
-        console.warn('[publish-draft] 通知关注者失败:', e.message);
-      }
-    })());
+      })(),
+    );
   }
 
   return {
     success: true,
     path: targetFullPath,
     overwrite: isEditCopy && !!targetMeta,
-    originalPath: targetFullPath
+    originalPath: targetFullPath,
   };
 }
 
@@ -323,11 +336,11 @@ async function publishTheme(env, token, draftPath, user, context) {
   const themeId = extractThemeId(draftPath);
   if (!themeId) throw new Error('无法从路径提取主题 ID');
 
-  const cssDraftPath      = 'drafts/' + themeId + '.css';
-  const previewDraftPath  = 'drafts/' + themeId + '.css.html';
+  const cssDraftPath = 'drafts/' + themeId + '.css';
+  const previewDraftPath = 'drafts/' + themeId + '.css.html';
   const showcaseDraftPath = 'drafts/theme_' + themeId + '.html';
 
-  const cssFinalPath      = 'css/' + themeId + '.css';
+  const cssFinalPath = 'css/' + themeId + '.css';
   const showcaseFinalPath = 'theme_' + themeId + '.html';
 
   const cssContent = await getFileRaw(token, cssDraftPath);
@@ -338,11 +351,20 @@ async function publishTheme(env, token, draftPath, user, context) {
 
   const cssMeta = await getFileMeta(token, cssFinalPath);
   if (cssMeta) {
-    await putFile(token, cssFinalPath, cssContent,
-      'Update theme css: ' + themeId + ' (by ' + user.username + ')', cssMeta.sha);
+    await putFile(
+      token,
+      cssFinalPath,
+      cssContent,
+      'Update theme css: ' + themeId + ' (by ' + user.username + ')',
+      cssMeta.sha,
+    );
   } else {
-    await putFile(token, cssFinalPath, cssContent,
-      'Publish theme css: ' + themeId + ' (by ' + user.username + ')');
+    await putFile(
+      token,
+      cssFinalPath,
+      cssContent,
+      'Publish theme css: ' + themeId + ' (by ' + user.username + ')',
+    );
   }
 
   const showcaseContent = await getFileRaw(token, showcaseDraftPath);
@@ -351,16 +373,25 @@ async function publishTheme(env, token, draftPath, user, context) {
   // 将草稿阶段的 CSS 链接替换为正式路径
   const finalShowcaseContent = showcaseContent.replace(
     `href="/drafts/${themeId}.css"`,
-    `href="/css/${themeId}.css"`
+    `href="/css/${themeId}.css"`,
   );
 
   const showcaseMeta = await getFileMeta(token, showcaseFinalPath);
   if (showcaseMeta) {
-    await putFile(token, showcaseFinalPath, finalShowcaseContent,
-      'Update theme showcase: ' + themeId + ' (by ' + user.username + ')', showcaseMeta.sha);
+    await putFile(
+      token,
+      showcaseFinalPath,
+      finalShowcaseContent,
+      'Update theme showcase: ' + themeId + ' (by ' + user.username + ')',
+      showcaseMeta.sha,
+    );
   } else {
-    await putFile(token, showcaseFinalPath, finalShowcaseContent,
-      'Publish theme showcase: ' + themeId + ' (by ' + user.username + ')');
+    await putFile(
+      token,
+      showcaseFinalPath,
+      finalShowcaseContent,
+      'Publish theme showcase: ' + themeId + ' (by ' + user.username + ')',
+    );
   }
 
   const tags = ['功能', '板式'];
@@ -377,7 +408,7 @@ async function publishTheme(env, token, draftPath, user, context) {
     moveVotes: [],
     moveVoteTarget: null,
     allowMoveByAdmin: false,
-    lastMovedAt: 0
+    lastMovedAt: 0,
   });
 
   for (const p of [cssDraftPath, previewDraftPath, showcaseDraftPath]) {
@@ -393,9 +424,9 @@ async function publishTheme(env, token, draftPath, user, context) {
   await deleteDraft(env, showcaseDraftPath);
 
   try {
-    await env.DB.prepare(
-      'DELETE FROM draft_reviews WHERE draft_path IN (?, ?)'
-    ).bind(previewDraftPath, showcaseDraftPath).run();
+    await env.DB.prepare('DELETE FROM draft_reviews WHERE draft_path IN (?, ?)')
+      .bind(previewDraftPath, showcaseDraftPath)
+      .run();
   } catch (e) {
     console.warn('[publish-theme] 清 draft_reviews 失败:', e.message);
   }
@@ -409,6 +440,6 @@ async function publishTheme(env, token, draftPath, user, context) {
     success: true,
     path: '/' + showcaseFinalPath,
     type: 'theme',
-    themeId: themeId
+    themeId: themeId,
   };
 }

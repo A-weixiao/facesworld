@@ -9,13 +9,11 @@
 import { json, requireModerator, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 import { logAction } from '../_lib/admin-log.js';
-import {
-  formatBeijingDate, PERMANENT_BAN_UNTIL, isPermanentBan
-} from '../_lib/util.js';
+import { formatBeijingDate, PERMANENT_BAN_UNTIL, isPermanentBan } from '../_lib/util.js';
 
-const MIN_DURATION_MS = 60 * 60 * 1000;           // 1 小时
-const MAX_DURATION_MS = 7 * 24 * 60 * 60 * 1000;  // 7 天
-const REQUIRED_VOTES  = 2;
+const MIN_DURATION_MS = 60 * 60 * 1000; // 1 小时
+const MAX_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 天
+const REQUIRED_VOTES = 2;
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -28,10 +26,10 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const targetId   = Number(body.targetId);
-  const action     = String(body.action || '').trim();
+  const targetId = Number(body.targetId);
+  const action = String(body.action || '').trim();
   const durationMs = Number(body.durationMs) || 0;
-  const permanent  = body.permanent === true;
+  const permanent = body.permanent === true;
 
   if (!Number.isFinite(targetId) || targetId <= 0 || targetId !== Math.floor(targetId)) {
     return json({ error: '目标用户 ID 不正确' }, 400);
@@ -62,20 +60,22 @@ export async function onRequestPost(context) {
   }
 
   const target = await env.DB.prepare(
-    'SELECT id, username, is_owner, mute_until, ban_until FROM users WHERE id = ?'
-  ).bind(targetId).first();
+    'SELECT id, username, is_owner, mute_until, ban_until FROM users WHERE id = ?',
+  )
+    .bind(targetId)
+    .first();
   if (!target) return json({ error: '用户不存在' }, 404);
   if (target.is_owner) return json({ error: '不能对站长使用此功能' }, 403);
   if (target.id === user.id) return json({ error: '不能对自己使用此功能' }, 400);
 
   const now = Date.now();
   const tMute = Number(target.mute_until) || 0;
-  const tBan  = Number(target.ban_until)  || 0;
+  const tBan = Number(target.ban_until) || 0;
 
-  if (action === 'mute'   && tMute > now) return json({ error: '该用户当前已被禁言' }, 409);
-  if (action === 'ban'    && tBan  > now) return json({ error: '该用户当前已被封禁' }, 409);
+  if (action === 'mute' && tMute > now) return json({ error: '该用户当前已被禁言' }, 409);
+  if (action === 'ban' && tBan > now) return json({ error: '该用户当前已被封禁' }, 409);
   if (action === 'unmute' && tMute <= now) return json({ error: '该用户当前未被禁言' }, 400);
-  if (action === 'unban'  && tBan  <= now) return json({ error: '该用户当前未被封禁' }, 400);
+  if (action === 'unban' && tBan <= now) return json({ error: '该用户当前未被封禁' }, 400);
 
   // 站长直接执行
   if (user.is_owner) {
@@ -86,13 +86,16 @@ export async function onRequestPost(context) {
       targetType: 'user',
       targetId: String(targetId),
       targetName: target.username,
-      details: { durationMs: permanent ? null : durationMs, permanent: permanent }
+      details: { durationMs: permanent ? null : durationMs, permanent: permanent },
     });
 
     return json({
-      success: true, applied: true, action: action,
-      muteUntil: result.muteUntil, banUntil: result.banUntil,
-      permanent: isPermanentBan(result.banUntil)
+      success: true,
+      applied: true,
+      action: action,
+      muteUntil: result.muteUntil,
+      banUntil: result.banUntil,
+      permanent: isPermanentBan(result.banUntil),
     });
   }
 
@@ -100,23 +103,30 @@ export async function onRequestPost(context) {
   let inserted = null;
   try {
     inserted = await env.DB.prepare(
-      'INSERT OR IGNORE INTO punishment_votes (target_id, action, voter_id, voted_at) VALUES (?, ?, ?, ?)'
-    ).bind(targetId, action, user.id, now).run();
+      'INSERT OR IGNORE INTO punishment_votes (target_id, action, voter_id, voted_at) VALUES (?, ?, ?, ?)',
+    )
+      .bind(targetId, action, user.id, now)
+      .run();
   } catch (e) {
     return json({ error: '记录投票失败：' + e.message }, 500);
   }
 
   if (!inserted.meta || inserted.meta.changes === 0) {
-    return json({
-      error: '你已经投过票了',
-      voteCount: 0,
-      required: REQUIRED_VOTES
-    }, 400);
+    return json(
+      {
+        error: '你已经投过票了',
+        voteCount: 0,
+        required: REQUIRED_VOTES,
+      },
+      400,
+    );
   }
 
   const cntRow = await env.DB.prepare(
-    'SELECT COUNT(*) AS c FROM punishment_votes WHERE target_id = ? AND action = ?'
-  ).bind(targetId, action).first();
+    'SELECT COUNT(*) AS c FROM punishment_votes WHERE target_id = ? AND action = ?',
+  )
+    .bind(targetId, action)
+    .first();
   const voteCount = cntRow ? cntRow.c : 0;
 
   if (voteCount >= REQUIRED_VOTES) {
@@ -130,21 +140,26 @@ export async function onRequestPost(context) {
       details: {
         durationMs: durationMs,
         permanent: false,
-        voteCount: voteCount
-      }
+        voteCount: voteCount,
+      },
     });
 
     return json({
-      success: true, applied: true, action: action,
-      muteUntil: result.muteUntil, banUntil: result.banUntil,
-      permanent: false
+      success: true,
+      applied: true,
+      action: action,
+      muteUntil: result.muteUntil,
+      banUntil: result.banUntil,
+      permanent: false,
     });
   }
 
   return json({
-    success: true, applied: false,
-    voteCount: voteCount, required: REQUIRED_VOTES,
-    message: '已记录你的同意，还需 ' + (REQUIRED_VOTES - voteCount) + ' 位管理员同意'
+    success: true,
+    applied: false,
+    voteCount: voteCount,
+    required: REQUIRED_VOTES,
+    message: '已记录你的同意，还需 ' + (REQUIRED_VOTES - voteCount) + ' 位管理员同意',
   });
 }
 
@@ -156,7 +171,8 @@ async function applyPunishment(context, env, targetId, action, durationMs, perma
   if (action === 'mute') {
     until = now + durationMs;
     await env.DB.prepare('UPDATE users SET mute_until = ? WHERE id = ?')
-      .bind(until, targetId).run();
+      .bind(until, targetId)
+      .run();
   } else if (action === 'ban') {
     if (permanent) {
       until = PERMANENT_BAN_UNTIL;
@@ -164,40 +180,43 @@ async function applyPunishment(context, env, targetId, action, durationMs, perma
     } else {
       until = now + durationMs;
     }
-    await env.DB.prepare('UPDATE users SET ban_until = ? WHERE id = ?')
-      .bind(until, targetId).run();
+    await env.DB.prepare('UPDATE users SET ban_until = ? WHERE id = ?').bind(until, targetId).run();
   } else if (action === 'unmute') {
-    await env.DB.prepare('UPDATE users SET mute_until = 0 WHERE id = ?')
-      .bind(targetId).run();
+    await env.DB.prepare('UPDATE users SET mute_until = 0 WHERE id = ?').bind(targetId).run();
   } else if (action === 'unban') {
-    await env.DB.prepare('UPDATE users SET ban_until = 0 WHERE id = ?')
-      .bind(targetId).run();
+    await env.DB.prepare('UPDATE users SET ban_until = 0 WHERE id = ?').bind(targetId).run();
   }
 
   // 清空该用户的全部投票
-  await env.DB.prepare('DELETE FROM punishment_votes WHERE target_id = ?')
-    .bind(targetId).run();
+  await env.DB.prepare('DELETE FROM punishment_votes WHERE target_id = ?').bind(targetId).run();
 
-  const row = await env.DB.prepare(
-    'SELECT mute_until, ban_until FROM users WHERE id = ?'
-  ).bind(targetId).first();
+  const row = await env.DB.prepare('SELECT mute_until, ban_until FROM users WHERE id = ?')
+    .bind(targetId)
+    .first();
 
   // 通知被处理用户。发送失败不影响主流程。
   try {
     let msg = '';
     if (action === 'mute') {
-      msg = '你已被禁言。\n\n' +
-            '解除时间：' + formatBeijingDate(until) + '\n\n' +
-            '禁言期间你无法发表评论、上传图片、评分或编辑页面，但仍可浏览站点和修改个人设置。';
+      msg =
+        '你已被禁言。\n\n' +
+        '解除时间：' +
+        formatBeijingDate(until) +
+        '\n\n' +
+        '禁言期间你无法发表评论、上传图片、评分或编辑页面，但仍可浏览站点和修改个人设置。';
     } else if (action === 'ban' && isPerm) {
-      msg = '你的账号已被永久封禁。\n\n' +
-            '这意味着你的写操作权限已被无限期关闭，且不会自动解除。\n\n' +
-            '如果你认为这是一次误判，可以通过邮箱 admin@facesworld.gn0.cc 向站长申诉。' +
-            '在申诉得到回复之前，请不要尝试注册新账号——那会导致申诉被直接驳回。';
+      msg =
+        '你的账号已被永久封禁。\n\n' +
+        '这意味着你的写操作权限已被无限期关闭，且不会自动解除。\n\n' +
+        '如果你认为这是一次误判，可以通过邮箱 admin@facesworld.gn0.cc 向站长申诉。' +
+        '在申诉得到回复之前，请不要尝试注册新账号——那会导致申诉被直接驳回。';
     } else if (action === 'ban') {
-      msg = '你的账号已被封禁。\n\n' +
-            '解除时间：' + formatBeijingDate(until) + '\n\n' +
-            '封禁期间你无法执行任何写操作（评论、上传、编辑等），但仍可浏览站点。';
+      msg =
+        '你的账号已被封禁。\n\n' +
+        '解除时间：' +
+        formatBeijingDate(until) +
+        '\n\n' +
+        '封禁期间你无法执行任何写操作（评论、上传、编辑等），但仍可浏览站点。';
     } else if (action === 'unmute') {
       msg = '你的禁言已被解除。';
     } else if (action === 'unban') {
@@ -213,22 +232,26 @@ async function applyPunishment(context, env, targetId, action, durationMs, perma
 
   // 记日志。actor 由调用方传入更合适，此处保留占位以兼容现有日志表结构。
   const actionMap = {
-    mute:   'mute',
-    ban:    permanent ? 'ban_permanent' : 'ban',
+    mute: 'mute',
+    ban: permanent ? 'ban_permanent' : 'ban',
     unmute: 'unmute',
-    unban:  'unban'
+    unban: 'unban',
   };
-  await logAction(env, { id: 0, username: '(system)' }, {
-    action: actionMap[action] || action,
-    targetType: 'user',
-    targetId: String(targetId),
-    details: { durationMs: permanent ? null : durationMs, permanent: isPerm }
-  });
+  await logAction(
+    env,
+    { id: 0, username: '(system)' },
+    {
+      action: actionMap[action] || action,
+      targetType: 'user',
+      targetId: String(targetId),
+      details: { durationMs: permanent ? null : durationMs, permanent: isPerm },
+    },
+  );
 
   return {
     muteUntil: (row && row.mute_until) || 0,
-    banUntil:  (row && row.ban_until)  || 0,
-    permanent: isPerm
+    banUntil: (row && row.ban_until) || 0,
+    permanent: isPerm,
   };
 }
 

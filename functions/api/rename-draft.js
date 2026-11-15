@@ -21,7 +21,9 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const draftPath = String(body.path || '').trim().replace(/^\//, '');
+  const draftPath = String(body.path || '')
+    .trim()
+    .replace(/^\//, '');
   const title = String(body.title || '').trim();
 
   if (!/^drafts\/[a-z0-9_\-]+\.html$/i.test(draftPath)) {

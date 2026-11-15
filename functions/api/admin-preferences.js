@@ -8,10 +8,13 @@ export async function onRequestGet(context) {
   if (r.error) return r.error;
 
   try {
-    const row = await env.DB.prepare('SELECT review_prefs FROM users WHERE id = ?').bind(r.user.id).first();
-    const prefs = row && row.review_prefs 
-      ? JSON.parse(row.review_prefs) 
-      : { draft: true, image: true, tag: true, download: true };
+    const row = await env.DB.prepare('SELECT review_prefs FROM users WHERE id = ?')
+      .bind(r.user.id)
+      .first();
+    const prefs =
+      row && row.review_prefs
+        ? JSON.parse(row.review_prefs)
+        : { draft: true, image: true, tag: true, download: true };
     return json({ prefs });
   } catch (e) {
     return json({ error: e.message }, 500);
@@ -28,7 +31,8 @@ export async function onRequestPost(context) {
   const prefs = b.body.prefs || {};
 
   // 校验：至少保留一项为 true
-  const hasTrue = prefs.draft === true || prefs.image === true || prefs.tag === true || prefs.download === true;
+  const hasTrue =
+    prefs.draft === true || prefs.image === true || prefs.tag === true || prefs.download === true;
   if (!hasTrue) {
     return json({ error: '至少需要保留一项审核通知' }, 400);
   }
@@ -38,9 +42,11 @@ export async function onRequestPost(context) {
       draft: !!prefs.draft,
       image: !!prefs.image,
       tag: !!prefs.tag,
-      download: !!prefs.download
+      download: !!prefs.download,
     });
-    await env.DB.prepare('UPDATE users SET review_prefs = ? WHERE id = ?').bind(prefsStr, r.user.id).run();
+    await env.DB.prepare('UPDATE users SET review_prefs = ? WHERE id = ?')
+      .bind(prefsStr, r.user.id)
+      .run();
     return json({ success: true, prefs: JSON.parse(prefsStr) });
   } catch (e) {
     return json({ error: e.message }, 500);

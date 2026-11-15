@@ -3,13 +3,14 @@
 
 import { getUserFromRequest } from './_lib/auth.js';
 
-const COMMON = /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$|403\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\\.html$|policy-license\\.html$|policy-account\\.html$|policy-rating\\.html$)/;
+const COMMON =
+  /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$|403\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\\.html$|policy-license\\.html$|policy-account\\.html$|policy-rating\\.html$)/;
 
 const SUB_SITES = {
-  'sandbox': { dirs: ['sandbox', 'drafts'] },
-  'download': { dirs: ['download'] },
-  'admin': { dirs: ['admin'] },
-  'other': { dirs: ['other'] }
+  sandbox: { dirs: ['sandbox', 'drafts'] },
+  download: { dirs: ['download'] },
+  admin: { dirs: ['admin'] },
+  other: { dirs: ['other'] },
 };
 
 const MAIN_EXCLUDES = ['sandbox', 'admin', 'drafts', 'download', 'other'];
@@ -19,7 +20,7 @@ function render403(context, request) {
   url.pathname = '/__internal_render_403__';
   const newReq = new Request(url.toString(), request);
   newReq.headers.set('x-internal-403', '1');
-  return context.next(newReq).then(resp => {
+  return context.next(newReq).then((resp) => {
     return new Response(resp.body, { status: 403, headers: resp.headers });
   });
 }
@@ -29,7 +30,7 @@ function render404(context, request) {
   url.pathname = '/__internal_never_exists_404__';
   const newReq = new Request(url.toString(), request);
   newReq.headers.set('x-internal-404', '1');
-  return context.next(newReq).then(resp => {
+  return context.next(newReq).then((resp) => {
     return new Response(resp.body, { status: 404, headers: resp.headers });
   });
 }
@@ -38,7 +39,10 @@ export async function onRequest(context) {
   const { request, env, next } = context;
 
   // 1. 防止内部错误页递归
-  if (request.headers.get('x-internal-404') === '1' || request.headers.get('x-internal-403') === '1') {
+  if (
+    request.headers.get('x-internal-404') === '1' ||
+    request.headers.get('x-internal-403') === '1'
+  ) {
     return next();
   }
 
@@ -80,7 +84,7 @@ export async function onRequest(context) {
     }
     return next();
   }
-  
+
   if (siteType === 'sub') {
     const allowedDirs = currentSite.dirs;
     const primaryDir = allowedDirs[0];
@@ -98,7 +102,7 @@ export async function onRequest(context) {
         return render403(context, request);
       }
     }
-    
+
     // 请求的本身就是子站目录，直接放行
     for (const dir of allowedDirs) {
       if (path === `/${dir}` || path.startsWith(`/${dir}/`)) {
@@ -107,10 +111,9 @@ export async function onRequest(context) {
     }
 
     // 其他路径重写至主目录
-    let rewritten = path === '/'
-      ? `/${primaryDir}/`
-      : `/${primaryDir}${path.replace(/\.html?$/i, '')}`;
-      
+    const rewritten =
+      path === '/' ? `/${primaryDir}/` : `/${primaryDir}${path.replace(/\.html?$/i, '')}`;
+
     const newUrl = new URL(request.url);
     newUrl.pathname = rewritten;
     return context.next(new Request(newUrl.toString(), request));

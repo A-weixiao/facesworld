@@ -19,22 +19,22 @@
   const formEl = document.getElementById('sbForm');
   if (!formEl) return;
 
-  const submitBtn      = document.getElementById('sbSubmit');
-  const cancelBtn      = document.getElementById('sbCancel');
-  const resultEl       = document.getElementById('sbResult');
-  const fileNameInput  = document.getElementById('sbFileName');
-  const fileNameErr    = document.getElementById('sbFileNameError');
-  const titleInput     = document.getElementById('sbTitle');
-  const tagsInput      = document.getElementById('sbTags');
-  const sbTypeRadios   = document.querySelectorAll('input[name="sbType"]');
-  const sbPageFields   = document.getElementById('sbPageFields');
-  const sbThemeFields  = document.getElementById('sbThemeFields');
-  const themeImageInput    = document.getElementById('sbThemeImage');
+  const submitBtn = document.getElementById('sbSubmit');
+  const cancelBtn = document.getElementById('sbCancel');
+  const resultEl = document.getElementById('sbResult');
+  const fileNameInput = document.getElementById('sbFileName');
+  const fileNameErr = document.getElementById('sbFileNameError');
+  const titleInput = document.getElementById('sbTitle');
+  const tagsInput = document.getElementById('sbTags');
+  const sbTypeRadios = document.querySelectorAll('input[name="sbType"]');
+  const sbPageFields = document.getElementById('sbPageFields');
+  const sbThemeFields = document.getElementById('sbThemeFields');
+  const themeImageInput = document.getElementById('sbThemeImage');
   const themeCategoryInput = document.getElementById('sbThemeCategory');
-  const themeDescInput     = document.getElementById('sbThemeDesc');
-  const themeTitleInput    = document.getElementById('sbThemeTitle');
+  const themeDescInput = document.getElementById('sbThemeDesc');
+  const themeTitleInput = document.getElementById('sbThemeTitle');
   const themeSubtitleInput = document.getElementById('sbThemeSubtitle');
-  const themeSelect        = document.getElementById('sbTheme');
+  const themeSelect = document.getElementById('sbTheme');
 
   // 目标站下拉仅站长可见。非站长提交时不传 target 字段，
   // 服务端默认为 main。
@@ -47,10 +47,10 @@
       // 显示外层容器
       const wrap = targetSelect.closest('.sb-form-row');
       if (wrap) wrap.hidden = false;
-      
+
       // 强制隐藏原生 select，绝对不让它露出来
       targetSelect.style.display = 'none';
-      
+
       // 确保自定义 UI 被初始化
       if (window.fwSelect && window.fwSelect.initOne) {
         window.fwSelect.initOne(targetSelect);
@@ -83,7 +83,9 @@
     if (themesLoaded || !themeSelect) return;
     themesLoaded = true;
     fetch('/api/themes-list')
-      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        return r.json();
+      })
       .then(function (data) {
         const themes = Array.isArray(data.themes) ? data.themes : [];
         themes.forEach(function (t) {
@@ -155,7 +157,10 @@
     fileNameErr.hidden = true;
     fileNameInput.classList.remove('error');
 
-    if (!fname) { showFileError('请填写文件名'); return; }
+    if (!fname) {
+      showFileError('请填写文件名');
+      return;
+    }
 
     // 去掉可能的路径前缀
     fname = fname.replace(/^.*[\\/]/, '');
@@ -195,14 +200,26 @@
       const ttl = themeTitleInput.value.trim();
       const sub = themeSubtitleInput.value.trim();
 
-      if (!img) { showFileError('请填写展示图片'); themeImageInput.focus(); return; }
+      if (!img) {
+        showFileError('请填写展示图片');
+        themeImageInput.focus();
+        return;
+      }
       if (!/^[a-zA-Z0-9_\u4e00-\u9fa5\-\.]+\.(png|jpe?g|gif|webp|svg)$/i.test(img)) {
         showFileError('展示图片必须是一个图片文件名（png/jpg/gif/webp/svg）');
         themeImageInput.focus();
         return;
       }
-      if (!cat) { showFileError('请填写板式分类'); themeCategoryInput.focus(); return; }
-      if (!ttl) { showFileError('请填写板式主标题'); themeTitleInput.focus(); return; }
+      if (!cat) {
+        showFileError('请填写板式分类');
+        themeCategoryInput.focus();
+        return;
+      }
+      if (!ttl) {
+        showFileError('请填写板式主标题');
+        themeTitleInput.focus();
+        return;
+      }
 
       themePayload.themeImage = img;
       themePayload.themeCategory = cat;
@@ -217,7 +234,12 @@
     }
 
     const tags = tagsRaw
-      ? tagsRaw.split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean)
+      ? tagsRaw
+          .split(/[,，]/)
+          .map(function (s) {
+            return s.trim();
+          })
+          .filter(Boolean)
       : [];
 
     submitBtn.disabled = true;
@@ -225,12 +247,15 @@
     resultEl.hidden = true;
     resultEl.className = 'sb-result';
 
-    const payload = Object.assign({
-      type: type,
-      fileName: fname,
-      title: title,
-      tags: tags
-    }, themePayload);
+    const payload = Object.assign(
+      {
+        type: type,
+        fileName: fname,
+        title: title,
+        tags: tags,
+      },
+      themePayload,
+    );
 
     if (type === 'page' && themeSelect) {
       payload.theme = themeSelect.value;
@@ -245,35 +270,37 @@
     api('/api/drafts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     })
-    .then(function (r) {
-      return r.json().then(function (data) {
-        return { ok: r.ok, status: r.status, data: data };
-      });
-    })
-    .then(function (res) {
-      resultEl.hidden = false;
-      if (res.ok) {
-        resultEl.className = 'sb-result ok';
-        resultEl.textContent = type === 'theme'
-          ? '✅ 板式已创建，可在草稿列表里查看。'
-          : '✅ 草稿已创建，可在草稿列表里查看。';
-        clearForm();
+      .then(function (r) {
+        return r.json().then(function (data) {
+          return { ok: r.ok, status: r.status, data: data };
+        });
+      })
+      .then(function (res) {
         resultEl.hidden = false;
-      } else {
+        if (res.ok) {
+          resultEl.className = 'sb-result ok';
+          resultEl.textContent =
+            type === 'theme'
+              ? '✅ 板式已创建，可在草稿列表里查看。'
+              : '✅ 草稿已创建，可在草稿列表里查看。';
+          clearForm();
+          resultEl.hidden = false;
+        } else {
+          resultEl.className = 'sb-result e';
+          resultEl.textContent =
+            '❌ ' + ((res.data && res.data.error) || '提交失败（HTTP ' + res.status + '）');
+        }
+      })
+      .catch(function (e) {
+        resultEl.hidden = false;
         resultEl.className = 'sb-result e';
-        resultEl.textContent = '❌ ' + ((res.data && res.data.error) || '提交失败（HTTP ' + res.status + '）');
-      }
-    })
-    .catch(function (e) {
-      resultEl.hidden = false;
-      resultEl.className = 'sb-result e';
-      resultEl.textContent = '❌ 网络错误：' + e.message;
-    })
-    .finally(function () {
-      submitBtn.disabled = false;
-      submitBtn.textContent = '创建';
-    });
+        resultEl.textContent = '❌ 网络错误：' + e.message;
+      })
+      .finally(function () {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '创建';
+      });
   });
 })();

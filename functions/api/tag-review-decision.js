@@ -22,7 +22,9 @@ export async function onRequestPost(context) {
 
   const id = String(body.id || '').trim();
   const decision = String(body.decision || '').trim();
-  const reason = String(body.reason || '').trim().slice(0, MAX_REASON);
+  const reason = String(body.reason || '')
+    .trim()
+    .slice(0, MAX_REASON);
 
   if (!/^tr-[a-zA-Z0-9\-]+$/.test(id)) {
     return json({ error: 'ID 不合法' }, 400);
@@ -32,9 +34,7 @@ export async function onRequestPost(context) {
   }
 
   try {
-    const row = await env.DB.prepare(
-      'SELECT * FROM tag_reviews WHERE id = ?'
-    ).bind(id).first();
+    const row = await env.DB.prepare('SELECT * FROM tag_reviews WHERE id = ?').bind(id).first();
 
     if (!row) return json({ error: '审核记录不存在' }, 404);
     if (row.status !== 'pending') {
@@ -45,8 +45,10 @@ export async function onRequestPost(context) {
 
     if (decision === 'reject') {
       await env.DB.prepare(
-        "UPDATE tag_reviews SET status = 'rejected', decided_by = ?, decided_at = ?, reject_reason = ? WHERE id = ?"
-      ).bind(user.id, now, reason || null, id).run();
+        "UPDATE tag_reviews SET status = 'rejected', decided_by = ?, decided_at = ?, reject_reason = ? WHERE id = ?",
+      )
+        .bind(user.id, now, reason || null, id)
+        .run();
 
       let msg = '您为页面「' + row.page_path + '」申请的标签「' + row.tag + '」未通过审核。';
       if (reason) msg += '\n\n原因：' + reason;
@@ -64,20 +66,26 @@ export async function onRequestPost(context) {
     let pageMissing = false;
     for (let attempt = 0; attempt < 5; attempt++) {
       const freshPage = await getPage(env, pagePath);
-      if (!freshPage) { pageMissing = true; break; }
+      if (!freshPage) {
+        pageMissing = true;
+        break;
+      }
 
       const tags = Array.isArray(freshPage.tags) ? freshPage.tags.slice() : [];
 
       // 标签已存在时不重复添加
-      if (tags.indexOf(row.tag) !== -1) { added = false; break; }
+      if (tags.indexOf(row.tag) !== -1) {
+        added = false;
+        break;
+      }
 
       tags.push(row.tag);
       const newTagsJson = JSON.stringify(tags);
       const originalTagsJson = JSON.stringify(freshPage.tags || []);
 
-      const r = await env.DB.prepare(
-        'UPDATE pages SET tags = ? WHERE path = ? AND tags = ?'
-      ).bind(newTagsJson, '/' + pagePath, originalTagsJson).run();
+      const r = await env.DB.prepare('UPDATE pages SET tags = ? WHERE path = ? AND tags = ?')
+        .bind(newTagsJson, '/' + pagePath, originalTagsJson)
+        .run();
 
       if (r.meta && r.meta.changes > 0) {
         added = true;
@@ -85,7 +93,9 @@ export async function onRequestPost(context) {
       }
 
       // 冲突时退避一小段随机时间再重试
-      await new Promise(function (res) { setTimeout(res, 80 + Math.random() * 120); });
+      await new Promise(function (res) {
+        setTimeout(res, 80 + Math.random() * 120);
+      });
     }
 
     if (pageMissing) return json({ error: '页面不存在' }, 404);
@@ -96,13 +106,19 @@ export async function onRequestPost(context) {
     }
 
     await env.DB.prepare(
-      "UPDATE tag_reviews SET status = 'approved', decided_by = ?, decided_at = ? WHERE id = ?"
-    ).bind(user.id, now, id).run();
+      "UPDATE tag_reviews SET status = 'approved', decided_by = ?, decided_at = ? WHERE id = ?",
+    )
+      .bind(user.id, now, id)
+      .run();
 
-    context.waitUntil(sendMessage(env, row.author_id,
-      '您为页面「' + row.page_path + '」申请的标签「' + row.tag + '」已通过审核。',
-      null
-    ));
+    context.waitUntil(
+      sendMessage(
+        env,
+        row.author_id,
+        '您为页面「' + row.page_path + '」申请的标签「' + row.tag + '」已通过审核。',
+        null,
+      ),
+    );
 
     return json({ success: true, decision: 'approve', tag: row.tag });
   } catch (e) {

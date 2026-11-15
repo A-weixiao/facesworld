@@ -19,13 +19,13 @@ export function formatBanUntil(banUntil) {
 }
 
 export function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
 
 export function escapeAttr(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
@@ -37,16 +37,22 @@ export function stripHtml(html) {
 // JSON 数组序列化：每个元素独立一行，便于人工 diff
 export function formatJsonArray(arr) {
   if (!Array.isArray(arr) || arr.length === 0) return '[]\n';
-  return '[\n' +
-    arr.map(function(item) { return '  ' + JSON.stringify(item); }).join(',\n') +
-    '\n]\n';
+  return (
+    '[\n' +
+    arr
+      .map(function (item) {
+        return '  ' + JSON.stringify(item);
+      })
+      .join(',\n') +
+    '\n]\n'
+  );
 }
 
 // 安全 JSON 解析：失败时返回 fallback
 export function safeJsonParse(s, fallback) {
   if (s == null) return fallback;
   try {
-    var v = JSON.parse(s);
+    const v = JSON.parse(s);
     return v == null ? fallback : v;
   } catch (e) {
     return fallback;
@@ -64,25 +70,31 @@ function pad2(n) {
 }
 
 export function formatBeijingDate(input) {
-  const date = input == null
-    ? new Date()
-    : (input instanceof Date ? input : new Date(input));
+  const date = input == null ? new Date() : input instanceof Date ? input : new Date(input);
   const shifted = new Date(date.getTime() + BEIJING_OFFSET_MS);
-  return shifted.getUTCFullYear() +
-    '-' + pad2(shifted.getUTCMonth() + 1) +
-    '-' + pad2(shifted.getUTCDate()) +
-    ' ' + pad2(shifted.getUTCHours()) +
-    ':' + pad2(shifted.getUTCMinutes());
+  return (
+    shifted.getUTCFullYear() +
+    '-' +
+    pad2(shifted.getUTCMonth() + 1) +
+    '-' +
+    pad2(shifted.getUTCDate()) +
+    ' ' +
+    pad2(shifted.getUTCHours()) +
+    ':' +
+    pad2(shifted.getUTCMinutes())
+  );
 }
 
 export function formatBeijingDay(input) {
-  const date = input == null
-    ? new Date()
-    : (input instanceof Date ? input : new Date(input));
+  const date = input == null ? new Date() : input instanceof Date ? input : new Date(input);
   const shifted = new Date(date.getTime() + BEIJING_OFFSET_MS);
-  return shifted.getUTCFullYear() +
-    '-' + pad2(shifted.getUTCMonth() + 1) +
-    '-' + pad2(shifted.getUTCDate());
+  return (
+    shifted.getUTCFullYear() +
+    '-' +
+    pad2(shifted.getUTCMonth() + 1) +
+    '-' +
+    pad2(shifted.getUTCDate())
+  );
 }
 
 // 路径校验
@@ -100,7 +112,7 @@ export const SUB_SITE_PREFIXES = ['sandbox', 'download', 'admin', 'other'];
 // 返回形如 '(?:sandbox\/|download\/)?' 的字符串。
 function buildPrefixPattern(prefixes) {
   if (!prefixes || prefixes.length === 0) return '';
-  const escaped = prefixes.map(function(p) {
+  const escaped = prefixes.map(function (p) {
     return p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   });
   return '(?:' + escaped.join('\\/|') + '\\/)?';
@@ -114,7 +126,7 @@ function buildPrefixPattern(prefixes) {
 //   download/xxx.html  ✓
 //   drafts/xxx.html    ✗（草稿不属于正式页面）
 export const PAGE_PATH_RE = new RegExp(
-  '^' + buildPrefixPattern(SUB_SITE_PREFIXES) + '[a-zA-Z0-9_\\-\\.]+\\.html?$'
+  '^' + buildPrefixPattern(SUB_SITE_PREFIXES) + '[a-zA-Z0-9_\\-\\.]+\\.html?$',
 );
 
 export function isValidPagePath(p) {
@@ -136,8 +148,7 @@ export function isValidRootPagePath(p) {
 // 评论可挂在正式页面（含子站）或草稿上，因此判定范围比
 // isValidPagePath 更宽。
 export const COMMENT_PATH_RE = new RegExp(
-  '^' + buildPrefixPattern(['drafts'].concat(SUB_SITE_PREFIXES)) +
-  '[a-zA-Z0-9_\\-\\.]+\\.html?$'
+  '^' + buildPrefixPattern(['drafts'].concat(SUB_SITE_PREFIXES)) + '[a-zA-Z0-9_\\-\\.]+\\.html?$',
 );
 
 export function isValidCommentPath(p) {

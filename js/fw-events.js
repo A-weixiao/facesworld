@@ -122,22 +122,25 @@
           const text = parts.slice(1).join('|');
           if (!text) return;
           if (window.fw && window.fw.util && window.fw.util.copyText) {
-            window.fw.util.copyText(text).then(function() {
-              // 局部反馈：临时改变按钮文字（比弹窗体验更好）
-              if (sourceEl && sourceEl.tagName === 'BUTTON') {
-                const oldText = sourceEl.textContent;
-                sourceEl.textContent = '已复制';
-                sourceEl.disabled = true;
-                setTimeout(function() {
-                  sourceEl.textContent = oldText;
-                  sourceEl.disabled = false;
-                }, 1500);
-              } else {
-                if (window.fw.ui) window.fw.ui.alert('已复制', { type: 'success' });
-              }
-            }).catch(function() {
-              if (window.fw.ui) window.fw.ui.alert('复制失败，请手动复制', { type: 'error' });
-            });
+            window.fw.util
+              .copyText(text)
+              .then(function () {
+                // 局部反馈：临时改变按钮文字（比弹窗体验更好）
+                if (sourceEl && sourceEl.tagName === 'BUTTON') {
+                  const oldText = sourceEl.textContent;
+                  sourceEl.textContent = '已复制';
+                  sourceEl.disabled = true;
+                  setTimeout(function () {
+                    sourceEl.textContent = oldText;
+                    sourceEl.disabled = false;
+                  }, 1500);
+                } else {
+                  if (window.fw.ui) window.fw.ui.alert('已复制', { type: 'success' });
+                }
+              })
+              .catch(function () {
+                if (window.fw.ui) window.fw.ui.alert('复制失败，请手动复制', { type: 'error' });
+              });
           }
           break;
         }
@@ -174,7 +177,7 @@
   // 点击
   // ============================================================
 
-  document.addEventListener('click', function(e) {
+  document.addEventListener('click', function (e) {
     const el = e.target.closest && e.target.closest('[data-fw-on]');
     if (!el) return;
 
@@ -222,7 +225,7 @@
   }
 
   // 只监听 childList / subtree；不监听 attributes，避免 class 切换自触发
-  const mo = new MutationObserver(function() {
+  const mo = new MutationObserver(function () {
     keyIndex = null;
     holdIndex = null;
   });
@@ -244,7 +247,7 @@
   // 键盘：一次性触发与按住触发
   // ============================================================
 
-  document.addEventListener('keydown', function(e) {
+  document.addEventListener('keydown', function (e) {
     if (isInInput()) return;
 
     const pressed = getPressedKeys(e);
@@ -259,7 +262,7 @@
       for (let j = 0; j < list.length; j++) {
         const el = list[j];
         if (!isKeyAllowed(el)) continue; // 局部作用域检查
-        
+
         if (!el.__fwKeys) el.__fwKeys = new Set();
         if (el.__fwKeys.has(pressed[i])) continue;
         el.__fwKeys.add(pressed[i]);
@@ -292,14 +295,16 @@
         try {
           const scope = getScope(el);
           applyClasses(scope.querySelectorAll(targetSel), cls, 'add');
-        } catch (err) { /* selector 非法，静默 */ }
+        } catch (err) {
+          /* selector 非法，静默 */
+        }
       }
     }
 
     if (shouldPrevent) e.preventDefault();
   });
 
-  document.addEventListener('keyup', function(e) {
+  document.addEventListener('keyup', function (e) {
     const pressed = getPressedKeys(e);
     if (!pressed.length) return;
 
@@ -336,11 +341,11 @@
   // ============================================================
 
   function releaseAll() {
-    document.querySelectorAll('[data-fw-key]').forEach(function(el) {
+    document.querySelectorAll('[data-fw-key]').forEach(function (el) {
       if (el.__fwKeys) el.__fwKeys.clear();
     });
 
-    document.querySelectorAll('[data-fw-key-hold]').forEach(function(el) {
+    document.querySelectorAll('[data-fw-key-hold]').forEach(function (el) {
       if (el.__fwKeys) el.__fwKeys.clear();
       const targetSel = el.getAttribute('data-fw-key-hold-target');
       const cls = el.getAttribute('data-fw-key-hold-class');
@@ -354,7 +359,7 @@
 
   window.addEventListener('blur', releaseAll);
   window.addEventListener('pagehide', releaseAll);
-  document.addEventListener('visibilitychange', function() {
+  document.addEventListener('visibilitychange', function () {
     if (document.hidden) releaseAll();
   });
 })();

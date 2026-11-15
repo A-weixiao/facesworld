@@ -38,13 +38,10 @@ function renderBio(bio) {
   } else if (BIO_TAG_RE.test(b)) {
     // 只含白名单标签 → 显式清洗属性兜底
     // 服务端正则已拦住带属性标签，这里再做一次防未来正则被改弱
-    return b.replace(
-      /<(\/?)(p|br|b|i|u|s|strong|em)\b[^>]*>/gi,
-      function (_match, slash, name) {
-        const lower = name.toLowerCase();
-        return lower === 'br' ? '<br />' : '<' + slash + lower + '>';
-      }
-    );
+    return b.replace(/<(\/?)(p|br|b|i|u|s|strong|em)\b[^>]*>/gi, function (_match, slash, name) {
+      const lower = name.toLowerCase();
+      return lower === 'br' ? '<br />' : '<' + slash + lower + '>';
+    });
   }
 
   // 纯文本：按行分段
@@ -71,38 +68,49 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
   }
 
   // 关注按钮：自己看不到
-  const followBtnHtml = isSelf ? '' : `
+  const followBtnHtml = isSelf
+    ? ''
+    : `
     <button type="button" class="user-follow-btn" id="uaFollowBtn"
             data-target-id="${user.id}">
       <span class="follow-label">关注</span>
       <span class="follow-count" id="uaFollowCount"></span>
     </button>`;
 
-  const publishedItems = published.map(function(p) {
-    const path = String(p.path || '').replace(/^\//, '').replace(/\.html?$/i, '');
-    const title = stripHtml(p.title || p.path);
-    const date = p.date || '';
-    return `<li class="user-page-item">
+  const publishedItems = published
+    .map(function (p) {
+      const path = String(p.path || '')
+        .replace(/^\//, '')
+        .replace(/\.html?$/i, '');
+      const title = stripHtml(p.title || p.path);
+      const date = p.date || '';
+      return `<li class="user-page-item">
       <a href="/${esc(path)}">${esc(title)}</a>
       <span class="user-page-meta">
         <span class="sb-badge ready">已上线</span>${date ? ' · ' + esc(date) : ''}
       </span>
     </li>`;
-  }).join('');
+    })
+    .join('');
 
-  const draftItems = drafts.map(function(d) {
-    const path = String(d.path || '').replace(/^\//, '').replace(/\.html?$/i, '');
-    const title = stripHtml(d.title || d.path);
-    const date = d.date || '';
-    const status = d.status || 'pending';
-    const statusLabel = { pending: '待审', revision: '修改中', ready: '可上线' }[status] || status;
-    return `<li class="user-page-item">
+  const draftItems = drafts
+    .map(function (d) {
+      const path = String(d.path || '')
+        .replace(/^\//, '')
+        .replace(/\.html?$/i, '');
+      const title = stripHtml(d.title || d.path);
+      const date = d.date || '';
+      const status = d.status || 'pending';
+      const statusLabel =
+        { pending: '待审', revision: '修改中', ready: '可上线' }[status] || status;
+      return `<li class="user-page-item">
       <a href="/${esc(path)}" target="_blank" rel="noopener">${esc(title)}</a>
       <span class="user-page-meta">
         <span class="sb-badge ${esc(status)}">${esc(statusLabel)}</span>${date ? ' · ' + esc(date) : ''}
       </span>
     </li>`;
-  }).join('');
+    })
+    .join('');
 
   let allItems = publishedItems + draftItems;
   if (!allItems) {
@@ -114,8 +122,8 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
   let adminPaneHtml = '';
   if ((isOwnerViewing || isAdminViewing) && !isSelf) {
     const now = Date.now();
-    const targetMuted  = (Number(user.mute_until) || 0) > now;
-    const targetBanned = (Number(user.ban_until)  || 0) > now;
+    const targetMuted = (Number(user.mute_until) || 0) > now;
+    const targetBanned = (Number(user.ban_until) || 0) > now;
 
     let btns = '';
 
@@ -134,7 +142,8 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
     }
 
     if (isOwnerViewing) {
-      btns += '<button type="button" class="user-admin-btn danger" id="uaTransferOwner">接替站长身份</button>';
+      btns +=
+        '<button type="button" class="user-admin-btn danger" id="uaTransferOwner">接替站长身份</button>';
     }
 
     adminTabHtml = '<li class="user-tab" data-tab="admin">管理</li>';
@@ -152,7 +161,8 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
   let messagesTabHtml = '';
   let messagesPaneHtml = '';
   if (isSelf) {
-    messagesTabHtml = '<li class="user-tab" data-tab="messages" id="userMessagesTab">消息<span class="user-tab-badge" id="userMessagesBadge" hidden>0</span></li>';
+    messagesTabHtml =
+      '<li class="user-tab" data-tab="messages" id="userMessagesTab">消息<span class="user-tab-badge" id="userMessagesBadge" hidden>0</span></li>';
     messagesPaneHtml = `<div class="user-pane" data-pane="messages" hidden>
         <div class="user-pane-title">消息</div>
         <div class="user-messages" id="userMessagesList">
@@ -250,14 +260,18 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
           </div>
         </div>
 
-${user.is_owner ? `
+${
+  user.is_owner
+    ? `
         <div class="settings-section">
           <div class="settings-section-title">特殊选项</div>
           <div class="user-settings-actions">
             <button type="button" class="user-setting-btn" id="usRebuildBacklinks">重建反链</button>
           </div>
         </div>
-` : ''}
+`
+    : ''
+}
         <div class="settings-section settings-section-danger">
           <div class="settings-section-title">危险设置</div>
           <div class="user-settings-actions">
@@ -348,7 +362,7 @@ ${user.is_owner ? `
     showFrame: user.show_frame !== 0,
     notifyLike: user.notify_like !== 0,
     notifyReply: user.notify_reply !== 0,
-    notifyMention: user.notify_mention !== 0
+    notifyMention: user.notify_mention !== 0,
   }).replace(/</g, '\\u003c')};</script>
   <script src="/js/user-page.js"></script>
 </body>
@@ -397,7 +411,7 @@ export async function onRequestGet(context) {
   if (!rawParam) {
     return new Response(renderNotFound(''), {
       status: 404,
-      headers: { 'Content-Type': 'text/html; charset=utf-8' }
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
     });
   }
 
@@ -414,18 +428,22 @@ export async function onRequestGet(context) {
     let user;
     if (numericId !== null) {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention FROM users WHERE id = ?'
-      ).bind(numericId).first();
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention FROM users WHERE id = ?',
+      )
+        .bind(numericId)
+        .first();
     } else {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention FROM users WHERE username = ?'
-      ).bind(rawParam).first();
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention FROM users WHERE username = ?',
+      )
+        .bind(rawParam)
+        .first();
     }
 
     if (!user) {
       return new Response(renderNotFound(rawParam), {
         status: 404,
-        headers: { 'Content-Type': 'text/html; charset=utf-8' }
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
       });
     }
 
@@ -435,9 +453,9 @@ export async function onRequestGet(context) {
     let isOwnerViewing = false;
     let isAdminViewing = false;
     if (viewer) {
-      const viewerRow = await env.DB.prepare(
-        'SELECT is_owner, is_admin FROM users WHERE id = ?'
-      ).bind(viewer.id).first();
+      const viewerRow = await env.DB.prepare('SELECT is_owner, is_admin FROM users WHERE id = ?')
+        .bind(viewer.id)
+        .first();
       isOwnerViewing = !!(viewerRow && viewerRow.is_owner);
       isAdminViewing = !!(viewerRow && (viewerRow.is_admin || viewerRow.is_owner));
     }
@@ -460,13 +478,12 @@ export async function onRequestGet(context) {
 
     return new Response(
       renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing, isAdminViewing),
-      { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+      { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
     );
-
   } catch (e) {
-    return new Response(
-      '<pre>Error: ' + esc(e.message || String(e)) + '</pre>',
-      { status: 500, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-    );
+    return new Response('<pre>Error: ' + esc(e.message || String(e)) + '</pre>', {
+      status: 500,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
   }
 }

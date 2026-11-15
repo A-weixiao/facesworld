@@ -9,9 +9,7 @@
 // 跳过过滤。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
-import {
-  getInstallationToken, getFileMeta, putBinaryFile, deleteFile
-} from '../_lib/github.js';
+import { getInstallationToken, getFileMeta, putBinaryFile, deleteFile } from '../_lib/github.js';
 
 const ALLOWED_EXT = { png: 'png', jpeg: 'jpg', jpg: 'jpg', gif: 'gif', webp: 'webp' };
 const MAX_AVATAR_BYTES = 200 * 1024;
@@ -116,7 +114,7 @@ function sanitizeBioHtml(html) {
 // 使用无原型对象，从根源上杜绝 constructor / __proto__ / toString
 // 等键被用作属性名。
 const ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
-  'color': /^(#[0-9a-f]{3,8}|rgba?\([\d,.\s%]+\)|hsla?\([\d,.\s%]+\)|[a-z]+)$/i,
+  color: /^(#[0-9a-f]{3,8}|rgba?\([\d,.\s%]+\)|hsla?\([\d,.\s%]+\)|[a-z]+)$/i,
   'font-size': /^[\d.]+(px|em|rem|%|pt)$|^[a-z]+$/i,
   'font-weight': /^(normal|bold|bolder|lighter|[1-9]00)$/i,
   'font-style': /^(normal|italic|oblique)$/i,
@@ -126,7 +124,7 @@ const ALLOWED_CSS_PROPS = Object.assign(Object.create(null), {
   'text-align': /^(left|right|center|justify)$/i,
   'text-decoration': /^(none|underline|line-through|overline)$/i,
   'text-transform': /^(none|uppercase|lowercase|capitalize)$/i,
-  'background-color': /^(#[0-9a-f]{3,8}|rgba?\([\d,.\s%]+\)|hsla?\([\d,.\s%]+\)|[a-z]+)$/i
+  'background-color': /^(#[0-9a-f]{3,8}|rgba?\([\d,.\s%]+\)|hsla?\([\d,.\s%]+\)|[a-z]+)$/i,
 });
 
 function sanitizeBioCss(css) {
@@ -136,11 +134,11 @@ function sanitizeBioCss(css) {
   let m;
   while ((m = re.exec(src)) !== null) {
     const decls = m[1].split(';');
-    decls.forEach(function(d) {
+    decls.forEach(function (d) {
       const idx = d.indexOf(':');
       if (idx === -1) return;
       const prop = d.slice(0, idx).trim().toLowerCase();
-      const val  = d.slice(idx + 1).trim();
+      const val = d.slice(idx + 1).trim();
 
       // 防止原型链击穿：仅查自有属性
       if (!Object.prototype.hasOwnProperty.call(ALLOWED_CSS_PROPS, prop)) return;
@@ -179,16 +177,18 @@ export async function onRequestPost(context) {
 
   // 站长、管理员、被信任用户跳过 HTML / CSS 过滤
   const trustRow = await env.DB.prepare(
-    'SELECT is_owner, is_admin, trusted FROM users WHERE id = ?'
-  ).bind(user.id).first();
+    'SELECT is_owner, is_admin, trusted FROM users WHERE id = ?',
+  )
+    .bind(user.id)
+    .first();
   const trusted = !!(trustRow && (trustRow.is_owner || trustRow.is_admin || trustRow.trusted));
 
   const b = await readJsonBody(request);
   if (b.error) return b.error;
   const body = b.body;
 
-  const hasBio    = typeof body.bio === 'string';
-  const hasCss    = typeof body.bio_css === 'string';
+  const hasBio = typeof body.bio === 'string';
+  const hasCss = typeof body.bio_css === 'string';
   const hasAvatar = typeof body.avatar === 'string';
 
   if (!hasBio && !hasCss && !hasAvatar) {
@@ -221,9 +221,12 @@ export async function onRequestPost(context) {
     avatarExt = ALLOWED_EXT[m[1]];
     avatarBase64 = m[2];
 
-    const approxBytes = Math.floor(avatarBase64.length * 3 / 4);
+    const approxBytes = Math.floor((avatarBase64.length * 3) / 4);
     if (approxBytes > MAX_AVATAR_BYTES) {
-      return json({ error: '头像不能超过 200KB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' }, 400);
+      return json(
+        { error: '头像不能超过 200KB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' },
+        400,
+      );
     }
   }
 
@@ -234,13 +237,12 @@ export async function onRequestPost(context) {
       const token = await getInstallationToken(env);
 
       // 查询当前头像。扩展名变化时需删除旧文件。
-      const currentRow = await env.DB.prepare(
-        'SELECT avatar_url FROM users WHERE id = ?'
-      ).bind(user.id).first();
+      const currentRow = await env.DB.prepare('SELECT avatar_url FROM users WHERE id = ?')
+        .bind(user.id)
+        .first();
       let oldAvatarClean = null;
       if (currentRow && currentRow.avatar_url) {
-        const oldClean = String(currentRow.avatar_url)
-          .replace(/^\//, '').split('?')[0];
+        const oldClean = String(currentRow.avatar_url).replace(/^\//, '').split('?')[0];
         if (/^avatars\/user-\d+\.(png|jpe?g|gif|webp)$/i.test(oldClean)) {
           oldAvatarClean = oldClean;
         }
@@ -255,13 +257,7 @@ export async function onRequestPost(context) {
         sha = existing ? existing.sha : null;
       }
 
-      await putBinaryFile(
-        token,
-        filePath,
-        avatarBase64,
-        'Update avatar for ' + user.username,
-        sha
-      );
+      await putBinaryFile(token, filePath, avatarBase64, 'Update avatar for ' + user.username, sha);
 
       if (oldAvatarClean && oldAvatarClean !== filePath) {
         try {
@@ -271,7 +267,7 @@ export async function onRequestPost(context) {
               token,
               oldAvatarClean,
               'Remove old avatar for ' + user.username,
-              oldMeta.sha
+              oldMeta.sha,
             );
           }
         } catch (e) {
@@ -285,16 +281,24 @@ export async function onRequestPost(context) {
 
     const sets = [];
     const vals = [];
-    if (newBio !== null) { sets.push('bio = ?');     vals.push(newBio); }
-    if (newCss !== null) { sets.push('bio_css = ?'); vals.push(newCss); }
-    if (newAvatarUrl !== null) { sets.push('avatar_url = ?'); vals.push(newAvatarUrl); }
+    if (newBio !== null) {
+      sets.push('bio = ?');
+      vals.push(newBio);
+    }
+    if (newCss !== null) {
+      sets.push('bio_css = ?');
+      vals.push(newCss);
+    }
+    if (newAvatarUrl !== null) {
+      sets.push('avatar_url = ?');
+      vals.push(newAvatarUrl);
+    }
     vals.push(user.id);
 
     const stmt = env.DB.prepare('UPDATE users SET ' + sets.join(', ') + ' WHERE id = ?');
     await stmt.bind(...vals).run();
 
     return json({ success: true, bio: newBio, bio_css: newCss, avatar_url: newAvatarUrl });
-
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

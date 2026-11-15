@@ -7,9 +7,7 @@
 //
 // 路径校验使用 isValidPagePath，覆盖根目录与所有子站前缀下的页面。
 
-import {
-  getInstallationToken, getFileRaw
-} from '../_lib/github.js';
+import { getInstallationToken, getFileRaw } from '../_lib/github.js';
 import { isValidPagePath } from '../_lib/util.js';
 
 const CACHE_TTL = 60;
@@ -22,14 +20,14 @@ export async function onRequestGet(context) {
   if (!isValidPagePath(pagePath)) {
     return new Response('非法路径', {
       status: 400,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     });
   }
 
   const cache = caches.default;
   const cacheKey = new Request(
     new URL('/api/page-source?path=' + pagePath, request.url).toString(),
-    { method: 'GET' }
+    { method: 'GET' },
   );
 
   try {
@@ -39,8 +37,8 @@ export async function onRequestGet(context) {
         headers: {
           'Content-Type': 'text/plain; charset=utf-8',
           'Cache-Control': 'private, max-age=' + CACHE_TTL,
-          'X-Cache': 'HIT'
-        }
+          'X-Cache': 'HIT',
+        },
       });
     }
   } catch (e) {
@@ -53,7 +51,7 @@ export async function onRequestGet(context) {
     if (content === null) {
       return new Response('页面不存在', {
         status: 404,
-        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       });
     }
 
@@ -61,8 +59,8 @@ export async function onRequestGet(context) {
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',
         'Cache-Control': 'private, max-age=' + CACHE_TTL,
-        'X-Cache': 'MISS'
-      }
+        'X-Cache': 'MISS',
+      },
     });
 
     try {
@@ -75,7 +73,7 @@ export async function onRequestGet(context) {
   } catch (e) {
     return new Response('读取失败：' + e.message, {
       status: 500,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     });
   }
 }

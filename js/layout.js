@@ -38,8 +38,8 @@
             <li data-span="3"><a data-host="other" data-path="/" href="#">其他站点</a></li>
           </ul>
         </div>`,
-      footer: null
-    }
+      footer: null,
+    },
   };
 
   // ============================================================
@@ -78,7 +78,7 @@
     // 板式对标题的覆盖表。当 data-theme 为已登记的板式时，
     // 使用对应标题，而非站点默认标题。
     const THEME_HEADERS = {
-      moonlight: { title: '月之明', subtitle: '海上生明月' }
+      moonlight: { title: '月之明', subtitle: '海上生明月' },
     };
 
     let headerTitle = "Face's World";
@@ -87,7 +87,7 @@
 
     // 优先顺序：站点配置 → 板式覆盖 → 页面属性
     if (SITE.header) {
-      if (SITE.header.title)    headerTitle = SITE.header.title;
+      if (SITE.header.title) headerTitle = SITE.header.title;
       if (SITE.header.subtitle) headerSubtitle = SITE.header.subtitle;
       if (SITE.header.image !== undefined) headerImage = SITE.header.image;
     }
@@ -165,7 +165,7 @@
   // HTML 中硬编码子站域名。延迟 100ms 是为了让 fw.getDomain 在
   // 其他模块初始化完成后执行。
   setTimeout(() => {
-    document.querySelectorAll('[data-host]').forEach(el => {
+    document.querySelectorAll('[data-host]').forEach((el) => {
       const host = el.getAttribute('data-host');
       el.href = window.fw.getDomain(host === 'main' ? '' : host) + el.getAttribute('data-path');
     });
@@ -197,7 +197,7 @@
     }
   }
 
-  document.addEventListener('click', function(e) {
+  document.addEventListener('click', function (e) {
     const opt = e.target.closest && e.target.closest('.theme-switch .option');
     if (!opt) return;
     const theme = opt.getAttribute('data-theme');
@@ -211,11 +211,13 @@
     // 的中段文字色与背景色会交叉重合，出现短暂的文字消隐。
     html.classList.add('theme-transitioning');
     html.setAttribute('data-theme', theme);
-    try { localStorage.setItem('theme', theme); } catch (e) {}
+    try {
+      localStorage.setItem('theme', theme);
+    } catch (e) {}
     updateThemeSwitchUI();
 
     clearTimeout(themeTransitionTimer);
-    themeTransitionTimer = setTimeout(function() {
+    themeTransitionTimer = setTimeout(function () {
       html.classList.remove('theme-transitioning');
     }, 400);
   });
@@ -239,21 +241,27 @@
   const sidebarToggle = document.getElementById('sidebarToggle');
 
   if (sidebarToggle) {
-    sidebarToggle.addEventListener('click', function(e) {
+    sidebarToggle.addEventListener('click', function (e) {
       e.preventDefault();
       const isCollapsed = html.classList.toggle('sidebar-collapsed');
-      try { localStorage.setItem('sidebarCollapsed', isCollapsed ? 'true' : 'false'); } catch (e) {}
+      try {
+        localStorage.setItem('sidebarCollapsed', isCollapsed ? 'true' : 'false');
+      } catch (e) {}
     });
   }
 
   // 窄屏下点击侧栏外部自动收起
-  document.addEventListener('click', function(e) {
+  document.addEventListener('click', function (e) {
     const isNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
     if (isNarrow && sidebarEl && sidebarToggle) {
       const isCollapsed = html.classList.contains('sidebar-collapsed');
       if (!isCollapsed) {
         const target = e.target;
-        if (!sidebarEl.contains(target) && target !== sidebarToggle && !sidebarToggle.contains(target)) {
+        if (
+          !sidebarEl.contains(target) &&
+          target !== sidebarToggle &&
+          !sidebarToggle.contains(target)
+        ) {
           html.classList.add('sidebar-collapsed');
         }
       }
@@ -264,9 +272,9 @@
   let resizeTimer;
   let wasNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
 
-  window.addEventListener('resize', function() {
+  window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function() {
+    resizeTimer = setTimeout(function () {
       const isNarrow = window.fw.isNarrowViewport ? window.fw.isNarrowViewport() : false;
 
       if (isNarrow === wasNarrow) return;
@@ -276,7 +284,9 @@
         html.classList.add('sidebar-collapsed');
       } else {
         let sc = null;
-        try { sc = localStorage.getItem('sidebarCollapsed'); } catch (e) {}
+        try {
+          sc = localStorage.getItem('sidebarCollapsed');
+        } catch (e) {}
         if (sc === 'false') {
           html.classList.remove('sidebar-collapsed');
         } else {

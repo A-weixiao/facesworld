@@ -28,30 +28,26 @@ export function rowToPage(row) {
     moveVotes: safeJsonParse(row.move_votes, []),
     moveVoteTarget: row.move_vote_target || null,
     allowMoveByAdmin: !!row.allow_move_by_admin,
-    lastMovedAt: row.last_moved_at || 0
+    lastMovedAt: row.last_moved_at || 0,
   };
 }
 
 export async function listPages(env) {
-  const res = await env.DB.prepare(
-    'SELECT * FROM pages ORDER BY date DESC'
-  ).all();
+  const res = await env.DB.prepare('SELECT * FROM pages ORDER BY date DESC').all();
   return (res.results || []).map(rowToPage);
 }
 
 export async function getPage(env, pagePath) {
   const p = String(pagePath || '').replace(/^\//, '');
   const full = '/' + p;
-  const row = await env.DB.prepare(
-    'SELECT * FROM pages WHERE path = ?'
-  ).bind(full).first();
+  const row = await env.DB.prepare('SELECT * FROM pages WHERE path = ?').bind(full).first();
   return rowToPage(row);
 }
 
 export async function listPagesByAuthor(env, authorId) {
-  const res = await env.DB.prepare(
-    'SELECT * FROM pages WHERE author_id = ? ORDER BY date DESC'
-  ).bind(authorId).all();
+  const res = await env.DB.prepare('SELECT * FROM pages WHERE author_id = ? ORDER BY date DESC')
+    .bind(authorId)
+    .all();
   return (res.results || []).map(rowToPage);
 }
 
@@ -62,24 +58,34 @@ export async function upsertPage(env, page) {
     title: p.title || '',
     tags: JSON.stringify(p.tags || []),
     author: p.author || '',
-    author_id: (p.authorId != null) ? p.authorId : null,
+    author_id: p.authorId != null ? p.authorId : null,
     date: p.date || '',
     co_authors: JSON.stringify(p.coAuthors || []),
     move_votes: JSON.stringify(p.moveVotes || []),
     move_vote_target: p.moveVoteTarget || null,
     allow_move_by_admin: p.allowMoveByAdmin ? 1 : 0,
-    last_moved_at: p.lastMovedAt || 0
+    last_moved_at: p.lastMovedAt || 0,
   };
 
   await env.DB.prepare(
     'INSERT OR REPLACE INTO pages ' +
-    '(path, title, tags, author, author_id, date, co_authors, move_votes, move_vote_target, allow_move_by_admin, last_moved_at) ' +
-    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-  ).bind(
-    row.path, row.title, row.tags, row.author, row.author_id, row.date,
-    row.co_authors, row.move_votes, row.move_vote_target,
-    row.allow_move_by_admin, row.last_moved_at
-  ).run();
+      '(path, title, tags, author, author_id, date, co_authors, move_votes, move_vote_target, allow_move_by_admin, last_moved_at) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  )
+    .bind(
+      row.path,
+      row.title,
+      row.tags,
+      row.author,
+      row.author_id,
+      row.date,
+      row.co_authors,
+      row.move_votes,
+      row.move_vote_target,
+      row.allow_move_by_admin,
+      row.last_moved_at,
+    )
+    .run();
 }
 
 export async function deletePage(env, pagePath) {
@@ -91,9 +97,7 @@ export async function deletePage(env, pagePath) {
 export async function renamePage(env, oldPath, newPath) {
   const oldFull = '/' + String(oldPath || '').replace(/^\//, '');
   const newFull = '/' + String(newPath || '').replace(/^\//, '');
-  await env.DB.prepare(
-    'UPDATE pages SET path = ? WHERE path = ?'
-  ).bind(newFull, oldFull).run();
+  await env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(newFull, oldFull).run();
 }
 
 export async function clearAllPages(env) {
@@ -128,7 +132,7 @@ function pageToJsonEntry(p) {
 export async function dumpToGitHub(token, env) {
   const pages = await listPages(env);
 
-  const clean = pages.filter(function(p) {
+  const clean = pages.filter(function (p) {
     return !/^\/e2e-[a-z0-9-]+\.html?$/.test(p.path || '');
   });
 
@@ -141,12 +145,10 @@ export async function dumpToGitHub(token, env) {
     PAGES_FILE,
     content,
     'Sync pages.json from D1 (' + clean.length + ' entries)',
-    meta ? meta.sha : null
+    meta ? meta.sha : null,
   );
 
   return { count: clean.length };
 }
 
-export const scheduleMirror = makeScheduler(
-  'last_pages_mirror', 'pages', dumpToGitHub
-);
+export const scheduleMirror = makeScheduler('last_pages_mirror', 'pages', dumpToGitHub);

@@ -5,7 +5,7 @@
 //       paSourceEditPanel 仅草稿页使用，由本模块创建
 //       如果用户关闭了 show_frame，则只加载区段内容（不包含外框骨架）
 
-(function() {
+(function () {
   'use strict';
   window.fw = window.fw || {};
   window.fw.pageActions = window.fw.pageActions || {};
@@ -17,12 +17,12 @@
     const closeAllBlocks = ctx.closeAllBlocks;
 
     const btnSource = document.getElementById('paSource');
-    const btnEdit   = document.getElementById('paSourceEdit');
+    const btnEdit = document.getElementById('paSourceEdit');
 
     // ============================================================
     // 1. 源代码展示面板（只读）
     // ============================================================
-    
+
     const sourceBlock = document.getElementById('paSourceBlock');
     if (!sourceBlock) return;
 
@@ -32,10 +32,13 @@
     let sourceLoaded = false;
 
     if (btnSource) {
-      btnSource.addEventListener('click', async function() {
+      btnSource.addEventListener('click', async function () {
         const willOpen = sourceBlock.hidden;
         closeAllBlocks('paSourceBlock');
-        if (!willOpen) { sourceBlock.hidden = true; return; }
+        if (!willOpen) {
+          sourceBlock.hidden = true;
+          return;
+        }
         sourceBlock.hidden = false;
 
         if (sourceLoaded) return;
@@ -54,23 +57,28 @@
     }
 
     if (sourceCopy) {
-      sourceCopy.addEventListener('click', function() {
+      sourceCopy.addEventListener('click', function () {
         const text = sourcePre.textContent || '';
         if (!text || text === '正在加载…') {
           fw.ui.alert('暂无内容可复制', { type: 'warn' });
           return;
         }
-        fw.util.copyText(text).then(() => {
-          sourceCopy.textContent = '已复制';
-          setTimeout(() => { sourceCopy.textContent = '复制'; }, 1500);
-        }).catch(() => {
-          fw.ui.alert('复制失败，请手动选中复制', { type: 'error' });
-        });
+        fw.util
+          .copyText(text)
+          .then(() => {
+            sourceCopy.textContent = '已复制';
+            setTimeout(() => {
+              sourceCopy.textContent = '复制';
+            }, 1500);
+          })
+          .catch(() => {
+            fw.ui.alert('复制失败，请手动选中复制', { type: 'error' });
+          });
       });
     }
 
     if (sourceClose) {
-      sourceClose.addEventListener('click', function() {
+      sourceClose.addEventListener('click', function () {
         sourceBlock.hidden = true;
       });
     }
@@ -78,14 +86,14 @@
     // ============================================================
     // 2. 高级编辑器面板（仅草稿页）
     // ============================================================
-    
-    if (!btnEdit) return; 
+
+    if (!btnEdit) return;
 
     // 常量定义
-    const STYLE_START_MARK  = '<!-- STYLE_START -->';
-    const STYLE_END_MARK    = '<!-- STYLE_END -->';
-    const EDIT_START_MARK   = '<!-- EDIT_START -->';
-    const EDIT_END_MARK     = '<!-- EDIT_END -->';
+    const STYLE_START_MARK = '<!-- STYLE_START -->';
+    const STYLE_END_MARK = '<!-- STYLE_END -->';
+    const EDIT_START_MARK = '<!-- EDIT_START -->';
+    const EDIT_END_MARK = '<!-- EDIT_END -->';
 
     // 创建面板 DOM
     const panel = document.createElement('div');
@@ -132,12 +140,12 @@
     const previewBtn = document.getElementById('paSourceEditPreview');
     const previewBox = document.getElementById('paSourceEditPreviewBox');
     const previewFrame = document.getElementById('paSourceEditIframe');
-    
+
     const recoveryBox = document.getElementById('paSourceEditRecovery');
     const recoveryTimeEl = document.getElementById('paSourceEditRecoveryTime');
     const recoveryRestore = document.getElementById('paSourceEditRestore');
     const recoveryDiscard = document.getElementById('paSourceEditDiscard');
-    
+
     const statLines = document.getElementById('paSourceStatLines');
     const statChars = document.getElementById('paSourceStatChars');
     const statAutoSave = document.getElementById('paSourceStatAutoSave');
@@ -153,41 +161,48 @@
     let autosaveTimer = null;
     let pendingLocalContent = null;
     let cachedSkeleton = '';
-    
+
     // 判断是否是框架模式
     const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
     const showFrame = !cu || cu.show_frame !== false;
 
     // ====== 本地缓存 ======
     const LOCAL_KEY = 'fw:source_edit:' + pagePath;
-    
+
     function readLocal() {
       try {
         const raw = localStorage.getItem(LOCAL_KEY);
         if (!raw) return null;
         return JSON.parse(raw);
-      } catch (e) { return null; }
+      } catch (e) {
+        return null;
+      }
     }
-    
+
     function clearLocal() {
-      try { localStorage.removeItem(LOCAL_KEY); } catch (e) {}
+      try {
+        localStorage.removeItem(LOCAL_KEY);
+      } catch (e) {}
       statAutoSave.textContent = '';
     }
-    
+
     function saveLocal() {
       if (!isDirty) return;
       try {
-        localStorage.setItem(LOCAL_KEY, JSON.stringify({
-          content: getValue(),
-          ts: Date.now()
-        }));
+        localStorage.setItem(
+          LOCAL_KEY,
+          JSON.stringify({
+            content: getValue(),
+            ts: Date.now(),
+          }),
+        );
         statAutoSave.textContent = '已自动保存本地';
       } catch (e) {}
     }
-    
+
     function formatTs(ts) {
       const d = new Date(ts);
-      const pad = n => String(n).padStart(2, '0');
+      const pad = (n) => String(n).padStart(2, '0');
       return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
@@ -201,9 +216,9 @@
           '/js/vendor/codemirror/codemirror.min.css',
           '/js/vendor/codemirror/dialog.css',
           '/js/vendor/codemirror/foldgutter.min.css',
-          '/js/vendor/codemirror/show-hint.min.css'
+          '/js/vendor/codemirror/show-hint.min.css',
         ];
-        cssFiles.forEach(href => {
+        cssFiles.forEach((href) => {
           if (!document.querySelector(`link[href="${href}"]`)) {
             const link = document.createElement('link');
             link.rel = 'stylesheet';
@@ -218,7 +233,8 @@
             if (document.getElementById(id)) {
               const timer = setInterval(() => {
                 if (window.CodeMirror && (id !== 'beautify-script' || window.html_beautify)) {
-                  clearInterval(timer); res();
+                  clearInterval(timer);
+                  res();
                 }
               }, 100);
               return;
@@ -234,8 +250,10 @@
 
         Promise.all([
           loadScript('/js/vendor/codemirror-all.min.js', 'cm-script'),
-          loadScript('/js/vendor/beautify-html.min.js', 'beautify-script')
-        ]).then(resolve).catch(reject);
+          loadScript('/js/vendor/beautify-html.min.js', 'beautify-script'),
+        ])
+          .then(resolve)
+          .catch(reject);
       });
     }
 
@@ -251,7 +269,7 @@
       if (!showFrame) return null;
       let html = cachedSkeleton;
       if (!html) return null;
-      
+
       const text = getValue();
       function extract(s, e) {
         const a = text.indexOf(s);
@@ -259,13 +277,13 @@
         if (a === -1 || b === -1) return null;
         return text.slice(a + s.length, b);
       }
-      
+
       const st = extract(STYLE_START_MARK, STYLE_END_MARK);
       const ed = extract(EDIT_START_MARK, EDIT_END_MARK);
-      
+
       if (st !== null) html = replaceSec(html, STYLE_START_MARK, STYLE_END_MARK, st);
       if (ed !== null) html = replaceSec(html, EDIT_START_MARK, EDIT_END_MARK, ed);
-      
+
       const injectScript = `
         <script>
           document.addEventListener('click', function(e) {
@@ -301,8 +319,10 @@
     function markDirty() {
       isDirty = true;
       clearTimeout(statusTimer);
-      statusTimer = setTimeout(function() { statusEl.textContent = '未保存'; }, 300);
-      
+      statusTimer = setTimeout(function () {
+        statusEl.textContent = '未保存';
+      }, 300);
+
       clearTimeout(autosaveTimer);
       autosaveTimer = setTimeout(saveLocal, 2000);
     }
@@ -321,7 +341,7 @@
     }
 
     function getValue() {
-      return cm ? cm.getValue() : (fallbackTa ? fallbackTa.value : '');
+      return cm ? cm.getValue() : fallbackTa ? fallbackTa.value : '';
     }
 
     function setValue(val) {
@@ -332,7 +352,7 @@
     // ====== 初始化编辑器 ======
     function initEditor(initialContent) {
       const tabSize = (cu && cu.tab_size) || 2;
-      
+
       if (window.CodeMirror) {
         editorBox.innerHTML = '';
         cm = window.CodeMirror(editorBox, {
@@ -342,8 +362,8 @@
           matchBrackets: true,
           autoCloseTags: true,
           foldGutter: true,
-          gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"],
-          matchTags: {bothTags: true},
+          gutters: ['CodeMirror-linenumbers', 'CodeMirror-foldgutter'],
+          matchTags: { bothTags: true },
           styleActiveLine: true,
           indentUnit: tabSize,
           tabSize: tabSize,
@@ -352,40 +372,50 @@
           viewportMargin: Infinity,
           // 拦截 F11 全屏按键，不再生效
           extraKeys: {
-            "F11": function() { return; }
-          }
+            F11: function () {
+              return;
+            },
+          },
         });
-        
+
         cm.on('change', onEditorChanged);
-        
+
         setTimeout(() => {
-          if (cm) { cm.setSize('100%', '500px'); cm.refresh(); }
+          if (cm) {
+            cm.setSize('100%', '500px');
+            cm.refresh();
+          }
         }, 100);
       } else {
-        editorBox.innerHTML = '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>';
+        editorBox.innerHTML =
+          '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>';
         fallbackTa = document.getElementById('paSourceEditTextarea');
         fallbackTa.value = initialContent;
-        
+
         fallbackTa.addEventListener('input', onEditorChanged);
-        fallbackTa.addEventListener('keydown', function(e) {
+        fallbackTa.addEventListener('keydown', function (e) {
           if (e.key === 'Tab') {
             e.preventDefault();
             const indent = new Array(tabSize + 1).join(' ');
-            const s = this.selectionStart, en = this.selectionEnd;
+            const s = this.selectionStart,
+              en = this.selectionEnd;
             this.value = this.value.slice(0, s) + indent + this.value.slice(en);
             this.selectionStart = this.selectionEnd = s + indent.length;
             onEditorChanged();
           }
           if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
-            e.preventDefault(); save();
+            e.preventDefault();
+            save();
           }
         });
         fallbackTa.style.height = 'auto';
         fallbackTa.style.height = fallbackTa.scrollHeight + 'px';
       }
-      
+
       if (window.ResizeObserver) {
-        const ro = new ResizeObserver(() => { if (cm) cm.refresh(); });
+        const ro = new ResizeObserver(() => {
+          if (cm) cm.refresh();
+        });
         ro.observe(editorBox);
       }
     }
@@ -393,53 +423,59 @@
     // ====== 打开/关闭 ======
     async function openPanel() {
       panel.hidden = false;
-      
+
       if (isLoaded) {
         if (cm) cm.refresh();
         if (cm) cm.focus();
         return;
       }
-      
+
       statusEl.textContent = '加载编辑器…';
-      
+
       const [loadErr, contentRes] = await Promise.all([
-        loadDependencies().catch(e => e),
+        loadDependencies().catch((e) => e),
         fetch('/api/page-content?path=' + encodeURIComponent(pagePath), {
-          credentials: 'same-origin'
-        }).then(r => r.json()).catch(e => ({ error: e.message }))
+          credentials: 'same-origin',
+        })
+          .then((r) => r.json())
+          .catch((e) => ({ error: e.message })),
       ]);
-      
+
       if (loadErr) {
         console.warn('编辑器加载失败，降级到 textarea:', loadErr.message);
         statusEl.textContent = '降级模式';
       }
-      
+
       if (!contentRes || typeof contentRes.content !== 'string') {
         statusEl.textContent = '加载内容失败';
         return;
       }
-      
+
       cachedSkeleton = contentRes.content;
-      
+
       let serverContent;
       if (showFrame) {
         serverContent = contentRes.content;
       } else {
         const parts = [];
         if (contentRes.hasStyleBoundary) {
-          parts.push(STYLE_START_MARK); parts.push(contentRes.style || ''); parts.push(STYLE_END_MARK);
+          parts.push(STYLE_START_MARK);
+          parts.push(contentRes.style || '');
+          parts.push(STYLE_END_MARK);
         }
         if (contentRes.hasEditBoundary) {
-          parts.push(EDIT_START_MARK); parts.push(contentRes.editable || ''); parts.push(EDIT_END_MARK);
+          parts.push(EDIT_START_MARK);
+          parts.push(contentRes.editable || '');
+          parts.push(EDIT_END_MARK);
         }
-        if (contentRes.hasScriptBoundary) {
-          parts.push(SCRIPT_START_MARK); parts.push(contentRes.script || ''); parts.push(SCRIPT_END_MARK);
-        }
+        // 脚本区段（SCRIPT_START_MARK / hasScriptBoundary）后端尚未实现，
+        // 此处不做拼接。待 /api/page-content 返回 hasScriptBoundary 与
+        // script 字段后再补。
         serverContent = parts.join('\n');
       }
-      
+
       initEditor(serverContent);
-      
+
       const local = readLocal();
       if (local && local.content !== serverContent) {
         pendingLocalContent = local;
@@ -448,14 +484,18 @@
       } else if (local) {
         clearLocal();
       }
-      
+
       isLoaded = true;
       isDirty = false;
       statusEl.textContent = '已加载';
       updateStats();
-      
-      setTimeout(() => { if (cm) cm.refresh(); }, 100);
-      setTimeout(() => { if (cm) cm.refresh(); }, 500);
+
+      setTimeout(() => {
+        if (cm) cm.refresh();
+      }, 100);
+      setTimeout(() => {
+        if (cm) cm.refresh();
+      }, 500);
       if (cm) cm.focus();
     }
 
@@ -474,11 +514,11 @@
       saveBtn.disabled = true;
       saveBtn.textContent = '保存中…';
       statusEl.textContent = '';
-      
+
       try {
         const text = getValue();
         const payload = { path: pagePath };
-        
+
         if (showFrame) {
           function extract(s, e) {
             const a = text.indexOf(s);
@@ -489,19 +529,19 @@
           }
           const st = extract(STYLE_START_MARK, STYLE_END_MARK);
           const ed = extract(EDIT_START_MARK, EDIT_END_MARK);
-          
+
           if (st !== null) payload.style = st;
           if (ed !== null) payload.editable = ed;
           if (st === null && ed === null) payload.content = text;
         } else {
           payload.content = text;
         }
-        
+
         const r = await fetch('/api/page-content', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
         });
 
         if (r.status === 409) {
@@ -509,23 +549,25 @@
           saveBtn.disabled = false;
           saveBtn.textContent = '保存';
           statusEl.textContent = '保存冲突';
-          
-          const msg = '保存失败：页面已被他人修改。\n\n' +
-                      '为了防止覆盖别人的心血，请点击「复制代码」备份你当前的内容，然后刷新页面获取最新版本。';
+
+          const msg =
+            '保存失败：页面已被他人修改。\n\n' +
+            '为了防止覆盖别人的心血，请点击「复制代码」备份你当前的内容，然后刷新页面获取最新版本。';
           await window.fw.ui.alert(msg, { type: 'warn' });
           return;
         }
 
         const data = await r.json();
-        
+
         if (r.ok && data.success) {
           isDirty = false;
           clearLocal();
           statusEl.textContent = '已保存';
-          
+
           let msg = '已保存。\n\nCloudflare Pages 正在重新部署，约 1 分钟后刷新页面即可看到。';
           if (data.withdrawnReview) {
-            msg += '\n\n⚠ 该草稿原本在审核中。因为你的修改，审核已被自动撤回。\n\n改完后请重新提交审核。';
+            msg +=
+              '\n\n⚠ 该草稿原本在审核中。因为你的修改，审核已被自动撤回。\n\n改完后请重新提交审核。';
           }
           await window.fw.ui.alert(msg, { type: 'success' });
           closePanel(true);
@@ -544,21 +586,21 @@
     btnEdit.addEventListener('click', openPanel);
     closeBtn.addEventListener('click', () => closePanel());
     saveBtn.addEventListener('click', save);
-    
-    formatBtn.addEventListener('click', function() {
+
+    formatBtn.addEventListener('click', function () {
       if (!window.html_beautify) {
         fw.ui.alert('格式化组件未加载', { type: 'warn' });
         return;
       }
       try {
-        let options = {
+        const options = {
           indent_size: (cu && cu.tab_size) || 2,
           indent_char: ' ',
           max_char: 0,
           unformatted: [],
-          content_unformatted: ['pre', 'textarea']
+          content_unformatted: ['pre', 'textarea'],
         };
-        let formatted = window.html_beautify(getValue(), options);
+        const formatted = window.html_beautify(getValue(), options);
         setValue(formatted);
         onEditorChanged();
         statusEl.textContent = '已格式化';
@@ -566,8 +608,8 @@
         fw.ui.alert('格式化失败：' + e.message, { type: 'error' });
       }
     });
-    
-    previewBtn.addEventListener('click', function() {
+
+    previewBtn.addEventListener('click', function () {
       if (!showFrame) {
         fw.ui.alert('你当前关闭了页面框架显示，因此无法使用实时预览。', { type: 'info' });
         return;
@@ -577,10 +619,12 @@
       previewBtn.textContent = previewOpen ? '关闭预览' : '预览';
       previewBtn.classList.toggle('active', previewOpen);
       if (previewOpen) refreshPreview();
-      requestAnimationFrame(() => { if (cm) cm.refresh(); });
+      requestAnimationFrame(() => {
+        if (cm) cm.refresh();
+      });
     });
-    
-    recoveryRestore.addEventListener('click', function() {
+
+    recoveryRestore.addEventListener('click', function () {
       if (!pendingLocalContent) return;
       setValue(pendingLocalContent.content);
       updateStats();
@@ -590,14 +634,14 @@
       pendingLocalContent = null;
       statusEl.textContent = '已恢复本地内容（未保存）';
     });
-    
-    recoveryDiscard.addEventListener('click', function() {
+
+    recoveryDiscard.addEventListener('click', function () {
       clearLocal();
       recoveryBox.hidden = true;
       pendingLocalContent = null;
     });
-    
-    window.addEventListener('beforeunload', function(e) {
+
+    window.addEventListener('beforeunload', function (e) {
       if (!panel.hidden && isDirty) e.preventDefault();
     });
   }

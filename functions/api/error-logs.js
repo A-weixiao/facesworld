@@ -24,13 +24,18 @@ export async function onRequestGet(context) {
     sql += ' ORDER BY created_at DESC LIMIT ?';
     bind.push(limit);
 
-    const rows = await env.DB.prepare(sql).bind(...bind).all();
+    const rows = await env.DB.prepare(sql)
+      .bind(...bind)
+      .all();
 
     const logs = (rows.results || []).map(function (row) {
       let context = null;
       if (row.context) {
-        try { context = JSON.parse(row.context); }
-        catch (e) { context = { _text: row.context }; }
+        try {
+          context = JSON.parse(row.context);
+        } catch (e) {
+          context = { _text: row.context };
+        }
       }
       return {
         id: row.id,
@@ -38,21 +43,23 @@ export async function onRequestGet(context) {
         message: row.message,
         stack: row.stack,
         context: context,
-        createdAt: row.created_at
+        createdAt: row.created_at,
       };
     });
 
     // 最近 24 小时各来源的错误条数
     const stats = await env.DB.prepare(
       'SELECT source, COUNT(*) AS c FROM error_logs ' +
-      'WHERE created_at > ? GROUP BY source ORDER BY c DESC LIMIT 20'
-    ).bind(Date.now() - 24 * 60 * 60 * 1000).all();
+        'WHERE created_at > ? GROUP BY source ORDER BY c DESC LIMIT 20',
+    )
+      .bind(Date.now() - 24 * 60 * 60 * 1000)
+      .all();
 
     return json({
       logs: logs,
       stats: (stats.results || []).map(function (r) {
         return { source: r.source, count: r.c };
-      })
+      }),
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

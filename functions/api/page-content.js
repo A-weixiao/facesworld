@@ -9,17 +9,15 @@
 // 两种写法互斥，不可同时提交。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
-import {
-  getInstallationToken, getFileRaw, getFileMeta, putFile
-} from '../_lib/github.js';
+import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../_lib/github.js';
 import { getPage } from '../_lib/pages.js';
 import { getDraft } from '../_lib/drafts.js';
 import { isValidPagePath } from '../_lib/util.js';
 
 const MAX_CONTENT = 1024 * 1024;
 
-const STYLE_RE  = /(<!--\s*STYLE_START\s*-->)([\s\S]*?)(<!--\s*STYLE_END\s*-->)/;
-const EDIT_RE   = /(<!--\s*EDIT_START\s*-->)([\s\S]*?)(<!--\s*EDIT_END\s*-->)/;
+const STYLE_RE = /(<!--\s*STYLE_START\s*-->)([\s\S]*?)(<!--\s*STYLE_END\s*-->)/;
+const EDIT_RE = /(<!--\s*EDIT_START\s*-->)([\s\S]*?)(<!--\s*EDIT_END\s*-->)/;
 
 // 可编辑路径。三类：
 //   板式草稿：drafts/xxx.css.html 或 drafts/theme-xxx.html
@@ -39,7 +37,7 @@ function extractSection(content, re) {
 }
 
 function mergeSection(original, re, newInner) {
-  return original.replace(re, function(_, start, _old, end) {
+  return original.replace(re, function (_, start, _old, end) {
     return start + '\n' + String(newInner).replace(/^\n+|\n+$/g, '') + '\n' + end;
   });
 }
@@ -94,16 +92,16 @@ export async function onRequestGet(context) {
     const content = await getFileRaw(token, pagePath);
     if (content === null) return json({ error: '文件不存在' }, 404);
 
-    const styleInner  = extractSection(content, STYLE_RE);
-    const editInner   = extractSection(content, EDIT_RE);
+    const styleInner = extractSection(content, STYLE_RE);
+    const editInner = extractSection(content, EDIT_RE);
 
     return json({
       path: '/' + pagePath,
       content: content,
       style: styleInner || '',
       editable: editInner !== null ? editInner : content,
-      hasStyleBoundary:  styleInner !== null,
-      hasEditBoundary:   editInner !== null
+      hasStyleBoundary: styleInner !== null,
+      hasEditBoundary: editInner !== null,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
@@ -120,16 +118,18 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const pagePath = String(body.path || '').trim().replace(/^\//, '');
+  const pagePath = String(body.path || '')
+    .trim()
+    .replace(/^\//, '');
   if (!isValidPath(pagePath)) return json({ error: '路径不合法' }, 400);
 
-  const editSummary = typeof body.editSummary === 'string'
-    ? body.editSummary.trim().slice(0, 80)
-    : '';
+  const editSummary =
+    typeof body.editSummary === 'string' ? body.editSummary.trim().slice(0, 80) : '';
 
-  const hasStyle    = typeof body.style === 'string';
+  const hasStyle = typeof body.style === 'string';
   const hasEditable = typeof body.editable === 'string';
-  const hasContent  = typeof body.content === 'string';
+  const hasScript = typeof body.script === 'string';
+  const hasContent = typeof body.content === 'string';
 
   if (!hasStyle && !hasEditable && !hasScript && !hasContent) {
     return json({ error: '缺少内容' }, 400);
@@ -138,9 +138,13 @@ export async function onRequestPost(context) {
   // content 与 style/editable/script 是互斥的两种写法。
   // 同时传入会让调用方误以为 content 也被写入，实际被丢弃。
   if (hasContent && (hasStyle || hasEditable || hasScript)) {
-    return json({
-      error: 'content 与 style/editable/script 不能同时提交。完整写入请只传 content；局部写入请只传 style/editable/script。'
-    }, 400);
+    return json(
+      {
+        error:
+          'content 与 style/editable/script 不能同时提交。完整写入请只传 content；局部写入请只传 style/editable/script。',
+      },
+      400,
+    );
   }
 
   // 逐个字段校验大小，而非仅校验第一个命中的字段。
@@ -212,9 +216,16 @@ export async function onRequestPost(context) {
 
       if (links.size > 0) {
         // 先删除旧的出链，再插入新的
-        const statements = [env.DB.prepare('DELETE FROM page_links WHERE source = ?').bind(sourceFull)];
+        const statements = [
+          env.DB.prepare('DELETE FROM page_links WHERE source = ?').bind(sourceFull),
+        ];
         for (const target of links) {
-          statements.push(env.DB.prepare('INSERT OR IGNORE INTO page_links (source, target) VALUES (?, ?)').bind(sourceFull, target));
+          statements.push(
+            env.DB.prepare('INSERT OR IGNORE INTO page_links (source, target) VALUES (?, ?)').bind(
+              sourceFull,
+              target,
+            ),
+          );
         }
         await env.DB.batch(statements);
       }
@@ -224,13 +235,7 @@ export async function onRequestPost(context) {
       ? 'Edit ' + pagePath + ': ' + editSummary + ' (by ' + user.username + ')'
       : 'Edit ' + pagePath + ' (by ' + user.username + ')';
 
-    await putFile(
-      token,
-      pagePath,
-      finalContent,
-      commitMessage,
-      meta.sha
-    );
+    await putFile(token, pagePath, finalContent, commitMessage, meta.sha);
 
     return json({ success: true, path: '/' + pagePath });
   } catch (e) {

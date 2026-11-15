@@ -16,25 +16,27 @@ export async function onRequestPost(context) {
   try {
     const rows = await env.DB.prepare(
       'SELECT final_name, uploader_id, uploader_name, decided_at, decided_by ' +
-      "FROM file_reviews WHERE status = 'approved' AND final_name IS NOT NULL"
+        "FROM file_reviews WHERE status = 'approved' AND final_name IS NOT NULL",
     ).all();
 
     let inserted = 0;
     let skipped = 0;
 
-    for (const row of (rows.results || [])) {
+    for (const row of rows.results || []) {
       try {
         const result = await env.DB.prepare(
           'INSERT OR IGNORE INTO local_files ' +
-          '(name, uploader_id, uploader_name, approved_at, approved_by) ' +
-          'VALUES (?, ?, ?, ?, ?)'
-        ).bind(
-          row.final_name,
-          row.uploader_id,
-          row.uploader_name,
-          row.decided_at || Date.now(),
-          row.decided_by || null
-        ).run();
+            '(name, uploader_id, uploader_name, approved_at, approved_by) ' +
+            'VALUES (?, ?, ?, ?, ?)',
+        )
+          .bind(
+            row.final_name,
+            row.uploader_id,
+            row.uploader_name,
+            row.decided_at || Date.now(),
+            row.decided_by || null,
+          )
+          .run();
 
         if (result.meta && result.meta.changes > 0) inserted++;
         else skipped++;
@@ -47,7 +49,7 @@ export async function onRequestPost(context) {
       success: true,
       total: rows.results ? rows.results.length : 0,
       inserted: inserted,
-      skipped: skipped
+      skipped: skipped,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

@@ -8,7 +8,9 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const UPLOAD_DIR = 'download-files';
 const VERSION_RE = /^v\d+\.\d+\.\d+$/;
 
-function genId() { return 'dl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6); }
+function genId() {
+  return 'dl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+}
 
 // 从 GitHub 匿名拉取纯文本文件内容
 async function fetchGithubRaw(owner, repo, filePath) {
@@ -25,11 +27,13 @@ export async function onRequestGet(context) {
   const { env } = context;
   try {
     const res = await env.DB.prepare(
-      "SELECT id, name, version, icon, os_support, category, plugin_type, created_at, download_count " +
-      "FROM downloads WHERE parent_id IS NULL AND status = 'approved' ORDER BY created_at DESC"
+      'SELECT id, name, version, icon, os_support, category, plugin_type, created_at, download_count ' +
+        "FROM downloads WHERE parent_id IS NULL AND status = 'approved' ORDER BY created_at DESC",
     ).all();
     return json({ downloads: res.results || [] });
-  } catch (e) { return json({ error: e.message }, 500); }
+  } catch (e) {
+    return json({ error: e.message }, 500);
+  }
 }
 
 // 辅助函数：处理 Base64 文件上传
@@ -38,7 +42,7 @@ async function uploadFile(token, base64Str, name) {
   const m = base64Str.match(/^data:.*?;base64,(.*)$/);
   if (!m) throw new Error('文件格式不正确');
   const b64 = m[1];
-  const approxBytes = Math.floor(b64.length * 3 / 4);
+  const approxBytes = Math.floor((b64.length * 3) / 4);
   if (approxBytes > MAX_FILE_SIZE) {
     throw new Error('文件超过 10MB 限制，请使用外链');
   }
@@ -61,7 +65,7 @@ export async function onRequestPost(context) {
   const name = String(body.name || '').trim();
   if (!name) return json({ error: '资源名称不能为空' }, 400);
 
-  let version = String(body.version || 'v1.0.0').trim();
+  const version = String(body.version || 'v1.0.0').trim();
   if (!VERSION_RE.test(version)) {
     return json({ error: '版本号格式错误，请使用 v主版本.子版本.修订号（如 v1.0.0）' }, 400);
   }
@@ -73,7 +77,7 @@ export async function onRequestPost(context) {
     let textIntro = String(body.text_intro || '').trim();
     let textLicense = String(body.text_license || '').trim();
     let textChangelog = String(body.text_changelog || '').trim();
-    let repoUrl = String(body.repo_url || '').trim() || null;
+    const repoUrl = String(body.repo_url || '').trim() || null;
 
     // 如果是 GitHub 仓库模式，自动抓取内容
     if (repoUrl) {
@@ -81,45 +85,64 @@ export async function onRequestPost(context) {
       if (match) {
         const owner = match[1];
         const repo = match[2].replace(/\.git$/, '');
-        
+
         // 并发抓取三个文件（防止超时）
         const [readme, license, changelogFile] = await Promise.all([
           fetchGithubRaw(owner, repo, 'README.md'),
           fetchGithubRaw(owner, repo, 'LICENSE'),
-          fetchGithubRaw(owner, repo, 'CHANGELOG.md')
+          fetchGithubRaw(owner, repo, 'CHANGELOG.md'),
         ]);
 
         if (readme) textIntro = readme;
         if (license) textLicense = license;
         if (changelogFile) textChangelog = changelogFile;
-        
+
         // 如果没有填源码链接，直接用仓库地址
         if (!sourceFileUrl) sourceFileUrl = repoUrl;
       }
     }
 
     if (body.main_file_data) mainFileUrl = await uploadFile(token, body.main_file_data, name);
-    if (body.source_file_data) sourceFileUrl = await uploadFile(token, body.source_file_data, name + ' (source)');
+    if (body.source_file_data)
+      sourceFileUrl = await uploadFile(token, body.source_file_data, name + ' (source)');
 
     const id = genId();
-    
+
     // 追加格式：## v1.0.0\n- 初始发布
     if (!textChangelog) textChangelog = `## ${version}\n- 初始版本`;
 
     await env.DB.prepare(
-      "INSERT INTO downloads (id, name, version, icon, os_support, category, plugin_type, target_hook, parent_id, is_official, repo_url, text_intro, text_license, text_changelog, main_file_url, source_code_url, dependencies_json, assets_json, author_id, status, created_at) " +
-      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)"
-    ).bind(
-      id, name, version, body.icon || '', body.os_support || '', body.category || '',
-      String(body.plugin_type || 'external'), body.target_hook || '', body.parent_id || null, (body.is_official === true ? 1 : (body.parent_id ? 0 : 1)),
-      repoUrl || '', textIntro, textLicense, textChangelog,
-      mainFileUrl, sourceFileUrl,
-      JSON.stringify(body.dependencies || []), JSON.stringify(body.assets || []),
-      user.id, Date.now()
-    ).run();
+      'INSERT INTO downloads (id, name, version, icon, os_support, category, plugin_type, target_hook, parent_id, is_official, repo_url, text_intro, text_license, text_changelog, main_file_url, source_code_url, dependencies_json, assets_json, author_id, status, created_at) ' +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
+    )
+      .bind(
+        id,
+        name,
+        version,
+        body.icon || '',
+        body.os_support || '',
+        body.category || '',
+        String(body.plugin_type || 'external'),
+        body.target_hook || '',
+        body.parent_id || null,
+        body.is_official === true ? 1 : body.parent_id ? 0 : 1,
+        repoUrl || '',
+        textIntro,
+        textLicense,
+        textChangelog,
+        mainFileUrl,
+        sourceFileUrl,
+        JSON.stringify(body.dependencies || []),
+        JSON.stringify(body.assets || []),
+        user.id,
+        Date.now(),
+      )
+      .run();
 
     return json({ success: true, id: id });
-  } catch (e) { return json({ error: e.message }, 500); }
+  } catch (e) {
+    return json({ error: e.message }, 500);
+  }
 }
 
 export async function onRequestPut(context) {
@@ -141,7 +164,11 @@ export async function onRequestPut(context) {
 
   try {
     const token = await getInstallationToken(env);
-    const oldRecord = await env.DB.prepare("SELECT version, text_changelog, main_file_url FROM downloads WHERE id = ?").bind(id).first();
+    const oldRecord = await env.DB.prepare(
+      'SELECT version, text_changelog, main_file_url FROM downloads WHERE id = ?',
+    )
+      .bind(id)
+      .first();
     if (!oldRecord) return json({ error: '资源不存在' }, 404);
 
     let mainFileUrl = oldRecord.main_file_url;
@@ -150,16 +177,20 @@ export async function onRequestPut(context) {
     }
 
     // 追加更新日志，新的在上面
-    let oldLog = String(oldRecord.text_changelog || '').trim();
-    let newEntry = `## ${newVersion}\n- ${String(body.update_note || '常规更新').trim()}\n\n`;
-    let finalLog = newEntry + oldLog;
+    const oldLog = String(oldRecord.text_changelog || '').trim();
+    const newEntry = `## ${newVersion}\n- ${String(body.update_note || '常规更新').trim()}\n\n`;
+    const finalLog = newEntry + oldLog;
 
     await env.DB.prepare(
-      "UPDATE downloads SET version = ?, main_file_url = ?, text_changelog = ? WHERE id = ?"
-    ).bind(newVersion, mainFileUrl, finalLog, id).run();
+      'UPDATE downloads SET version = ?, main_file_url = ?, text_changelog = ? WHERE id = ?',
+    )
+      .bind(newVersion, mainFileUrl, finalLog, id)
+      .run();
 
     return json({ success: true });
-  } catch (e) { return json({ error: e.message }, 500); }
+  } catch (e) {
+    return json({ error: e.message }, 500);
+  }
 }
 
 export async function onRequestDelete(context) {
@@ -175,9 +206,11 @@ export async function onRequestDelete(context) {
   if (!id) return json({ error: '缺少资源 ID' }, 400);
 
   try {
-    const record = await env.DB.prepare("SELECT author_id FROM downloads WHERE id = ?").bind(id).first();
+    const record = await env.DB.prepare('SELECT author_id FROM downloads WHERE id = ?')
+      .bind(id)
+      .first();
     if (!record) return json({ error: '资源不存在' }, 404);
-    
+
     // 权限校验：站长或原作者
     if (user.id !== record.author_id && !user.is_owner) {
       return json({ error: '只有原作者或站长可以删除' }, 403);
@@ -187,7 +220,7 @@ export async function onRequestDelete(context) {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM downloads WHERE parent_id = ?').bind(id),
       env.DB.prepare('DELETE FROM downloads WHERE id = ?').bind(id),
-      env.DB.prepare('DELETE FROM user_plugins WHERE download_id = ?').bind(id)
+      env.DB.prepare('DELETE FROM user_plugins WHERE download_id = ?').bind(id),
     ]);
 
     return json({ success: true });

@@ -16,7 +16,7 @@
 //   不再提供"添加名称"弹窗
 //   显示名从页面 title 自动读取
 
-(function() {
+(function () {
   'use strict';
 
   const MAX_NUM = 99;
@@ -40,14 +40,14 @@
   function faceHtml(g) {
     if (!g.faceClass) return '';
     let html = '<span class="' + g.faceClass + '">';
-    (g.faceParts || []).forEach(function(p) {
+    (g.faceParts || []).forEach(function (p) {
       html += '<span class="' + p[0] + '">' + p[1] + '</span>';
     });
     html += '</span>';
     return html;
   }
 
-  window.fw.initListPage = function(cfg) {
+  window.fw.initListPage = function (cfg) {
     if (!cfg) return;
 
     const groups = cfg.groups;
@@ -72,11 +72,20 @@
           : g.prefix + '-' + i + ' - ';
         const aClass = g.linkClass ? ' class="' + g.linkClass + '"' : '';
         buf.push(
-          '<li data-num="' + i + '">' +
-            '<a href="' + path + '"' + aClass + '>' + label +
-              '<span class="list-item-name" data-path="' + path + '">[No Data]</span>' +
+          '<li data-num="' +
+            i +
+            '">' +
+            '<a href="' +
+            path +
+            '"' +
+            aClass +
+            '>' +
+            label +
+            '<span class="list-item-name" data-path="' +
+            path +
+            '">[No Data]</span>' +
             '</a>' +
-          '</li>'
+            '</li>',
         );
       }
       ul.innerHTML = buf.join('');
@@ -87,13 +96,12 @@
     // 拉取数据
     // ============================================================
 
-    window.fw.fetchWithFallback('/api/pages', '/json/pages.json')
-      .then(function(res) {
-        if (!res.ok || !res.data) return;
-        // API 返回 { pages: [...] }，镜像返回纯数组 [...]
-        const pages = res.isFallback ? res.data : res.data.pages;
-        if (Array.isArray(pages)) applyData(pages);
-      });
+    window.fw.fetchWithFallback('/api/pages', '/json/pages.json').then(function (res) {
+      if (!res.ok || !res.data) return;
+      // API 返回 { pages: [...] }，镜像返回纯数组 [...]
+      const pages = res.isFallback ? res.data : res.data.pages;
+      if (Array.isArray(pages)) applyData(pages);
+    });
 
     // ============================================================
     // 应用数据
@@ -104,22 +112,22 @@
 
     function applyData(pages) {
       const map = {};
-      pages.forEach(function(p) {
+      pages.forEach(function (p) {
         const path = String(p.path || '').replace(/^\//, '');
         if (path) map[path] = p;
       });
 
-      groups.forEach(function(g) {
+      groups.forEach(function (g) {
         const subRe = new RegExp('^' + escRe(g.prefix) + '-(\\d+)-(\\d+)\\.html?$', 'i');
 
         // 按主编号分组收集所有子区域
         const subsByMain = {};
-        pages.forEach(function(p) {
+        pages.forEach(function (p) {
           const path = String(p.path || '').replace(/^\//, '');
           const sm = path.match(subRe);
           if (!sm) return;
           const mainN = parseInt(sm[1], 10);
-          const subN  = parseInt(sm[2], 10);
+          const subN = parseInt(sm[2], 10);
           if (!subsByMain[mainN]) subsByMain[mainN] = [];
           subsByMain[mainN].push({ num: subN, path: path, title: p.title });
         });
@@ -129,7 +137,7 @@
         const fh = faceHtml(g);
 
         const lis = ul.querySelectorAll(':scope > li');
-        lis.forEach(function(li) {
+        lis.forEach(function (li) {
           const mainN = parseInt(li.getAttribute('data-num'), 10);
           const mainPath = g.prefix + '-' + mainN + '.html';
           const mainRec = map[mainPath];
@@ -153,17 +161,27 @@
 
           // 插入新的子项，按编号升序
           const subs = subsByMain[mainN] || [];
-          subs.sort(function(a, b) { return a.num - b.num; });
+          subs.sort(function (a, b) {
+            return a.num - b.num;
+          });
 
           let anchor = li;
-          subs.forEach(function(s) {
+          subs.forEach(function (s) {
             const subLi = document.createElement('li');
             subLi.className = 'sub';
             const display = extractName(s.title);
             subLi.innerHTML =
-              '<a href="/' + s.path + '" class="level-name">' +
-                'Region ' + fh + ' -' + mainN + '.' + s.num + ' - ' +
-                (display || '[No Data]') +
+              '<a href="/' +
+              s.path +
+              '" class="level-name">' +
+              'Region ' +
+              fh +
+              ' -' +
+              mainN +
+              '.' +
+              s.num +
+              ' - ' +
+              (display || '[No Data]') +
               '</a>';
             anchor.parentNode.insertBefore(subLi, anchor.nextSibling);
             anchor = subLi;

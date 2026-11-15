@@ -23,10 +23,14 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const rawPath = String(body.path || '').trim().replace(/^\//, '');
+  const rawPath = String(body.path || '')
+    .trim()
+    .replace(/^\//, '');
   const commentId = String(body.commentId || '').trim();
   const reason = String(body.reason || '').trim();
-  const note = String(body.note || '').trim().slice(0, MAX_NOTE);
+  const note = String(body.note || '')
+    .trim()
+    .slice(0, MAX_NOTE);
 
   if (!/^[a-z0-9_\-]+\.html?$/.test(rawPath)) {
     return json({ error: '路径不合法' }, 400);
@@ -40,8 +44,10 @@ export async function onRequestPost(context) {
 
   try {
     const comment = await env.DB.prepare(
-      'SELECT id, author_id, author, content FROM forum_comments WHERE id = ? AND path = ?'
-    ).bind(commentId, fullPath).first();
+      'SELECT id, author_id, author, content FROM forum_comments WHERE id = ? AND path = ?',
+    )
+      .bind(commentId, fullPath)
+      .first();
 
     if (!comment) return json({ error: '评论不存在' }, 404);
     if (comment.author_id === user.id) {
@@ -50,8 +56,10 @@ export async function onRequestPost(context) {
 
     // 同一用户对同一条评论仅可举报一次
     const existing = await env.DB.prepare(
-      'SELECT id FROM comment_reports WHERE reporter_id = ? AND comment_id = ?'
-    ).bind(user.id, commentId).first();
+      'SELECT id FROM comment_reports WHERE reporter_id = ? AND comment_id = ?',
+    )
+      .bind(user.id, commentId)
+      .first();
     if (existing) {
       return json({ error: '你已经举报过这条评论' }, 409);
     }
@@ -63,16 +71,23 @@ export async function onRequestPost(context) {
     // 即便评论后续被删除，举报记录仍可展示当时的作者信息。
     await env.DB.prepare(
       'INSERT INTO comment_reports ' +
-      '(id, comment_id, comment_path, reporter_id, reporter_name, reason, note, status, created_at, comment_author_id, comment_author_name) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind(
-      reportId, commentId, fullPath,
-      user.id, user.username,
-      reason, note || null,
-      'pending', now,
-      comment.author_id != null ? comment.author_id : null,
-      comment.author || null
-    ).run();
+        '(id, comment_id, comment_path, reporter_id, reporter_name, reason, note, status, created_at, comment_author_id, comment_author_name) ' +
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+      .bind(
+        reportId,
+        commentId,
+        fullPath,
+        user.id,
+        user.username,
+        reason,
+        note || null,
+        'pending',
+        now,
+        comment.author_id != null ? comment.author_id : null,
+        comment.author || null,
+      )
+      .run();
 
     // 通知最近活跃的两位审核者（管理员或站长）。
     // 排除举报人自己与被告者。
@@ -80,18 +95,30 @@ export async function onRequestPost(context) {
     try {
       const adminRows = await env.DB.prepare(
         'SELECT id FROM users ' +
-        'WHERE (is_admin = 1 OR is_owner = 1) AND id != ? AND id != ? ' +
-        'ORDER BY last_active_at DESC LIMIT 2'
-      ).bind(user.id, comment.author_id).all();
-      reviewerIds = (adminRows.results || []).map(function(r) { return r.id; });
+          'WHERE (is_admin = 1 OR is_owner = 1) AND id != ? AND id != ? ' +
+          'ORDER BY last_active_at DESC LIMIT 2',
+      )
+        .bind(user.id, comment.author_id)
+        .all();
+      reviewerIds = (adminRows.results || []).map(function (r) {
+        return r.id;
+      });
     } catch (e) {}
 
     const origin = new URL(request.url).origin;
     const reviewUrl = origin + '/review#report=' + encodeURIComponent(reportId);
-    const msg = '有人举报了一条评论：' + reason + '\n' +
-              '举报人：' + user.username + '\n' +
-              '评论作者：' + (comment.author || '未知') + '\n' +
-              '审核链接：' + reviewUrl;
+    const msg =
+      '有人举报了一条评论：' +
+      reason +
+      '\n' +
+      '举报人：' +
+      user.username +
+      '\n' +
+      '评论作者：' +
+      (comment.author || '未知') +
+      '\n' +
+      '审核链接：' +
+      reviewUrl;
 
     for (let i = 0; i < reviewerIds.length; i++) {
       context.waitUntil(sendMessage(env, reviewerIds[i], msg, null));

@@ -27,14 +27,19 @@ function parseThemeMeta(cssContent) {
 // 一旦对应 CSS 文件补齐注释头，此处的条目即不再生效。
 const BUILTIN_THEMES = {
   'faces-world': {
-    displayTitle: "Face's World板式", category: '默认板式',
+    displayTitle: "Face's World板式",
+    category: '默认板式',
     desc: '站点的默认主题，支持深色/浅色模式切换，适用于所有页面。采用等宽字体与极简边框设计。',
-    image: "Face_s_World板式.jpg", subtitle: '与脸共度余生'
+    image: 'Face_s_World板式.jpg',
+    subtitle: '与脸共度余生',
   },
-  'moonlight': {
-    displayTitle: '海上生明月', category: '月之明系列板式',
-    desc: '月色真美', image: '月之明-海上生明月板式.jpg', subtitle: '海上生明月'
-  }
+  moonlight: {
+    displayTitle: '海上生明月',
+    category: '月之明系列板式',
+    desc: '月色真美',
+    image: '月之明-海上生明月板式.jpg',
+    subtitle: '海上生明月',
+  },
 };
 
 export async function onRequestGet(context) {
@@ -42,7 +47,7 @@ export async function onRequestGet(context) {
 
   return cachedJson(context, '/api/themes-list', CACHE_TTL, async () => {
     const pages = await listPages(env);
-    const themePages = pages.filter(p => Array.isArray(p.tags) && p.tags.indexOf('板式') !== -1);
+    const themePages = pages.filter((p) => Array.isArray(p.tags) && p.tags.indexOf('板式') !== -1);
     const token = await getInstallationToken(env);
     const themes = [];
 
@@ -54,9 +59,16 @@ export async function onRequestGet(context) {
 
       const themeId = m[1];
       const theme = {
-        id: themeId, path: '/' + path, displayTitle: p.title || themeId,
-        subtitle: '', category: '', desc: '', image: '',
-        author: p.author || '', authorId: p.authorId != null ? p.authorId : null, date: p.date || ''
+        id: themeId,
+        path: '/' + path,
+        displayTitle: p.title || themeId,
+        subtitle: '',
+        category: '',
+        desc: '',
+        image: '',
+        author: p.author || '',
+        authorId: p.authorId != null ? p.authorId : null,
+        date: p.date || '',
       };
 
       // 优先从 CSS 注释头读取元数据
@@ -65,7 +77,10 @@ export async function onRequestGet(context) {
         const cssContent = await getFileRaw(token, 'css/' + themeId + '.css');
         if (cssContent) {
           const meta = parseThemeMeta(cssContent);
-          if (meta.title) { theme.displayTitle = meta.title + '板式'; fromCss = true; }
+          if (meta.title) {
+            theme.displayTitle = meta.title + '板式';
+            fromCss = true;
+          }
           if (meta.subtitle) theme.subtitle = meta.subtitle;
           if (meta.category) theme.category = meta.category;
           if (meta.desc) theme.desc = meta.desc;

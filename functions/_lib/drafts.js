@@ -27,7 +27,7 @@ export function rowToDraft(row) {
     author: row.author || '',
     authorId: row.author_id != null ? row.author_id : null,
     theme: row.theme || '',
-    target: row.target_site || 'main'
+    target: row.target_site || 'main',
   };
 }
 
@@ -47,24 +47,20 @@ function draftToJsonEntry(d) {
 }
 
 export async function listDrafts(env) {
-  const res = await env.DB.prepare(
-    'SELECT * FROM drafts ORDER BY date DESC'
-  ).all();
+  const res = await env.DB.prepare('SELECT * FROM drafts ORDER BY date DESC').all();
   return (res.results || []).map(rowToDraft);
 }
 
 export async function listDraftsByAuthor(env, authorId) {
-  const res = await env.DB.prepare(
-    'SELECT * FROM drafts WHERE author_id = ? ORDER BY date DESC'
-  ).bind(authorId).all();
+  const res = await env.DB.prepare('SELECT * FROM drafts WHERE author_id = ? ORDER BY date DESC')
+    .bind(authorId)
+    .all();
   return (res.results || []).map(rowToDraft);
 }
 
 export async function getDraft(env, draftPath) {
   const p = String(draftPath || '').replace(/^\//, '');
-  const row = await env.DB.prepare(
-    'SELECT * FROM drafts WHERE path = ?'
-  ).bind(p).first();
+  const row = await env.DB.prepare('SELECT * FROM drafts WHERE path = ?').bind(p).first();
   return rowToDraft(row);
 }
 
@@ -78,19 +74,29 @@ export async function upsertDraft(env, draft) {
     date: d.date || '',
     status: d.status || 'revision',
     author: d.author || '',
-    author_id: (d.authorId != null) ? d.authorId : null,
+    author_id: d.authorId != null ? d.authorId : null,
     theme: d.theme || '',
-    target_site: d.target || 'main'
+    target_site: d.target || 'main',
   };
 
   await env.DB.prepare(
     'INSERT OR REPLACE INTO drafts ' +
-    '(path, id, title, tags, date, status, author, author_id, theme, target_site) ' +
-    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-  ).bind(
-    row.path, row.id, row.title, row.tags,
-    row.date, row.status, row.author, row.author_id, row.theme, row.target_site
-  ).run();
+      '(path, id, title, tags, date, status, author, author_id, theme, target_site) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  )
+    .bind(
+      row.path,
+      row.id,
+      row.title,
+      row.tags,
+      row.date,
+      row.status,
+      row.author,
+      row.author_id,
+      row.theme,
+      row.target_site,
+    )
+    .run();
 }
 
 export async function deleteDraft(env, draftPath) {
@@ -110,7 +116,7 @@ export async function clearAllDrafts(env) {
 export async function dumpToGitHub(token, env) {
   const drafts = await listDrafts(env);
 
-  const clean = drafts.filter(function(d) {
+  const clean = drafts.filter(function (d) {
     return !/^drafts\/e2e-/.test(d.path || '');
   });
 
@@ -123,12 +129,10 @@ export async function dumpToGitHub(token, env) {
     DRAFTS_FILE,
     content,
     'Sync drafts.json from D1 (' + clean.length + ' entries)',
-    meta ? meta.sha : null
+    meta ? meta.sha : null,
   );
 
   return { count: clean.length };
 }
 
-export const scheduleDraftsMirror = makeScheduler(
-  'last_drafts_mirror', 'drafts', dumpToGitHub
-);
+export const scheduleDraftsMirror = makeScheduler('last_drafts_mirror', 'drafts', dumpToGitHub);

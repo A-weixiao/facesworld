@@ -5,9 +5,7 @@
 // 数据源为 D1；草稿 HTML 文件仍存储于 GitHub。
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
-import {
-  getInstallationToken, getFileRaw, getFileMeta, putFile
-} from '../_lib/github.js';
+import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../_lib/github.js';
 import { getDraft } from '../_lib/drafts.js';
 
 const MAX_CONTENT = 500 * 1024;
@@ -61,7 +59,7 @@ export async function onRequestGet(context) {
     return json({
       path: draftPath,
       content: content,
-      title: (auth.record && auth.record.title) || null
+      title: (auth.record && auth.record.title) || null,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
@@ -74,8 +72,11 @@ export async function onRequestPost(context) {
   if (!user) return json({ error: '请先登录' }, 401);
 
   let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: '请求格式错误' }, 400);
+  }
 
   const draftPath = String(body.path || '').trim();
   const content = String(body.content == null ? '' : body.content);
@@ -96,12 +97,16 @@ export async function onRequestPost(context) {
     let withdrawn = false;
     try {
       const pending = await env.DB.prepare(
-        "SELECT id FROM draft_reviews WHERE draft_path = ? AND status = 'pending'"
-      ).bind(draftPath).first();
+        "SELECT id FROM draft_reviews WHERE draft_path = ? AND status = 'pending'",
+      )
+        .bind(draftPath)
+        .first();
       if (pending) {
         await env.DB.prepare(
-          "DELETE FROM draft_reviews WHERE draft_path = ? AND status = 'pending'"
-        ).bind(draftPath).run();
+          "DELETE FROM draft_reviews WHERE draft_path = ? AND status = 'pending'",
+        )
+          .bind(draftPath)
+          .run();
         withdrawn = true;
       }
     } catch (e) {
@@ -116,15 +121,19 @@ export async function onRequestPost(context) {
       token,
       draftPath,
       content,
-      'Edit draft: ' + draftPath + ' (by ' + user.username + ')' +
+      'Edit draft: ' +
+        draftPath +
+        ' (by ' +
+        user.username +
+        ')' +
         (withdrawn ? ' [review withdrawn]' : ''),
-      meta.sha
+      meta.sha,
     );
 
     return json({
       success: true,
       path: draftPath,
-      withdrawnReview: withdrawn
+      withdrawnReview: withdrawn,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

@@ -9,7 +9,11 @@
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import {
-  getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile
+  getInstallationToken,
+  getFileMeta,
+  getFileRaw,
+  putFile,
+  deleteFile,
 } from '../_lib/github.js';
 import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
 import { syncBacklinksAfterMove } from '../_lib/sync-backlinks.js';
@@ -25,9 +29,12 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const oldPath = String(body.path || '').trim().replace(/^\//, '');
+  const oldPath = String(body.path || '')
+    .trim()
+    .replace(/^\//, '');
   const newTitle = typeof body.newTitle === 'string' ? body.newTitle.trim() : null;
-  const rawNewPath = typeof body.newPath === 'string' ? body.newPath.trim().replace(/^\//, '') : null;
+  const rawNewPath =
+    typeof body.newPath === 'string' ? body.newPath.trim().replace(/^\//, '') : null;
 
   if (!/^(?:sandbox\/)?[a-z0-9_\-]+\.html?$/.test(oldPath)) {
     return json({ error: '原路径不合法' }, 400);
@@ -102,7 +109,7 @@ export async function onRequestPost(context) {
       token,
       newPath,
       srcContent,
-      'Rename: ' + oldPath + ' → ' + newPath + ' (by ' + user.username + ')'
+      'Rename: ' + oldPath + ' → ' + newPath + ' (by ' + user.username + ')',
     );
 
     // 2. 更新 D1（batch 保证原子性）
@@ -110,11 +117,11 @@ export async function onRequestPost(context) {
     const updates = [
       env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(newFull, oldFull),
       env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?').bind(newFull, oldFull),
-      env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(newFull, oldFull)
+      env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(newFull, oldFull),
     ];
     if (newTitle !== null) {
       updates.push(
-        env.DB.prepare('UPDATE pages SET title = ? WHERE path = ?').bind(newTitle, newFull)
+        env.DB.prepare('UPDATE pages SET title = ? WHERE path = ?').bind(newTitle, newFull),
       );
     }
     await env.DB.batch(updates);
@@ -137,7 +144,7 @@ export async function onRequestPost(context) {
             // 1. 批量修复其他页面中指向旧路径的链接（只产生 1 个 commit）
             const { syncBacklinksAfterMove } = await import('../_lib/sync-backlinks.js');
             const result = await syncBacklinksAfterMove(token, env, oldPath, newPath);
-            
+
             if (result.count > 0) {
               console.log(`[rename-page] 已自动修复 ${result.count} 个页面的引用链接。`);
             }
@@ -148,7 +155,7 @@ export async function onRequestPost(context) {
           } catch (e) {
             console.error('[rename-page] 反链修复或重算失败:', e.message);
           }
-        })()
+        })(),
       );
     }
 
@@ -156,9 +163,8 @@ export async function onRequestPost(context) {
       success: true,
       from: oldPath,
       to: newPath,
-      titleChanged: newTitle !== null
+      titleChanged: newTitle !== null,
     });
-
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

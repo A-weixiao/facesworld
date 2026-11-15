@@ -9,9 +9,7 @@
 // list-names.json。本接口保留以兼容旧链接与外部调用。
 
 import { json, requireLogin, readJsonBody, formatJsonArray } from '../_lib/auth.js';
-import {
-  getInstallationToken, safeUpdate
-} from '../_lib/github.js';
+import { getInstallationToken, safeUpdate } from '../_lib/github.js';
 import { getPage } from '../_lib/pages.js';
 
 const NAMES_FILE = 'json/list-names.json';
@@ -21,7 +19,7 @@ const ALLOWED_LISTS = {
   regions: 1,
   entities: 1,
   objects: 1,
-  events: 1
+  events: 1,
 };
 
 const MAX_NAME_LENGTH = 100;
@@ -36,8 +34,12 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const list = String(body.list || '').trim().toLowerCase();
-  let rawPath = String(body.path || '').trim().replace(/^\//, '');
+  const list = String(body.list || '')
+    .trim()
+    .toLowerCase();
+  let rawPath = String(body.path || '')
+    .trim()
+    .replace(/^\//, '');
   const name = String(body.name || '').trim();
 
   if (!ALLOWED_LISTS[list]) {
@@ -69,11 +71,11 @@ export async function onRequestPost(context) {
     await safeUpdate(
       token,
       NAMES_FILE,
-      function(arr) {
+      function (arr) {
         if (!Array.isArray(arr)) arr = [];
 
         if (!name) {
-          const filtered = arr.filter(function(item) {
+          const filtered = arr.filter(function (item) {
             return !(item && item.list === list && item.path === fullPath);
           });
           if (filtered.length === arr.length) return null;
@@ -88,18 +90,17 @@ export async function onRequestPost(context) {
           }
         }
         if (found) {
-          if (found.name === name) return null;   // 名称未变，跳过写入
+          if (found.name === name) return null; // 名称未变，跳过写入
           found.name = name;
         } else {
           arr.push({ list: list, path: fullPath, name: name });
         }
         return formatJsonArray(arr);
       },
-      'Set list name: ' + list + ' ' + fullPath + ' = ' + name
+      'Set list name: ' + list + ' ' + fullPath + ' = ' + name,
     );
 
     return json({ success: true, list: list, path: fullPath, name: name });
-
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

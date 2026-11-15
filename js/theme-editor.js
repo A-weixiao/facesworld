@@ -6,7 +6,7 @@
 //   作者      自动展开编辑器，编辑 ./xxx.css
 //   非作者    以只读方式渲染 CSS 源码
 
-(function() {
+(function () {
   'use strict';
 
   const fw = window.fw;
@@ -22,13 +22,15 @@
   (async function init() {
     try {
       const r = await fetch('/api/theme-content?path=' + encodeURIComponent(cssPath), {
-        credentials: 'same-origin'
+        credentials: 'same-origin',
       });
       const data = await r.json();
 
       if (!r.ok || !data || typeof data.content !== 'string') {
-        contentEl.innerHTML = '<div class="h3-title">加载失败</div><p>' +
-          fw.esc((data && data.error) || '未知错误') + '</p>';
+        contentEl.innerHTML =
+          '<div class="h3-title">加载失败</div><p>' +
+          fw.esc((data && data.error) || '未知错误') +
+          '</p>';
         return;
       }
 
@@ -38,14 +40,16 @@
         renderReadOnly(data.content);
       }
     } catch (e) {
-      contentEl.innerHTML = '<div class="h3-title">加载失败</div><p>' +
-        fw.esc(e.message || String(e)) + '</p>';
+      contentEl.innerHTML =
+        '<div class="h3-title">加载失败</div><p>' + fw.esc(e.message || String(e)) + '</p>';
     }
   })();
 
   function renderReadOnly(content) {
     contentEl.innerHTML =
-      '<div class="h3-title">' + fw.esc(themeId) + '.css</div>' +
+      '<div class="h3-title">' +
+      fw.esc(themeId) +
+      '.css</div>' +
       '<pre class="theme-source-pre"></pre>';
     contentEl.querySelector('.theme-source-pre').textContent = content;
   }
@@ -78,7 +82,7 @@
     function markDirty() {
       isDirty = true;
       clearTimeout(statusTimer);
-      statusTimer = setTimeout(function() {
+      statusTimer = setTimeout(function () {
         statusEl.textContent = '未保存';
       }, 300);
     }
@@ -89,13 +93,13 @@
       ta.style.height = ta.scrollHeight + 'px';
     }
 
-    ta.addEventListener('input', function() {
+    ta.addEventListener('input', function () {
       autoResize();
       markDirty();
     });
 
     // Tab 键插入空格。缩进宽度取自用户偏好 tab_size。
-    ta.addEventListener('keydown', function(e) {
+    ta.addEventListener('keydown', function (e) {
       if (e.key === 'Tab') {
         e.preventDefault();
         const cu = fw.getCurrentUser && fw.getCurrentUser();
@@ -111,16 +115,16 @@
     });
 
     // Ctrl+S / Cmd+S 保存
-    ta.addEventListener('keydown', function(e) {
+    ta.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
         e.preventDefault();
         save();
       }
     });
 
-    resetBtn.addEventListener('click', async function() {
+    resetBtn.addEventListener('click', async function () {
       if (!isDirty) return;
-      if (!await fw.ui.confirm('放弃未保存的修改？', { type: 'warn' })) return;
+      if (!(await fw.ui.confirm('放弃未保存的修改？', { type: 'warn' }))) return;
       ta.value = initialContent;
       isDirty = false;
       statusEl.textContent = '已重置';
@@ -137,7 +141,7 @@
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: cssPath, content: ta.value })
+          body: JSON.stringify({ path: cssPath, content: ta.value }),
         });
         const data = await r.json();
         if (r.ok && data.success) {
@@ -145,7 +149,7 @@
           statusEl.textContent = '已保存';
           await fw.ui.alert(
             '已保存。\n\nCloudflare Pages 正在重新部署，约 1 分钟后刷新页面即可看到效果。',
-            { type: 'success' }
+            { type: 'success' },
           );
         } else {
           await fw.ui.alert('保存失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
@@ -161,7 +165,7 @@
     saveBtn.addEventListener('click', save);
 
     // 有未保存修改时离开页面，浏览器弹出确认
-    window.addEventListener('beforeunload', function(e) {
+    window.addEventListener('beforeunload', function (e) {
       if (isDirty) e.preventDefault();
     });
   }

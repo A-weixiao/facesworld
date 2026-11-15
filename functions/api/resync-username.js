@@ -9,9 +9,7 @@
 import { json, requireOwner, readJsonBody } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
 import { listPages, upsertPage } from '../_lib/pages.js';
-import {
-  listDrafts, upsertDraft, scheduleDraftsMirror
-} from '../_lib/drafts.js';
+import { listDrafts, upsertDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -26,34 +24,14 @@ export async function onRequestPost(context) {
   const username = (body.username || '').trim();
   if (!username) return json({ error: '缺少用户名' }, 400);
 
-  const target = await env.DB.prepare(
-    'SELECT id, username FROM users WHERE username = ?'
-  ).bind(username).first();
+  const target = await env.DB.prepare('SELECT id, username FROM users WHERE username = ?')
+    .bind(username)
+    .first();
   if (!target) return json({ error: '用户不存在' }, 404);
 
   const token = await getInstallationToken(env);
   let pagesChanged = 0;
-  let draftsChanged = 0;      let title = draftPath;
-      let tags = [];
-      if (review) {
-        try {
-          const rec = await getDraft(env, draftPath);
-          if (rec && rec.title) title = rec.title;
-          if (rec && Array.isArray(rec.tags)) tags = rec.tags;
-        } catch (e) {}
-      }
-      return json({
-        path: draftPath,
-        title,
-        tags,
-        status,
-        authorId: review ? review.author_id : null,
-        canReview,
-        rejectReason: review ? review.reject_reason : null,
-        decidedAt: review ? review.decided_at : null,
-        type: 'draft',
-        warnings: warnings
-      });
+  let draftsChanged = 0;
   let commentsChanged = 0;
 
   // 同步 pages 表。author 与 coAuthors 中的 name 均需更新。
@@ -67,7 +45,7 @@ export async function onRequestPost(context) {
         changed = true;
       }
       if (Array.isArray(rec.coAuthors)) {
-        rec.coAuthors.forEach(function(ca) {
+        rec.coAuthors.forEach(function (ca) {
           if (ca && ca.id === target.id && ca.name !== target.username) {
             ca.name = target.username;
             changed = true;
@@ -105,9 +83,9 @@ export async function onRequestPost(context) {
 
   // 同步 forum_comments 表。一条 UPDATE 覆盖全部记录。
   try {
-    const res = await env.DB.prepare(
-      'UPDATE forum_comments SET author = ? WHERE author_id = ?'
-    ).bind(target.username, target.id).run();
+    const res = await env.DB.prepare('UPDATE forum_comments SET author = ? WHERE author_id = ?')
+      .bind(target.username, target.id)
+      .run();
     commentsChanged = (res.meta && res.meta.changes) || 0;
   } catch (e) {
     console.warn('[resync] comments 同步失败:', e.message);
@@ -119,7 +97,7 @@ export async function onRequestPost(context) {
     stats: {
       pagesChanged: pagesChanged,
       draftsChanged: draftsChanged,
-      commentsChanged: commentsChanged
-    }
+      commentsChanged: commentsChanged,
+    },
   });
 }

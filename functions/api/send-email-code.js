@@ -14,10 +14,15 @@ export async function onRequestPost(context) {
   }
 
   let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: '请求格式错误' }, 400);
+  }
 
-  const email = String(body.email || '').trim().toLowerCase();
+  const email = String(body.email || '')
+    .trim()
+    .toLowerCase();
 
   // 1. 基础格式校验
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -38,9 +43,9 @@ export async function onRequestPost(context) {
   }
 
   // 4. 检查邮箱是否已被注册
-  const emailExists = await env.DB.prepare(
-    'SELECT id FROM users WHERE email = ?'
-  ).bind(email).first();
+  const emailExists = await env.DB.prepare('SELECT id FROM users WHERE email = ?')
+    .bind(email)
+    .first();
   if (emailExists) {
     return json({ error: '该邮箱已被注册' }, 409);
   }
@@ -54,20 +59,20 @@ export async function onRequestPost(context) {
 
   // 7. 调用 Resend API 发信
   const fromEmail = env.RESEND_FROM_EMAIL || 'noreply@facesworld.gn0.cc';
-  
+
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json'
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         from: `Face's World 维基 <${fromEmail}>`,
         to: [email],
-        subject: '【Face\'s World维基】注册验证码',
-        html: `<p>你好，</p><p>你的注册验证码是：<strong style="font-size:24px;color:#e05050;">${code}</strong></p><p>请在 5 分钟内完成注册。如非本人操作请忽略此邮件。</p>`
-      })
+        subject: "【Face's World维基】注册验证码",
+        html: `<p>你好，</p><p>你的注册验证码是：<strong style="font-size:24px;color:#e05050;">${code}</strong></p><p>请在 5 分钟内完成注册。如非本人操作请忽略此邮件。</p>`,
+      }),
     });
 
     if (!res.ok) {

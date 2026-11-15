@@ -3,7 +3,12 @@
 // 限流：按用户，每小时 5 次
 
 import {
-  json, requireLogin, readJsonBody, hashPassword, randomHex, validatePassword
+  json,
+  requireLogin,
+  readJsonBody,
+  hashPassword,
+  randomHex,
+  validatePassword,
 } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
 
@@ -36,9 +41,9 @@ export async function onRequestPost(context) {
   if (pErr) return json({ error: pErr }, 400);
 
   try {
-    const row = await env.DB.prepare(
-      'SELECT password_hash, password_salt FROM users WHERE id = ?'
-    ).bind(user.id).first();
+    const row = await env.DB.prepare('SELECT password_hash, password_salt FROM users WHERE id = ?')
+      .bind(user.id)
+      .first();
     if (!row) return json({ error: '用户不存在' }, 404);
 
     const oldHash = await hashPassword(oldPassword, row.password_salt);
@@ -50,9 +55,9 @@ export async function onRequestPost(context) {
     const newSalt = randomHex(16);
     const newHash = await hashPassword(newPassword, newSalt);
 
-    await env.DB.prepare(
-      'UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?'
-    ).bind(newHash, newSalt, user.id).run();
+    await env.DB.prepare('UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?')
+      .bind(newHash, newSalt, user.id)
+      .run();
 
     return json({ success: true });
   } catch (e) {

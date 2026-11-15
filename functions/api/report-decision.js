@@ -2,9 +2,7 @@
 // 权限：管理员 / 站长
 // 用途：处理一条举报。delete 表示删除评论（含子树），ignore 表示忽略举报
 
-import {
-  json, requireLogin, readJsonBody
-} from '../_lib/auth.js';
+import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 import { logAction } from '../_lib/admin-log.js';
 
@@ -30,9 +28,9 @@ export async function onRequestPost(context) {
   }
 
   try {
-    const report = await env.DB.prepare(
-      'SELECT * FROM comment_reports WHERE id = ?'
-    ).bind(id).first();
+    const report = await env.DB.prepare('SELECT * FROM comment_reports WHERE id = ?')
+      .bind(id)
+      .first();
 
     if (!report) return json({ error: '举报记录不存在' }, 404);
     if (report.status !== 'pending') {
@@ -48,28 +46,36 @@ export async function onRequestPost(context) {
 
       const descRes = await env.DB.prepare(
         'WITH RECURSIVE descendants(id) AS (' +
-        '  SELECT id FROM forum_comments WHERE id = ?' +
-        '  UNION ALL' +
-        '  SELECT c.id FROM forum_comments c' +
-        '  INNER JOIN descendants d ON c.parent_id = d.id' +
-        ') SELECT id FROM descendants'
-      ).bind(commentId).all();
+          '  SELECT id FROM forum_comments WHERE id = ?' +
+          '  UNION ALL' +
+          '  SELECT c.id FROM forum_comments c' +
+          '  INNER JOIN descendants d ON c.parent_id = d.id' +
+          ') SELECT id FROM descendants',
+      )
+        .bind(commentId)
+        .all();
 
-      const toDelete = (descRes.results || []).map(function(r) { return r.id; });
+      const toDelete = (descRes.results || []).map(function (r) {
+        return r.id;
+      });
 
       const statements = [];
 
       if (toDelete.length) {
-        const placeholders = toDelete.map(function() { return '?'; }).join(',');
+        const placeholders = toDelete
+          .map(function () {
+            return '?';
+          })
+          .join(',');
         statements.push(
-          env.DB.prepare(
-            'DELETE FROM forum_likes WHERE comment_id IN (' + placeholders + ')'
-          ).bind(...toDelete)
+          env.DB.prepare('DELETE FROM forum_likes WHERE comment_id IN (' + placeholders + ')').bind(
+            ...toDelete,
+          ),
         );
         statements.push(
-          env.DB.prepare(
-            'DELETE FROM forum_comments WHERE id IN (' + placeholders + ')'
-          ).bind(...toDelete)
+          env.DB.prepare('DELETE FROM forum_comments WHERE id IN (' + placeholders + ')').bind(
+            ...toDelete,
+          ),
         );
       }
 
@@ -77,8 +83,8 @@ export async function onRequestPost(context) {
       // 即便评论已在别处被删除，此处仍需执行，以使举报列表清空。
       statements.push(
         env.DB.prepare(
-          'UPDATE comment_reports SET status = ?, handled_by = ?, handled_at = ? WHERE comment_id = ? AND status = ?'
-        ).bind('deleted', user.id, now, commentId, 'pending')
+          'UPDATE comment_reports SET status = ?, handled_by = ?, handled_at = ? WHERE comment_id = ? AND status = ?',
+        ).bind('deleted', user.id, now, commentId, 'pending'),
       );
 
       await env.DB.batch(statements);
@@ -87,24 +93,25 @@ export async function onRequestPost(context) {
         action: 'report_delete',
         targetType: 'comment',
         targetId: commentId,
-        details: { reportId: id, deletedCount: toDelete.length }
+        details: { reportId: id, deletedCount: toDelete.length },
       });
     } else {
       await env.DB.prepare(
-        'UPDATE comment_reports SET status = ?, handled_by = ?, handled_at = ? WHERE id = ?'
-      ).bind('ignored', user.id, now, id).run();
+        'UPDATE comment_reports SET status = ?, handled_by = ?, handled_at = ? WHERE id = ?',
+      )
+        .bind('ignored', user.id, now, id)
+        .run();
 
       await logAction(env, user, {
         action: 'report_ignore',
         targetType: 'comment',
         targetId: report.comment_id,
-        details: { reportId: id }
+        details: { reportId: id },
       });
     }
 
-    const resultMsg = decision === 'delete'
-      ? '您举报的评论已被删除。'
-      : '您举报的评论经审核后未被处理。';
+    const resultMsg =
+      decision === 'delete' ? '您举报的评论已被删除。' : '您举报的评论经审核后未被处理。';
     context.waitUntil(sendMessage(env, report.reporter_id, resultMsg, null));
 
     return json({ success: true, decision: decision });

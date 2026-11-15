@@ -13,15 +13,14 @@ import { getUserFromRequest, json } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';
 import { syncBacklinksAfterMove } from '../_lib/sync-backlinks.js';
 import {
-  getInstallationToken, getFileMeta, getFileRaw, putFile, deleteFile
+  getInstallationToken,
+  getFileMeta,
+  getFileRaw,
+  putFile,
+  deleteFile,
 } from '../_lib/github.js';
-import {
-  findCascadeMoves, renamePageFile,
-  renamePageInD1
-} from '../_lib/page-rename.js';
-import {
-  getPage, upsertPage, scheduleMirror
-} from '../_lib/pages.js';
+import { findCascadeMoves, renamePageFile, renamePageInD1 } from '../_lib/page-rename.js';
+import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
 
 const REQUIRED_VOTES = 2;
 const MOVE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
@@ -32,13 +31,13 @@ function computeNewPath(srcPath, target) {
   if (srcPath.indexOf('drafts/') === 0) return null;
 
   const slashIdx = srcPath.lastIndexOf('/');
-  const dir  = slashIdx >= 0 ? srcPath.slice(0, slashIdx + 1) : '';
+  const dir = slashIdx >= 0 ? srcPath.slice(0, slashIdx + 1) : '';
   const name = slashIdx >= 0 ? srcPath.slice(slashIdx + 1) : srcPath;
 
   const m = name.match(/^(.+)\.(html?)$/i);
   if (!m) return null;
   let base = m[1];
-  const ext  = '.' + m[2];
+  const ext = '.' + m[2];
 
   let currentPrefix = '';
   if (/^old_/.test(base)) currentPrefix = 'old_';
@@ -58,17 +57,20 @@ export async function onRequestPost(context) {
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
 
-  const caller = await env.DB.prepare(
-    'SELECT is_owner, is_admin FROM users WHERE id = ?'
-  ).bind(user.id).first();
+  const caller = await env.DB.prepare('SELECT is_owner, is_admin FROM users WHERE id = ?')
+    .bind(user.id)
+    .first();
   if (!caller) return json({ error: '用户不存在' }, 404);
 
   const isOwner = !!caller.is_owner;
   const isAdmin = !!caller.is_admin;
 
   let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: '请求格式错误' }, 400);
+  }
 
   const pagePath = (body.path || '').trim().replace(/^\//, '');
   const target = body.target;
@@ -95,12 +97,14 @@ export async function onRequestPost(context) {
       const elapsed = Date.now() - record.lastMovedAt;
       if (elapsed < MOVE_COOLDOWN_MS) {
         const remainingMin = Math.ceil((MOVE_COOLDOWN_MS - elapsed) / 60000);
-        const remainingStr = remainingMin < 60
-          ? remainingMin + ' 分钟'
-          : Math.ceil(remainingMin / 60) + ' 小时';
-        return json({
-          error: '该页面最近已被移动过，请在 ' + remainingStr + ' 后再试。'
-        }, 429);
+        const remainingStr =
+          remainingMin < 60 ? remainingMin + ' 分钟' : Math.ceil(remainingMin / 60) + ' 小时';
+        return json(
+          {
+            error: '该页面最近已被移动过，请在 ' + remainingStr + ' 后再试。',
+          },
+          429,
+        );
       }
     }
 
@@ -112,13 +116,16 @@ export async function onRequestPost(context) {
 
     // 站长的页面：未授权时管理员不能操作
     if (record.authorId != null) {
-      const targetUser = await env.DB.prepare(
-        'SELECT is_owner FROM users WHERE id = ?'
-      ).bind(record.authorId).first();
+      const targetUser = await env.DB.prepare('SELECT is_owner FROM users WHERE id = ?')
+        .bind(record.authorId)
+        .first();
       if (targetUser && targetUser.is_owner && !record.allowMoveByAdmin) {
-        return json({
-          error: '这是站长的页面，在站长同意之前你没有权限更改。'
-        }, 403);
+        return json(
+          {
+            error: '这是站长的页面，在站长同意之前你没有权限更改。',
+          },
+          403,
+        );
       }
     }
 
@@ -141,7 +148,7 @@ export async function onRequestPost(context) {
 
     // 一次性将旧的字符串投票转换为用户 ID。
     // 早期版本使用用户名投票，迁移后统一使用 id。
-    const stringVotes = record.moveVotes.filter(function(v) {
+    const stringVotes = record.moveVotes.filter(function (v) {
       return typeof v === 'string' && v;
     });
 
@@ -149,15 +156,24 @@ export async function onRequestPost(context) {
     if (stringVotes.length > 0) {
       const uniqueNames = [];
       const seen = {};
-      stringVotes.forEach(function(n) {
-        if (!seen[n]) { seen[n] = 1; uniqueNames.push(n); }
+      stringVotes.forEach(function (n) {
+        if (!seen[n]) {
+          seen[n] = 1;
+          uniqueNames.push(n);
+        }
       });
-      const placeholders = uniqueNames.map(function() { return '?'; }).join(',');
+      const placeholders = uniqueNames
+        .map(function () {
+          return '?';
+        })
+        .join(',');
       try {
         const rows = await env.DB.prepare(
-          'SELECT id, username FROM users WHERE username IN (' + placeholders + ')'
-        ).bind(...uniqueNames).all();
-        (rows.results || []).forEach(function(r) {
+          'SELECT id, username FROM users WHERE username IN (' + placeholders + ')',
+        )
+          .bind(...uniqueNames)
+          .all();
+        (rows.results || []).forEach(function (r) {
           idMap[r.username] = r.id;
         });
       } catch (e) {
@@ -165,7 +181,7 @@ export async function onRequestPost(context) {
       }
     }
 
-    record.moveVotes = record.moveVotes.map(function(v) {
+    record.moveVotes = record.moveVotes.map(function (v) {
       if (typeof v === 'string' && idMap[v] != null) return idMap[v];
       return v;
     });
@@ -176,12 +192,19 @@ export async function onRequestPost(context) {
       return false;
     }
 
-    if (record.moveVotes.some(function(v) { return voteMatches(v, user); })) {
-      return json({
-        error: '你已经投过票了',
-        currentVotes: record.moveVotes,
-        required: REQUIRED_VOTES
-      }, 400);
+    if (
+      record.moveVotes.some(function (v) {
+        return voteMatches(v, user);
+      })
+    ) {
+      return json(
+        {
+          error: '你已经投过票了',
+          currentVotes: record.moveVotes,
+          required: REQUIRED_VOTES,
+        },
+        400,
+      );
     }
 
     record.moveVotes.push(user.id);
@@ -194,7 +217,7 @@ export async function onRequestPost(context) {
       targetType: 'page',
       targetId: pagePath,
       targetName: record.title || pagePath,
-      details: { target: target, voteCount: record.moveVotes.length }
+      details: { target: target, voteCount: record.moveVotes.length },
     });
 
     if (record.moveVotes.length >= REQUIRED_VOTES) {
@@ -208,9 +231,9 @@ export async function onRequestPost(context) {
       voted: true,
       currentVotes: record.moveVotes,
       required: REQUIRED_VOTES,
-      message: '已记录你的同意，还需 ' + (REQUIRED_VOTES - record.moveVotes.length) + ' 位管理员同意'
+      message:
+        '已记录你的同意，还需 ' + (REQUIRED_VOTES - record.moveVotes.length) + ' 位管理员同意',
     });
-
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }
@@ -251,10 +274,14 @@ async function performMove(token, env, context, pagePath, target, user) {
           console.error('[move-page] 回滚失败:', rb.from, '→', rb.to, ':', e2.message);
         }
       }
-      const rollbackMsg = rollbackFailed === 0
-        ? '已回滚 ' + completed.length + ' 个已完成步骤。'
-        : '已回滚 ' + (completed.length - rollbackFailed) + ' 个步骤，' +
-          rollbackFailed + ' 个失败（需手动检查）。';
+      const rollbackMsg =
+        rollbackFailed === 0
+          ? '已回滚 ' + completed.length + ' 个已完成步骤。'
+          : '已回滚 ' +
+            (completed.length - rollbackFailed) +
+            ' 个步骤，' +
+            rollbackFailed +
+            ' 个失败（需手动检查）。';
 
       // 回滚失败时 D1 与 GitHub 可能不一致，写入待处理项供人工排查。
       // 查询方式：
@@ -262,31 +289,44 @@ async function performMove(token, env, context, pagePath, target, user) {
       if (rollbackFailed > 0) {
         try {
           const logKey = 'pending_rollback_' + Date.now();
-          await env.DB.prepare(
-            'INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)'
-          ).bind(logKey, JSON.stringify({
-            at: Date.now(),
-            operator: user.username,
-            operatorId: user.id,
-            pagePath: pagePath,
-            target: target,
-            failedAt: { from: mv.from, to: mv.to, error: e.message },
-            completedMoves: completed,
-            rollbackFailed: rollbackFailed
-          })).run();
+          await env.DB.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)')
+            .bind(
+              logKey,
+              JSON.stringify({
+                at: Date.now(),
+                operator: user.username,
+                operatorId: user.id,
+                pagePath: pagePath,
+                target: target,
+                failedAt: { from: mv.from, to: mv.to, error: e.message },
+                completedMoves: completed,
+                rollbackFailed: rollbackFailed,
+              }),
+            )
+            .run();
         } catch (logErr) {
           console.error('[move-page] 记录待处理项失败:', logErr.message);
         }
       }
 
-      return json({
-        error: '级联重命名失败（' + mv.from + ' → ' + mv.to + '）：' + e.message +
-               '\n\n' + rollbackMsg,
-        rolledBack: completed.length - rollbackFailed,
-        rollbackFailed: rollbackFailed,
-        cascadeTotal: cascadeMoves.length,
-        needsManualFix: rollbackFailed > 0
-      }, 500);
+      return json(
+        {
+          error:
+            '级联重命名失败（' +
+            mv.from +
+            ' → ' +
+            mv.to +
+            '）：' +
+            e.message +
+            '\n\n' +
+            rollbackMsg,
+          rolledBack: completed.length - rollbackFailed,
+          rollbackFailed: rollbackFailed,
+          cascadeTotal: cascadeMoves.length,
+          needsManualFix: rollbackFailed > 0,
+        },
+        500,
+      );
     }
   }
 
@@ -325,7 +365,7 @@ async function performMove(token, env, context, pagePath, target, user) {
         token,
         newPath,
         srcContent,
-        'Move: ' + pagePath + ' → ' + newPath + ' (by ' + user.username + ')'
+        'Move: ' + pagePath + ' → ' + newPath + ' (by ' + user.username + ')',
       );
     } catch (e) {
       if (e && e.name === 'ConflictError') {
@@ -347,7 +387,7 @@ async function performMove(token, env, context, pagePath, target, user) {
   rec.path = '/' + newPath;
 
   if (!Array.isArray(rec.tags)) rec.tags = [];
-  rec.tags = rec.tags.filter(function(t) {
+  rec.tags = rec.tags.filter(function (t) {
     return t !== '保留页' && t !== '旧页面';
   });
   if (target === 'trimmed') rec.tags.push('保留页');
@@ -364,12 +404,11 @@ async function performMove(token, env, context, pagePath, target, user) {
   const newFull = '/' + newPath;
 
   await env.DB.batch([
-    env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?')
-      .bind(newFull, oldFull),
+    env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(newFull, oldFull),
     env.DB.prepare(
       'UPDATE pages SET title = ?, tags = ?, co_authors = ?, ' +
-      'move_votes = ?, move_vote_target = ?, allow_move_by_admin = ?, ' +
-      'last_moved_at = ? WHERE path = ?'
+        'move_votes = ?, move_vote_target = ?, allow_move_by_admin = ?, ' +
+        'last_moved_at = ? WHERE path = ?',
     ).bind(
       rec.title || '',
       JSON.stringify(rec.tags || []),
@@ -378,12 +417,10 @@ async function performMove(token, env, context, pagePath, target, user) {
       rec.moveVoteTarget || null,
       rec.allowMoveByAdmin ? 1 : 0,
       rec.lastMovedAt || 0,
-      newFull
+      newFull,
     ),
-    env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?')
-      .bind(newFull, oldFull),
-    env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?')
-      .bind(newFull, oldFull)
+    env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?').bind(newFull, oldFull),
+    env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(newFull, oldFull),
   ]);
 
   // 3. 删除旧文件。失败时仅留下一个内容相同的孤儿 HTML，不影响功能。
@@ -399,28 +436,28 @@ async function performMove(token, env, context, pagePath, target, user) {
   // 5. 异步重算反链
   if (context && typeof context.waitUntil === 'function') {
     context.waitUntil(
-      (async function() {
+      (async function () {
         try {
           const { rebuildBacklinks } = await import('../_lib/backlinks.js');
           await rebuildBacklinks(token, env);
         } catch (e) {
           console.error('[move-page] 反链重算失败:', e.message);
         }
-      })()
+      })(),
     );
   }
 
   // 6. 异步修复全站反链链接
   if (context && typeof context.waitUntil === 'function') {
     context.waitUntil(
-      (async function() {
+      (async function () {
         try {
           // 等待前一步的 D1 更新稍微同步一下
-          await new Promise(r => setTimeout(r, 2000)); 
-          
+          await new Promise((r) => setTimeout(r, 2000));
+
           // 1. 批量修复链接（1 个 commit）
-          const result = await syncBacklinksAfterMove(token, env, oldPath, newPath);
-          
+          const result = await syncBacklinksAfterMove(token, env, pagePath, newPath);
+
           if (result.count > 0) {
             console.log(`[move-page] 已自动更新 ${result.count} 个页面的链接。`);
             // 2. 链接变了，必须重新计算反链（会产生 1 个 commit）
@@ -430,7 +467,7 @@ async function performMove(token, env, context, pagePath, target, user) {
         } catch (e) {
           console.error('[move-page] 自动更新反链失败:', e.message);
         }
-      })()
+      })(),
     );
   }
 
@@ -439,13 +476,13 @@ async function performMove(token, env, context, pagePath, target, user) {
     targetType: 'page',
     targetId: pagePath,
     targetName: newPath,
-    details: { from: pagePath, to: newPath, target: target }
+    details: { from: pagePath, to: newPath, target: target },
   });
 
   return json({
     success: true,
     from: pagePath,
     to: newPath,
-    target: target
+    target: target,
   });
 }

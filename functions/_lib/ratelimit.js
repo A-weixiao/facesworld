@@ -13,9 +13,11 @@ export async function checkRateLimit(env, key, windowMs, maxCount) {
     // 原子递增，RETURNING 取回最新计数
     const row = await env.DB.prepare(
       'INSERT INTO rate_limit (key, window_start, count) VALUES (?, ?, 1) ' +
-      'ON CONFLICT(key, window_start) DO UPDATE SET count = count + 1 ' +
-      'RETURNING count'
-    ).bind(key, windowStart).first();
+        'ON CONFLICT(key, window_start) DO UPDATE SET count = count + 1 ' +
+        'RETURNING count',
+    )
+      .bind(key, windowStart)
+      .first();
 
     const count = (row && row.count) || 1;
 
@@ -25,13 +27,13 @@ export async function checkRateLimit(env, key, windowMs, maxCount) {
       env.DB.prepare('DELETE FROM rate_limit WHERE window_start < ?')
         .bind(now - 24 * 60 * 60 * 1000)
         .run()
-        .catch(function() {});
+        .catch(function () {});
     }
 
     return {
       ok: count <= maxCount,
       count: count,
-      remaining: Math.max(0, maxCount - count)
+      remaining: Math.max(0, maxCount - count),
     };
   } catch (e) {
     console.warn('[ratelimit] 失败:', e.message);

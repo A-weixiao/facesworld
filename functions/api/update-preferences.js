@@ -54,9 +54,9 @@ export async function onRequestPost(context) {
 
   try {
     vals.push(user.id);
-    await env.DB.prepare(
-      'UPDATE users SET ' + sets.join(', ') + ' WHERE id = ?'
-    ).bind(...vals).run();
+    await env.DB.prepare('UPDATE users SET ' + sets.join(', ') + ' WHERE id = ?')
+      .bind(...vals)
+      .run();
 
     return json({ success: true });
   } catch (e) {

@@ -21,9 +21,9 @@ export async function onRequestPost(context) {
 
   if (!targetUsername) return json({ error: '缺少目标用户名' }, 400);
 
-  const target = await env.DB.prepare(
-    'SELECT id, is_owner FROM users WHERE username = ?'
-  ).bind(targetUsername).first();
+  const target = await env.DB.prepare('SELECT id, is_owner FROM users WHERE username = ?')
+    .bind(targetUsername)
+    .first();
 
   if (!target) return json({ error: '用户不存在' }, 404);
   if (target.is_owner) {
@@ -31,16 +31,16 @@ export async function onRequestPost(context) {
   }
 
   try {
-    await env.DB.prepare(
-      'UPDATE users SET is_admin = ? WHERE id = ?'
-    ).bind(admin ? 1 : 0, target.id).run();
+    await env.DB.prepare('UPDATE users SET is_admin = ? WHERE id = ?')
+      .bind(admin ? 1 : 0, target.id)
+      .run();
 
     await logAction(env, user, {
       action: 'set_admin',
       targetType: 'user',
       targetId: String(target.id),
       targetName: targetUsername,
-      details: { admin: admin }
+      details: { admin: admin },
     });
   } catch (e) {
     return json({ error: '更新失败：' + e.message }, 500);

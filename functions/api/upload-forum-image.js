@@ -34,9 +34,9 @@ export async function onRequestPost(context) {
 
   let rowId = null;
   try {
-    const ins = await env.DB.prepare(
-      'INSERT INTO upload_log (user_id, created_at) VALUES (?, ?)'
-    ).bind(user.id, now).run();
+    const ins = await env.DB.prepare('INSERT INTO upload_log (user_id, created_at) VALUES (?, ?)')
+      .bind(user.id, now)
+      .run();
     rowId = ins.meta && ins.meta.last_row_id;
   } catch (e) {
     console.warn('[upload] insert placeholder failed:', e.message);
@@ -46,16 +46,23 @@ export async function onRequestPost(context) {
   // 频率检查（含刚插入的占位行）
   try {
     const shortCount = await env.DB.prepare(
-      'SELECT COUNT(*) as c FROM upload_log WHERE user_id = ? AND created_at > ?'
-    ).bind(user.id, now - RATE_SHORT_WINDOW_MS).first();
+      'SELECT COUNT(*) as c FROM upload_log WHERE user_id = ? AND created_at > ?',
+    )
+      .bind(user.id, now - RATE_SHORT_WINDOW_MS)
+      .first();
     if (shortCount && shortCount.c > RATE_SHORT_MAX) {
       await rollbackPlaceholder(env, rowId);
-      return json({ error: '上传过快，请稍后再试（10 分钟内最多 ' + RATE_SHORT_MAX + ' 张）' }, 429);
+      return json(
+        { error: '上传过快，请稍后再试（10 分钟内最多 ' + RATE_SHORT_MAX + ' 张）' },
+        429,
+      );
     }
 
     const longCount = await env.DB.prepare(
-      'SELECT COUNT(*) as c FROM upload_log WHERE user_id = ? AND created_at > ?'
-    ).bind(user.id, now - RATE_LONG_WINDOW_MS).first();
+      'SELECT COUNT(*) as c FROM upload_log WHERE user_id = ? AND created_at > ?',
+    )
+      .bind(user.id, now - RATE_LONG_WINDOW_MS)
+      .first();
     if (longCount && longCount.c > RATE_LONG_MAX) {
       await rollbackPlaceholder(env, rowId);
       return json({ error: '今日上传已达上限（' + RATE_LONG_MAX + ' 张）' }, 429);
@@ -67,8 +74,11 @@ export async function onRequestPost(context) {
   }
 
   let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: '请求格式错误' }, 400);
+  }
 
   const dataUrl = String(body.image || '');
   const m = dataUrl.match(/^data:image\/(png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+/=]+)$/);
@@ -76,28 +86,26 @@ export async function onRequestPost(context) {
 
   const ext = ALLOWED[m[1]];
   const base64 = m[2];
-  const approxBytes = Math.floor(base64.length * 3 / 4);
+  const approxBytes = Math.floor((base64.length * 3) / 4);
   if (approxBytes > MAX_BYTES) {
-    return json({ error: '图片不能超过 2MB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' }, 400);
+    return json(
+      { error: '图片不能超过 2MB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' },
+      400,
+    );
   }
 
-  const rnd = crypto.randomUUID().replace(/-/g, '');   // 128 位熵
+  const rnd = crypto.randomUUID().replace(/-/g, ''); // 128 位熵
   const filePath = 'forum-images/' + rnd + '.' + ext;
 
   try {
     const token = await getInstallationToken(env);
-    await putBinaryFile(
-      token,
-      filePath,
-      base64,
-      'Forum image by ' + user.username
-    );
+    await putBinaryFile(token, filePath, base64, 'Forum image by ' + user.username);
 
     if (rowId != null) {
       try {
-        await env.DB.prepare(
-          'UPDATE upload_log SET path = ? WHERE id = ?'
-        ).bind(filePath, rowId).run();
+        await env.DB.prepare('UPDATE upload_log SET path = ? WHERE id = ?')
+          .bind(filePath, rowId)
+          .run();
       } catch (e) {
         // 更新失败时回滚：删除已上传的文件与占位行，避免产生永久孤图。
         console.warn('[upload] update path failed, rolling back:', e.message);

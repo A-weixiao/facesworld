@@ -14,7 +14,6 @@
 // 本对象挂载至 window.FW_CONFIG，所有前端模块从该对象读取。
 
 window.FW_CONFIG = {
-
   // 主站完整地址，不含尾斜杠
   mainHost: 'https://facesworld.gn0.cc',
 
@@ -30,7 +29,7 @@ window.FW_CONFIG = {
     sandbox: 'https://sandbox.facesworld.gn0.cc',
     download: 'https://download.facesworld.gn0.cc',
     admin: 'https://admin.facesworld.gn0.cc',
-    other: 'https://other.facesworld.gn0.cc'
+    other: 'https://other.facesworld.gn0.cc',
   },
 
   // 本地开发环境的地址
@@ -40,9 +39,9 @@ window.FW_CONFIG = {
     sandbox: 'http://localhost:8788',
     download: 'http://localhost:8789',
     admin: 'http://localhost:8788',
-    other: 'http://localhost:8788'
+    other: 'http://localhost:8788',
   },
 
   // 申诉邮箱。用于封禁提示与站规中的联系方式。
-  appealEmail: 'admin@facesworld.gn0.cc'
+  appealEmail: 'admin@facesworld.gn0.cc',
 };

@@ -8,7 +8,7 @@
 // 本文件挂载 window.fw.isNarrowViewport。该函数供 layout.js 与
 // 其他前端模块统一判定窄屏。
 
-(function() {
+(function () {
   const html = document.documentElement;
 
   // ============================================================
@@ -38,7 +38,7 @@
   // 结果挂载至 window.fw.isNarrowViewport，供其他模块复用。
   function isNarrowViewport() {
     if (window.matchMedia('(max-width: 768px)').matches) return true;
-    const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     if (isTouch && window.matchMedia('(max-width: 1024px)').matches) return true;
     return false;
   }
@@ -64,7 +64,9 @@
     html.classList.remove('sidebar-collapsed');
   } else {
     let sc = null;
-    try { sc = localStorage.getItem('sidebarCollapsed'); } catch (e) {}
+    try {
+      sc = localStorage.getItem('sidebarCollapsed');
+    } catch (e) {}
     if (sc === null) sc = 'true';
     if (sc === 'true') html.classList.add('sidebar-collapsed');
   }

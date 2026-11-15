@@ -10,39 +10,54 @@ import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/au
 import { sendMessage } from '../_lib/messages.js';
 import { getPage } from '../_lib/pages.js';
 import { isValidPagePath } from '../_lib/util.js';
+import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
 
 async function loadRatings(env, fullPath) {
   const agg = await env.DB.prepare(
-    'SELECT COALESCE(SUM(rating), 0) AS score, COUNT(*) AS count FROM page_ratings WHERE path = ?'
-  ).bind(fullPath).first();
+    'SELECT COALESCE(SUM(rating), 0) AS score, COUNT(*) AS count FROM page_ratings WHERE path = ?',
+  )
+    .bind(fullPath)
+    .first();
 
   const res = await env.DB.prepare(
-    'SELECT user_id, rating, updated_at FROM page_ratings WHERE path = ? ORDER BY updated_at DESC'
-  ).bind(fullPath).all();
+    'SELECT user_id, rating, updated_at FROM page_ratings WHERE path = ? ORDER BY updated_at DESC',
+  )
+    .bind(fullPath)
+    .all();
 
   const rows = res.results || [];
-  const userIds = rows.map(function(r) { return r.user_id; });
+  const userIds = rows.map(function (r) {
+    return r.user_id;
+  });
 
   const userMap = {};
   if (userIds.length) {
-    const placeholders = userIds.map(function() { return '?'; }).join(',');
+    const placeholders = userIds
+      .map(function () {
+        return '?';
+      })
+      .join(',');
     const uRes = await env.DB.prepare(
-      'SELECT id, username FROM users WHERE id IN (' + placeholders + ')'
-    ).bind(...userIds).all();
-    (uRes.results || []).forEach(function(u) { userMap[u.id] = u.username; });
+      'SELECT id, username FROM users WHERE id IN (' + placeholders + ')',
+    )
+      .bind(...userIds)
+      .all();
+    (uRes.results || []).forEach(function (u) {
+      userMap[u.id] = u.username;
+    });
   }
 
   return {
-    score: agg ? (agg.score || 0) : 0,
-    count: agg ? (agg.count || 0) : 0,
-    raters: rows.map(function(r) {
+    score: agg ? agg.score || 0 : 0,
+    count: agg ? agg.count || 0 : 0,
+    raters: rows.map(function (r) {
       return {
         userId: r.user_id,
         username: userMap[r.user_id] || null,
         rating: r.rating,
-        updatedAt: r.updated_at
+        updatedAt: r.updated_at,
       };
-    })
+    }),
   };
 }
 
@@ -60,8 +75,10 @@ export async function onRequestGet(context) {
     const user = await getUserFromRequest(request, env);
     if (user) {
       const mine = await env.DB.prepare(
-        'SELECT rating FROM page_ratings WHERE path = ? AND user_id = ?'
-      ).bind(fullPath, user.id).first();
+        'SELECT rating FROM page_ratings WHERE path = ? AND user_id = ?',
+      )
+        .bind(fullPath, user.id)
+        .first();
       myRating = mine ? mine.rating : null;
     }
 
@@ -69,7 +86,7 @@ export async function onRequestGet(context) {
       score: data.score,
       count: data.count,
       myRating: myRating,
-      raters: data.raters
+      raters: data.raters,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
@@ -78,7 +95,7 @@ export async function onRequestGet(context) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
-  
+
   // 防刷：同一 IP 1 小时内给同一页面最多评 5 次（正常只有 1 次）
   const ip = getClientIP(request);
   const path = (body.path || '').trim().replace(/^\//, '');
@@ -110,40 +127,51 @@ export async function onRequestPost(context) {
 
   try {
     if (rating === null) {
-      await env.DB.prepare(
-        'DELETE FROM page_ratings WHERE path = ? AND user_id = ?'
-      ).bind(fullPath, user.id).run();
+      await env.DB.prepare('DELETE FROM page_ratings WHERE path = ? AND user_id = ?')
+        .bind(fullPath, user.id)
+        .run();
     } else {
       const now = Date.now();
 
       const existing = await env.DB.prepare(
-        'SELECT rating FROM page_ratings WHERE path = ? AND user_id = ?'
-      ).bind(fullPath, user.id).first();
+        'SELECT rating FROM page_ratings WHERE path = ? AND user_id = ?',
+      )
+        .bind(fullPath, user.id)
+        .first();
 
       await env.DB.prepare(
         'INSERT INTO page_ratings (path, user_id, rating, created_at, updated_at) ' +
-        'VALUES (?, ?, ?, ?, ?) ' +
-        'ON CONFLICT(path, user_id) DO UPDATE SET rating = excluded.rating, updated_at = excluded.updated_at'
-      ).bind(fullPath, user.id, rating, now, now).run();
+          'VALUES (?, ?, ?, ?, ?) ' +
+          'ON CONFLICT(path, user_id) DO UPDATE SET rating = excluded.rating, updated_at = excluded.updated_at',
+      )
+        .bind(fullPath, user.id, rating, now, now)
+        .run();
 
       if (!existing && (rating === 1 || rating === -1)) {
         try {
           const page = await getPage(env, path);
           if (page && page.authorId != null && page.authorId !== user.id) {
-            const prefs = await env.DB.prepare(
-              'SELECT notify_like FROM users WHERE id = ?'
-            ).bind(page.authorId).first();
+            const prefs = await env.DB.prepare('SELECT notify_like FROM users WHERE id = ?')
+              .bind(page.authorId)
+              .first();
             const silent = prefs && prefs.notify_like === 0;
 
             const scoreStr = rating > 0 ? '+1' : '-1';
             const pageUrl = '/' + path.replace(/^\//, '');
             const msg =
-              '给「' + (page.title || path) + '」评了 ' + scoreStr +
-              '\n\n查看：' + pageUrl;
-            context.waitUntil(sendMessage(env, page.authorId, msg, {
-              id: user.id,
-              username: user.username
-            }, silent));
+              '给「' + (page.title || path) + '」评了 ' + scoreStr + '\n\n查看：' + pageUrl;
+            context.waitUntil(
+              sendMessage(
+                env,
+                page.authorId,
+                msg,
+                {
+                  id: user.id,
+                  username: user.username,
+                },
+                silent,
+              ),
+            );
           }
         } catch (e) {
           console.warn('[page-ratings] 通知失败:', e.message);
@@ -157,7 +185,7 @@ export async function onRequestPost(context) {
       score: data.score,
       count: data.count,
       myRating: rating,
-      raters: data.raters
+      raters: data.raters,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

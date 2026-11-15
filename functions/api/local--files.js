@@ -4,11 +4,13 @@
 // Cache: 15 秒
 
 import { cachedJson } from '../_lib/cache.js';
+import { json, requireLogin, readJsonBody, checkContentLength } from '../_lib/auth.js';
 import {
-  json, requireLogin, readJsonBody, checkContentLength
-} from '../_lib/auth.js';
-import {
-  getInstallationToken, listDir, putBinaryFile, getFileMeta, deleteFile
+  getInstallationToken,
+  listDir,
+  putBinaryFile,
+  getFileMeta,
+  deleteFile,
 } from '../_lib/github.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
 import { sendMessage, getActiveReviewers } from '../_lib/messages.js';
@@ -24,8 +26,10 @@ const IMG_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i;
 function pickReviewers(env, userId) {
   return env.DB.prepare(
     'SELECT id, username FROM users WHERE (is_admin = 1 OR is_owner = 1) AND id != ? ' +
-    'ORDER BY last_active_at DESC LIMIT 2'
-  ).bind(userId).all();
+      'ORDER BY last_active_at DESC LIMIT 2',
+  )
+    .bind(userId)
+    .all();
 }
 
 // AI 视觉与安全检测
@@ -35,23 +39,25 @@ async function aiModerate(env, base64, mimeType) {
     console.warn('[AI Moderation] 未配置 AI 绑定，跳过 AI 审核');
     return { safe: false, reason: '无 AI 绑定' };
   }
-  
+
   // SVG 是代码，视觉模型无法有效识别，直接跳过
   if (mimeType === 'svg+xml') return { safe: true };
 
   const dataUrl = `data:${mimeType};base64,${base64}`;
-  const prompt = "Analyze this image. Does it contain explicit nudity, sexual content, extreme violence, gore, or blood? Answer with ONLY 'SAFE' or 'UNSAFE' and a brief reason.";
-  
+  const prompt =
+    "Analyze this image. Does it contain explicit nudity, sexual content, extreme violence, gore, or blood? Answer with ONLY 'SAFE' or 'UNSAFE' and a brief reason.";
+
   try {
-    const response = await env.AI.run(
-      "@cf/llava-hf/llava-1.5-7b-hf",
-      { image: dataUrl, prompt: prompt, max_tokens: 50 }
-    );
-    
+    const response = await env.AI.run('@cf/llava-hf/llava-1.5-7b-hf', {
+      image: dataUrl,
+      prompt: prompt,
+      max_tokens: 50,
+    });
+
     const text = (response.description || '').toLowerCase();
     const unsafeKeywords = ['unsafe', 'nudity', 'sexual', 'violence', 'gore', 'blood', 'explicit'];
-    const isUnsafe = text.includes('unsafe') || unsafeKeywords.some(k => text.includes(k));
-    
+    const isUnsafe = text.includes('unsafe') || unsafeKeywords.some((k) => text.includes(k));
+
     return { safe: !isUnsafe, reason: response.description };
   } catch (e) {
     console.warn('[AI Moderation] 调用失败，转为人工审核:', e.message);
@@ -68,8 +74,9 @@ export async function onRequestGet(context) {
     const token = await getInstallationToken(env);
     const list = await listDir(token, 'local--files');
     const rawFiles = Array.isArray(list)
-      ? list.filter(f => f && f.type === 'file' && f.name && IMG_EXT_RE.test(f.name))
-            .map(f => ({ name: f.name, url: '/local--files/' + f.name, size: f.size || 0 }))
+      ? list
+          .filter((f) => f && f.type === 'file' && f.name && IMG_EXT_RE.test(f.name))
+          .map((f) => ({ name: f.name, url: '/local--files/' + f.name, size: f.size || 0 }))
       : [];
     rawFiles.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
 
@@ -78,15 +85,17 @@ export async function onRequestGet(context) {
     const uploaderMap = {};
     if (rawFiles.length) {
       try {
-        const names = rawFiles.map(f => f.name);
+        const names = rawFiles.map((f) => f.name);
         const CHUNK = 200;
         for (let i = 0; i < names.length; i += CHUNK) {
           const slice = names.slice(i, i + CHUNK);
           const ph = slice.map(() => '?').join(',');
           const rows = await env.DB.prepare(
-            'SELECT name, uploader_id, uploader_name FROM local_files WHERE name IN (' + ph + ')'
-          ).bind(...slice).all();
-          (rows.results || []).forEach(function(r) {
+            'SELECT name, uploader_id, uploader_name FROM local_files WHERE name IN (' + ph + ')',
+          )
+            .bind(...slice)
+            .all();
+          (rows.results || []).forEach(function (r) {
             uploaderMap[r.name] = { uploaderId: r.uploader_id, uploaderName: r.uploader_name };
           });
         }
@@ -95,12 +104,14 @@ export async function onRequestGet(context) {
       }
     }
 
-    const files = rawFiles.map(function(f) {
+    const files = rawFiles.map(function (f) {
       const u = uploaderMap[f.name] || {};
       return {
-        name: f.name, url: f.url, size: f.size,
+        name: f.name,
+        url: f.url,
+        size: f.size,
         uploaderId: u.uploaderId != null ? u.uploaderId : null,
-        uploaderName: u.uploaderName || null
+        uploaderName: u.uploaderName || null,
       };
     });
     return { files };
@@ -129,28 +140,33 @@ export async function onRequestPost(context) {
   const licenseMeta = String(body.license_meta || '').trim(); // 新增：接收图片授权信息
 
   if (!rawName) return json({ error: '缺少文件名' }, 400);
-  
+
   // 去除所有特殊字符，只留中英文、数字、点、下划线、连字符（防止单引号/空格引发兼容问题）
   rawName = rawName.replace(/[^a-z0-9_\-\u4e00-\u9fa5]/g, '_').trim();
 
   const m = rawName.match(/\.(png|jpe?g|gif|webp|svg)$/i);
   if (!m) return json({ error: '只支持 png / jpg / gif / webp / svg' }, 400);
 
-  const dm = dataUrl.match(/^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,([A-Za-z0-9+/=]+)$/);
+  const dm = dataUrl.match(
+    /^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,([A-Za-z0-9+/=]+)$/,
+  );
   if (!dm) return json({ error: '图片格式不支持' }, 400);
 
   const mimeType = dm[1];
   const base64 = dm[2];
-  const approxBytes = Math.floor(base64.length * 3 / 4);
+  const approxBytes = Math.floor((base64.length * 3) / 4);
   if (approxBytes > MAX_BYTES) {
-    return json({ error: '图片不能超过 5MB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' }, 400);
+    return json(
+      { error: '图片不能超过 5MB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' },
+      400,
+    );
   }
 
   // 智能拦截：文件头校验（Magic Number），防止木马改后缀
   if (mimeType !== 'svg+xml') {
-    const isPng  = base64.startsWith('iVBORw0KGgo');
+    const isPng = base64.startsWith('iVBORw0KGgo');
     const isJpeg = base64.startsWith('/9j/');
-    const isGif  = base64.startsWith('R0lGOD');
+    const isGif = base64.startsWith('R0lGOD');
     const isWebp = base64.startsWith('UklGR');
 
     let validHeader = false;
@@ -184,13 +200,27 @@ export async function onRequestPost(context) {
 
     // 如果是安全的，直接上线
     if (moderation.safe) {
-      await putBinaryFile(token, finalPath, base64, 'Auto approved: ' + rawName + ' (by ' + user.username + ')');
-      
-      await env.DB.prepare(
-        'INSERT OR REPLACE INTO local_files (name, uploader_id, uploader_name, approved_at, approved_by, license_meta) VALUES (?, ?, ?, ?, ?, ?)'
-      ).bind(rawName, user.id, user.username, Date.now(), 0, licenseMeta).run();
+      await putBinaryFile(
+        token,
+        finalPath,
+        base64,
+        'Auto approved: ' + rawName + ' (by ' + user.username + ')',
+      );
 
-      context.waitUntil(sendMessage(env, user.id, '您上传的图片「' + rawName + '」已通过 AI 安全检测并自动上线。', null));
+      await env.DB.prepare(
+        'INSERT OR REPLACE INTO local_files (name, uploader_id, uploader_name, approved_at, approved_by, license_meta) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+        .bind(rawName, user.id, user.username, Date.now(), 0, licenseMeta)
+        .run();
+
+      context.waitUntil(
+        sendMessage(
+          env,
+          user.id,
+          '您上传的图片「' + rawName + '」已通过 AI 安全检测并自动上线。',
+          null,
+        ),
+      );
       return json({ success: true, autoApproved: true, name: rawName });
     }
 
@@ -199,12 +229,12 @@ export async function onRequestPost(context) {
       token,
       pendingPath,
       base64,
-      'Pending review: ' + rawName + ' (by ' + user.username + ')'
+      'Pending review: ' + rawName + ' (by ' + user.username + ')',
     );
 
     const reviewers = await getActiveReviewers(env, 'image', user.id, 2);
-    const reviewerIds = reviewers.map(r => r.id);
-    const reviewerNames = reviewers.map(r => r.username);
+    const reviewerIds = reviewers.map((r) => r.id);
+    const reviewerNames = reviewers.map((r) => r.username);
 
     // 无审核员时删除已上传的 pending 文件并报错
     if (!reviewerIds.length) {
@@ -219,34 +249,47 @@ export async function onRequestPost(context) {
 
     await env.DB.prepare(
       'INSERT INTO file_reviews ' +
-      '(pending_path, final_name, uploader_id, uploader_name, reviewer_ids, status, created_at, license_meta) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind(
-      pendingPath, rawName, user.id, user.username,
-      JSON.stringify(reviewerIds), 'pending', Date.now(), licenseMeta
-    ).run();
+        '(pending_path, final_name, uploader_id, uploader_name, reviewer_ids, status, created_at, license_meta) ' +
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+      .bind(
+        pendingPath,
+        rawName,
+        user.id,
+        user.username,
+        JSON.stringify(reviewerIds),
+        'pending',
+        Date.now(),
+        licenseMeta,
+      )
+      .run();
 
     const origin = new URL(request.url).origin;
     const reviewUrl = origin + '/review#path=' + encodeURIComponent(pendingPath);
-    const msg = '有新的图片待审核：' + rawName + '\n' +
-                '上传者：' + user.username + '\n' +
-                '审核链接：' + reviewUrl;
+    const msg =
+      '有新的图片待审核：' +
+      rawName +
+      '\n' +
+      '上传者：' +
+      user.username +
+      '\n' +
+      '审核链接：' +
+      reviewUrl;
 
     for (let i = 0; i < reviewerIds.length; i++) {
       context.waitUntil(sendMessage(env, reviewerIds[i], msg, null));
     }
 
-    context.waitUntil(sendMessage(env, user.id,
-      '您上传的图片「' + rawName + '」已提交审核，请等待。',
-      null
-    ));
+    context.waitUntil(
+      sendMessage(env, user.id, '您上传的图片「' + rawName + '」已提交审核，请等待。', null),
+    );
 
     return json({
       success: true,
       pending: true,
       name: rawName,
       reviewers: reviewerNames,
-      message: '已提交审核'
+      message: '已提交审核',
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

@@ -35,13 +35,13 @@ const ACCOUNT_PATHS = {
   '/api/delete-account': 1,
   '/api/change-password': 1,
   '/api/update-preferences': 1,
-  '/api/messages': 1
+  '/api/messages': 1,
 };
 
 const MUTE_ONLY_PATHS = {
   '/api/page-ratings': 1,
   '/api/forum-like': 1,
-  '/api/report-comment': 1
+  '/api/report-comment': 1,
 };
 
 // 同源校验（仅对写操作生效）
@@ -61,7 +61,7 @@ function getAllowedOrigins(env) {
   const list = [];
 
   if (env && env.ALLOWED_ORIGINS) {
-    env.ALLOWED_ORIGINS.split(',').forEach(function(o) {
+    env.ALLOWED_ORIGINS.split(',').forEach(function (o) {
       const trimmed = o.trim();
       if (trimmed) list.push(trimmed);
     });
@@ -80,9 +80,7 @@ function getAllowedOrigins(env) {
 export async function onRequest(context) {
   const { request, env, next } = context;
 
-  if (request.method === 'GET' ||
-      request.method === 'HEAD' ||
-      request.method === 'OPTIONS') {
+  if (request.method === 'GET' || request.method === 'HEAD' || request.method === 'OPTIONS') {
     return next();
   }
 
@@ -93,7 +91,10 @@ export async function onRequest(context) {
     const allowedOrigins = getAllowedOrigins(env);
     let allowed = false;
     for (let i = 0; i < allowedOrigins.length; i++) {
-      if (origin === allowedOrigins[i]) { allowed = true; break; }
+      if (origin === allowedOrigins[i]) {
+        allowed = true;
+        break;
+      }
     }
     // 预览部署兼容：<hash>.facesworld.pages.dev 与 <branch>.facesworld.pages.dev
     // 必须严格是 facesworld.pages.dev 的子域，不得为

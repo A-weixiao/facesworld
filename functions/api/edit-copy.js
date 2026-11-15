@@ -58,6 +58,9 @@ export async function onRequestPost(context) {
 
     const uniq = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     const baseName = srcPath.replace(/\.(md|html?)$/i, '');
+    // 保留源文件扩展名，默认 .html（根目录页面只允许 .html/.htm）
+    const srcExt = (/\.(md|html?)$/i.exec(srcPath) || [])[1];
+    const ext = '.' + (srcExt || 'html').toLowerCase().replace('htm', 'html');
     const draftName = baseName + '_edit_' + uniq + ext;
     const draftPath = 'drafts/' + draftName;
 
@@ -65,7 +68,7 @@ export async function onRequestPost(context) {
       token,
       draftPath,
       srcContent,
-      'Edit copy of ' + srcPath + ' (by ' + user.username + ')'
+      'Edit copy of ' + srcPath + ' (by ' + user.username + ')',
     );
 
     let theme = '';
@@ -84,7 +87,7 @@ export async function onRequestPost(context) {
       status: 'revision',
       author: user.username,
       authorId: user.id,
-      theme: theme
+      theme: theme,
     };
 
     await upsertDraft(env, entry);
@@ -93,9 +96,8 @@ export async function onRequestPost(context) {
     return json({
       success: true,
       draftPath: draftPath,
-      entry: entry
+      entry: entry,
     });
-
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

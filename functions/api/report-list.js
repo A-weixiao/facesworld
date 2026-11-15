@@ -13,25 +13,35 @@ export async function onRequestGet(context) {
   try {
     const rows = await env.DB.prepare(
       'SELECT id, comment_id, comment_path, reporter_id, reporter_name, ' +
-      'reason, note, created_at FROM comment_reports ' +
-      'WHERE status = ? ORDER BY created_at DESC LIMIT 200'
-    ).bind('pending').all();
+        'reason, note, created_at FROM comment_reports ' +
+        'WHERE status = ? ORDER BY created_at DESC LIMIT 200',
+    )
+      .bind('pending')
+      .all();
 
     let list = rows.results || [];
 
     // 一次性查询所有被举报评论，避免逐条查询。
     // 已被删除的评论不会出现在结果中，前端据此显示"(评论已删除)"。
     if (list.length) {
-      const commentIds = list.map(function(r) { return r.comment_id; });
-      const ph = commentIds.map(function() { return '?'; }).join(',');
+      const commentIds = list.map(function (r) {
+        return r.comment_id;
+      });
+      const ph = commentIds
+        .map(function () {
+          return '?';
+        })
+        .join(',');
       const stmt = env.DB.prepare(
-        'SELECT id, author_id, author, content FROM forum_comments WHERE id IN (' + ph + ')'
+        'SELECT id, author_id, author, content FROM forum_comments WHERE id IN (' + ph + ')',
       );
       const cRes = await stmt.bind(...commentIds).all();
       const cMap = {};
-      (cRes.results || []).forEach(function(c) { cMap[c.id] = c; });
+      (cRes.results || []).forEach(function (c) {
+        cMap[c.id] = c;
+      });
 
-      list = list.map(function(r) {
+      list = list.map(function (r) {
         const c = cMap[r.comment_id] || {};
         return {
           id: r.id,
@@ -44,7 +54,7 @@ export async function onRequestGet(context) {
           createdAt: r.created_at,
           commentAuthor: c.author || null,
           commentAuthorId: c.author_id || null,
-          commentContent: c.content || '(评论已删除)'
+          commentContent: c.content || '(评论已删除)',
         };
       });
     }

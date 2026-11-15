@@ -33,7 +33,7 @@
     for (let i = 0; i < all.length; i++) {
       if (!allowed[all[i].tagName]) toUnwrap.push(all[i]);
     }
-    toUnwrap.forEach(function(el) {
+    toUnwrap.forEach(function (el) {
       if (!el.parentNode) return;
       while (el.firstChild) el.parentNode.insertBefore(el.firstChild, el);
       el.parentNode.removeChild(el);
@@ -56,13 +56,13 @@
   }
 
   function escapeAttr(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
   function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
@@ -74,7 +74,7 @@
   // 把标题里的 =) =( =| =∫ 转成内联表情 HTML
   function renderFaceInTitle(text) {
     const src = esc(String(text == null ? '' : text));
-    return src.replace(/=(\)|\(|\||∫)/g, function(m, sym) {
+    return src.replace(/=(\)|\(|\||∫)/g, function (m, sym) {
       if (sym === ')') {
         return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">)</span></span>';
       }
@@ -121,7 +121,7 @@
 
     // 保护代码段 `code`
     const codeStore = [];
-    out = out.replace(/`([^`\n]+)`/g, function(m, code) {
+    out = out.replace(/`([^`\n]+)`/g, function (m, code) {
       codeStore.push(code);
       return '\uE000C' + (codeStore.length - 1) + '\uE000';
     });
@@ -130,19 +130,27 @@
     const rawStore = [];
 
     // 图片 ![alt](url)，仅允许站内图片
-    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function(m, alt, url) {
+    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
       if (!/^\/(?:local--files|forum-images)\//.test(url)) {
         rawStore.push(m);
         return '\uE000R' + (rawStore.length - 1) + '\uE000';
       }
       const urlAttr = escapeAttr(url);
-      return '<a class="md-img-link" href="' + urlAttr + '">' +
-        '<img src="' + urlAttr + '" alt="' + escapeAttr(alt) + '" loading="lazy" referrerpolicy="no-referrer">' +
-        '</a>';
+      return (
+        '<a class="md-img-link" href="' +
+        urlAttr +
+        '">' +
+        '<img src="' +
+        urlAttr +
+        '" alt="' +
+        escapeAttr(alt) +
+        '" loading="lazy" referrerpolicy="no-referrer">' +
+        '</a>'
+      );
     });
 
     // 链接 [text](url)
-    out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function(m, txt, url) {
+    out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, txt, url) {
       const isInternal = /^\/[a-z0-9_\-\/#?=&%]*$/.test(url);
       const isExternal = /^https?:\/\//i.test(url);
 
@@ -155,8 +163,13 @@
       }
 
       if (isExternal) {
-        return '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' +
-          txt + '</a>';
+        return (
+          '<a href="' +
+          escapeAttr(url) +
+          '" target="_blank" rel="noopener noreferrer">' +
+          txt +
+          '</a>'
+        );
       }
       return '<a href="' + escapeAttr(url) + '">' + txt + '</a>';
     });
@@ -167,26 +180,32 @@
 
     // @ 提及。前导不能为字母、数字、@ 或 /，避免 email 与 URL 中的
     // @ 被误判。
-    out = out.replace(/(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})/g, function(m, prefix, name) {
-      return prefix + '<a class="mention" href="/users/' +
-        encodeURIComponent(name) + '">@' + name + '</a>';
+    out = out.replace(/(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})/g, function (m, prefix, name) {
+      return (
+        prefix +
+        '<a class="mention" href="/users/' +
+        encodeURIComponent(name) +
+        '">@' +
+        name +
+        '</a>'
+      );
     });
 
     // 还原代码段
-    out = out.replace(/\uE000C(\d+)\uE000/g, function(m, idx) {
+    out = out.replace(/\uE000C(\d+)\uE000/g, function (m, idx) {
       return '<code>' + (codeStore[parseInt(idx, 10)] || '') + '</code>';
     });
 
     // 保护已生成的 HTML 标签
     const tagStore = [];
-    out = out.replace(/<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*\/?>/gi, function(m) {
+    out = out.replace(/<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*\/?>/gi, function (m) {
       tagStore.push(m);
       return '\uE000T' + (tagStore.length - 1) + '\uE000';
     });
 
     // 裸 URL。尾部标点剥离后还原为文本。
     USER_CONTENT_URL_RE.lastIndex = 0;
-    out = out.replace(USER_CONTENT_URL_RE, function(url) {
+    out = out.replace(USER_CONTENT_URL_RE, function (url) {
       let trailing = '';
       while (url.length > 1 && TRAILING_PUNCT_RE.test(url)) {
         trailing = url.slice(-1) + trailing;
@@ -198,16 +217,28 @@
       if (!isExternal && !isInternal) return esc(url) + esc(trailing);
 
       const urlAttr = escapeAttr(url);
-      const isImg = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*)?$/i.test(url);
+      const isImg =
+        /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*)?$/i.test(
+          url,
+        );
 
       let html;
       if (isImg) {
-        html = '<a class="md-img-link" href="' + urlAttr + '">' +
-          '<img src="' + urlAttr + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
+        html =
+          '<a class="md-img-link" href="' +
+          urlAttr +
+          '">' +
+          '<img src="' +
+          urlAttr +
+          '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
           '</a>';
       } else if (isExternal) {
-        html = '<a href="' + urlAttr + '" target="_blank" rel="noopener noreferrer">' +
-          esc(url) + '</a>';
+        html =
+          '<a href="' +
+          urlAttr +
+          '" target="_blank" rel="noopener noreferrer">' +
+          esc(url) +
+          '</a>';
       } else {
         html = '<a href="' + urlAttr + '">' + esc(url) + '</a>';
       }
@@ -215,12 +246,12 @@
     });
 
     // 还原 HTML 标签
-    out = out.replace(/\uE000T(\d+)\uE000/g, function(m, idx) {
+    out = out.replace(/\uE000T(\d+)\uE000/g, function (m, idx) {
       return tagStore[parseInt(idx, 10)] || '';
     });
 
     // 还原被拒绝的 Markdown（原样显示）
-    out = out.replace(/\uE000R(\d+)\uE000/g, function(m, idx) {
+    out = out.replace(/\uE000R(\d+)\uE000/g, function (m, idx) {
       return rawStore[parseInt(idx, 10)] || '';
     });
 
@@ -249,13 +280,13 @@
         breaks: true,
         gfm: true,
         headerIds: false,
-        mangle: false
+        mangle: false,
       });
     } catch (e) {}
 
     // DOMPurify hook：图片与链接二次白名单
     try {
-      window.DOMPurify.addHook('afterSanitizeAttributes', function(node) {
+      window.DOMPurify.addHook('afterSanitizeAttributes', function (node) {
         if (node.tagName === 'IMG') {
           const src = node.getAttribute('src') || '';
           if (!/^\/(?:local--files|forum-images)\//.test(src)) {
@@ -276,7 +307,7 @@
         // 拆空格逐项查表后拼接。无合法类名时移除整个 class 属性。
         if (node.nodeType === 1 && node.hasAttribute && node.hasAttribute('class')) {
           const cls = (node.getAttribute('class') || '').trim();
-          const keep = cls.split(/\s+/).filter(function(c) {
+          const keep = cls.split(/\s+/).filter(function (c) {
             return c && MD_ALLOWED_CLASSES[c];
           });
           if (keep.length) {
@@ -293,30 +324,45 @@
   }
 
   const MD_ALLOWED_TAGS = [
-    'p', 'br',
-    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-    'strong', 'em', 'del', 'mark',
-    'code', 'pre',
+    'p',
+    'br',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'strong',
+    'em',
+    'del',
+    'mark',
+    'code',
+    'pre',
     'blockquote',
-    'ul', 'ol', 'li',
-    'a', 'img',
-    'table', 'thead', 'tbody', 'tr', 'th', 'td',
+    'ul',
+    'ol',
+    'li',
+    'a',
+    'img',
+    'table',
+    'thead',
+    'tbody',
+    'tr',
+    'th',
+    'td',
     'hr',
     'input',
     'span',
-    'sup', 'sub'
+    'sup',
+    'sub',
   ];
 
-  const MD_ALLOWED_ATTR = [
-    'href', 'src', 'alt', 'title',
-    'type', 'checked', 'disabled',
-    'class'
-  ];
+  const MD_ALLOWED_ATTR = ['href', 'src', 'alt', 'title', 'type', 'checked', 'disabled', 'class'];
 
   // class 白名单。当前仅用于消息中的"声明性小字"（如"由豆包ai生成"）。
   // 新增类名前需确认不会被冒充为 UI 元素（如 role-tag、acc-btn）。
   const MD_ALLOWED_CLASSES = {
-    'md-note': 1
+    'md-note': 1,
   };
 
   // URI 白名单：仅拦截危险协议（javascript:、data:、vbscript: 等）。
@@ -333,7 +379,7 @@
 
     // 预处理 1：==高亮== 转占位符
     const highlights = [];
-    src = src.replace(/==([^=\n]+)==/g, function(m, content) {
+    src = src.replace(/==([^=\n]+)==/g, function (m, content) {
       highlights.push(content);
       return '\uE100HL' + (highlights.length - 1) + '\uE100';
     });
@@ -344,11 +390,11 @@
     // 为 "]("，说明已在 Markdown 语法内，不做处理。
     src = src.replace(
       /(^|[\s。，、；：！？!?])?(\/(?:local--files|forum-images)\/[^\s@<>"'）】\)\]，。；！？]+)/g,
-      function(m, pre, url, offset, full) {
+      function (m, pre, url, offset, full) {
         const before = full.slice(Math.max(0, offset - 2), offset);
         if (before === '](') return m;
         return (pre || '') + '![图片](' + url + ')';
-      }
+      },
     );
 
     // 预处理 3：@提及 转为 Markdown 链接
@@ -356,22 +402,19 @@
     // 先保护已有的 Markdown 链接，避免把 [@user](url) 中的 @user
     // 二次处理。
     const mdLinkStore = [];
-    src = src.replace(/\[[^\]]+\]\([^)]+\)/g, function(m) {
+    src = src.replace(/\[[^\]]+\]\([^)]+\)/g, function (m) {
       mdLinkStore.push(m);
       return '\uE001L' + (mdLinkStore.length - 1) + '\uE001';
     });
 
     // 前导不能为 \w、@ 或 /，避免 email 与 URL 中的 @ 被误判。
     // 后续不能为 \w，避免 @user123abc 被截断为 @user123。
-    src = src.replace(
-      /(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})(?=[^\w]|$)/g,
-      function(m, prefix, name) {
-        return prefix + '[@' + name + '](/users/' + encodeURIComponent(name) + ')';
-      }
-    );
+    src = src.replace(/(^|[^\w@\/])@([a-zA-Z0-9_]{3,20})(?=[^\w]|$)/g, function (m, prefix, name) {
+      return prefix + '[@' + name + '](/users/' + encodeURIComponent(name) + ')';
+    });
 
     // 还原被保护的 Markdown 链接
-    src = src.replace(/\uE001L(\d+)\uE001/g, function(m, idx) {
+    src = src.replace(/\uE001L(\d+)\uE001/g, function (m, idx) {
       return mdLinkStore[parseInt(idx, 10)] || '';
     });
 
@@ -385,17 +428,14 @@
     // 将 marked 生成的 <input type="checkbox"> 替换为 Unicode 字符。
     // 不保留 input 元素：其样式跨浏览器不稳定，且依赖 DOMPurify 的
     // 标签白名单。Unicode 字符为纯文本，不受后续处理影响。
-    html = html.replace(
-      /<input[^>]*\btype\s*=\s*["']?checkbox["']?[^>]*>/gi,
-      function(m) {
-        return /\bchecked\b/i.test(m) ? '☑' : '☐';
-      }
-    );
+    html = html.replace(/<input[^>]*\btype\s*=\s*["']?checkbox["']?[^>]*>/gi, function (m) {
+      return /\bchecked\b/i.test(m) ? '☑' : '☐';
+    });
 
     // 还原高亮。内容转义，不解析嵌套 Markdown。
-    html = html.replace(/\uE100HL(\d+)\uE100/g, function(m, idx) {
+    html = html.replace(/\uE100HL(\d+)\uE100/g, function (m, idx) {
       const c = highlights[parseInt(idx, 10)] || '';
-      const safe = c.replace(/[&<>"']/g, function(ch) {
+      const safe = c.replace(/[&<>"']/g, function (ch) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
       });
       return '<mark>' + safe + '</mark>';
@@ -408,7 +448,7 @@
         ALLOWED_URI_REGEXP: MD_URI_REGEXP,
         // 仅允许 checkbox 这一种 input type
         ALLOWED_INPUT_TYPES: ['checkbox'],
-        KEEP_CONTENT: true
+        KEEP_CONTENT: true,
       });
     } catch (e) {
       return esc(src);
@@ -424,32 +464,43 @@
 
   window.fw.util = {
     // 宽松去标签（正则），不解码实体
-    stripHtml: function(s) {
+    stripHtml: function (s) {
       return String(s == null ? '' : s).replace(/<[^>]*>/g, '');
     },
 
     // 严格去标签（DOM 解析），解码 &amp; 等实体
-    stripHtmlStrict: function(s) {
+    stripHtmlStrict: function (s) {
       const tmp = document.createElement('div');
       tmp.innerHTML = s || '';
       return (tmp.textContent || tmp.innerText || '').trim();
     },
 
     // 本地时间，格式 YYYY-MM-DD HH:MM
-    formatTime: function(ts) {
+    formatTime: function (ts) {
       if (!ts) return '';
       const d = new Date(ts);
-      const pad = function(n) { return String(n).padStart(2, '0'); };
-      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
-             ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      const pad = function (n) {
+        return String(n).padStart(2, '0');
+      };
+      return (
+        d.getFullYear() +
+        '-' +
+        pad(d.getMonth() + 1) +
+        '-' +
+        pad(d.getDate()) +
+        ' ' +
+        pad(d.getHours()) +
+        ':' +
+        pad(d.getMinutes())
+      );
     },
 
     // 复制文本。优先使用 clipboard API，失败时回退至 execCommand。
-    copyText: function(text) {
+    copyText: function (text) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         return navigator.clipboard.writeText(text);
       }
-      return new Promise(function(resolve, reject) {
+      return new Promise(function (resolve, reject) {
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
@@ -465,7 +516,7 @@
           reject(e);
         }
       });
-    }
+    },
   };
 
   // ============================================================
@@ -482,15 +533,17 @@
     fallbackWarned = true;
     const banner = document.createElement('div');
     banner.id = 'fwFallbackBanner';
-    banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#d99a44;color:#000;text-align:center;padding:8px;font-size:14px;z-index:99999;box-shadow:0 2px 10px rgba(0,0,0,0.2);';
-    banner.innerHTML = '⚠️ 数据库连接异常，当前展示的是 <strong>最近同步的镜像快照</strong>（可能有延迟）。<a href="javascript:location.reload()" style="color:#000;text-decoration:underline;margin-left:10px;">刷新重试</a>';
+    banner.style.cssText =
+      'position:fixed;top:0;left:0;right:0;background:#d99a44;color:#000;text-align:center;padding:8px;font-size:14px;z-index:99999;box-shadow:0 2px 10px rgba(0,0,0,0.2);';
+    banner.innerHTML =
+      '⚠️ 数据库连接异常，当前展示的是 <strong>最近同步的镜像快照</strong>（可能有延迟）。<a href="javascript:location.reload()" style="color:#000;text-decoration:underline;margin-left:10px;">刷新重试</a>';
     document.body.appendChild(banner);
-    
+
     // 给 body 加个 padding，防止遮挡导航
     document.body.style.paddingTop = '40px';
   }
 
-  window.fw.fetchWithFallback = async function(apiUrl, mirrorUrl) {
+  window.fw.fetchWithFallback = async function (apiUrl, mirrorUrl) {
     try {
       const r = await fetch(apiUrl, { credentials: 'same-origin' });
       if (r.ok) {
@@ -524,7 +577,7 @@
   //   Pages 预览    使用 FW_CONFIG.baseDomain 拼接
   //   正式环境      从当前 hostname 剥离子站前缀后拼接
 
-  window.fw.getDomain = function(subdomain) {
+  window.fw.getDomain = function (subdomain) {
     const cfg = window.FW_CONFIG || {};
     const baseDomain = cfg.baseDomain || 'facesworld.gn0.cc';
     const h = location.hostname;
@@ -571,19 +624,19 @@
   'use strict';
 
   let overlay = null;
-  let msgEl   = null;
-  let btnEl   = null;
+  let msgEl = null;
+  let btnEl = null;
 
   function ensure() {
     if (overlay) return;
 
     const modalHTML =
       '<div class="modal-overlay" id="modalOverlay">' +
-        '<div class="modal-box">' +
-          '<div class="modal-title">提示</div>' +
-          '<div class="modal-message" id="modalMessage">此内容不存在</div>' +
-          '<button class="modal-btn" id="modalBtn">确定</button>' +
-        '</div>' +
+      '<div class="modal-box">' +
+      '<div class="modal-title">提示</div>' +
+      '<div class="modal-message" id="modalMessage">此内容不存在</div>' +
+      '<button class="modal-btn" id="modalBtn">确定</button>' +
+      '</div>' +
       '</div>';
 
     if (!document.getElementById('modalOverlay')) {
@@ -591,31 +644,31 @@
     }
 
     overlay = document.getElementById('modalOverlay');
-    msgEl   = document.getElementById('modalMessage');
-    btnEl   = document.getElementById('modalBtn');
+    msgEl = document.getElementById('modalMessage');
+    btnEl = document.getElementById('modalBtn');
 
     overlay.classList.remove('show');
     overlay.style.display = 'none';
 
     btnEl.addEventListener('click', window.fw.hideModal);
-    overlay.addEventListener('click', function(e) {
+    overlay.addEventListener('click', function (e) {
       if (e.target === overlay) window.fw.hideModal();
     });
-    document.addEventListener('keydown', function(e) {
+    document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && overlay.classList.contains('show')) {
         window.fw.hideModal();
       }
     });
   }
 
-  window.fw.showModal = function(message) {
+  window.fw.showModal = function (message) {
     ensure();
     msgEl.textContent = message || '此内容不存在';
     overlay.classList.add('show');
     overlay.style.display = 'flex';
   };
 
-  window.fw.hideModal = function() {
+  window.fw.hideModal = function () {
     if (!overlay) return;
     overlay.classList.remove('show');
     overlay.style.display = 'none';
@@ -653,13 +706,13 @@
       success: '成功',
       warn: '注意',
       error: '错误',
-      danger: '警告'
+      danger: '警告',
     };
     return map[type] || '提示';
   }
 
   function createModal(config) {
-    return new Promise(function(resolve) {
+    return new Promise(function (resolve) {
       const overlay = document.createElement('div');
       overlay.className = 'ui-modal' + (config.type ? ' ui-modal-' + config.type : '');
 
@@ -671,39 +724,60 @@
       if (config.input) {
         inputHtml =
           '<div class="ui-modal-input-wrap">' +
-            '<input type="' + (config.password ? 'password' : 'text') + '" ' +
-              'class="ui-modal-input" ' +
-              'placeholder="' + esc(config.placeholder || '') + '" ' +
-              'value="' + esc(config.defaultValue || '') + '" ' +
-              'autocomplete="off">' +
-            '<div class="ui-modal-error" data-role="error"></div>' +
+          '<input type="' +
+          (config.password ? 'password' : 'text') +
+          '" ' +
+          'class="ui-modal-input" ' +
+          'placeholder="' +
+          esc(config.placeholder || '') +
+          '" ' +
+          'value="' +
+          esc(config.defaultValue || '') +
+          '" ' +
+          'autocomplete="off">' +
+          '<div class="ui-modal-error" data-role="error"></div>' +
           '</div>';
       }
 
       let buttonsHtml = '';
       const buttons = config.buttons || [];
-      buttons.forEach(function(b, i) {
+      buttons.forEach(function (b, i) {
         buttonsHtml +=
-          '<button type="button" class="ui-modal-btn ' + (b.className || '') + '" ' +
-            'data-index="' + i + '">' + esc(b.label) + '</button>';
+          '<button type="button" class="ui-modal-btn ' +
+          (b.className || '') +
+          '" ' +
+          'data-index="' +
+          i +
+          '">' +
+          esc(b.label) +
+          '</button>';
       });
 
       overlay.innerHTML =
         '<div class="ui-modal-box">' +
-          titleHtml +
-          '<div class="ui-modal-message">' + formatMessage(config.message) + '</div>' +
-          inputHtml +
-          '<div class="ui-modal-actions">' + buttonsHtml + '</div>' +
+        titleHtml +
+        '<div class="ui-modal-message">' +
+        formatMessage(config.message) +
+        '</div>' +
+        inputHtml +
+        '<div class="ui-modal-actions">' +
+        buttonsHtml +
+        '</div>' +
         '</div>';
 
       document.body.appendChild(overlay);
-      requestAnimationFrame(function() { overlay.classList.add('show'); });
+      requestAnimationFrame(function () {
+        overlay.classList.add('show');
+      });
 
       const inputEl = overlay.querySelector('.ui-modal-input');
       const errorEl = overlay.querySelector('[data-role="error"]');
 
       if (inputEl) {
-        setTimeout(function() { inputEl.focus(); inputEl.select(); }, 60);
+        setTimeout(function () {
+          inputEl.focus();
+          inputEl.select();
+        }, 60);
       }
 
       let settled = false;
@@ -711,14 +785,14 @@
         if (settled) return;
         settled = true;
         overlay.classList.remove('show');
-        setTimeout(function() {
+        setTimeout(function () {
           if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
         }, 200);
         resolve(value);
       }
 
-      overlay.querySelectorAll('.ui-modal-btn').forEach(function(btn) {
-        btn.addEventListener('click', function() {
+      overlay.querySelectorAll('.ui-modal-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
           const idx = parseInt(btn.getAttribute('data-index'), 10);
           const b = buttons[idx];
           let value = b.value;
@@ -737,22 +811,22 @@
       });
 
       if (inputEl) {
-        inputEl.addEventListener('keydown', function(e) {
+        inputEl.addEventListener('keydown', function (e) {
           if (e.key === 'Enter') {
             const primary = overlay.querySelector('.ui-modal-btn.primary');
             if (primary) primary.click();
           }
         });
-        inputEl.addEventListener('input', function() {
+        inputEl.addEventListener('input', function () {
           if (errorEl) errorEl.textContent = '';
         });
       }
 
       if (config.dismissable !== false) {
-        overlay.addEventListener('click', function(e) {
+        overlay.addEventListener('click', function (e) {
           if (e.target === overlay) close(config.dismissValue);
         });
-        const onEsc = function(e) {
+        const onEsc = function (e) {
           if (e.key === 'Escape' && overlay.parentNode) {
             document.removeEventListener('keydown', onEsc);
             close(config.dismissValue);
@@ -764,21 +838,19 @@
   }
 
   window.fw.ui = {
-    alert: function(message, options) {
+    alert: function (message, options) {
       options = options || {};
       const type = options.type || 'info';
       return createModal({
         title: options.title || defaultTitle(type),
         message: message,
         type: type,
-        buttons: [
-          { label: options.okLabel || '确定', value: true, className: 'primary' }
-        ],
-        dismissValue: true
+        buttons: [{ label: options.okLabel || '确定', value: true, className: 'primary' }],
+        dismissValue: true,
       });
     },
 
-    confirm: function(message, options) {
+    confirm: function (message, options) {
       options = options || {};
       const type = options.type || 'info';
       return createModal({
@@ -790,14 +862,14 @@
           {
             label: options.okLabel || '确定',
             value: true,
-            className: 'primary' + (type === 'danger' ? ' danger' : '')
-          }
+            className: 'primary' + (type === 'danger' ? ' danger' : ''),
+          },
         ],
-        dismissValue: false
+        dismissValue: false,
       });
     },
 
-    prompt: function(message, options) {
+    prompt: function (message, options) {
       options = options || {};
       const type = options.type || 'info';
       return createModal({
@@ -814,20 +886,20 @@
             label: options.okLabel || '确定',
             className: 'primary',
             fromInput: true,
-            validate: options.validate
-          }
+            validate: options.validate,
+          },
         ],
-        dismissValue: null
+        dismissValue: null,
       });
-    }
+    },
   };
 
   // 兼容层。旧的 fw.showModal / hideModal 统一走 fw.ui.alert。
   // 调用 hideModal 为空操作——alert 由自身按钮关闭。
-  window.fw.showModal = function(message) {
+  window.fw.showModal = function (message) {
     window.fw.ui.alert(message || '此内容不存在', { type: 'info' });
   };
-  window.fw.hideModal = function() {};
+  window.fw.hideModal = function () {};
 })();
 
 // ============================================================
@@ -866,8 +938,8 @@
     arrow.className = 'fw-select-arrow';
     arrow.innerHTML =
       '<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">' +
-        '<path d="M1.5 3.5L5 7L8.5 3.5" fill="none" stroke="currentColor" ' +
-          'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M1.5 3.5L5 7L8.5 3.5" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
       '</svg>';
 
     trigger.appendChild(label);
@@ -953,7 +1025,7 @@
           desc.set.call(this, v);
           updateLabel();
         },
-        configurable: true
+        configurable: true,
       });
     }
 
@@ -975,22 +1047,28 @@
     });
   }
 
-  document.addEventListener('click', function () { closeAllExcept(); });
+  document.addEventListener('click', function () {
+    closeAllExcept();
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeAllExcept();
   });
 
   function initAll(root) {
     const scope = root || document;
-    scope.querySelectorAll(
-      'select.settings-select, .sb-input-wrap select, .sort-select-wrapper select'
-    ).forEach(initOne);
+    scope
+      .querySelectorAll(
+        'select.settings-select, .sb-input-wrap select, .sort-select-wrapper select',
+      )
+      .forEach(initOne);
   }
 
   window.fwSelect = { init: initAll, initOne: initOne };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { initAll(); });
+    document.addEventListener('DOMContentLoaded', function () {
+      initAll();
+    });
   } else {
     initAll();
   }
@@ -1012,35 +1090,35 @@
 // level 决定配色：safe / low / mid / high / extreme / unknown。
 // 每一行的 pct 为进度条百分比。data-label 可覆盖默认标签。
 
-(function() {
+(function () {
   'use strict';
 
   const SCHEMAS = {
     survival: {
       typeLabel: '生存难度',
       kindLabel: 'REGION',
-      attrs: ['安全', '稳定', '宜居', '危险存在']
+      attrs: ['安全', '稳定', '宜居', '危险存在'],
     },
     creature: {
       typeLabel: '生物评级',
       kindLabel: 'ENTITY',
-      attrs: ['危险度', '智力', '体型', '分布']
+      attrs: ['危险度', '智力', '体型', '分布'],
     },
     object: {
       typeLabel: '物品评级',
       kindLabel: 'OBJECT',
-      attrs: ['危险度', '实用性', '稀有度', '稳定性']
-    }
+      attrs: ['危险度', '实用性', '稀有度', '稳定性'],
+    },
   };
 
   function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
   function renderFaces(text) {
-    return String(text || '').replace(/=(\)|\(|\||∫)/g, function(m, sym) {
+    return String(text || '').replace(/=(\)|\(|\||∫)/g, function (m, sym) {
       if (sym === ')') {
         return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">)</span></span>';
       }
@@ -1064,8 +1142,8 @@
 
     const level = host.getAttribute('level') || 'unknown';
     const grade = host.getAttribute('grade') || '?';
-    const code  = host.getAttribute('code') || '';
-    const name  = host.getAttribute('name') || '';
+    const code = host.getAttribute('code') || '';
+    const name = host.getAttribute('name') || '';
 
     // 读取所有 <r-row> 子元素。每一项支持：
     //   textContent     右侧显示值
@@ -1077,47 +1155,80 @@
       rows.push({
         value: (rowEls[i].textContent || '').trim(),
         pct: Number(rowEls[i].getAttribute('pct')) || 0,
-        label: rowEls[i].getAttribute('data-label')
+        label: rowEls[i].getAttribute('data-label'),
       });
     }
 
-    const rowsHtml = schema.attrs.map(function(defaultLabel, i) {
-      const r = rows[i] || { value: '—', pct: 0, label: null };
-      const label = (r.label && r.label.trim()) ? r.label.trim() : defaultLabel;
-      const isLevel = i === 0 ? ' is-level' : '';
-      return '<div class="rating-row">' +
-        '<span class="r-label">' + esc(label) + '</span>' +
-        '<span class="r-bar" style="--v: ' + r.pct + '%;"></span>' +
-        '<span class="r-value' + isLevel + '">' + esc(r.value) + '</span>' +
-      '</div>';
-    }).join('');
+    const rowsHtml = schema.attrs
+      .map(function (defaultLabel, i) {
+        const r = rows[i] || { value: '—', pct: 0, label: null };
+        const label = r.label && r.label.trim() ? r.label.trim() : defaultLabel;
+        const isLevel = i === 0 ? ' is-level' : '';
+        return (
+          '<div class="rating-row">' +
+          '<span class="r-label">' +
+          esc(label) +
+          '</span>' +
+          '<span class="r-bar" style="--v: ' +
+          r.pct +
+          '%;"></span>' +
+          '<span class="r-value' +
+          isLevel +
+          '">' +
+          esc(r.value) +
+          '</span>' +
+          '</div>'
+        );
+      })
+      .join('');
 
     // code 允许内联表情标记（=) 等），由 renderFaces 转换
     const codeHtml = renderFaces(esc(code));
 
-    return '<div class="rating-card kind-' + esc(kind) + '" data-level="' + esc(level) + '">' +
+    return (
+      '<div class="rating-card kind-' +
+      esc(kind) +
+      '" data-level="' +
+      esc(level) +
+      '">' +
       '<div class="rating-side">' +
-        '<span class="rating-type">' + esc(schema.typeLabel) + '</span>' +
-        '<div class="rating-mark"><span class="rating-class">' + esc(grade) + '</span></div>' +
-        '<span class="rating-id">' + codeHtml + '</span>' +
+      '<span class="rating-type">' +
+      esc(schema.typeLabel) +
+      '</span>' +
+      '<div class="rating-mark"><span class="rating-class">' +
+      esc(grade) +
+      '</span></div>' +
+      '<span class="rating-id">' +
+      codeHtml +
+      '</span>' +
       '</div>' +
       '<div class="rating-main">' +
-        '<div class="rating-top">' +
-          '<span class="rating-name">' + esc(name) + '</span>' +
-          '<span class="rating-kind-label">' + esc(schema.kindLabel) + '</span>' +
-        '</div>' +
-        '<div class="rating-attrs">' + rowsHtml + '</div>' +
+      '<div class="rating-top">' +
+      '<span class="rating-name">' +
+      esc(name) +
+      '</span>' +
+      '<span class="rating-kind-label">' +
+      esc(schema.kindLabel) +
+      '</span>' +
       '</div>' +
-    '</div>';
+      '<div class="rating-attrs">' +
+      rowsHtml +
+      '</div>' +
+      '</div>' +
+      '</div>'
+    );
   }
 
   if (window.customElements && !window.customElements.get('rating-card')) {
-    window.customElements.define('rating-card', class extends HTMLElement {
-      connectedCallback() {
-        if (this._rendered) return;
-        this._rendered = true;
-        this.innerHTML = buildCard(this);
-      }
-    });
+    window.customElements.define(
+      'rating-card',
+      class extends HTMLElement {
+        connectedCallback() {
+          if (this._rendered) return;
+          this._rendered = true;
+          this.innerHTML = buildCard(this);
+        }
+      },
+    );
   }
 })();

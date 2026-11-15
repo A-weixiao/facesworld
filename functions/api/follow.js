@@ -20,31 +20,35 @@ export async function onRequestGet(context) {
   const user = await getUserFromRequest(request, env);
 
   try {
-    const target = await env.DB.prepare(
-      'SELECT id FROM users WHERE id = ?'
-    ).bind(targetId).first();
+    const target = await env.DB.prepare('SELECT id FROM users WHERE id = ?').bind(targetId).first();
     if (!target) return json({ error: '用户不存在' }, 404);
 
     const followerCount = await env.DB.prepare(
-      'SELECT COUNT(*) AS c FROM user_follows WHERE followee_id = ?'
-    ).bind(targetId).first();
+      'SELECT COUNT(*) AS c FROM user_follows WHERE followee_id = ?',
+    )
+      .bind(targetId)
+      .first();
 
     const followingCount = await env.DB.prepare(
-      'SELECT COUNT(*) AS c FROM user_follows WHERE follower_id = ?'
-    ).bind(targetId).first();
+      'SELECT COUNT(*) AS c FROM user_follows WHERE follower_id = ?',
+    )
+      .bind(targetId)
+      .first();
 
     let isFollowing = false;
     if (user) {
       const row = await env.DB.prepare(
-        'SELECT 1 FROM user_follows WHERE follower_id = ? AND followee_id = ?'
-      ).bind(user.id, targetId).first();
+        'SELECT 1 FROM user_follows WHERE follower_id = ? AND followee_id = ?',
+      )
+        .bind(user.id, targetId)
+        .first();
       isFollowing = !!row;
     }
 
     return json({
       isFollowing: isFollowing,
       followerCount: (followerCount && followerCount.c) || 0,
-      followingCount: (followingCount && followingCount.c) || 0
+      followingCount: (followingCount && followingCount.c) || 0,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
@@ -76,30 +80,32 @@ export async function onRequestPost(context) {
   }
 
   try {
-    const target = await env.DB.prepare(
-      'SELECT id FROM users WHERE id = ?'
-    ).bind(targetId).first();
+    const target = await env.DB.prepare('SELECT id FROM users WHERE id = ?').bind(targetId).first();
     if (!target) return json({ error: '用户不存在' }, 404);
 
     if (action === 'follow') {
       await env.DB.prepare(
         'INSERT OR IGNORE INTO user_follows (follower_id, followee_id, created_at) ' +
-        'VALUES (?, ?, ?)'
-      ).bind(user.id, targetId, Date.now()).run();
+          'VALUES (?, ?, ?)',
+      )
+        .bind(user.id, targetId, Date.now())
+        .run();
     } else {
-      await env.DB.prepare(
-        'DELETE FROM user_follows WHERE follower_id = ? AND followee_id = ?'
-      ).bind(user.id, targetId).run();
+      await env.DB.prepare('DELETE FROM user_follows WHERE follower_id = ? AND followee_id = ?')
+        .bind(user.id, targetId)
+        .run();
     }
 
     const followerCount = await env.DB.prepare(
-      'SELECT COUNT(*) AS c FROM user_follows WHERE followee_id = ?'
-    ).bind(targetId).first();
+      'SELECT COUNT(*) AS c FROM user_follows WHERE followee_id = ?',
+    )
+      .bind(targetId)
+      .first();
 
     return json({
       success: true,
       isFollowing: action === 'follow',
-      followerCount: (followerCount && followerCount.c) || 0
+      followerCount: (followerCount && followerCount.c) || 0,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

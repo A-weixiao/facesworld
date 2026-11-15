@@ -9,11 +9,13 @@ export async function onRequestGet(context) {
 
   try {
     const rows = await env.DB.prepare(
-      "SELECT d.id, d.name, d.main_file_url, d.version, u.current_version " +
-      "FROM user_plugins u " +
-      "JOIN downloads d ON u.download_id = d.id " +
-      "WHERE u.user_id = ? AND d.plugin_type = 'internal' AND d.status = 'approved'"
-    ).bind(user.id).all();
+      'SELECT d.id, d.name, d.main_file_url, d.version, u.current_version ' +
+        'FROM user_plugins u ' +
+        'JOIN downloads d ON u.download_id = d.id ' +
+        "WHERE u.user_id = ? AND d.plugin_type = 'internal' AND d.status = 'approved'",
+    )
+      .bind(user.id)
+      .all();
 
     return json({ plugins: rows.results || [] });
   } catch (e) {

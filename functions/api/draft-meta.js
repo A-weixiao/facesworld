@@ -29,8 +29,8 @@ export async function onRequestGet(context) {
         date: rec.date || '',
         coAuthors: [],
         isDraft: true,
-        theme: rec.theme || ''
-      }
+        theme: rec.theme || '',
+      },
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

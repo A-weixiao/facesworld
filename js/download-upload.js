@@ -1,4 +1,4 @@
-(function() {
+(function () {
   'use strict';
 
   const modeGithub = document.getElementById('modeGithub');
@@ -87,7 +87,7 @@
 
   function bindFormEvents() {
     const depsList = document.getElementById('dependenciesList');
-    
+
     // 添加依赖
     document.getElementById('btnAddDep').onclick = () => {
       const row = document.createElement('div');
@@ -101,7 +101,7 @@
         </select>
         <input type="text" class="dep-impact ui-modal-input" placeholder="可选时填写影响" hidden>
         <button type="button" class="acc-btn danger btn-del">删除</button>`;
-      
+
       // 搜索逻辑
       const searchInput = row.querySelector('.dep-search');
       searchInput.addEventListener('input', async (e) => {
@@ -129,29 +129,32 @@
     // 提交
     document.getElementById('btnSubmit').onclick = async () => {
       const name = document.getElementById('dlName').value.trim();
-      if (!name) return fw.ui.alert('请填写资源名称', {type:'warn'});
+      if (!name) return fw.ui.alert('请填写资源名称', { type: 'warn' });
 
       const sourceUrl = document.getElementById('dlSourceUrl').value.trim();
       const sourceFile = document.getElementById('dlSourceFile').files[0];
       if (!sourceUrl && !sourceFile) {
-        return fw.ui.alert('源代码必填。请提供 URL 或上传源码包。', {type:'warn'});
+        return fw.ui.alert('源代码必填。请提供 URL 或上传源码包。', { type: 'warn' });
       }
       if (sourceFile) {
-        const validExts = /\.(zip|tar\.gz|tgz|7z|rar|txt|md|html|css|js|ts|json|py|go|c|cpp|h|java|rs)$/i;
+        const validExts =
+          /\.(zip|tar\.gz|tgz|7z|rar|txt|md|html|css|js|ts|json|py|go|c|cpp|h|java|rs)$/i;
         if (!validExts.test(sourceFile.name)) {
-          return fw.ui.alert('源代码必须是源码文本或常见压缩包格式（zip/tar.gz/7z 等）。', {type:'error'});
+          return fw.ui.alert('源代码必须是源码文本或常见压缩包格式（zip/tar.gz/7z 等）。', {
+            type: 'error',
+          });
         }
       }
 
       // 收集依赖
       const deps = [];
-      document.querySelectorAll('.dep-row').forEach(row => {
+      document.querySelectorAll('.dep-row').forEach((row) => {
         const depName = row.querySelector('.dep-search').value.trim();
         if (depName) {
           deps.push({
             name: depName,
             type: row.querySelector('.dep-type').value,
-            impact: row.querySelector('.dep-impact').value.trim()
+            impact: row.querySelector('.dep-impact').value.trim(),
           });
         }
       });
@@ -168,26 +171,30 @@
       }
       const repoUrl = document.getElementById('ghRepoUrl').value;
       const btn = document.getElementById('btnSubmit');
-      btn.disabled = true; btn.textContent = '验证仓库中...';
+      btn.disabled = true;
+      btn.textContent = '验证仓库中...';
 
       const res = await fetch('/api/downloads/parse-github', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ repo_url: repoUrl })
+        body: JSON.stringify({ repo_url: repoUrl }),
       });
       const data = await res.json();
       if (!res.ok) {
         if (data.missing) {
-          fw.ui.alert('仓库缺少：\n' + data.missing.join('\n') + '\n\n请添加后再试。', {type: 'error'});
+          fw.ui.alert('仓库缺少：\n' + data.missing.join('\n') + '\n\n请添加后再试。', {
+            type: 'error',
+          });
         } else {
-          fw.ui.alert(data.error, {type: 'error'});
+          fw.ui.alert(data.error, { type: 'error' });
         }
         btn.disabled = false;
         return;
       }
 
       // 验证通过，继续提交表单 (把 repoUrl 传给 /api/downloads)
-      btn.disabled = true; btn.textContent = '提交中...';
+      btn.disabled = true;
+      btn.textContent = '提交中...';
 
       try {
         const mainFile = document.getElementById('dlMainFile').files[0];
@@ -204,25 +211,28 @@
           source_code_url: sourceUrl,
           dependencies: deps,
           main_file_data: await readFile(mainFile),
-          source_file_data: await readFile(sourceFile)
+          source_file_data: await readFile(sourceFile),
         };
 
         const res = await fetch('/api/downloads', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
         });
         const data = await res.json();
         if (res.ok) {
-          await fw.ui.alert('发布成功！资源已提交审核，请等待管理员或站长处理。', {type:'success'});
+          await fw.ui.alert('发布成功！资源已提交审核，请等待管理员或站长处理。', {
+            type: 'success',
+          });
           location.href = '/download/'; // 跳回下载中心主页
         } else {
           throw new Error(data.error || '发布失败');
         }
       } catch (e) {
-        fw.ui.alert(e.message, {type:'error'});
+        fw.ui.alert(e.message, { type: 'error' });
       } finally {
-        btn.disabled = false; btn.textContent = '发布资源';
+        btn.disabled = false;
+        btn.textContent = '发布资源';
       }
     };
   }
@@ -285,7 +295,7 @@
 
     btnValidate.onclick = async () => {
       const repoUrl = repoInput.value.trim();
-      if (!repoUrl) return fw.ui.alert('请输入 GitHub 仓库地址', {type:'warn'});
+      if (!repoUrl) return fw.ui.alert('请输入 GitHub 仓库地址', { type: 'warn' });
 
       btnValidate.disabled = true;
       btnValidate.textContent = '验证中...';
@@ -295,7 +305,7 @@
         const res = await fetch('/api/downloads/parse-github', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ repo_url: repoUrl })
+          body: JSON.stringify({ repo_url: repoUrl }),
         });
         const data = await res.json();
 
@@ -313,7 +323,7 @@
           if (!document.getElementById('ghName').value && data.repo) {
             document.getElementById('ghName').value = data.repo;
           }
-          fw.ui.alert('验证通过！请补全基础信息并提交。', {type:'success'});
+          fw.ui.alert('验证通过！请补全基础信息并提交。', { type: 'success' });
         }
       } catch (e) {
         errorEl.textContent = '网络错误：' + e.message;
@@ -327,7 +337,7 @@
     btnSubmit.onclick = async () => {
       const repoUrl = repoInput.value.trim();
       const name = document.getElementById('ghName').value.trim();
-      if (!name) return fw.ui.alert('请填写资源名称', {type:'warn'});
+      if (!name) return fw.ui.alert('请填写资源名称', { type: 'warn' });
 
       btnSubmit.disabled = true;
       btnSubmit.textContent = '提交中...';
@@ -338,7 +348,7 @@
         let base64 = null;
         if (mainFile) {
           if (mainFile.size > 10 * 1024 * 1024) throw new Error('文件超过 10MB');
-          base64 = await new Promise(r => {
+          base64 = await new Promise((r) => {
             const reader = new FileReader();
             reader.onload = () => r(reader.result);
             reader.readAsDataURL(mainFile);
@@ -353,24 +363,24 @@
           icon: document.getElementById('ghIcon').value,
           plugin_type: document.getElementById('ghType').value,
           repo_url: repoUrl,
-          main_file_data: base64
+          main_file_data: base64,
           // 注意：这里不需要传 intro, license, changelog，后端会自动抓
         };
 
         const res = await fetch('/api/downloads', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
         });
         const data = await res.json();
         if (res.ok) {
-          await fw.ui.alert('发布成功！资源已提交审核。', {type:'success'});
+          await fw.ui.alert('发布成功！资源已提交审核。', { type: 'success' });
           location.href = '/download/';
         } else {
           throw new Error(data.error || '发布失败');
         }
       } catch (e) {
-        fw.ui.alert(e.message, {type:'error'});
+        fw.ui.alert(e.message, { type: 'error' });
       } finally {
         btnSubmit.disabled = false;
         btnSubmit.textContent = '提交资源';

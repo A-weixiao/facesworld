@@ -28,23 +28,23 @@ export async function onRequestPost(context) {
     return json({ error: '不能对自己操作' }, 400);
   }
 
-  const target = await env.DB.prepare(
-    'SELECT id, username, is_owner FROM users WHERE id = ?'
-  ).bind(targetId).first();
+  const target = await env.DB.prepare('SELECT id, username, is_owner FROM users WHERE id = ?')
+    .bind(targetId)
+    .first();
   if (!target) return json({ error: '用户不存在' }, 404);
   if (target.is_owner) return json({ error: '不能对站长操作' }, 403);
 
   try {
-    await env.DB.prepare(
-      'UPDATE users SET trusted = ? WHERE id = ?'
-    ).bind(trusted ? 1 : 0, targetId).run();
+    await env.DB.prepare('UPDATE users SET trusted = ? WHERE id = ?')
+      .bind(trusted ? 1 : 0, targetId)
+      .run();
 
     await logAction(env, user, {
       action: 'set_trusted',
       targetType: 'user',
       targetId: String(targetId),
       targetName: target.username,
-      details: { trusted: trusted }
+      details: { trusted: trusted },
     });
 
     return json({ success: true, trusted: trusted });

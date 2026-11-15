@@ -17,33 +17,47 @@ export async function onRequestGet(context) {
   try {
     const rows = await env.DB.prepare(
       'SELECT ' +
-      '  cr.comment_author_id AS author_id, ' +
-      '  cr.comment_author_name AS author_name_snapshot, ' +
-      '  COUNT(*) AS total, ' +
-      '  SUM(CASE WHEN cr.status = ? THEN 1 ELSE 0 END) AS pending, ' +
-      '  SUM(CASE WHEN cr.status = ? THEN 1 ELSE 0 END) AS deleted, ' +
-      '  SUM(CASE WHEN cr.status = ? THEN 1 ELSE 0 END) AS ignored, ' +
-      '  MAX(cr.created_at) AS last_at, ' +
-      '  MIN(cr.created_at) AS first_at ' +
-      'FROM comment_reports cr ' +
-      'WHERE cr.comment_author_id IS NOT NULL ' +
-      'GROUP BY cr.comment_author_id ' +
-      'HAVING COUNT(*) >= 1 ' +
-      'ORDER BY total DESC, last_at DESC ' +
-      'LIMIT 100'
-    ).bind('pending', 'deleted', 'ignored').all();
+        '  cr.comment_author_id AS author_id, ' +
+        '  cr.comment_author_name AS author_name_snapshot, ' +
+        '  COUNT(*) AS total, ' +
+        '  SUM(CASE WHEN cr.status = ? THEN 1 ELSE 0 END) AS pending, ' +
+        '  SUM(CASE WHEN cr.status = ? THEN 1 ELSE 0 END) AS deleted, ' +
+        '  SUM(CASE WHEN cr.status = ? THEN 1 ELSE 0 END) AS ignored, ' +
+        '  MAX(cr.created_at) AS last_at, ' +
+        '  MIN(cr.created_at) AS first_at ' +
+        'FROM comment_reports cr ' +
+        'WHERE cr.comment_author_id IS NOT NULL ' +
+        'GROUP BY cr.comment_author_id ' +
+        'HAVING COUNT(*) >= 1 ' +
+        'ORDER BY total DESC, last_at DESC ' +
+        'LIMIT 100',
+    )
+      .bind('pending', 'deleted', 'ignored')
+      .all();
 
     const list = rows.results || [];
 
     // 以当前用户名覆盖快照，用户改名后仍显示当前名。
     // 无法查到的用户视为已注销，前端渲染为 de-registered。
-    const ids = list.map(function (x) { return x.author_id; }).filter(function (x) { return x != null; });
+    const ids = list
+      .map(function (x) {
+        return x.author_id;
+      })
+      .filter(function (x) {
+        return x != null;
+      });
     const nameMap = {};
     if (ids.length) {
-      const ph = ids.map(function () { return '?'; }).join(',');
+      const ph = ids
+        .map(function () {
+          return '?';
+        })
+        .join(',');
       const uRes = await env.DB.prepare(
-        'SELECT id, username, is_admin, is_owner FROM users WHERE id IN (' + ph + ')'
-      ).bind(...ids).all();
+        'SELECT id, username, is_admin, is_owner FROM users WHERE id IN (' + ph + ')',
+      )
+        .bind(...ids)
+        .all();
       (uRes.results || []).forEach(function (u) {
         nameMap[u.id] = { username: u.username, is_admin: !!u.is_admin, is_owner: !!u.is_owner };
       });
@@ -63,7 +77,7 @@ export async function onRequestGet(context) {
         deletedCount: x.deleted || 0,
         ignored: x.ignored || 0,
         lastAt: x.last_at,
-        firstAt: x.first_at
+        firstAt: x.first_at,
       };
     });
 

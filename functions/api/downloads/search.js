@@ -9,8 +9,10 @@ export async function onRequestGet(context) {
 
   try {
     const rows = await env.DB.prepare(
-      "SELECT id, name, version FROM downloads WHERE name LIKE ? AND parent_id IS NULL AND status = 'approved' LIMIT 10"
-    ).bind('%' + q + '%').all();
+      "SELECT id, name, version FROM downloads WHERE name LIKE ? AND parent_id IS NULL AND status = 'approved' LIMIT 10",
+    )
+      .bind('%' + q + '%')
+      .all();
 
     return json({ results: rows.results || [] });
   } catch (e) {

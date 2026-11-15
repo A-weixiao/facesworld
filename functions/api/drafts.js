@@ -3,12 +3,8 @@
 // 权限：GET 公开；POST 需登录（指定非 main 目标站时需站长）
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
-import {
-  getInstallationToken, getFileMeta, putFile
-} from '../_lib/github.js';
-import {
-  listDrafts, upsertDraft, scheduleDraftsMirror
-} from '../_lib/drafts.js';
+import { getInstallationToken, getFileMeta, putFile } from '../_lib/github.js';
+import { listDrafts, upsertDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
 import { getPage } from '../_lib/pages.js';
 
 const DRAFTS_DIR = 'drafts';
@@ -22,7 +18,7 @@ const VALID_TARGETS = ['main', 'sandbox', 'download', 'admin', 'other'];
 // ============================================================
 
 function escHtml(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
@@ -32,7 +28,7 @@ function escHtml(s) {
 // 仅用于 <page-title> 内部。<title> 标签内不能放 HTML，因此 <title>
 // 使用纯文本转义后的标题。
 function renderFaceInTitle(escapedTitle) {
-  return escapedTitle.replace(/=(\)|\(|\||∫)/g, function(m, sym) {
+  return escapedTitle.replace(/=(\)|\(|\||∫)/g, function (m, sym) {
     if (sym === ')') {
       return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">)</span></span>';
     }
@@ -231,7 +227,7 @@ function buildThemeShowcaseHtml(themeId, meta) {
     '            </div>',
     '',
     '          </div>',
-    '        </div>'
+    '        </div>',
   ].join('\n');
 
   return `<!DOCTYPE html>
@@ -289,9 +285,7 @@ function buildDraftHtml(title, theme) {
   const titleEsc = escHtml(plainTitle);
 
   const themeId = theme ? String(theme).trim() : 'dark';
-  const themeLink = theme
-    ? `  <link rel="stylesheet" href="/css/${themeId}.css">\n`
-    : '';
+  const themeLink = theme ? `  <link rel="stylesheet" href="/css/${themeId}.css">\n` : '';
 
   return `<!DOCTYPE html>
 <html lang="zh-CN" data-theme="${themeId}">
@@ -346,16 +340,27 @@ ${themeLink}  <!-- STYLE_START -->
 // ============================================================
 
 function formatDate(d) {
-  const pad = function(n) { return String(n).padStart(2, '0'); };
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
-         ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  const pad = function (n) {
+    return String(n).padStart(2, '0');
+  };
+  return (
+    d.getFullYear() +
+    '-' +
+    pad(d.getMonth() + 1) +
+    '-' +
+    pad(d.getDate()) +
+    ' ' +
+    pad(d.getHours()) +
+    ':' +
+    pad(d.getMinutes())
+  );
 }
 
 function corsHeaders(env) {
   return {
     'Access-Control-Allow-Origin': env.SANDBOX_ORIGIN || '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type'
+    'Access-Control-Allow-Headers': 'Content-Type',
   };
 }
 
@@ -381,8 +386,8 @@ export async function onRequest(context) {
       const drafts = await listDrafts(env);
       return new Response(JSON.stringify(drafts), {
         headers: Object.assign({}, cors, {
-          'Content-Type': 'application/json; charset=utf-8'
-        })
+          'Content-Type': 'application/json; charset=utf-8',
+        }),
       });
     }
 
@@ -397,7 +402,11 @@ export async function onRequest(context) {
       // ---------- 板式 ----------
       if (type === 'theme') {
         if (!/^[a-z0-9-]+\.css$/.test(fileName)) {
-          return json({ error: '板式文件名必须以 .css 结尾，且只含小写字母、数字、连字符' }, 400, cors);
+          return json(
+            { error: '板式文件名必须以 .css 结尾，且只含小写字母、数字、连字符' },
+            400,
+            cors,
+          );
         }
 
         const themeId = fileName.replace(/\.css$/, '');
@@ -422,21 +431,33 @@ export async function onRequest(context) {
         if (await getFileMeta(token, htmlPath)) {
           return json({ error: '同名预览页已存在' }, 409, cors);
         }
-        const existingDraft = await env.DB.prepare(
-          'SELECT path FROM drafts WHERE path = ?'
-        ).bind(htmlPath).first();
+        const existingDraft = await env.DB.prepare('SELECT path FROM drafts WHERE path = ?')
+          .bind(htmlPath)
+          .first();
         if (existingDraft) {
           return json({ error: '同名板式已在索引中' }, 409, cors);
         }
 
         const meta = { themeImage, themeCategory, themeDesc, themeTitle, themeSubtitle };
 
-        await putFile(token, cssPath, buildThemeCss(themeId, meta),
-          'Add theme css: ' + fileName + ' (by ' + user.username + ')');
-        await putFile(token, htmlPath, buildThemePreviewHtml(themeId, meta),
-          'Add theme preview: ' + fileName + '.html (by ' + user.username + ')');
-        await putFile(token, showcasePath, buildThemeShowcaseHtml(themeId, meta),
-          'Add theme showcase: theme_' + themeId + '.html (by ' + user.username + ')');
+        await putFile(
+          token,
+          cssPath,
+          buildThemeCss(themeId, meta),
+          'Add theme css: ' + fileName + ' (by ' + user.username + ')',
+        );
+        await putFile(
+          token,
+          htmlPath,
+          buildThemePreviewHtml(themeId, meta),
+          'Add theme preview: ' + fileName + '.html (by ' + user.username + ')',
+        );
+        await putFile(
+          token,
+          showcasePath,
+          buildThemeShowcaseHtml(themeId, meta),
+          'Add theme showcase: theme_' + themeId + '.html (by ' + user.username + ')',
+        );
 
         const now = formatDate(new Date());
 
@@ -449,7 +470,7 @@ export async function onRequest(context) {
           date: now,
           status: 'revision',
           author: user.username,
-          authorId: user.id
+          authorId: user.id,
         };
         await upsertDraft(env, entry);
 
@@ -462,20 +483,24 @@ export async function onRequest(context) {
           date: now,
           status: 'revision',
           author: user.username,
-          authorId: user.id
+          authorId: user.id,
         };
         await upsertDraft(env, showcaseEntry);
 
         scheduleDraftsMirror(token, env, context);
 
-        return json({
-          success: true,
-          entry: entry,
-          showcaseEntry: showcaseEntry,
-          cssPath: cssPath,
-          previewPath: htmlPath,
-          showcasePath: showcasePath
-        }, 200, cors);
+        return json(
+          {
+            success: true,
+            entry: entry,
+            showcaseEntry: showcaseEntry,
+            cssPath: cssPath,
+            previewPath: htmlPath,
+            showcasePath: showcasePath,
+          },
+          200,
+          cors,
+        );
       }
 
       // ---------- 页面 ----------
@@ -519,11 +544,13 @@ export async function onRequest(context) {
       }
 
       const draftPath = DRAFTS_DIR + '/' + finalName;
-      const baseName  = finalName.replace(/\.(md|html?)$/i, '');
-      const title     = (body.title || '').trim();
+      const baseName = finalName.replace(/\.(md|html?)$/i, '');
+      const title = (body.title || '').trim();
 
       // 板式名称仅允许小写字母、数字、连字符；空串表示默认板式
-      let theme = String(body.theme || '').trim().toLowerCase();
+      let theme = String(body.theme || '')
+        .trim()
+        .toLowerCase();
       if (theme && !/^[a-z0-9-]+$/.test(theme)) {
         return json({ error: '板式名称不合法' }, 400, cors);
       }
@@ -534,17 +561,21 @@ export async function onRequest(context) {
       if (await getFileMeta(token, draftPath)) {
         return json({ error: '同名草稿已存在' }, 409, cors);
       }
-      const existingDraft = await env.DB.prepare(
-        'SELECT path FROM drafts WHERE path = ?'
-      ).bind(draftPath).first();
+      const existingDraft = await env.DB.prepare('SELECT path FROM drafts WHERE path = ?')
+        .bind(draftPath)
+        .first();
       if (existingDraft) {
         return json({ error: '同名草稿已在索引中' }, 409, cors);
       }
 
       const htmlContent = buildDraftHtml(title || baseName, theme, user.username);
 
-      await putFile(token, draftPath, htmlContent,
-        'Add draft: ' + finalName + ' (by ' + user.username + ')');
+      await putFile(
+        token,
+        draftPath,
+        htmlContent,
+        'Add draft: ' + finalName + ' (by ' + user.username + ')',
+      );
 
       const entry = {
         id: 'draft-' + baseName,
@@ -556,7 +587,7 @@ export async function onRequest(context) {
         author: user.username,
         authorId: user.id,
         theme: theme,
-        target: targetSite
+        target: targetSite,
       };
 
       await upsertDraft(env, entry);
@@ -566,7 +597,6 @@ export async function onRequest(context) {
     }
 
     return json({ error: 'Method not allowed' }, 405, cors);
-
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

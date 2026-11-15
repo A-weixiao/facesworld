@@ -26,14 +26,14 @@ function normalizePath(p) {
   // 兼容可能存在的双重编码或未解码的 %2F
   // 如果包含 %2F 或 %252F，先替换为 /
   s = s.replace(/%2F/gi, '/').replace(/%252F/gi, '/');
-  
+
   // 尝试进行一次 decodeURIComponent，应对特殊字符
   try {
     s = decodeURIComponent(s);
   } catch (e) {
     // 如果解码失败（比如本身就是正常的 % 字符），保留原样
   }
-  
+
   // 统一去除开头所有的斜杠
   return s.replace(/^\/+/, '');
 }
@@ -50,13 +50,13 @@ function extractMentions(text) {
   // 用等长空白替换，以保持 @ 的偏移量不变。
   const lines = src.split('\n');
   const outLines = [];
-  let fence = null;   // null / '`' / '~'
+  let fence = null; // null / '`' / '~'
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const trimmed = line.replace(/^[ \t]+/, '');
 
     if (!fence) {
-      if (/^```/.test(trimmed))      fence = '`';
+      if (/^```/.test(trimmed)) fence = '`';
       else if (/^~~~/.test(trimmed)) fence = '~';
 
       if (fence) {
@@ -75,7 +75,7 @@ function extractMentions(text) {
   }
 
   // 剥离行内代码（仅反引号；~~~ 不用于行内）
-  const stripped = outLines.join('\n').replace(/`[^`\n]*`/g, function(m) {
+  const stripped = outLines.join('\n').replace(/`[^`\n]*`/g, function (m) {
     return ' '.repeat(m.length);
   });
 
@@ -116,13 +116,15 @@ export async function onRequestGet(context) {
 
     const rows = await env.DB.prepare(
       'SELECT c.id, c.parent_id, c.author_id, c.author, c.content, ' +
-      '       c.created_at, c.date_str, c.like_count, ' +
-      '       EXISTS(SELECT 1 FROM forum_likes WHERE comment_id = c.id AND user_id = ?) AS liked_by_me ' +
-      'FROM forum_comments c WHERE c.path = ? ORDER BY c.created_at ASC'
-    ).bind(viewerId, fullPath).all();
+        '       c.created_at, c.date_str, c.like_count, ' +
+        '       EXISTS(SELECT 1 FROM forum_likes WHERE comment_id = c.id AND user_id = ?) AS liked_by_me ' +
+        'FROM forum_comments c WHERE c.path = ? ORDER BY c.created_at ASC',
+    )
+      .bind(viewerId, fullPath)
+      .all();
 
     const list = rows.results || [];
-    const comments = list.map(function(r) {
+    const comments = list.map(function (r) {
       return {
         id: r.id,
         parentId: r.parent_id || null,
@@ -132,7 +134,7 @@ export async function onRequestGet(context) {
         ts: r.created_at,
         date: r.date_str || formatBeijingDate(r.created_at),
         likeCount: Number(r.like_count) || 0,
-        likedByMe: !!r.liked_by_me
+        likedByMe: !!r.liked_by_me,
       };
     });
 
@@ -185,8 +187,10 @@ export async function onRequestPost(context) {
 
       while (cur && depth < MAX_DEPTH) {
         const p = await env.DB.prepare(
-          'SELECT id, parent_id FROM forum_comments WHERE id = ? AND path = ?'
-        ).bind(cur, fullPath).first();
+          'SELECT id, parent_id FROM forum_comments WHERE id = ? AND path = ?',
+        )
+          .bind(cur, fullPath)
+          .first();
         if (!p) return json({ error: '父评论不存在' }, 404);
         cur = p.parent_id;
         depth++;
@@ -206,21 +210,32 @@ export async function onRequestPost(context) {
       ts: now,
       date: formatBeijingDate(),
       likeCount: 0,
-      likedByMe: false
+      likedByMe: false,
     };
 
     const insertResult = await env.DB.prepare(
       'INSERT INTO forum_comments (id, path, parent_id, author_id, author, content, created_at, date_str, like_count) ' +
-      'SELECT ?, ?, ?, ?, ?, ?, ?, ?, 0 ' +
-      'WHERE (SELECT COUNT(*) FROM forum_comments WHERE author_id = ? AND created_at > ?) < 5 ' +
-      'AND (SELECT COUNT(*) FROM forum_comments WHERE author_id = ? AND path = ? AND created_at > ?) < ?'
-    ).bind(
-      comment.id, fullPath, comment.parentId,
-      comment.authorId, comment.author, comment.content,
-      comment.ts, comment.date,
-      user.id, now - RATE_WINDOW_MS,
-      user.id, fullPath, now - RATE_WINDOW_MS, RATE_MAX
-    ).run();
+        'SELECT ?, ?, ?, ?, ?, ?, ?, ?, 0 ' +
+        'WHERE (SELECT COUNT(*) FROM forum_comments WHERE author_id = ? AND created_at > ?) < 5 ' +
+        'AND (SELECT COUNT(*) FROM forum_comments WHERE author_id = ? AND path = ? AND created_at > ?) < ?',
+    )
+      .bind(
+        comment.id,
+        fullPath,
+        comment.parentId,
+        comment.authorId,
+        comment.author,
+        comment.content,
+        comment.ts,
+        comment.date,
+        user.id,
+        now - RATE_WINDOW_MS,
+        user.id,
+        fullPath,
+        now - RATE_WINDOW_MS,
+        RATE_MAX,
+      )
+      .run();
 
     if (!insertResult.meta || insertResult.meta.changes === 0) {
       return json({ error: '发言过快，请稍后再试' }, 429);
@@ -229,27 +244,37 @@ export async function onRequestPost(context) {
     try {
       const mentions = extractMentions(content);
       if (mentions.length) {
-        const placeholders = mentions.map(function() { return '?'; }).join(',');
+        const placeholders = mentions
+          .map(function () {
+            return '?';
+          })
+          .join(',');
         const uStmt = env.DB.prepare(
-          'SELECT id, username, notify_mention FROM users WHERE username IN (' + placeholders + ')'
+          'SELECT id, username, notify_mention FROM users WHERE username IN (' + placeholders + ')',
         );
         const uRes = await uStmt.bind(...mentions).all();
         const users = uRes.results || [];
 
         if (users.length) {
           const forumUrl = '/forum?path=' + encodeURIComponent(fullPath);
-          const preview = content.length > 80
-            ? content.slice(0, 80) + '…'
-            : content;
+          const preview = content.length > 80 ? content.slice(0, 80) + '…' : content;
           const msg = '有人在评论中提到了你：\n\n' + preview + '\n\n查看：' + forumUrl;
 
           for (let i = 0; i < users.length; i++) {
             if (users[i].id === user.id) continue;
             const silent = users[i].notify_mention === 0;
-            context.waitUntil(sendMessage(env, users[i].id, msg, {
-              id: user.id,
-              username: user.username
-            }, silent));
+            context.waitUntil(
+              sendMessage(
+                env,
+                users[i].id,
+                msg,
+                {
+                  id: user.id,
+                  username: user.username,
+                },
+                silent,
+              ),
+            );
           }
         }
       }
@@ -260,33 +285,43 @@ export async function onRequestPost(context) {
     if (parentId) {
       try {
         const parentAuthor = await env.DB.prepare(
-          'SELECT author_id, author FROM forum_comments WHERE id = ? AND path = ?'
-        ).bind(parentId, fullPath).first();
+          'SELECT author_id, author FROM forum_comments WHERE id = ? AND path = ?',
+        )
+          .bind(parentId, fullPath)
+          .first();
 
         if (parentAuthor && parentAuthor.author_id !== user.id) {
           const mentions = extractMentions(content);
           let parentUsername = parentAuthor.author || '';
           try {
-            const pRow = await env.DB.prepare(
-              'SELECT username FROM users WHERE id = ?'
-            ).bind(parentAuthor.author_id).first();
+            const pRow = await env.DB.prepare('SELECT username FROM users WHERE id = ?')
+              .bind(parentAuthor.author_id)
+              .first();
             if (pRow && pRow.username) parentUsername = pRow.username;
           } catch (e) {}
           const alreadyMentioned = parentUsername && mentions.indexOf(parentUsername) !== -1;
 
           if (!alreadyMentioned) {
-            const prefs = await env.DB.prepare(
-              'SELECT notify_reply FROM users WHERE id = ?'
-            ).bind(parentAuthor.author_id).first();
+            const prefs = await env.DB.prepare('SELECT notify_reply FROM users WHERE id = ?')
+              .bind(parentAuthor.author_id)
+              .first();
             const silent = prefs && prefs.notify_reply === 0;
 
             const preview = content.length > 60 ? content.slice(0, 60) + '…' : content;
             const forumUrl = '/forum?path=' + encodeURIComponent(fullPath);
             const msg = '回复了你的评论：\n\n「' + preview + '」\n\n查看：' + forumUrl;
-            context.waitUntil(sendMessage(env, parentAuthor.author_id, msg, {
-              id: user.id,
-              username: user.username
-            }, silent));
+            context.waitUntil(
+              sendMessage(
+                env,
+                parentAuthor.author_id,
+                msg,
+                {
+                  id: user.id,
+                  username: user.username,
+                },
+                silent,
+              ),
+            );
           }
         }
       } catch (e) {
@@ -301,26 +336,40 @@ export async function onRequestPost(context) {
           const mentions = extractMentions(content);
           let authorName = page.author || '';
           try {
-            const aRow = await env.DB.prepare(
-              'SELECT username FROM users WHERE id = ?'
-            ).bind(page.authorId).first();
+            const aRow = await env.DB.prepare('SELECT username FROM users WHERE id = ?')
+              .bind(page.authorId)
+              .first();
             if (aRow && aRow.username) authorName = aRow.username;
           } catch (e) {}
           const alreadyMentioned = authorName && mentions.indexOf(authorName) !== -1;
 
           if (!alreadyMentioned) {
-            const prefs = await env.DB.prepare(
-              'SELECT notify_reply FROM users WHERE id = ?'
-            ).bind(page.authorId).first();
+            const prefs = await env.DB.prepare('SELECT notify_reply FROM users WHERE id = ?')
+              .bind(page.authorId)
+              .first();
             const silent = prefs && prefs.notify_reply === 0;
 
             const preview = content.length > 60 ? content.slice(0, 60) + '…' : content;
             const forumUrl = '/forum?path=' + encodeURIComponent(fullPath);
-            const msg = '评论了你创建的页面「' + (page.title || path) + '」：\n\n「' + preview + '」\n\n查看：' + forumUrl;
-            context.waitUntil(sendMessage(env, page.authorId, msg, {
-              id: user.id,
-              username: user.username
-            }, silent));
+            const msg =
+              '评论了你创建的页面「' +
+              (page.title || path) +
+              '」：\n\n「' +
+              preview +
+              '」\n\n查看：' +
+              forumUrl;
+            context.waitUntil(
+              sendMessage(
+                env,
+                page.authorId,
+                msg,
+                {
+                  id: user.id,
+                  username: user.username,
+                },
+                silent,
+              ),
+            );
           }
         }
       } catch (e) {
@@ -355,14 +404,16 @@ export async function onRequestDelete(context) {
 
   try {
     const comment = await env.DB.prepare(
-      'SELECT author_id FROM forum_comments WHERE id = ? AND path = ?'
-    ).bind(id, fullPath).first();
+      'SELECT author_id FROM forum_comments WHERE id = ? AND path = ?',
+    )
+      .bind(id, fullPath)
+      .first();
 
     if (!comment) return json({ error: '评论不存在' }, 404);
 
-    const caller = await env.DB.prepare(
-      'SELECT is_owner, is_admin FROM users WHERE id = ?'
-    ).bind(user.id).first();
+    const caller = await env.DB.prepare('SELECT is_owner, is_admin FROM users WHERE id = ?')
+      .bind(user.id)
+      .first();
     const isModerator = !!(caller && (caller.is_owner || caller.is_admin));
 
     if (!isModerator && comment.author_id !== user.id) {
@@ -374,41 +425,54 @@ export async function onRequestDelete(context) {
     const limitMax = isModerator ? 30 : 5;
 
     const cntRow = await env.DB.prepare(
-      'SELECT COUNT(*) AS c FROM forum_delete_log WHERE user_id = ? AND deleted_at > ?'
-    ).bind(user.id, now - limitWindow).first();
+      'SELECT COUNT(*) AS c FROM forum_delete_log WHERE user_id = ? AND deleted_at > ?',
+    )
+      .bind(user.id, now - limitWindow)
+      .first();
     const recentDeletes = cntRow ? cntRow.c : 0;
 
     if (recentDeletes >= limitMax) {
-      return json({
-        error: '删除过于频繁，请稍后再试（每分钟最多 ' + limitMax + ' 条）'
-      }, 429);
+      return json(
+        {
+          error: '删除过于频繁，请稍后再试（每分钟最多 ' + limitMax + ' 条）',
+        },
+        429,
+      );
     }
 
     const descRes = await env.DB.prepare(
       'WITH RECURSIVE descendants(id) AS (' +
-      '  SELECT id FROM forum_comments WHERE id = ?' +
-      '  UNION ALL' +
-      '  SELECT c.id FROM forum_comments c' +
-      '  INNER JOIN descendants d ON c.parent_id = d.id' +
-      ') SELECT id FROM descendants'
-    ).bind(id).all();
+        '  SELECT id FROM forum_comments WHERE id = ?' +
+        '  UNION ALL' +
+        '  SELECT c.id FROM forum_comments c' +
+        '  INNER JOIN descendants d ON c.parent_id = d.id' +
+        ') SELECT id FROM descendants',
+    )
+      .bind(id)
+      .all();
 
-    const toDelete = (descRes.results || []).map(function(r) { return r.id; });
+    const toDelete = (descRes.results || []).map(function (r) {
+      return r.id;
+    });
 
-    const placeholders = toDelete.map(function() { return '?'; }).join(',');
+    const placeholders = toDelete
+      .map(function () {
+        return '?';
+      })
+      .join(',');
     await env.DB.batch([
-      env.DB.prepare(
-        'DELETE FROM forum_likes WHERE comment_id IN (' + placeholders + ')'
-      ).bind(...toDelete),
-      env.DB.prepare(
-        'DELETE FROM forum_comments WHERE id IN (' + placeholders + ')'
-      ).bind(...toDelete)
+      env.DB.prepare('DELETE FROM forum_likes WHERE comment_id IN (' + placeholders + ')').bind(
+        ...toDelete,
+      ),
+      env.DB.prepare('DELETE FROM forum_comments WHERE id IN (' + placeholders + ')').bind(
+        ...toDelete,
+      ),
     ]);
 
     try {
-      await env.DB.prepare(
-        'INSERT INTO forum_delete_log (user_id, deleted_at) VALUES (?, ?)'
-      ).bind(user.id, now).run();
+      await env.DB.prepare('INSERT INTO forum_delete_log (user_id, deleted_at) VALUES (?, ?)')
+        .bind(user.id, now)
+        .run();
     } catch (e) {
       console.warn('[forum delete] 记录日志失败:', e.message);
     }

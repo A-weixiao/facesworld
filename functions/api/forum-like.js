@@ -9,7 +9,9 @@ import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 
 function normalizePath(p) {
-  return String(p || '').trim().replace(/^\//, '');
+  return String(p || '')
+    .trim()
+    .replace(/^\//, '');
 }
 function isValidPath(p) {
   return /^[a-z0-9_\-]+\.html?$/.test(p);
@@ -17,8 +19,10 @@ function isValidPath(p) {
 
 async function checkComment(env, fullPath, id) {
   return await env.DB.prepare(
-    'SELECT id, author_id, author, content FROM forum_comments WHERE id = ? AND path = ?'
-  ).bind(id, fullPath).first();
+    'SELECT id, author_id, author, content FROM forum_comments WHERE id = ? AND path = ?',
+  )
+    .bind(id, fullPath)
+    .first();
 }
 
 export async function onRequestPost(context) {
@@ -45,19 +49,17 @@ export async function onRequestPost(context) {
     // 插入、重算、读回三步合并为 batch
     const batchResults = await env.DB.batch([
       env.DB.prepare(
-        'INSERT OR IGNORE INTO forum_likes (comment_id, user_id, created_at) VALUES (?, ?, ?)'
+        'INSERT OR IGNORE INTO forum_likes (comment_id, user_id, created_at) VALUES (?, ?, ?)',
       ).bind(id, user.id, Date.now()),
 
       // 幂等：以 forum_likes 的实际条数重算 like_count
       env.DB.prepare(
         'UPDATE forum_comments SET like_count = (' +
-        '  SELECT COUNT(*) FROM forum_likes WHERE comment_id = ?' +
-        ') WHERE id = ?'
+          '  SELECT COUNT(*) FROM forum_likes WHERE comment_id = ?' +
+          ') WHERE id = ?',
       ).bind(id, id),
 
-      env.DB.prepare(
-        'SELECT like_count FROM forum_comments WHERE id = ?'
-      ).bind(id)
+      env.DB.prepare('SELECT like_count FROM forum_comments WHERE id = ?').bind(id),
     ]);
 
     const row = batchResults[2] && batchResults[2].results && batchResults[2].results[0];
@@ -68,19 +70,27 @@ export async function onRequestPost(context) {
     const inserted = batchResults[0] && batchResults[0].meta && batchResults[0].meta.changes > 0;
     if (inserted && comment.author_id !== user.id) {
       try {
-        const prefs = await env.DB.prepare(
-          'SELECT notify_like FROM users WHERE id = ?'
-        ).bind(comment.author_id).first();
+        const prefs = await env.DB.prepare('SELECT notify_like FROM users WHERE id = ?')
+          .bind(comment.author_id)
+          .first();
         const silent = prefs && prefs.notify_like === 0;
 
         const preview = (comment.content || '').replace(/\s+/g, ' ').trim();
         const previewShort = preview.length > 60 ? preview.slice(0, 60) + '…' : preview;
         const forumUrl = '/forum?path=' + encodeURIComponent(fullPath);
         const msg = '点赞了你的评论：\n\n「' + previewShort + '」\n\n查看：' + forumUrl;
-        context.waitUntil(sendMessage(env, comment.author_id, msg, {
-          id: user.id,
-          username: user.username
-        }, silent));
+        context.waitUntil(
+          sendMessage(
+            env,
+            comment.author_id,
+            msg,
+            {
+              id: user.id,
+              username: user.username,
+            },
+            silent,
+          ),
+        );
       } catch (e) {
         console.warn('[forum-like] 通知失败:', e.message);
       }
@@ -114,19 +124,18 @@ export async function onRequestDelete(context) {
     if (!comment) return json({ error: '评论不存在' }, 404);
 
     const batchResults = await env.DB.batch([
-      env.DB.prepare(
-        'DELETE FROM forum_likes WHERE comment_id = ? AND user_id = ?'
-      ).bind(id, user.id),
+      env.DB.prepare('DELETE FROM forum_likes WHERE comment_id = ? AND user_id = ?').bind(
+        id,
+        user.id,
+      ),
 
       env.DB.prepare(
         'UPDATE forum_comments SET like_count = (' +
-        '  SELECT COUNT(*) FROM forum_likes WHERE comment_id = ?' +
-        ') WHERE id = ?'
+          '  SELECT COUNT(*) FROM forum_likes WHERE comment_id = ?' +
+          ') WHERE id = ?',
       ).bind(id, id),
 
-      env.DB.prepare(
-        'SELECT like_count FROM forum_comments WHERE id = ?'
-      ).bind(id)
+      env.DB.prepare('SELECT like_count FROM forum_comments WHERE id = ?').bind(id),
     ]);
 
     const row = batchResults[2] && batchResults[2].results && batchResults[2].results[0];

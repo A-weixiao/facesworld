@@ -10,8 +10,8 @@
 // token 缓存在模块作用域中，有效期内复用。Worker 实例复用时
 // 可避免每次请求都重新签发。
 
-const OWNER  = 'A-weixiao';
-const REPO   = 'facesworld';
+const OWNER = 'A-weixiao';
+const REPO = 'facesworld';
 const BRANCH = 'main';
 
 // 内容冲突异常。调用方可通过 err.name === 'ConflictError' 识别。
@@ -53,7 +53,7 @@ async function importPrivateKey(pem) {
     bytes.buffer,
     { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
     false,
-    ['sign']
+    ['sign'],
   );
 }
 
@@ -84,11 +84,11 @@ export async function getFileRaw(token, path) {
     'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH,
     {
       headers: {
-        'Authorization': 'token ' + token,
-        'Accept': 'application/vnd.github.v3.raw',
-        'User-Agent': 'facesworld-site'
-      }
-    }
+        Authorization: 'token ' + token,
+        Accept: 'application/vnd.github.v3.raw',
+        'User-Agent': 'facesworld-site',
+      },
+    },
   );
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('读取 ' + path + ' 失败：' + res.status);
@@ -100,11 +100,11 @@ export async function getFileMeta(token, path) {
     'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH,
     {
       headers: {
-        'Authorization': 'token ' + token,
-        'Accept': 'application/vnd.github.v3+json',
-        'User-Agent': 'facesworld-site'
-      }
-    }
+        Authorization: 'token ' + token,
+        Accept: 'application/vnd.github.v3+json',
+        'User-Agent': 'facesworld-site',
+      },
+    },
   );
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('读取 ' + path + ' 元数据失败：' + res.status);
@@ -114,15 +114,14 @@ export async function getFileMeta(token, path) {
 // 返回 Contents API 的数组。目录不存在或 path 指向文件时返回 null。
 export async function listDir(token, path) {
   const res = await fetch(
-    'https://api.github.com/repos/' + OWNER + '/' + REPO +
-      '/contents/' + path + '?ref=' + BRANCH,
+    'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH,
     {
       headers: {
-        'Authorization': 'token ' + token,
-        'Accept': 'application/vnd.github.v3+json',
-        'User-Agent': 'facesworld-site'
-      }
-    }
+        Authorization: 'token ' + token,
+        Accept: 'application/vnd.github.v3+json',
+        'User-Agent': 'facesworld-site',
+      },
+    },
   );
 
   if (res.status === 404) return null;
@@ -137,9 +136,14 @@ export async function listDir(token, path) {
 // 仅当响应体明确提及 sha 相关错误时才视为 ConflictError。
 async function read422Body(res) {
   let bodyText = '';
-  try { bodyText = await res.text(); } catch (e) { bodyText = ''; }
-  const conflict = /sha/i.test(bodyText) &&
-                   /(wasn'?t supplied|is at|does not match|conflict|already exists)/i.test(bodyText);
+  try {
+    bodyText = await res.text();
+  } catch (e) {
+    bodyText = '';
+  }
+  const conflict =
+    /sha/i.test(bodyText) &&
+    /(wasn'?t supplied|is at|does not match|conflict|already exists)/i.test(bodyText);
   return { conflict: conflict, body: bodyText };
 }
 
@@ -147,7 +151,7 @@ export async function putFile(token, path, content, message, sha) {
   const body = {
     message: message,
     content: b64EncodeUnicode(content),
-    branch: BRANCH
+    branch: BRANCH,
   };
   if (sha) body.sha = sha;
 
@@ -156,13 +160,13 @@ export async function putFile(token, path, content, message, sha) {
     {
       method: 'PUT',
       headers: {
-        'Authorization': 'token ' + token,
-        'Accept': 'application/vnd.github.v3+json',
+        Authorization: 'token ' + token,
+        Accept: 'application/vnd.github.v3+json',
         'Content-Type': 'application/json',
-        'User-Agent': 'facesworld-site'
+        'User-Agent': 'facesworld-site',
       },
-      body: JSON.stringify(body)
-    }
+      body: JSON.stringify(body),
+    },
   );
 
   if (res.status === 409) {
@@ -186,13 +190,13 @@ export async function deleteFile(token, path, message, sha) {
     {
       method: 'DELETE',
       headers: {
-        'Authorization': 'token ' + token,
-        'Accept': 'application/vnd.github.v3+json',
+        Authorization: 'token ' + token,
+        Accept: 'application/vnd.github.v3+json',
         'Content-Type': 'application/json',
-        'User-Agent': 'facesworld-site'
+        'User-Agent': 'facesworld-site',
       },
-      body: JSON.stringify({ message: message, sha: sha, branch: BRANCH })
-    }
+      body: JSON.stringify({ message: message, sha: sha, branch: BRANCH }),
+    },
   );
 
   if (res.status === 409) {
@@ -214,7 +218,7 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
   const body = {
     message: message,
     content: base64Content,
-    branch: BRANCH
+    branch: BRANCH,
   };
   if (sha) body.sha = sha;
 
@@ -223,13 +227,13 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
     {
       method: 'PUT',
       headers: {
-        'Authorization': 'token ' + token,
-        'Accept': 'application/vnd.github.v3+json',
+        Authorization: 'token ' + token,
+        Accept: 'application/vnd.github.v3+json',
         'Content-Type': 'application/json',
-        'User-Agent': 'facesworld-site'
+        'User-Agent': 'facesworld-site',
       },
-      body: JSON.stringify(body)
-    }
+      body: JSON.stringify(body),
+    },
   );
 
   if (res.status === 409) {
@@ -272,7 +276,11 @@ export async function safeUpdate(token, path, mutator, message, options) {
     } else {
       let raw = null;
       if (typeof meta.content === 'string' && meta.content.length > 0) {
-        try { raw = b64DecodeUnicode(meta.content); } catch (e) { raw = null; }
+        try {
+          raw = b64DecodeUnicode(meta.content);
+        } catch (e) {
+          raw = null;
+        }
       }
       if (raw === null) {
         raw = await getFileRaw(token, path);
@@ -301,7 +309,7 @@ export async function safeUpdate(token, path, mutator, message, options) {
     } catch (e) {
       if (e.name === 'ConflictError' && attempt < maxRetries - 1) {
         // 随机退避，避免并发冲突持续重试
-        await new Promise(function(r) {
+        await new Promise(function (r) {
           setTimeout(r, 80 + Math.random() * 250);
         });
         continue;
@@ -327,10 +335,10 @@ export async function getInstallationToken(env) {
   const jwt = await createJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY);
   const instRes = await fetch('https://api.github.com/app/installations', {
     headers: {
-      'Authorization': 'Bearer ' + jwt,
-      'Accept': 'application/vnd.github.v3+json',
-      'User-Agent': 'facesworld-site'
-    }
+      Authorization: 'Bearer ' + jwt,
+      Accept: 'application/vnd.github.v3+json',
+      'User-Agent': 'facesworld-site',
+    },
   });
   if (!instRes.ok) {
     const err = new Error('获取 installations 失败：' + instRes.status);
@@ -346,11 +354,11 @@ export async function getInstallationToken(env) {
     {
       method: 'POST',
       headers: {
-        'Authorization': 'Bearer ' + jwt,
-        'Accept': 'application/vnd.github.v3+json',
-        'User-Agent': 'facesworld-site'
-      }
-    }
+        Authorization: 'Bearer ' + jwt,
+        Accept: 'application/vnd.github.v3+json',
+        'User-Agent': 'facesworld-site',
+      },
+    },
   );
   if (!tokenRes.ok) {
     const err = new Error('获取 access token 失败：' + tokenRes.status);
@@ -374,11 +382,11 @@ export async function getFileBinary(token, path) {
     'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH,
     {
       headers: {
-        'Authorization': 'token ' + token,
-        'Accept': 'application/vnd.github.v3.raw',
-        'User-Agent': 'facesworld-site'
-      }
-    }
+        Authorization: 'token ' + token,
+        Accept: 'application/vnd.github.v3.raw',
+        'User-Agent': 'facesworld-site',
+      },
+    },
   );
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('读取二进制 ' + path + ' 失败：' + res.status);
@@ -393,16 +401,24 @@ export async function getFileBinary(token, path) {
 // 返回 [{ sha, message, authorName, committedAt, authorLogin }]
 export async function listCommits(token, path, limit) {
   const n = Math.min(Math.max(limit || 30, 1), 100);
-  const url = 'https://api.github.com/repos/' + OWNER + '/' + REPO +
-    '/commits?path=' + encodeURIComponent(path) +
-    '&sha=' + BRANCH + '&per_page=' + n;
+  const url =
+    'https://api.github.com/repos/' +
+    OWNER +
+    '/' +
+    REPO +
+    '/commits?path=' +
+    encodeURIComponent(path) +
+    '&sha=' +
+    BRANCH +
+    '&per_page=' +
+    n;
 
   const res = await fetch(url, {
     headers: {
-      'Authorization': 'token ' + token,
-      'Accept': 'application/vnd.github.v3+json',
-      'User-Agent': 'facesworld-site'
-    }
+      Authorization: 'token ' + token,
+      Accept: 'application/vnd.github.v3+json',
+      'User-Agent': 'facesworld-site',
+    },
   });
 
   if (res.status === 404) return null;
@@ -414,10 +430,10 @@ export async function listCommits(token, path, limit) {
   return data.map(function (c) {
     return {
       sha: c.sha,
-      message: c.commit && c.commit.message || '',
-      authorName: c.commit && c.commit.author && c.commit.author.name || '',
-      committedAt: c.commit && c.commit.author && c.commit.author.date || '',
-      authorLogin: c.author && c.author.login || null
+      message: (c.commit && c.commit.message) || '',
+      authorName: (c.commit && c.commit.author && c.commit.author.name) || '',
+      committedAt: (c.commit && c.commit.author && c.commit.author.date) || '',
+      authorLogin: (c.author && c.author.login) || null,
     };
   });
 }
@@ -428,15 +444,14 @@ export async function getFileAtRef(token, path, ref) {
     throw new Error('无效的 ref：' + ref);
   }
   const res = await fetch(
-    'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path +
-    '?ref=' + ref,
+    'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + ref,
     {
       headers: {
-        'Authorization': 'token ' + token,
-        'Accept': 'application/vnd.github.v3.raw',
-        'User-Agent': 'facesworld-site'
-      }
-    }
+        Authorization: 'token ' + token,
+        Accept: 'application/vnd.github.v3.raw',
+        'User-Agent': 'facesworld-site',
+      },
+    },
   );
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('读取 ' + path + '@' + ref + ' 失败：' + res.status);
@@ -454,16 +469,22 @@ export async function commitMultipleFiles(token, files, message) {
   // files 格式: [{ path: 'xxx.html', content: '...' }]
 
   // 1. 获取当前 main 分支的最新 commit SHA
-  const refRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/ref/heads/${BRANCH}`, {
-    headers: { 'Authorization': 'token ' + token, 'User-Agent': 'facesworld-site' }
-  });
+  const refRes = await fetch(
+    `https://api.github.com/repos/${OWNER}/${REPO}/git/ref/heads/${BRANCH}`,
+    {
+      headers: { Authorization: 'token ' + token, 'User-Agent': 'facesworld-site' },
+    },
+  );
   const refData = await refRes.json();
   const latestCommitSha = refData.object.sha;
 
   // 2. 获取该 commit 对应的 tree SHA
-  const commitRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/commits/${latestCommitSha}`, {
-    headers: { 'Authorization': 'token ' + token, 'User-Agent': 'facesworld-site' }
-  });
+  const commitRes = await fetch(
+    `https://api.github.com/repos/${OWNER}/${REPO}/git/commits/${latestCommitSha}`,
+    {
+      headers: { Authorization: 'token ' + token, 'User-Agent': 'facesworld-site' },
+    },
+  );
   const commitData = await commitRes.json();
   const baseTreeSha = commitData.tree.sha;
 
@@ -472,8 +493,12 @@ export async function commitMultipleFiles(token, files, message) {
   for (const file of files) {
     const blobRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/blobs`, {
       method: 'POST',
-      headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json', 'User-Agent': 'facesworld-site' },
-      body: JSON.stringify({ content: b64EncodeUnicode(file.content), encoding: 'base64' })
+      headers: {
+        Authorization: 'token ' + token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'facesworld-site',
+      },
+      body: JSON.stringify({ content: b64EncodeUnicode(file.content), encoding: 'base64' }),
     });
     const blobData = await blobRes.json();
     tree.push({ path: file.path, mode: '100644', type: 'blob', sha: blobData.sha });
@@ -482,24 +507,36 @@ export async function commitMultipleFiles(token, files, message) {
   // 4. 创建新的 tree
   const newTreeRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/trees`, {
     method: 'POST',
-    headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json', 'User-Agent': 'facesworld-site' },
-    body: JSON.stringify({ base_tree: baseTreeSha, tree })
+    headers: {
+      Authorization: 'token ' + token,
+      'Content-Type': 'application/json',
+      'User-Agent': 'facesworld-site',
+    },
+    body: JSON.stringify({ base_tree: baseTreeSha, tree }),
   });
   const newTreeData = await newTreeRes.json();
 
   // 5. 创建新的 commit
   const newCommitRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/commits`, {
     method: 'POST',
-    headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json', 'User-Agent': 'facesworld-site' },
-    body: JSON.stringify({ message, tree: newTreeData.sha, parents: [latestCommitSha] })
+    headers: {
+      Authorization: 'token ' + token,
+      'Content-Type': 'application/json',
+      'User-Agent': 'facesworld-site',
+    },
+    body: JSON.stringify({ message, tree: newTreeData.sha, parents: [latestCommitSha] }),
   });
   const newCommitData = await newCommitRes.json();
 
   // 6. 更新分支 ref 指向新 commit
   await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`, {
     method: 'PATCH',
-    headers: { 'Authorization': 'token ' + token, 'Content-Type': 'application/json', 'User-Agent': 'facesworld-site' },
-    body: JSON.stringify({ sha: newCommitData.sha, force: false })
+    headers: {
+      Authorization: 'token ' + token,
+      'Content-Type': 'application/json',
+      'User-Agent': 'facesworld-site',
+    },
+    body: JSON.stringify({ sha: newCommitData.sha, force: false }),
   });
 
   return newCommitData.sha;

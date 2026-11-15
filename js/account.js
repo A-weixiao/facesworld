@@ -9,14 +9,14 @@
   const esc = window.fw.esc;
 
   const header = document.querySelector('.site-header');
-  
+
   let currentUser = null;
   let authMode = 'login';
 
   const accountArea = document.createElement('div');
   accountArea.className = 'account-area';
   accountArea.id = 'accountArea';
-  
+
   // 仅在 .site-header 存在时挂载账号区 UI。不提前 return，
   // 后续的数据拉取仍需执行。
   if (header) {
@@ -72,11 +72,11 @@
     document.body.insertAdjacentHTML('beforeend', modalHTML);
   }
 
-  const authModal  = document.getElementById('authModal');
-  const authTitle  = document.getElementById('authTitle');
-  const authUser   = document.getElementById('authUsername');
-  const authPass   = document.getElementById('authPassword');
-  const authError  = document.getElementById('authError');
+  const authModal = document.getElementById('authModal');
+  const authTitle = document.getElementById('authTitle');
+  const authUser = document.getElementById('authUsername');
+  const authPass = document.getElementById('authPassword');
+  const authError = document.getElementById('authError');
   const authCancel = document.getElementById('authCancel');
   const authEmail = document.getElementById('authEmail');
   const authEmailCode = document.getElementById('authEmailCode');
@@ -100,23 +100,33 @@
       // 沙盒域名下用户主页位于主站，需使用绝对地址。
       // 主站域名由 fw.getDomain('') 提供。
       const isSandbox = location.hostname.indexOf('sandbox.') === 0;
-      const profileUrl = (isSandbox ? window.fw.getDomain('') : '') +
-                         '/users/' + encodeURIComponent(currentUser.username);
+      const profileUrl =
+        (isSandbox ? window.fw.getDomain('') : '') +
+        '/users/' +
+        encodeURIComponent(currentUser.username);
 
       accountArea.innerHTML =
-        '<a href="' + profileUrl + '" ' +
-          'class="acc-user" style="text-decoration:none;color:inherit;">' +
-          avatarHtml +
-          '<span class="acc-name">' + esc(currentUser.username) + '</span>' +
-          '<span class="acc-unread-badge" id="accUnreadBadge" hidden></span>' +
+        '<a href="' +
+        profileUrl +
+        '" ' +
+        'class="acc-user" style="text-decoration:none;color:inherit;">' +
+        avatarHtml +
+        '<span class="acc-name">' +
+        esc(currentUser.username) +
+        '</span>' +
+        '<span class="acc-unread-badge" id="accUnreadBadge" hidden></span>' +
         '</a>';
       refreshUnreadBadge();
     } else {
       accountArea.innerHTML =
         '<button type="button" class="acc-btn" id="accLogin">登录</button>' +
         '<button type="button" class="acc-btn primary" id="accRegister">注册</button>';
-      document.getElementById('accLogin').addEventListener('click', function() { openAuth('login'); });
-      document.getElementById('accRegister').addEventListener('click', function() { openAuth('register'); });
+      document.getElementById('accLogin').addEventListener('click', function () {
+        openAuth('login');
+      });
+      document.getElementById('accRegister').addEventListener('click', function () {
+        openAuth('register');
+      });
     }
     window.dispatchEvent(new CustomEvent('authchange', { detail: { user: currentUser } }));
   }
@@ -126,12 +136,14 @@
   function refreshUnreadBadge() {
     if (!currentUser) return;
     fetch('/api/messages?count=1', { credentials: 'same-origin' })
-      .then(function(r) { return r.ok ? r.json() : null; })
-      .then(function(d) {
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (d) {
         if (!d || typeof d.unread !== 'number') return;
         setUnreadBadge(d.unread);
       })
-      .catch(function() {});
+      .catch(function () {});
   }
 
   function setUnreadBadge(n) {
@@ -155,14 +167,15 @@
     authTitle.textContent = mode === 'login' ? '登录' : '注册';
     authSubmit.textContent = mode === 'login' ? '登录' : '注册';
 
-    document.getElementById('authSwitch').innerHTML = mode === 'login'
-      ? '还没有账号？<a id="authSwitchLink">去注册</a>'
-      : '已有账号？<a id="authSwitchLink">去登录</a>';
-    document.getElementById('authSwitchLink').addEventListener('click', function() {
+    document.getElementById('authSwitch').innerHTML =
+      mode === 'login'
+        ? '还没有账号？<a id="authSwitchLink">去注册</a>'
+        : '已有账号？<a id="authSwitchLink">去登录</a>';
+    document.getElementById('authSwitchLink').addEventListener('click', function () {
       openAuth(mode === 'login' ? 'register' : 'login');
     });
 
-    const agreeRow   = document.getElementById('authAgreeRow');
+    const agreeRow = document.getElementById('authAgreeRow');
     const agreeCheck = document.getElementById('authAgreeCheck');
 
     // 清理上一次的倒计时和错误颜色
@@ -170,7 +183,7 @@
       clearInterval(countdownTimer);
       countdownTimer = null;
     }
-    authError.style.color = ''; 
+    authError.style.color = '';
     authSendCodeBtn.disabled = false;
     authSendCodeBtn.textContent = '获取验证码';
 
@@ -183,14 +196,14 @@
 
     const usernameHint = document.getElementById('authUsernameHint');
     const passwordHint = document.getElementById('authPasswordHint');
-    if (usernameHint) usernameHint.hidden = (mode !== 'register');
-    if (passwordHint) passwordHint.hidden = (mode !== 'register');
+    if (usernameHint) usernameHint.hidden = mode !== 'register';
+    if (passwordHint) passwordHint.hidden = mode !== 'register';
 
     if (mode === 'register') {
       // 显示邮箱和验证码行
       emailRow.style.display = 'flex';
       emailCodeRow.style.display = 'block';
-      
+
       // Turnstile 脚本仅在注册模式下按需加载
       if (!document.getElementById('cf-turnstile-script')) {
         const s = document.createElement('script');
@@ -214,7 +227,9 @@
 
       // 通知 Turnstile 脚本渲染新容器
       if (window.turnstile && typeof window.turnstile.render === 'function') {
-        try { window.turnstile.render(tsRow.querySelector('.cf-turnstile')); } catch (e) {}
+        try {
+          window.turnstile.render(tsRow.querySelector('.cf-turnstile'));
+        } catch (e) {}
       }
 
       agreeRow.hidden = false;
@@ -224,12 +239,12 @@
       // 登录模式下隐藏邮箱和验证码行
       emailRow.style.display = 'none';
       emailCodeRow.style.display = 'none';
-      
+
       agreeRow.hidden = true;
       agreeCheck.checked = false;
       authSubmit.disabled = false;
     }
-    
+
     authError.textContent = '';
     authUser.value = '';
     authPass.value = '';
@@ -250,24 +265,26 @@
 
     agreeCheck.addEventListener('change', updateSubmitState);
 
-    window.onTurnstileSuccess = function(token) {
+    window.onTurnstileSuccess = function (token) {
       window._turnstileToken = token;
       updateSubmitState();
     };
-    window.onTurnstileExpire = function() {
+    window.onTurnstileExpire = function () {
       window._turnstileToken = null;
       updateSubmitState();
     };
-    window.onTurnstileError = function() {
+    window.onTurnstileError = function () {
       window._turnstileToken = null;
       updateSubmitState();
     };
   })();
 
-  function closeAuth() { authModal.hidden = true; }
+  function closeAuth() {
+    authModal.hidden = true;
+  }
 
   authCancel.addEventListener('click', closeAuth);
-  authModal.addEventListener('click', function(e) {
+  authModal.addEventListener('click', function (e) {
     if (e.target === authModal) closeAuth();
   });
 
@@ -276,21 +293,23 @@
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body || {})
-    }).then(function(r) {
-      return r.json().then(function(data) { return { ok: r.ok, data: data }; });
+      body: JSON.stringify(body || {}),
+    }).then(function (r) {
+      return r.json().then(function (data) {
+        return { ok: r.ok, data: data };
+      });
     });
   }
 
   let countdownTimer = null;
 
-  authSendCodeBtn.addEventListener('click', async function() {
+  authSendCodeBtn.addEventListener('click', async function () {
     const email = authEmail.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       authError.textContent = '请输入正确的邮箱地址';
       return;
     }
-    
+
     authSendCodeBtn.disabled = true;
     const oldText = authSendCodeBtn.textContent;
     authSendCodeBtn.textContent = '发送中...';
@@ -328,18 +347,21 @@
     }
   });
 
-  authSubmit.addEventListener('click', function() {
+  authSubmit.addEventListener('click', function () {
     const u = authUser.value.trim();
     const p = authPass.value;
 
     if (authMode === 'login') {
-      if (!u || !p) { authError.textContent = '请填写用户名和密码'; return; }
+      if (!u || !p) {
+        authError.textContent = '请填写用户名和密码';
+        return;
+      }
       authSubmit.disabled = true;
       authSubmit.textContent = '提交中…';
       authError.textContent = '';
 
       apiPost('/api/login', { username: u, password: p })
-        .then(function(res) {
+        .then(function (res) {
           if (res.ok && res.data.user) {
             currentUser = res.data.user;
             renderAccountArea();
@@ -348,8 +370,10 @@
             authError.textContent = (res.data && res.data.error) || '操作失败';
           }
         })
-        .catch(function(e) { authError.textContent = '网络错误：' + e.message; })
-        .finally(function() {
+        .catch(function (e) {
+          authError.textContent = '网络错误：' + e.message;
+        })
+        .finally(function () {
           authSubmit.disabled = false;
           authSubmit.textContent = '登录';
         });
@@ -357,16 +381,52 @@
     }
 
     // 注册
-    if (!u || u.length < 3 || u.length > 20) { authError.textContent = '用户名需 3-20 个字符'; return; }
-    if (!/^[a-zA-Z0-9_]+$/.test(u)) { authError.textContent = '用户名只能包含字母、数字、下划线'; return; }
-    if (/^\d+$/.test(u)) { authError.textContent = '用户名不能全是数字'; return; }
-    if (!p || p.length < 8) { authError.textContent = '密码至少 8 位'; return; }
-    if (!document.getElementById('authAgreeCheck').checked) { authError.textContent = '请先同意用户协议和隐私政策'; return; }
-    if (!window._turnstileToken) { authError.textContent = '请完成人机验证'; return; }
-    if (Date.now() - (window._authOpenedAt || 0) < 1500) { authError.textContent = '操作过快，请稍后再试'; return; }
+    if (!u || u.length < 3 || u.length > 20) {
+      authError.textContent = '用户名需 3-20 个字符';
+      return;
+    }
+    if (!/^[a-zA-Z0-9_]+$/.test(u)) {
+      authError.textContent = '用户名只能包含字母、数字、下划线';
+      return;
+    }
+    if (/^\d+$/.test(u)) {
+      authError.textContent = '用户名不能全是数字';
+      return;
+    }
+    if (!p || p.length < 8) {
+      authError.textContent = '密码至少 8 位';
+      return;
+    }
+
+    // 邮箱与验证码：后端 /api/register 要求两者必填
+    const email = (authEmail.value || '').trim();
+    const emailCode = (authEmailCode.value || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      authError.textContent = '请输入正确的邮箱地址';
+      return;
+    }
+    if (!emailCode) {
+      authError.textContent = '请填写邮箱验证码';
+      return;
+    }
+    if (!document.getElementById('authAgreeCheck').checked) {
+      authError.textContent = '请先同意用户协议和隐私政策';
+      return;
+    }
+    if (!window._turnstileToken) {
+      authError.textContent = '请完成人机验证';
+      return;
+    }
+    if (Date.now() - (window._authOpenedAt || 0) < 1500) {
+      authError.textContent = '操作过快，请稍后再试';
+      return;
+    }
 
     const honeypot = document.getElementById('authHoneypot').value;
-    if (honeypot) { authError.textContent = '注册失败'; return; }
+    if (honeypot) {
+      authError.textContent = '注册失败';
+      return;
+    }
 
     authSubmit.disabled = true;
     authSubmit.textContent = '注册中…';
@@ -378,51 +438,69 @@
       email: email,
       emailCode: emailCode,
       website: honeypot,
-      turnstileToken: window._turnstileToken
+      turnstileToken: window._turnstileToken,
     })
-    .then(function(res) {
-      if (res.ok && res.data.user) {
-        currentUser = res.data.user;
-        renderAccountArea();
-        closeAuth();
-      } else {
-        authError.textContent = (res.data && res.data.error) || '注册失败';
+      .then(function (res) {
+        if (res.ok && res.data.user) {
+          currentUser = res.data.user;
+          renderAccountArea();
+          closeAuth();
+        } else {
+          authError.textContent = (res.data && res.data.error) || '注册失败';
+          authSubmit.disabled = false;
+          authSubmit.textContent = '注册';
+          window._turnstileToken = null;
+          if (window.turnstile) window.turnstile.reset();
+        }
+      })
+      .catch(function (e) {
+        authError.textContent = '网络错误：' + e.message;
         authSubmit.disabled = false;
         authSubmit.textContent = '注册';
-        window._turnstileToken = null;
-        if (window.turnstile) window.turnstile.reset();
-      }
-    })
-    .catch(function(e) {
-      authError.textContent = '网络错误：' + e.message;
-      authSubmit.disabled = false;
-      authSubmit.textContent = '注册';
-    });
+      });
   });
 
   window.fw.openAuth = openAuth;
-  window.fw.getCurrentUser = function() { return currentUser; };
+  window.fw.getCurrentUser = function () {
+    return currentUser;
+  };
 
   // 全局角色缓存。rolesReady 是并行拉取 bootstrap 与 roles 的 Promise。
   window.fw.roles = {
-    activeUserIds: [], activeUsernames: [], usernamesById: {}, avatars: {},
-    owners: [], admins: [], formerOwners: [],
-    avatarsById: {}, ownersById: [], adminsById: [], formerOwnersById: []
+    activeUserIds: [],
+    activeUsernames: [],
+    usernamesById: {},
+    avatars: {},
+    owners: [],
+    admins: [],
+    formerOwners: [],
+    avatarsById: {},
+    ownersById: [],
+    adminsById: [],
+    formerOwnersById: [],
   };
   window.fw.rolesLoaded = false;
   window.fw.rolesLoadFailed = false;
 
   window.fw.rolesReady = Promise.all([
     fetch('/api/bootstrap', { credentials: 'same-origin' })
-      .then(function(r) { return r.json(); })
-      .catch(function() { return { user: null }; }),
+      .then(function (r) {
+        return r.json();
+      })
+      .catch(function () {
+        return { user: null };
+      }),
     fetch('/api/roles', { credentials: 'same-origin' })
-      .then(function(r) { return r.json(); })
-      .catch(function() { return { roles: null }; })
+      .then(function (r) {
+        return r.json();
+      })
+      .catch(function () {
+        return { roles: null };
+      }),
   ])
-    .then(function(results) {
+    .then(function (results) {
       const bootstrapData = results[0] || {};
-      const rolesData     = results[1] || {};
+      const rolesData = results[1] || {};
 
       currentUser = bootstrapData.user || null;
       renderAccountArea();
@@ -432,22 +510,22 @@
         window.fw.rolesLoadFailed = true;
       } else {
         window.fw.roles = {
-          activeUserIds:   r.activeUserIds || [],
+          activeUserIds: r.activeUserIds || [],
           activeUsernames: r.activeUsernames || [],
-          usernamesById:   r.usernamesById || {},
-          avatars:         r.avatars || {},
-          owners:          r.owners || [],
-          admins:          r.admins || [],
-          formerOwners:    r.formerOwners || [],
-          avatarsById:     r.avatarsById || {},
-          ownersById:      r.ownersById || [],
-          adminsById:      r.adminsById || [],
-          formerOwnersById: r.formerOwnersById || []
+          usernamesById: r.usernamesById || {},
+          avatars: r.avatars || {},
+          owners: r.owners || [],
+          admins: r.admins || [],
+          formerOwners: r.formerOwners || [],
+          avatarsById: r.avatarsById || {},
+          ownersById: r.ownersById || [],
+          adminsById: r.adminsById || [],
+          formerOwnersById: r.formerOwnersById || [],
         };
       }
       window.fw.rolesLoaded = true;
     })
-    .catch(function() {
+    .catch(function () {
       currentUser = null;
       renderAccountArea();
       window.fw.rolesLoaded = true;
@@ -458,7 +536,7 @@
   //
   // 记录含 authorId 时查询 activeUserIds，否则查询 activeUsernames
   // （旧数据无 id）。
-  window.fw.authorIsAlive = function(record) {
+  window.fw.authorIsAlive = function (record) {
     if (!record) return false;
     const r = window.fw.roles || { activeUserIds: [], activeUsernames: [] };
     if (record.authorId != null) {
@@ -471,7 +549,7 @@
   };
 
   // 渲染头像。优先以 userId 查询，缺失时回退至用户名。
-  window.fw.renderAvatar = function(name, cssClass, isDeleted, userId) {
+  window.fw.renderAvatar = function (name, cssClass, isDeleted, userId) {
     const r = window.fw.roles || { avatars: {}, avatarsById: {} };
 
     if (isDeleted) {
@@ -496,15 +574,27 @@
     for (let i = 0; i < safeName.length; i++) {
       hue = (hue * 31 + safeName.charCodeAt(i)) % 360;
     }
-    return '<div class="' + cssClass + '" style="background:hsl(' + hue + ',55%,38%)">' + esc(initial) + '</div>';
+    return (
+      '<div class="' +
+      cssClass +
+      '" style="background:hsl(' +
+      hue +
+      ',55%,38%)">' +
+      esc(initial) +
+      '</div>'
+    );
   };
 
   // 渲染用户名与角色标签。存在 userId 时优先以 id 匹配，避免同名误伤。
-  window.fw.displayName = function(name, userId) {
+  window.fw.displayName = function (name, userId) {
     if (!name) return '';
     const r = window.fw.roles || {
-      owners: [], admins: [], formerOwners: [],
-      ownersById: [], adminsById: [], formerOwnersById: []
+      owners: [],
+      admins: [],
+      formerOwners: [],
+      ownersById: [],
+      adminsById: [],
+      formerOwnersById: [],
     };
 
     let tag = '';
@@ -533,7 +623,7 @@
   // 取当前用户名（纯文本，用于拼接链接）
   //
   // 存在 id 且可查询时返回当前名，否则返回 fallback（快照名）。
-  window.fw.liveUsername = function(userId, fallbackName) {
+  window.fw.liveUsername = function (userId, fallbackName) {
     if (userId == null) return fallbackName || '';
     const r = window.fw.roles || {};
     const m = r.usernamesById || {};
@@ -547,7 +637,7 @@
   //   有 id 且可查到   当前名 + 角色标签
   //   有 id 但查不到   视为已注销，以 fallbackName 快照显示，附 de-registered 样式
   //   无 id            回退至 fallbackName（旧数据）
-  window.fw.displayNameById = function(userId, fallbackName) {
+  window.fw.displayNameById = function (userId, fallbackName) {
     if (userId == null) {
       return fallbackName ? esc(fallbackName) : '';
     }

@@ -53,7 +53,9 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const rawPath = String(body.path || '').trim().replace(/^\//, '');
+  const rawPath = String(body.path || '')
+    .trim()
+    .replace(/^\//, '');
 
   // 普通草稿改标签走草稿分支。板式草稿不在此列。
   if (/^drafts\/[a-z0-9-]+\.html$/i.test(rawPath)) {
@@ -66,10 +68,18 @@ export async function onRequestPost(context) {
   }
 
   const addTags = Array.isArray(body.addTags)
-    ? body.addTags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+    ? body.addTags
+        .map(function (t) {
+          return String(t || '').trim();
+        })
+        .filter(Boolean)
     : [];
   const removeTags = Array.isArray(body.removeTags)
-    ? body.removeTags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+    ? body.removeTags
+        .map(function (t) {
+          return String(t || '').trim();
+        })
+        .filter(Boolean)
     : [];
 
   if (!addTags.length && !removeTags.length) {
@@ -82,7 +92,10 @@ export async function onRequestPost(context) {
       return json({ error: '标签「' + t + '」超过 ' + MAX_TAG_LENGTH + ' 个字' }, 400);
     }
     if (!TAG_CHAR_RE.test(t)) {
-      return json({ error: '标签「' + t + '」包含不允许的字符。只支持中文、字母、数字、下划线、连字符' }, 400);
+      return json(
+        { error: '标签「' + t + '」包含不允许的字符。只支持中文、字母、数字、下划线、连字符' },
+        400,
+      );
     }
     if (isReservedTag(t)) {
       return json({ error: '标签「' + t + '」包含保留字样，不能添加' }, 400);
@@ -104,7 +117,9 @@ export async function onRequestPost(context) {
 
     const currentTags = Array.isArray(page.tags) ? page.tags.slice() : [];
     const currentSet = {};
-    currentTags.forEach(function (t) { currentSet[t] = 1; });
+    currentTags.forEach(function (t) {
+      currentSet[t] = 1;
+    });
 
     const removed = [];
     removeTags.forEach(function (t) {
@@ -121,27 +136,29 @@ export async function onRequestPost(context) {
       const t = addTags[i];
       if (currentSet[t]) continue;
 
-      const exist = await env.DB.prepare(
-        "SELECT 1 FROM pages WHERE tags LIKE ? LIMIT 1"
-      ).bind('%"' + t + '"%').first();
+      const exist = await env.DB.prepare('SELECT 1 FROM pages WHERE tags LIKE ? LIMIT 1')
+        .bind('%"' + t + '"%')
+        .first();
 
       if (exist) {
         appliedAdds.push(t);
         currentSet[t] = 1;
       } else {
         const dup = await env.DB.prepare(
-          "SELECT id FROM tag_reviews WHERE page_path = ? AND tag = ? AND status = 'pending'"
-        ).bind('/' + pagePath, t).first();
+          "SELECT id FROM tag_reviews WHERE page_path = ? AND tag = ? AND status = 'pending'",
+        )
+          .bind('/' + pagePath, t)
+          .first();
         if (dup) continue;
 
         // AI 同义词检测
         let similarTag = null;
         try {
           const existTagsRes = await env.DB.prepare(
-            "SELECT DISTINCT tag FROM tag_reviews WHERE status = 'approved' LIMIT 50"
+            "SELECT DISTINCT tag FROM tag_reviews WHERE status = 'approved' LIMIT 50",
           ).all();
-          const existTags = (existTagsRes.results || []).map(r => r.tag);
-          
+          const existTags = (existTagsRes.results || []).map((r) => r.tag);
+
           if (existTags.length > 0) {
             const prompt = `You are a wiki tag moderator. A user is trying to add a new tag: "${t}".\nHere is a list of existing tags: ${existTags.join(', ')}.\nIs "${t}" a synonym or highly similar to any existing tag? If yes, reply with the existing tag ONLY. If no, reply with "NONE".`;
             const aiRes = await env.AI.run('@cf/meta/llama-3-8b-instruct', { prompt: prompt });
@@ -155,7 +172,12 @@ export async function onRequestPost(context) {
         }
 
         if (similarTag) {
-           return json({ error: `标签「${t}」与已有标签「${similarTag}」高度相似，系统已自动拦截。请直接使用「${similarTag}」。` }, 400);
+          return json(
+            {
+              error: `标签「${t}」与已有标签「${similarTag}」高度相似，系统已自动拦截。请直接使用「${similarTag}」。`,
+            },
+            400,
+          );
         }
 
         pendingAdds.push(t);
@@ -179,9 +201,11 @@ export async function onRequestPost(context) {
       const t = pendingAdds[i];
       const id = genId();
       await env.DB.prepare(
-        "INSERT INTO tag_reviews (id, page_path, tag, author_id, author_name, status, created_at) " +
-        "VALUES (?, ?, ?, ?, ?, 'pending', ?)"
-      ).bind(id, '/' + pagePath, t, user.id, user.username, Date.now()).run();
+        'INSERT INTO tag_reviews (id, page_path, tag, author_id, author_name, status, created_at) ' +
+          "VALUES (?, ?, ?, ?, ?, 'pending', ?)",
+      )
+        .bind(id, '/' + pagePath, t, user.id, user.username, Date.now())
+        .run();
     }
 
     if (pendingAdds.length) {
@@ -190,11 +214,19 @@ export async function onRequestPost(context) {
 
         const origin = new URL(request.url).origin;
         const reviewUrl = origin + '/review';
-        const msg = '有新的标签待审核：\n\n' +
-          '页面：' + pagePath + '\n' +
-          '标签：' + pendingAdds.join('、') + '\n' +
-          '申请者：' + user.username + '\n' +
-          '审核链接：' + reviewUrl;
+        const msg =
+          '有新的标签待审核：\n\n' +
+          '页面：' +
+          pagePath +
+          '\n' +
+          '标签：' +
+          pendingAdds.join('、') +
+          '\n' +
+          '申请者：' +
+          user.username +
+          '\n' +
+          '审核链接：' +
+          reviewUrl;
 
         for (let i = 0; i < reviewers.length; i++) {
           context.waitUntil(sendMessage(env, reviewers[i].id, msg, null));
@@ -209,9 +241,8 @@ export async function onRequestPost(context) {
       tags: newTags,
       applied: appliedAdds,
       pending: pendingAdds,
-      removed: removed
+      removed: removed,
     });
-
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }
@@ -231,10 +262,18 @@ async function handleDraftTags(context, user, draftPath, body) {
     }
 
     const addTags = Array.isArray(body.addTags)
-      ? body.addTags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+      ? body.addTags
+          .map(function (t) {
+            return String(t || '').trim();
+          })
+          .filter(Boolean)
       : [];
     const removeTags = Array.isArray(body.removeTags)
-      ? body.removeTags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+      ? body.removeTags
+          .map(function (t) {
+            return String(t || '').trim();
+          })
+          .filter(Boolean)
       : [];
 
     if (!addTags.length && !removeTags.length) {
@@ -256,7 +295,9 @@ async function handleDraftTags(context, user, draftPath, body) {
 
     const currentTags = Array.isArray(record.tags) ? record.tags.slice() : [];
     const currentSet = {};
-    currentTags.forEach(function (t) { currentSet[t] = 1; });
+    currentTags.forEach(function (t) {
+      currentSet[t] = 1;
+    });
 
     const removed = [];
     removeTags.forEach(function (t) {
@@ -284,7 +325,7 @@ async function handleDraftTags(context, user, draftPath, body) {
       tags: newTags,
       applied: added,
       pending: [],
-      removed: removed
+      removed: removed,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

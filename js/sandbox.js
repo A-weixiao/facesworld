@@ -11,20 +11,20 @@
 //
 // 新建表单的交互逻辑在 js/sandbox-home.js 中。
 
-(function() {
+(function () {
   'use strict';
 
   const listEl = document.getElementById('sbList');
-  if (!listEl) return;   // 防止误引至其他页面
+  if (!listEl) return; // 防止误引至其他页面
 
   const fw = window.fw || {};
   const esc = fw.esc;
-  const statsEl     = document.getElementById('sbStats');
+  const statsEl = document.getElementById('sbStats');
   const searchInput = document.getElementById('sbSearch');
 
   // 目标站下拉仅站长可见。未加载到当前用户时保持隐藏。
   const targetSelect = document.getElementById('sbTarget');
-  const targetRow    = document.getElementById('sbTargetRow');
+  const targetRow = document.getElementById('sbTargetRow');
 
   function initTargetSelect() {
     if (!targetSelect || !targetRow) return;
@@ -39,9 +39,9 @@
   window.addEventListener('authchange', initTargetSelect);
 
   const STATUS_LABEL = {
-    pending:  '待审',
+    pending: '待审',
     revision: '修改中',
-    ready:    '可上线'
+    ready: '可上线',
   };
 
   function api(path, opts) {
@@ -51,7 +51,7 @@
   }
 
   // 事件委托。提交审核与删除按钮优先处理，整卡点击打开草稿。
-  listEl.addEventListener('click', function(e) {
+  listEl.addEventListener('click', function (e) {
     const publishBtn = e.target && e.target.closest && e.target.closest('.sb-publish-btn');
     if (publishBtn) {
       e.stopPropagation();
@@ -78,7 +78,7 @@
     try {
       const res = await window.fw.fetchWithFallback('/api/drafts', '/json/drafts.json');
       if (!res.ok || !Array.isArray(res.data)) throw new Error('返回格式错误');
-      
+
       window._sbAllDrafts = res.data;
       render(res.data);
     } catch (e) {
@@ -97,11 +97,14 @@
   async function onPublishClick(btn) {
     const path = btn.getAttribute('data-path');
     if (!path) return;
-    if (!await fw.ui.confirm(
-      '上线后草稿文件将移动到站点根目录，并出现在主站导航中。\n\n' +
-      '注意：上线后无法通过沙盒站撤回，需要手动操作 GitHub。',
-      { title: '提交审核', type: 'warn' }
-    )) return;
+    if (
+      !(await fw.ui.confirm(
+        '上线后草稿文件将移动到站点根目录，并出现在主站导航中。\n\n' +
+          '注意：上线后无法通过沙盒站撤回，需要手动操作 GitHub。',
+        { title: '提交审核', type: 'warn' },
+      ))
+    )
+      return;
 
     btn.disabled = true;
     btn.textContent = '提交中…';
@@ -110,14 +113,16 @@
       const r = await api('/api/submit-review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: path })
+        body: JSON.stringify({ path: path }),
       });
       const data = await r.json();
 
       if (r.ok) {
         await fw.ui.alert(
-          '已提交：' + data.path + '\n\nCloudflare Pages 正在重新部署，约 1 分钟后访问主站即可看到。',
-          { type: 'success' }
+          '已提交：' +
+            data.path +
+            '\n\nCloudflare Pages 正在重新部署，约 1 分钟后访问主站即可看到。',
+          { type: 'success' },
         );
         loadDrafts();
         return;
@@ -143,10 +148,12 @@
     if (!path) return;
 
     const ok = await fw.ui.confirm(
-      '确定删除草稿《' + title + '》？\n\n' +
-      '草稿文件会被永久删除，无法恢复。\n\n' +
-      '如果该草稿有对应的审核记录，也会一并清除。',
-      { title: '删除草稿', type: 'danger', okLabel: '删除' }
+      '确定删除草稿《' +
+        title +
+        '》？\n\n' +
+        '草稿文件会被永久删除，无法恢复。\n\n' +
+        '如果该草稿有对应的审核记录，也会一并清除。',
+      { title: '删除草稿', type: 'danger', okLabel: '删除' },
     );
     if (!ok) return;
 
@@ -157,7 +164,7 @@
       const r = await api('/api/delete-page', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: path })
+        body: JSON.stringify({ path: path }),
       });
       const data = await r.json();
 
@@ -184,16 +191,18 @@
   // 删除按钮仅作者本人可见。
 
   function render(drafts) {
-    const kw = (searchInput && searchInput.value || '').trim().toLowerCase();
+    const kw = ((searchInput && searchInput.value) || '').trim().toLowerCase();
     let filtered = drafts;
     if (kw) {
-      filtered = drafts.filter(function(d) {
+      filtered = drafts.filter(function (d) {
         const hay = [
           d.title || '',
           d.path || '',
           d.author || '',
-          (Array.isArray(d.tags) ? d.tags.join(' ') : '')
-        ].join(' ').toLowerCase();
+          Array.isArray(d.tags) ? d.tags.join(' ') : '',
+        ]
+          .join(' ')
+          .toLowerCase();
         return hay.indexOf(kw) !== -1;
       });
     }
@@ -202,13 +211,11 @@
       statsEl.textContent = kw
         ? '匹配 ' + filtered.length + ' / ' + drafts.length + ' 个草稿'
         : '共 0 个草稿';
-      listEl.innerHTML = '<div class="sb-empty">' +
-        (kw ? '没有匹配的草稿' : '暂无草稿') +
-        '</div>';
+      listEl.innerHTML = '<div class="sb-empty">' + (kw ? '没有匹配的草稿' : '暂无草稿') + '</div>';
       return;
     }
 
-    filtered.sort(function(a, b) {
+    filtered.sort(function (a, b) {
       return (b.date || '').localeCompare(a.date || '');
     });
 
@@ -216,67 +223,99 @@
       ? '匹配 ' + filtered.length + ' / ' + drafts.length + ' 个草稿'
       : '共 ' + drafts.length + ' 个草稿';
 
-    listEl.innerHTML = filtered.map(function(d) {
-      const sk = d.status || 'pending';
-      const metaLines = [
-        '<div class="sb-meta-line"><span class="sb-badge ' + esc(sk) + '">' +
-          esc(STATUS_LABEL[sk] || sk) + '</span></div>'
-      ];
-      if (d.author) {
-        const authorHtml = (typeof window.fw.displayNameById === 'function')
-          ? window.fw.displayNameById(d.authorId, d.author)
-          : window.fw.displayName(d.author, d.authorId);
-        metaLines.push('<div class="sb-meta-line">by ' + authorHtml + '</div>');
-      }
-      if (d.date) {
-        metaLines.push('<div class="sb-meta-line">' + esc(d.date) + '</div>');
-      }
+    listEl.innerHTML = filtered
+      .map(function (d) {
+        const sk = d.status || 'pending';
+        const metaLines = [
+          '<div class="sb-meta-line"><span class="sb-badge ' +
+            esc(sk) +
+            '">' +
+            esc(STATUS_LABEL[sk] || sk) +
+            '</span></div>',
+        ];
+        if (d.author) {
+          const authorHtml =
+            typeof window.fw.displayNameById === 'function'
+              ? window.fw.displayNameById(d.authorId, d.author)
+              : window.fw.displayName(d.author, d.authorId);
+          metaLines.push('<div class="sb-meta-line">by ' + authorHtml + '</div>');
+        }
+        if (d.date) {
+          metaLines.push('<div class="sb-meta-line">' + esc(d.date) + '</div>');
+        }
 
-      const tagsHtml = (d.tags && d.tags.length)
-        ? '<div class="sb-tags">' +
-            d.tags.map(function(t) { return '<span>' + esc(t) + '</span>'; }).join('') +
+        const tagsHtml =
+          d.tags && d.tags.length
+            ? '<div class="sb-tags">' +
+              d.tags
+                .map(function (t) {
+                  return '<span>' + esc(t) + '</span>';
+                })
+                .join('') +
+              '</div>'
+            : '';
+
+        const draftUrl = '/' + String(d.path).replace(/^\//, '');
+
+        const cu = fw.getCurrentUser && fw.getCurrentUser();
+        const canPublish = cu && d.authorId === cu.id;
+
+        let publishBtn = '';
+        if (canPublish && d.status !== 'ready') {
+          publishBtn =
+            '<button type="button" class="sb-publish-btn" data-path="' +
+            esc(d.path) +
+            '">提交审核</button>';
+        } else if (d.status === 'ready') {
+          publishBtn = '<span class="sb-published-tag">已上线</span>';
+        }
+
+        let deleteBtn = '';
+        if (canPublish) {
+          deleteBtn =
+            '<button type="button" class="sb-delete-btn" data-path="' +
+            esc(d.path) +
+            '" data-title="' +
+            esc(fw.util.stripHtmlStrict(d.title)) +
+            '" title="删除草稿">删除</button>';
+        }
+
+        return (
+          '<div class="sb-card" data-url="' +
+          esc(draftUrl) +
+          '">' +
+          '<div class="sb-title">' +
+          window.fw.renderFaceInTitle(fw.util.stripHtmlStrict(d.title)) +
+          '</div>' +
+          '<div class="sb-meta">' +
+          metaLines.join('') +
+          '</div>' +
+          '<div class="sb-tags-wrap">' +
+          tagsHtml +
+          '</div>' +
+          '<div class="sb-actions-wrap">' +
+          publishBtn +
+          deleteBtn +
+          '</div>' +
           '</div>'
-        : '';
-
-      const draftUrl = '/' + String(d.path).replace(/^\//, '');
-
-      const cu = fw.getCurrentUser && fw.getCurrentUser();
-      const canPublish = cu && d.authorId === cu.id;
-
-      let publishBtn = '';
-      if (canPublish && d.status !== 'ready') {
-        publishBtn = '<button type="button" class="sb-publish-btn" data-path="' + esc(d.path) + '">提交审核</button>';
-      } else if (d.status === 'ready') {
-        publishBtn = '<span class="sb-published-tag">已上线</span>';
-      }
-
-      let deleteBtn = '';
-      if (canPublish) {
-        deleteBtn = '<button type="button" class="sb-delete-btn" data-path="' + esc(d.path) + '" data-title="' + esc(fw.util.stripHtmlStrict(d.title)) + '" title="删除草稿">删除</button>';
-      }
-
-      return '<div class="sb-card" data-url="' + esc(draftUrl) + '">' +
-        '<div class="sb-title">' + window.fw.renderFaceInTitle(fw.util.stripHtmlStrict(d.title)) + '</div>' +
-        '<div class="sb-meta">' + metaLines.join('') + '</div>' +
-        '<div class="sb-tags-wrap">' + tagsHtml + '</div>' +
-        '<div class="sb-actions-wrap">' + publishBtn + deleteBtn + '</div>' +
-      '</div>';
-    }).join('');
+        );
+      })
+      .join('');
   }
 
   // 搜索防抖 200ms
   if (searchInput) {
     let searchTimer = null;
-    searchInput.addEventListener('input', function() {
+    searchInput.addEventListener('input', function () {
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(function() {
+      searchTimer = setTimeout(function () {
         if (window._sbAllDrafts) render(window._sbAllDrafts);
       }, 200);
     });
   }
 
   // 登录 / 登出后重载列表
-  window.addEventListener('authchange', function() {
+  window.addEventListener('authchange', function () {
     loadDrafts();
   });
 

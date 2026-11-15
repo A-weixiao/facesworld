@@ -11,9 +11,7 @@
 //   old-old-xxx.html    → old-old-old-xxx.html
 //   xxx.html            → old-xxx.html
 
-import {
-  getFileMeta, getFileRaw, putFile, deleteFile
-} from './github.js';
+import { getFileMeta, getFileRaw, putFile, deleteFile } from './github.js';
 
 const MAX_CASCADE = 20;
 
@@ -75,7 +73,7 @@ export async function renamePageInD1(env, from, to) {
   await env.DB.batch([
     env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(toFull, fromFull),
     env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?').bind(toFull, fromFull),
-    env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(toFull, fromFull)
+    env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(toFull, fromFull),
   ]);
 }
 

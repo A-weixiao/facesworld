@@ -1,17 +1,17 @@
 // functions/_lib/sync-backlinks.js
-import { 
-  getFileRaw, putFile,commitMultipleFiles
-} from './github.js';
+import { getFileRaw, putFile, commitMultipleFiles } from './github.js';
 
 // 辅助函数：将路径去掉开头的斜杠和扩展名
 function normalize(p) {
-  return String(p || '').replace(/^\//, '').replace(/\.(html?|md)$/i, '');
+  return String(p || '')
+    .replace(/^\//, '')
+    .replace(/\.(html?|md)$/i, '');
 }
 
 export async function syncBacklinksAfterMove(token, _env, oldPath, newPath) {
   const raw = await getFileRaw(token, 'json/backlinks.json');
   if (!raw) return { count: 0 };
-  
+
   let backlinksData;
   try {
     backlinksData = JSON.parse(raw);
@@ -21,15 +21,24 @@ export async function syncBacklinksAfterMove(token, _env, oldPath, newPath) {
 
   const oldFullTarget = '/' + oldPath.replace(/^\//, '');
   const references = backlinksData[oldFullTarget] || [];
-  
+
   if (references.length === 0) return { count: 0 };
 
   const oldBase = normalize(oldPath);
   const newBase = normalize(newPath);
-  
-  const regexMDDouble = new RegExp(`\\[\\[${oldBase.replace(/[/\\^$*+?.()|[\]{}]/g, '\\$&')}(\\|[^\\]]+)?\\]\\]`, 'g');
-  const regexMDLink   = new RegExp(`\\]\\(\\/${oldBase.replace(/[/\\^$*+?.()|[\]{}]/g, '\\$&')}(?:\\.html?)?\\)`, 'g');
-  const regexHTMLLink = new RegExp(`(["'])\\/${oldBase.replace(/[/\\^\\$*+?.()|[\]{}]/g, '\\$&')}(?:\\.html?)?(["'])`, 'g');
+
+  const regexMDDouble = new RegExp(
+    `\\[\\[${oldBase.replace(/[/\\^$*+?.()|[\]{}]/g, '\\$&')}(\\|[^\\]]+)?\\]\\]`,
+    'g',
+  );
+  const regexMDLink = new RegExp(
+    `\\]\\(\\/${oldBase.replace(/[/\\^$*+?.()|[\]{}]/g, '\\$&')}(?:\\.html?)?\\)`,
+    'g',
+  );
+  const regexHTMLLink = new RegExp(
+    `(["'])\\/${oldBase.replace(/[/\\^\\$*+?.()|[\]{}]/g, '\\$&')}(?:\\.html?)?(["'])`,
+    'g',
+  );
 
   // 用来收集所有需要提交的文件
   const filesToCommit = [];
@@ -58,9 +67,9 @@ export async function syncBacklinksAfterMove(token, _env, oldPath, newPath) {
   });
 
   const results = await Promise.all(fetchPromises);
-  
+
   // 过滤掉 null（未修改或读取失败的）
-  results.forEach(res => {
+  results.forEach((res) => {
     if (res) filesToCommit.push(res);
   });
 
@@ -71,11 +80,13 @@ export async function syncBacklinksAfterMove(token, _env, oldPath, newPath) {
   // 2. 批量原子提交（只产生一个 commit）
   try {
     const commitSha = await commitMultipleFiles(
-      token, 
-      filesToCommit, 
-      `Auto-fix links: ${oldBase} → ${newBase} (${filesToCommit.length} files)`
+      token,
+      filesToCommit,
+      `Auto-fix links: ${oldBase} → ${newBase} (${filesToCommit.length} files)`,
     );
-    console.log(`[sync-backlinks] 成功批量修复 ${filesToCommit.length} 个文件，Commit SHA: ${commitSha}`);
+    console.log(
+      `[sync-backlinks] 成功批量修复 ${filesToCommit.length} 个文件，Commit SHA: ${commitSha}`,
+    );
     return { count: filesToCommit.length };
   } catch (e) {
     console.error(`[sync-backlinks] 批量提交失败:`, e.message);

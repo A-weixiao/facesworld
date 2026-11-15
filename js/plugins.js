@@ -11,10 +11,10 @@
   }
 
   fetch('/api/downloads/active', { credentials: 'same-origin' })
-    .then(r => r.json())
-    .then(data => {
+    .then((r) => r.json())
+    .then((data) => {
       if (!data || !Array.isArray(data.plugins)) return;
-      data.plugins.forEach(p => {
+      data.plugins.forEach((p) => {
         if (!p.main_file_url) return;
         // 目前仅支持 CSS 注入
         if (p.main_file_url.endsWith('.css')) {

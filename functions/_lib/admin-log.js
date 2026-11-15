@@ -17,7 +17,7 @@
 export async function logAction(env, actor, entry) {
   if (!env || !env.DB || !actor || !actor.id) return;
 
-  const action = String(entry && entry.action || '').trim();
+  const action = String((entry && entry.action) || '').trim();
   if (!action) return;
 
   const targetType = entry.targetType ? String(entry.targetType) : null;
@@ -28,9 +28,10 @@ export async function logAction(env, actor, entry) {
   let details = null;
   if (entry.details != null) {
     try {
-      details = typeof entry.details === 'string'
-        ? entry.details.slice(0, 2000)
-        : JSON.stringify(entry.details).slice(0, 2000);
+      details =
+        typeof entry.details === 'string'
+          ? entry.details.slice(0, 2000)
+          : JSON.stringify(entry.details).slice(0, 2000);
     } catch (e) {
       details = null;
     }
@@ -39,18 +40,20 @@ export async function logAction(env, actor, entry) {
   try {
     await env.DB.prepare(
       'INSERT INTO admin_logs ' +
-      '(actor_id, actor_name, action, target_type, target_id, target_name, details, created_at) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind(
-      actor.id,
-      actor.username || '',
-      action,
-      targetType,
-      targetId,
-      targetName,
-      details,
-      Date.now()
-    ).run();
+        '(actor_id, actor_name, action, target_type, target_id, target_name, details, created_at) ' +
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+      .bind(
+        actor.id,
+        actor.username || '',
+        action,
+        targetType,
+        targetId,
+        targetName,
+        details,
+        Date.now(),
+      )
+      .run();
   } catch (e) {
     console.warn('[admin-log] 写入失败:', e.message);
   }

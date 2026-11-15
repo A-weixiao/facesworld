@@ -11,8 +11,10 @@ export async function onRequestGet(context) {
 
   try {
     const record = await env.DB.prepare(
-      "SELECT main_file_url, source_code_url FROM downloads WHERE id = ? AND status = 'approved'"
-    ).bind(id).first();
+      "SELECT main_file_url, source_code_url FROM downloads WHERE id = ? AND status = 'approved'",
+    )
+      .bind(id)
+      .first();
 
     if (!record) return json({ error: '资源不存在或未通过审核' }, 404);
 
@@ -21,7 +23,9 @@ export async function onRequestGet(context) {
 
     // 异步增加下载次数，不阻塞重定向
     context.waitUntil(
-      env.DB.prepare('UPDATE downloads SET download_count = download_count + 1 WHERE id = ?').bind(id).run()
+      env.DB.prepare('UPDATE downloads SET download_count = download_count + 1 WHERE id = ?')
+        .bind(id)
+        .run(),
     );
 
     // 如果是站内本地文件（以 / 开头），拼上 origin；如果是外链则直接使用

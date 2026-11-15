@@ -16,14 +16,14 @@
   if (!mainNav) return;
 
   const sanitizeHtml = window.fw.sanitizeHtml;
-  const escapeAttr   = window.fw.escapeAttr;
+  const escapeAttr = window.fw.escapeAttr;
 
   const pages = {
-    explore:  document.getElementById('page-explore'),
-    world:    document.getElementById('page-world'),
-    things:   document.getElementById('page-things'),
-    story:    document.getElementById('page-story'),
-    archives: document.getElementById('page-archives')
+    explore: document.getElementById('page-explore'),
+    world: document.getElementById('page-world'),
+    things: document.getElementById('page-things'),
+    story: document.getElementById('page-story'),
+    archives: document.getElementById('page-archives'),
   };
   const links = mainNav.querySelectorAll('a');
   const valid = ['explore', 'world', 'things', 'story', 'archives'];
@@ -34,11 +34,11 @@
 
   function switchPage(id) {
     if (valid.indexOf(id) !== -1 && pages[id]) {
-      Object.keys(pages).forEach(function(k) {
+      Object.keys(pages).forEach(function (k) {
         if (pages[k]) pages[k].classList.remove('active');
       });
       pages[id].classList.add('active');
-      links.forEach(function(l) {
+      links.forEach(function (l) {
         l.classList.remove('active');
         if (l.dataset.page === id) l.classList.add('active');
       });
@@ -48,14 +48,14 @@
     if (window.fw.showModal) window.fw.showModal('此内容不存在');
   }
 
-  links.forEach(function(l) {
-    l.addEventListener('click', function(e) {
+  links.forEach(function (l) {
+    l.addEventListener('click', function (e) {
       e.preventDefault();
       switchPage(this.dataset.page);
     });
   });
 
-  window.addEventListener('hashchange', function() {
+  window.addEventListener('hashchange', function () {
     const h = location.hash.replace('#', '');
     switchPage(h || 'explore');
   });
@@ -114,7 +114,7 @@
       l1.textContent = randStr();
       l2.textContent = randStr();
 
-      document.addEventListener('visibilitychange', function() {
+      document.addEventListener('visibilitychange', function () {
         if (document.hidden) {
           stopAnim();
         } else {
@@ -127,7 +127,7 @@
 
     // 点击后隐藏卡片并提示"此内容不存在"。
     // 该卡片为未实现的占位入口。
-    randomCard.addEventListener('click', function(e) {
+    randomCard.addEventListener('click', function (e) {
       e.preventDefault();
       this.style.display = 'none';
       stopAnim();
@@ -144,7 +144,9 @@
     if (!el) return;
 
     fetch('/api/site-stats')
-      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
       .then(function (s) {
         if (!s) return;
         const parts = [];
@@ -165,18 +167,25 @@
   // 按标签分类展示最近的页面。管理 / 功能 / 总览类标签不计入。
 
   function loadNew() {
-    window.fw.fetchWithFallback('/api/pages', '/json/pages.json')
-      .then(function(res) {
+    window.fw
+      .fetchWithFallback('/api/pages', '/json/pages.json')
+      .then(function (res) {
         if (!res.ok) return;
-        const data = res.isFallback ? res.data : (res.data && Array.isArray(res.data.pages) ? res.data.pages : []);
+        const data = res.isFallback
+          ? res.data
+          : res.data && Array.isArray(res.data.pages)
+            ? res.data.pages
+            : [];
 
         function makeFilter(tag) {
-          return function(p) {
+          return function (p) {
             if (!Array.isArray(p.tags)) return false;
-            return p.tags.indexOf(tag) !== -1
-              && p.tags.indexOf('管理') === -1
-              && p.tags.indexOf('功能') === -1
-              && p.tags.indexOf('总览') === -1;
+            return (
+              p.tags.indexOf(tag) !== -1 &&
+              p.tags.indexOf('管理') === -1 &&
+              p.tags.indexOf('功能') === -1 &&
+              p.tags.indexOf('总览') === -1
+            );
           };
         }
 
@@ -184,20 +193,35 @@
           { id: 'new-region-list', filter: makeFilter('区域') },
           { id: 'new-entity-list', filter: makeFilter('生物') },
           { id: 'new-object-list', filter: makeFilter('物品') },
-          { id: 'new-story-list',  filter: makeFilter('故事') }
+          { id: 'new-story-list', filter: makeFilter('故事') },
         ];
-        cats.forEach(function(cat) {
+        cats.forEach(function (cat) {
           const ul = document.getElementById(cat.id);
           if (!ul) return;
-          const items = data.filter(cat.filter).sort(function(a, b) {
-            return (b.date || '').localeCompare(a.date || '');
-          }).slice(0, 6);
-          ul.innerHTML = items.length ? items.map(function(p) {
-            return '<li><a href="' + escapeAttr(p.path) + '">' + sanitizeHtml(p.title) + '</a></li>';
-          }).join('') : '<li class="placeholder-empty">—尚无数据—</li>';
+          const items = data
+            .filter(cat.filter)
+            .sort(function (a, b) {
+              return (b.date || '').localeCompare(a.date || '');
+            })
+            .slice(0, 6);
+          ul.innerHTML = items.length
+            ? items
+                .map(function (p) {
+                  return (
+                    '<li><a href="' +
+                    escapeAttr(p.path) +
+                    '">' +
+                    sanitizeHtml(p.title) +
+                    '</a></li>'
+                  );
+                })
+                .join('')
+            : '<li class="placeholder-empty">—尚无数据—</li>';
         });
       })
-      .catch(function(e) { console.error('[spa] pages.json 加载失败:', e); });
+      .catch(function (e) {
+        console.error('[spa] pages.json 加载失败:', e);
+      });
   }
   loadNew();
 
@@ -206,13 +230,13 @@
   // ============================================================
   //
   // 精品条目内容为空时显示占位文字。内容非空时隐藏占位。
-  document.querySelectorAll('.featured-item').forEach(function(item) {
-    const content     = item.querySelector('.featured-content');
+  document.querySelectorAll('.featured-item').forEach(function (item) {
+    const content = item.querySelector('.featured-content');
     const placeholder = item.querySelector('.placeholder-empty');
-    const title       = item.querySelector('.featured-title');
-    const excerpt     = item.querySelector('.featured-excerpt');
+    const title = item.querySelector('.featured-title');
+    const excerpt = item.querySelector('.featured-excerpt');
     if (!content || !placeholder || !title || !excerpt) return;
-    const hasData = (title.textContent.trim() || excerpt.textContent.trim());
+    const hasData = title.textContent.trim() || excerpt.textContent.trim();
     if (hasData) {
       content.classList.add('has-data');
       placeholder.classList.add('hidden');

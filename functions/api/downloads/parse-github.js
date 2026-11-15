@@ -23,7 +23,7 @@ export async function onRequestPost(context) {
     // 请求 GitHub API 获取文件列表
     const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents`;
     const res = await fetch(apiUrl, {
-      headers: { 'User-Agent': 'Face-s-World-Wiki' }
+      headers: { 'User-Agent': 'Face-s-World-Wiki' },
     });
 
     if (!res.ok) {
@@ -32,11 +32,11 @@ export async function onRequestPost(context) {
     }
 
     const files = await res.json();
-    const fileNames = files.map(f => f.name.toLowerCase());
+    const fileNames = files.map((f) => f.name.toLowerCase());
 
-    const hasReadme = fileNames.some(n => n.startsWith('readme'));
-    const hasLicense = fileNames.some(n => n.startsWith('license') || n.startsWith('licence'));
-    const hasChangelog = fileNames.some(n => n.startsWith('changelog'));
+    const hasReadme = fileNames.some((n) => n.startsWith('readme'));
+    const hasLicense = fileNames.some((n) => n.startsWith('license') || n.startsWith('licence'));
+    const hasChangelog = fileNames.some((n) => n.startsWith('changelog'));
 
     const missing = [];
     if (!hasReadme) missing.push('README（介绍）');
@@ -44,10 +44,13 @@ export async function onRequestPost(context) {
     if (!hasChangelog) missing.push('CHANGELOG（更新日志）');
 
     if (missing.length > 0) {
-      return json({ 
-        error: '仓库缺少必要的规范文件',
-        missing: missing 
-      }, 422);
+      return json(
+        {
+          error: '仓库缺少必要的规范文件',
+          missing: missing,
+        },
+        422,
+      );
     }
 
     // 验证通过

@@ -5,9 +5,7 @@
 // 回滚以新 commit 的形式写入，不覆盖历史。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
-import {
-  getInstallationToken, getFileMeta, getFileAtRef, putFile
-} from '../_lib/github.js';
+import { getInstallationToken, getFileMeta, getFileAtRef, putFile } from '../_lib/github.js';
 import { getPage } from '../_lib/pages.js';
 
 export async function onRequestPost(context) {
@@ -21,7 +19,9 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const pagePath = String(body.path || '').trim().replace(/^\//, '');
+  const pagePath = String(body.path || '')
+    .trim()
+    .replace(/^\//, '');
   const sha = String(body.sha || '').trim();
 
   if (!/^(?:sandbox\/)?[a-z0-9_\-]+\.html?$/i.test(pagePath)) {
@@ -58,15 +58,14 @@ export async function onRequestPost(context) {
       token,
       pagePath,
       oldContent,
-      'Revert: ' + pagePath + ' → ' + sha.slice(0, 7) +
-        ' (by ' + user.username + ')',
-      meta.sha
+      'Revert: ' + pagePath + ' → ' + sha.slice(0, 7) + ' (by ' + user.username + ')',
+      meta.sha,
     );
 
     return json({
       success: true,
       path: pagePath,
-      revertedTo: sha.slice(0, 7)
+      revertedTo: sha.slice(0, 7),
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

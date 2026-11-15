@@ -1,10 +1,10 @@
-(function() {
+(function () {
   'use strict';
 
   const listEl = document.getElementById('dlList');
   const uploadWrap = document.getElementById('dlUploadBtnWrap');
   const searchInput = document.getElementById('dlSearch');
-  
+
   let allItems = []; // 缓存原始数据
 
   // 检查站长权限
@@ -16,29 +16,33 @@
   }
 
   fetch('/api/downloads')
-    .then(r => r.json())
-    .then(data => {
+    .then((r) => r.json())
+    .then((data) => {
       if (data.error) throw new Error(data.error);
       allItems = data.downloads || [];
       render(allItems);
     })
-    .catch(e => {
-      listEl.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: #e05050; padding: 40px;">加载失败：' + window.fw.esc(e.message) + '</div>';
+    .catch((e) => {
+      listEl.innerHTML =
+        '<div style="grid-column: 1/-1; text-align: center; color: #e05050; padding: 40px;">加载失败：' +
+        window.fw.esc(e.message) +
+        '</div>';
     });
 
   // 搜索事件
   if (searchInput) {
     let timer = null;
-    searchInput.addEventListener('input', function() {
+    searchInput.addEventListener('input', function () {
       clearTimeout(timer);
       timer = setTimeout(() => {
         const kw = this.value.trim().toLowerCase();
         if (!kw) {
           render(allItems);
         } else {
-          const filtered = allItems.filter(item => 
-            (item.name || '').toLowerCase().includes(kw) || 
-            (item.category || '').toLowerCase().includes(kw)
+          const filtered = allItems.filter(
+            (item) =>
+              (item.name || '').toLowerCase().includes(kw) ||
+              (item.category || '').toLowerCase().includes(kw),
           );
           render(filtered);
         }
@@ -48,23 +52,25 @@
 
   function render(items) {
     if (!items || !items.length) {
-      listEl.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 40px;">没有匹配的资源</div>';
+      listEl.innerHTML =
+        '<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 40px;">没有匹配的资源</div>';
       return;
     }
 
-    listEl.innerHTML = items.map(item => {
-      let iconHtml = '';
-      if (item.icon) {
-        if (item.icon.startsWith('http') || item.icon.startsWith('/')) {
-          iconHtml = `<img class="dl-card-icon" src="${window.fw.esc(item.icon)}" alt="">`;
+    listEl.innerHTML = items
+      .map((item) => {
+        let iconHtml = '';
+        if (item.icon) {
+          if (item.icon.startsWith('http') || item.icon.startsWith('/')) {
+            iconHtml = `<img class="dl-card-icon" src="${window.fw.esc(item.icon)}" alt="">`;
+          } else {
+            iconHtml = `<div class="dl-card-icon">${item.icon}</div>`;
+          }
         } else {
-          iconHtml = `<div class="dl-card-icon">${item.icon}</div>`;
+          iconHtml = `<div class="dl-card-icon" style="background:var(--bg-content);">📦</div>`;
         }
-      } else {
-        iconHtml = `<div class="dl-card-icon" style="background:var(--bg-content);">📦</div>`;
-      }
 
-      return `
+        return `
         <a href="/download/info.html?id=${window.fw.esc(item.id)}" class="dl-card">
           ${iconHtml}
           <div class="dl-card-info">
@@ -74,6 +80,7 @@
           </div>
         </a>
       `;
-    }).join('');
+      })
+      .join('');
   }
 })();

@@ -4,7 +4,7 @@
 // 功能：渲染作者列表（原作者 + 共同创作者），支持原作者增删共同创作者，
 //       支持外部协作者展示头像与主页链接
 
-(function() {
+(function () {
   'use strict';
   window.fw = window.fw || {};
   window.fw.pageActions = window.fw.pageActions || {};
@@ -46,33 +46,35 @@
             name: record.author,
             primary: true,
             label: '原作者',
-            id: record.authorId
+            id: record.authorId,
           });
         }
         if (Array.isArray(record.coAuthors)) {
-          record.coAuthors.forEach(function(ca) {
+          record.coAuthors.forEach(function (ca) {
             if (!ca) return;
             let n, l, id;
             let isExt = false;
             let extAvatar = '';
             const extLinks = [];
             if (typeof ca === 'string') {
-              n = ca; l = '共同创作者'; id = null;
+              n = ca;
+              l = '共同创作者';
+              id = null;
             } else if (ca && ca.name) {
               n = ca.name;
               l = ca.label || '共同创作者';
-              id = (ca.id != null) ? ca.id : null;
+              id = ca.id != null ? ca.id : null;
               isExt = ca.external === true;
               if (isExt) {
                 extAvatar = safeUrl(ca.avatar, true);
                 if (Array.isArray(ca.links)) {
-                  ca.links.forEach(function(lk) {
+                  ca.links.forEach(function (lk) {
                     if (!lk || !lk.url) return;
                     const u = safeUrl(lk.url, false);
                     if (!u) return;
                     extLinks.push({
                       platform: String(lk.platform || '').trim() || '主页',
-                      url: u
+                      url: u,
                     });
                   });
                 }
@@ -88,7 +90,7 @@
                 id: id,
                 external: isExt,
                 extAvatar: extAvatar,
-                extLinks: extLinks
+                extLinks: extLinks,
               });
             }
           });
@@ -107,14 +109,14 @@
         // roles 加载失败时不判断作者是否注销，避免误判
         const rolesLoadFailed = fw.rolesLoadFailed === true;
 
-        const entries = authors.map(function(a) {
+        const entries = authors.map(function (a) {
           let isDeleted = false;
           if (!a.external && !rolesLoadFailed && fw.rolesLoaded) {
             let isAlive;
             if (a.primary) {
               isAlive = fw.authorIsAlive({
                 authorId: record.authorId,
-                author: a.name
+                author: a.name,
               });
             } else if (a.id != null) {
               const rr = fw.roles || { activeUserIds: [] };
@@ -128,10 +130,12 @@
           return Object.assign({}, a, { isDeleted: isDeleted });
         });
 
-        const primaryIsDeleted = entries.some(function(e) {
+        const primaryIsDeleted = entries.some(function (e) {
           return e.primary && e.isDeleted;
         });
-        const hasCoAuthors = entries.some(function(e) { return !e.primary; });
+        const hasCoAuthors = entries.some(function (e) {
+          return !e.primary;
+        });
         const canManage = isAuthor && !primaryIsDeleted;
 
         const removeMode = authorBlock.classList.contains('author-remove-mode');
@@ -148,11 +152,10 @@
           </div>
           <div class="page-author-list${removeMode ? ' remove-mode' : ''}">`;
 
-        entries.forEach(function(a) {
+        entries.forEach(function (a) {
           // 优先以 authorId 查询当前用户名。无 id 时回退至快照名。
-          const liveName = (typeof fw.liveUsername === 'function')
-            ? fw.liveUsername(a.id, a.name)
-            : a.name;
+          const liveName =
+            typeof fw.liveUsername === 'function' ? fw.liveUsername(a.id, a.name) : a.name;
 
           const nameHtml = a.isDeleted ? 'de-registered' : esc(liveName);
 
@@ -165,7 +168,7 @@
             avatarHtml = `<div class="page-author-avatar">${esc((liveName || '?').charAt(0).toUpperCase())}</div>`;
           }
 
-          const innerContent = `${avatarHtml}<span class="page-author-name${a.isDeleted ? ' deleted-user' : ''}">${nameHtml}</span><span class="page-author-badge ${a.primary ? 'primary' : 'co'}">${esc(a.primary ? '原作者' : (a.label || '共同创作者'))}</span>`;
+          const innerContent = `${avatarHtml}<span class="page-author-name${a.isDeleted ? ' deleted-user' : ''}">${nameHtml}</span><span class="page-author-badge ${a.primary ? 'primary' : 'co'}">${esc(a.primary ? '原作者' : a.label || '共同创作者')}</span>`;
 
           if (a.isDeleted) {
             html += `<span class="page-author-item is-deleted" title="作者已注销"><span class="page-author-inner">${innerContent}</span></span>`;
@@ -203,7 +206,7 @@
 
         const addBtn = document.getElementById('paAddCoauthor');
         if (addBtn) {
-          addBtn.addEventListener('click', function(e) {
+          addBtn.addEventListener('click', function (e) {
             e.preventDefault();
             openCoauthorModal();
           });
@@ -212,7 +215,7 @@
         const removeToggle = document.getElementById('paRemoveToggle');
         const listEl = authorBlock.querySelector('.page-author-list');
         if (removeToggle && listEl) {
-          removeToggle.addEventListener('click', function() {
+          removeToggle.addEventListener('click', function () {
             const nowRemove = !authorBlock.classList.contains('author-remove-mode');
             authorBlock.classList.toggle('author-remove-mode', nowRemove);
             listEl.classList.toggle('remove-mode', nowRemove);
@@ -224,7 +227,7 @@
 
         const removeBtns = authorBlock.querySelectorAll('.page-author-remove');
         for (let ri = 0; ri < removeBtns.length; ri++) {
-          removeBtns[ri].addEventListener('click', function(e) {
+          removeBtns[ri].addEventListener('click', function (e) {
             e.preventDefault();
             e.stopPropagation();
             const name = this.getAttribute('data-name');
@@ -238,7 +241,7 @@
 
         const extBtns = authorBlock.querySelectorAll('.page-author-inner-btn');
         for (let ei = 0; ei < extBtns.length; ei++) {
-          extBtns[ei].addEventListener('click', function(e) {
+          extBtns[ei].addEventListener('click', function (e) {
             e.preventDefault();
             e.stopPropagation();
             const extName = this.getAttribute('data-ext-name');
@@ -262,8 +265,8 @@
           // 外部协作者的移除仅更新本地记录，不调用接口。
           // 实际数据需由站长在 GitHub 上修改 pages.json。
           if (isExternal) {
-            record.coAuthors = (record.coAuthors || []).filter(function(ca) {
-              const n = typeof ca === 'string' ? ca : (ca && ca.name);
+            record.coAuthors = (record.coAuthors || []).filter(function (ca) {
+              const n = typeof ca === 'string' ? ca : ca && ca.name;
               return n !== name;
             });
             renderAuthorBlock();
@@ -274,35 +277,41 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'remove', path: pagePath, name: name, userId: uid })
+            body: JSON.stringify({ action: 'remove', path: pagePath, name: name, userId: uid }),
           })
-          .then(function(r) {
-            return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-          })
-          .then(function(res) {
-            if (res.ok && res.data.success) {
-              record.coAuthors = (record.coAuthors || []).filter(function(ca) {
-                const n = typeof ca === 'string' ? ca : (ca && ca.name);
-                return n !== name;
+            .then(function (r) {
+              return r.json().then(function (d) {
+                return { ok: r.ok, data: d };
               });
-              renderAuthorBlock();
-            } else {
-              fw.ui.alert('移除失败：' + ((res.data && res.data.error) || '未知错误'), { type: 'error' });
+            })
+            .then(function (res) {
+              if (res.ok && res.data.success) {
+                record.coAuthors = (record.coAuthors || []).filter(function (ca) {
+                  const n = typeof ca === 'string' ? ca : ca && ca.name;
+                  return n !== name;
+                });
+                renderAuthorBlock();
+              } else {
+                fw.ui.alert('移除失败：' + ((res.data && res.data.error) || '未知错误'), {
+                  type: 'error',
+                });
+                btn.disabled = false;
+                btn.textContent = oldText;
+              }
+            })
+            .catch(function (e) {
+              fw.ui.alert('网络错误：' + e.message, { type: 'error' });
               btn.disabled = false;
               btn.textContent = oldText;
-            }
-          })
-          .catch(function(e) {
-            fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-            btn.disabled = false;
-            btn.textContent = oldText;
-          });
+            });
         }
       } catch (e) {
         console.error('[renderAuthorBlock] 渲染失败:', e);
         authorBlock.innerHTML =
           '<div class="page-author-header"><span>本页作者</span></div>' +
-          '<div class="page-author-empty">渲染失败：' + esc(e.message || String(e)) + '</div>';
+          '<div class="page-author-empty">渲染失败：' +
+          esc(e.message || String(e)) +
+          '</div>';
       }
     }
 
@@ -322,9 +331,11 @@
         avatarHtml = `<div class="ext-avatar ext-avatar-placeholder">${esc(initial)}</div>`;
       }
 
-      const linksHtml = entry.extLinks.map(function(lk) {
-        return `<a class="ext-link" href="${escapeAttr(lk.url)}" target="_blank" rel="noopener noreferrer">${esc(lk.platform)}<span class="ext-link-arrow">↗</span></a>`;
-      }).join('');
+      const linksHtml = entry.extLinks
+        .map(function (lk) {
+          return `<a class="ext-link" href="${escapeAttr(lk.url)}" target="_blank" rel="noopener noreferrer">${esc(lk.platform)}<span class="ext-link-arrow">↗</span></a>`;
+        })
+        .join('');
 
       const overlay = document.createElement('div');
       overlay.className = 'ext-modal';
@@ -339,20 +350,22 @@
         </div>`;
 
       document.body.appendChild(overlay);
-      requestAnimationFrame(function() { overlay.classList.add('show'); });
+      requestAnimationFrame(function () {
+        overlay.classList.add('show');
+      });
 
       function close() {
         overlay.classList.remove('show');
-        setTimeout(function() {
+        setTimeout(function () {
           if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
         }, 200);
       }
 
       document.getElementById('paExtClose').addEventListener('click', close);
-      overlay.addEventListener('click', function(e) {
+      overlay.addEventListener('click', function (e) {
         if (e.target === overlay) close();
       });
-      const onEsc = function(e) {
+      const onEsc = function (e) {
         if (e.key === 'Escape') {
           document.removeEventListener('keydown', onEsc);
           close();
@@ -365,7 +378,7 @@
     // 作者按钮与角色数据加载
     // ============================================================
 
-    authorBtn.addEventListener('click', function() {
+    authorBtn.addEventListener('click', function () {
       const willOpen = authorBlock.hidden;
       closeAllBlocks('paAuthorBlock');
       if (!willOpen) {
@@ -378,9 +391,13 @@
 
       // roles 尚未加载时，等待其完成后再渲染一次，以正确显示注销状态
       if (fw.rolesReady && !fw.rolesLoaded) {
-        fw.rolesReady.then(function() {
-          if (!authorBlock.hidden) renderAuthorBlock();
-        }).catch(function(e) { console.error('[fw] 页面数据加载失败:', e); });
+        fw.rolesReady
+          .then(function () {
+            if (!authorBlock.hidden) renderAuthorBlock();
+          })
+          .catch(function (e) {
+            console.error('[fw] 页面数据加载失败:', e);
+          });
       }
     });
 
@@ -388,10 +405,10 @@
     // 添加共同创作者弹窗
     // ============================================================
 
-    const coauthorModal  = document.getElementById('paCoauthorModal');
-    const coauthorInput  = document.getElementById('paCoauthorInput');
-    const coauthorLabel  = document.getElementById('paCoauthorLabel');
-    const coauthorError  = document.getElementById('paCoauthorError');
+    const coauthorModal = document.getElementById('paCoauthorModal');
+    const coauthorInput = document.getElementById('paCoauthorInput');
+    const coauthorLabel = document.getElementById('paCoauthorLabel');
+    const coauthorError = document.getElementById('paCoauthorError');
     const coauthorCancel = document.getElementById('paCoauthorCancel');
     const coauthorSubmit = document.getElementById('paCoauthorSubmit');
 
@@ -402,18 +419,23 @@
       coauthorModal.hidden = false;
       coauthorInput.focus();
     }
-    function closeCoauthorModal() { coauthorModal.hidden = true; }
+    function closeCoauthorModal() {
+      coauthorModal.hidden = true;
+    }
 
     coauthorCancel.addEventListener('click', closeCoauthorModal);
-    coauthorModal.addEventListener('click', function(e) {
+    coauthorModal.addEventListener('click', function (e) {
       if (e.target === coauthorModal) closeCoauthorModal();
     });
 
-    coauthorSubmit.addEventListener('click', function() {
+    coauthorSubmit.addEventListener('click', function () {
       const input = coauthorInput.value.trim();
       const label = coauthorLabel.value.trim();
 
-      if (!input) { coauthorError.textContent = '请输入用户名或用户 ID'; return; }
+      if (!input) {
+        coauthorError.textContent = '请输入用户名或用户 ID';
+        return;
+      }
       // 按码点计数：emoji 与扩展 CJK 均计为 1 个字
       const labelLen = Array.from(label).length;
       if (label && (labelLen < 2 || labelLen > 5)) {
@@ -436,36 +458,38 @@
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       })
-      .then(function(r) {
-        return r.json().then(function(d) { return { ok: r.ok, data: d }; });
-      })
-      .then(function(res) {
-        if (res.ok && res.data.success) {
-          if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
-          const newName = res.data.username;
-          const newLabel = res.data.label || '共同创作者';
-          const exists = record.coAuthors.some(function(ca) {
-            const n = typeof ca === 'string' ? ca : (ca && ca.name);
-            return n === newName;
+        .then(function (r) {
+          return r.json().then(function (d) {
+            return { ok: r.ok, data: d };
           });
-          if (!exists) {
-            record.coAuthors.push({ name: newName, label: newLabel });
+        })
+        .then(function (res) {
+          if (res.ok && res.data.success) {
+            if (!Array.isArray(record.coAuthors)) record.coAuthors = [];
+            const newName = res.data.username;
+            const newLabel = res.data.label || '共同创作者';
+            const exists = record.coAuthors.some(function (ca) {
+              const n = typeof ca === 'string' ? ca : ca && ca.name;
+              return n === newName;
+            });
+            if (!exists) {
+              record.coAuthors.push({ name: newName, label: newLabel });
+            }
+            closeCoauthorModal();
+            renderAuthorBlock();
+          } else {
+            coauthorError.textContent = (res.data && res.data.error) || '添加失败';
           }
-          closeCoauthorModal();
-          renderAuthorBlock();
-        } else {
-          coauthorError.textContent = (res.data && res.data.error) || '添加失败';
-        }
-      })
-      .catch(function(e) {
-        coauthorError.textContent = '网络错误：' + e.message;
-      })
-      .finally(function() {
-        coauthorSubmit.disabled = false;
-        coauthorSubmit.textContent = '添加';
-      });
+        })
+        .catch(function (e) {
+          coauthorError.textContent = '网络错误：' + e.message;
+        })
+        .finally(function () {
+          coauthorSubmit.disabled = false;
+          coauthorSubmit.textContent = '添加';
+        });
     });
   }
 

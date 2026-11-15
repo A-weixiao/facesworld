@@ -27,8 +27,8 @@ export async function cachedJson(context, key, ttl, producer, options) {
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
           'Cache-Control': cacheHeader,
-          'X-Cache': 'HIT'
-        }
+          'X-Cache': 'HIT',
+        },
       });
     }
   } catch (e) {
@@ -49,8 +49,8 @@ export async function cachedJson(context, key, ttl, producer, options) {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': cacheHeader,
-      'X-Cache': 'MISS'
-    }
+      'X-Cache': 'MISS',
+    },
   });
 
   // 4. 异步写入缓存。写入失败不影响响应。

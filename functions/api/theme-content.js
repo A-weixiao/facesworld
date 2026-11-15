@@ -6,9 +6,7 @@
 // 本接口据以定位作者信息。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
-import {
-  getInstallationToken, getFileRaw, getFileMeta, putFile
-} from '../_lib/github.js';
+import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../_lib/github.js';
 import { getDraft } from '../_lib/drafts.js';
 
 const MAX_CONTENT = 200 * 1024;
@@ -37,9 +35,9 @@ async function getCommonClasses() {
     while ((match = regex.exec(css)) !== null) {
       classes.add(match[1]);
     }
-    
+
     // 手动补充一些常用的状态类和伪类
-    ['active', 'disabled', 'open', 'hidden', 'hover', 'focus'].forEach(c => classes.add(c));
+    ['active', 'disabled', 'open', 'hidden', 'hover', 'focus'].forEach((c) => classes.add(c));
 
     _cachedClasses = classes;
     _cacheTime = now;
@@ -89,7 +87,7 @@ export async function onRequestGet(context) {
       title: draft.title || cssPath,
       authorId: draft.authorId,
       isAuthor: isAuthor,
-      canEdit: canEdit
+      canEdit: canEdit,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
@@ -107,7 +105,9 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const cssPath = String(body.path || '').trim().replace(/^\//, '');
+  const cssPath = String(body.path || '')
+    .trim()
+    .replace(/^\//, '');
   const content = String(body.content == null ? '' : body.content);
 
   if (!isValidThemeCssPath(cssPath)) {
@@ -122,11 +122,16 @@ export async function onRequestPost(context) {
     const prompt = `You are a CSS security reviewer. This CSS will be used as a site-wide theme.\nCheck if it uses CSS to maliciously hide structural content (e.g., applying 'display: none', 'visibility: hidden', or 'opacity: 0' directly to core layout classes like '.wiki-wrapper', '.page-container', or '.site-header').\nIf it is safe, reply with "SAFE". If it tries to hide the skeleton, reply with "UNSAFE: [reason]".`;
 
     const aiRes = await env.AI.run('@cf/meta/llama-3-8b-instruct', {
-      prompt: prompt + "\n\nCSS:\n" + content.slice(0, 3000)
+      prompt: prompt + '\n\nCSS:\n' + content.slice(0, 3000),
     });
 
     if ((aiRes.response || '').includes('UNSAFE')) {
-      return json({ error: 'AI 检测到版式可能包含隐蔽的骨架遮挡规则，请修改后再提交。详情：' + aiRes.response }, 400);
+      return json(
+        {
+          error: 'AI 检测到版式可能包含隐蔽的骨架遮挡规则，请修改后再提交。详情：' + aiRes.response,
+        },
+        400,
+      );
     }
   } catch (e) {
     console.warn('[theme-content] AI 版式检测失败，跳过:', e.message);
@@ -152,56 +157,62 @@ export async function onRequestPost(context) {
       return json({ error: '内容过大（上限 200 KB）' }, 413);
     }
 
-// ==========================================
-  // 智能拦截 1：危险属性与外部资源
-  // ==========================================
-  if (/@import\s+/i.test(content)) {
-    return json({ error: '版式 CSS 禁止使用 @import 引入外部资源' }, 400);
-  }
-  
-  // 禁止外部 URL (允许 /local--files/ 相对路径和 data:image)
-  const urlMatches = content.match(/url\((['"]?)(.*?)\1\)/gi);
-  if (urlMatches) {
-    for (const u of urlMatches) {
-      if (/url\(['"]?(https?:)?\/\//i.test(u) && !u.includes('local--files')) {
-        return json({ error: '版式禁止引用外部 URL 资源' }, 400);
+    // ==========================================
+    // 智能拦截 1：危险属性与外部资源
+    // ==========================================
+    if (/@import\s+/i.test(content)) {
+      return json({ error: '版式 CSS 禁止使用 @import 引入外部资源' }, 400);
+    }
+
+    // 禁止外部 URL (允许 /local--files/ 相对路径和 data:image)
+    const urlMatches = content.match(/url\((['"]?)(.*?)\1\)/gi);
+    if (urlMatches) {
+      for (const u of urlMatches) {
+        if (/url\(['"]?(https?:)?\/\//i.test(u) && !u.includes('local--files')) {
+          return json({ error: '版式禁止引用外部 URL 资源' }, 400);
+        }
       }
     }
-  }
 
-  // 拦截遮挡与交互劫持
-  if (/position\s*:\s*fixed/i.test(content)) {
-    return json({ error: '版式禁止使用 position: fixed，避免遮挡内容' }, 400);
-  }
-  if (/cursor\s*:\s*none/i.test(content)) {
-    return json({ error: '版式禁止使用 cursor: none，避免破坏可用性' }, 400);
-  }
-  
-  // 粗粒度防隐藏骨架（如果匹配到 display: none 且有核心类名）
-  if (/display\s*:\s*none/i.test(content) && /\.(wiki-wrapper|page-container|region-content|site-header|left-sidebar)/i.test(content)) {
-    return json({ error: '版式禁止隐藏页面基础骨架' }, 400);
-  }
-
-  // ==========================================
-  // 智能拦截 2：动态白名单类名校验
-  // ==========================================
-  const allowedClasses = await getCommonClasses();
-  if (allowedClasses) {
-    const usedClasses = new Set();
-    const classRegex = /\.([a-zA-Z_-][a-zA-Z0-9_-]*)/g;
-    let match;
-    while ((match = classRegex.exec(content)) !== null) {
-      usedClasses.add(match[1]);
+    // 拦截遮挡与交互劫持
+    if (/position\s*:\s*fixed/i.test(content)) {
+      return json({ error: '版式禁止使用 position: fixed，避免遮挡内容' }, 400);
+    }
+    if (/cursor\s*:\s*none/i.test(content)) {
+      return json({ error: '版式禁止使用 cursor: none，避免破坏可用性' }, 400);
     }
 
-    for (const cls of usedClasses) {
-      if (!allowedClasses.has(cls)) {
-        return json({ 
-          error: `版式 CSS 中不能包含未在 common.css 中定义的新类名：.${cls}` 
-        }, 400);
+    // 粗粒度防隐藏骨架（如果匹配到 display: none 且有核心类名）
+    if (
+      /display\s*:\s*none/i.test(content) &&
+      /\.(wiki-wrapper|page-container|region-content|site-header|left-sidebar)/i.test(content)
+    ) {
+      return json({ error: '版式禁止隐藏页面基础骨架' }, 400);
+    }
+
+    // ==========================================
+    // 智能拦截 2：动态白名单类名校验
+    // ==========================================
+    const allowedClasses = await getCommonClasses();
+    if (allowedClasses) {
+      const usedClasses = new Set();
+      const classRegex = /\.([a-zA-Z_-][a-zA-Z0-9_-]*)/g;
+      let match;
+      while ((match = classRegex.exec(content)) !== null) {
+        usedClasses.add(match[1]);
+      }
+
+      for (const cls of usedClasses) {
+        if (!allowedClasses.has(cls)) {
+          return json(
+            {
+              error: `版式 CSS 中不能包含未在 common.css 中定义的新类名：.${cls}`,
+            },
+            400,
+          );
+        }
       }
     }
-  }
 
     // 智能拦截：版式 CSS 规则校验
     if (/@import\s+url/i.test(content) || /@import\s+['"]/i.test(content)) {
@@ -213,7 +224,7 @@ export async function onRequestPost(context) {
       cssPath,
       content,
       'Edit theme: ' + cssPath + ' (by ' + user.username + ')',
-      meta.sha
+      meta.sha,
     );
 
     return json({ success: true, path: cssPath });

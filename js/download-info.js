@@ -1,4 +1,4 @@
-(function() {
+(function () {
   'use strict';
 
   const url = new URL(location.href);
@@ -11,48 +11,58 @@
   }
 
   let activePlugins = [];
-  
+
   // 获取当前用户启用的插件
   const fetchActive = fetch('/api/downloads/active')
-    .then(r => r.json())
-    .then(d => { if (d.plugins) activePlugins = d.plugins; })
+    .then((r) => r.json())
+    .then((d) => {
+      if (d.plugins) activePlugins = d.plugins;
+    })
     .catch(() => {});
 
   // 获取详情
-  Promise.all([fetchActive, fetch('/api/downloads/info?id=' + id).then(r => r.json())])
+  Promise.all([fetchActive, fetch('/api/downloads/info?id=' + id).then((r) => r.json())])
     .then(([_, data]) => {
       if (data.error) throw new Error(data.error);
       render(data.record);
     })
-    .catch(e => {
-      container.innerHTML = '<div class="page-title">加载失败</div><p>' + fw.esc(e.message) + '</p>';
+    .catch((e) => {
+      container.innerHTML =
+        '<div class="page-title">加载失败</div><p>' + fw.esc(e.message) + '</p>';
     });
 
   // 获取详情
   fetch('/api/downloads/info?id=' + id)
-    .then(r => r.json())
-    .then(data => {
+    .then((r) => r.json())
+    .then((data) => {
       if (data.error) throw new Error(data.error);
       render(data.record);
     })
-    .catch(e => {
-      container.innerHTML = '<div class="page-title">加载失败</div><p>' + fw.esc(e.message) + '</p>';
+    .catch((e) => {
+      container.innerHTML =
+        '<div class="page-title">加载失败</div><p>' + fw.esc(e.message) + '</p>';
     });
 
   function render(record) {
     const isExt = !!record.parent_id;
     const typeLabel = isExt ? (record.is_official ? '官方扩展' : '第三方扩展') : '主资源';
-    const iconHtml = record.icon ? (record.icon.startsWith('http') || record.icon.startsWith('/') ? `<img src="${fw.esc(record.icon)}" style="width:64px;height:64px;border-radius:8px;">` : `<span style="font-size:48px;">${record.icon}</span>`) : '';
+    const iconHtml = record.icon
+      ? record.icon.startsWith('http') || record.icon.startsWith('/')
+        ? `<img src="${fw.esc(record.icon)}" style="width:64px;height:64px;border-radius:8px;">`
+        : `<span style="font-size:48px;">${record.icon}</span>`
+      : '';
 
     // 依赖列表 HTML
     let depsHtml = '';
     if (record.dependencies && record.dependencies.length > 0) {
-      depsHtml = '<div style="margin-top: 15px; background: var(--bg-card); padding: 10px 15px; border-radius: 4px; font-size: 0.9rem;">';
-      depsHtml += '<strong style="color: var(--text-primary);">依赖要求：</strong><ul style="margin: 5px 0 0 20px; padding: 0;">';
-      record.dependencies.forEach(d => {
+      depsHtml =
+        '<div style="margin-top: 15px; background: var(--bg-card); padding: 10px 15px; border-radius: 4px; font-size: 0.9rem;">';
+      depsHtml +=
+        '<strong style="color: var(--text-primary);">依赖要求：</strong><ul style="margin: 5px 0 0 20px; padding: 0;">';
+      record.dependencies.forEach((d) => {
         const color = d.type === 'required' ? '#e05050' : '#888';
         const label = d.type === 'required' ? '必须' : '可选';
-        let extra = d.impact ? ` - ${d.impact}` : '';
+        const extra = d.impact ? ` - ${d.impact}` : '';
         depsHtml += `<li style="color: ${color};">[${label}] ${d.name}${extra}</li>`;
       });
       depsHtml += '</ul></div>';
@@ -64,7 +74,7 @@
 
     if (record.plugin_type === 'internal') {
       // 检查是否已启用
-      const isEnabled = activePlugins.some(p => p.id === record.id);
+      const isEnabled = activePlugins.some((p) => p.id === record.id);
       if (isEnabled) {
         btnHtml = `<button type="button" class="ui-modal-btn" id="btnTogglePlugin" data-action="disable" data-id="${record.id}" style="color:#e05050; border-color:rgba(224,80,80,0.5);">禁用插件</button>`;
       } else {
@@ -116,14 +126,22 @@
       { id: 'intro', name: '介绍', content: record.text_intro },
       { id: 'license', name: '许可证', content: record.text_license },
       { id: 'log', name: '更新日志', content: record.text_changelog },
-      { id: 'source', name: '源代码', content: record.source_code_url ? `<a href="${fw.esc(record.source_code_url)}" target="_blank">${fw.esc(record.source_code_url)}</a>` : '未提供' }
+      {
+        id: 'source',
+        name: '源代码',
+        content: record.source_code_url
+          ? `<a href="${fw.esc(record.source_code_url)}" target="_blank">${fw.esc(record.source_code_url)}</a>`
+          : '未提供',
+      },
     ];
 
     // 如果是主包，且有附属包，加一个 Tab
     if (!isExt && record.extensions && record.extensions.length > 0) {
       let extHtml = '<ul style="padding-left:20px;">';
-      record.extensions.forEach(e => {
-        let tag = e.is_official ? '<span style="color:#50c878;">[官方]</span>' : '<span style="color:#7aa0c8;">[第三方]</span>';
+      record.extensions.forEach((e) => {
+        const tag = e.is_official
+          ? '<span style="color:#50c878;">[官方]</span>'
+          : '<span style="color:#7aa0c8;">[第三方]</span>';
         extHtml += `<li>${tag} <a href="/download/info.html?id=${e.id}">${fw.esc(e.name)}</a></li>`;
       });
       extHtml += '</ul>';
@@ -132,7 +150,7 @@
 
     html += '<div class="wiki-tabs"><ul class="wiki-tabs-nav">';
     tabs.forEach((t, i) => {
-      html += `<li class="${i===0?'active':''}"><a href="#" data-tab="${t.id}">${t.name}</a></li>`;
+      html += `<li class="${i === 0 ? 'active' : ''}"><a href="#" data-tab="${t.id}">${t.name}</a></li>`;
     });
     html += '</ul><div class="wiki-tabs-content">';
     tabs.forEach((t, i) => {
@@ -140,7 +158,7 @@
       if (t.id === 'intro' || t.id === 'log') {
         content = window.fw.renderMarkdown(content);
       }
-      html += `<div class="wiki-tab-pane ${i===0?'active':''}" data-tab="${t.id}">${content}</div>`;
+      html += `<div class="wiki-tab-pane ${i === 0 ? 'active' : ''}" data-tab="${t.id}">${content}</div>`;
     });
     html += '</div></div>';
 
@@ -148,7 +166,8 @@
 
     // 追加版权投诉入口
     const footerNotice = document.createElement('div');
-    footerNotice.style = 'margin-top: 40px; padding-top: 20px; border-top: 1px dashed var(--border-light); font-size: 0.8rem; color: var(--text-muted); text-align: center;';
+    footerNotice.style =
+      'margin-top: 40px; padding-top: 20px; border-top: 1px dashed var(--border-light); font-size: 0.8rem; color: var(--text-muted); text-align: center;';
     footerNotice.innerHTML = `
       本资源由用户提供，本站仅提供存储与展示。若该资源侵犯了您的权益，请<a href="/privacy#版权投诉" style="color:var(--text-link);">联系我们</a>，我们将依法核实并处理。
     `;
@@ -158,14 +177,16 @@
     if (updateBtn) {
       updateBtn.onclick = async () => {
         // 极简版：用 prompt 获取版本和更新说明，用原生 input 选文件
-        const newVer = await window.fw.ui.prompt('请输入新版本号（如 v1.1.0）:', { defaultValue: record.version });
+        const newVer = await window.fw.ui.prompt('请输入新版本号（如 v1.1.0）:', {
+          defaultValue: record.version,
+        });
         if (!newVer || !/^v\d+\.\d+\.\d+$/.test(newVer)) {
           return window.fw.ui.alert('版本号格式错误');
         }
-        
+
         const note = await window.fw.ui.prompt('本次更新内容（一句话）:');
         if (note === null) return;
-        
+
         // 创建一个隐藏的 file input 让用户选新包
         const fileInput = document.createElement('input');
         fileInput.type = 'file';
@@ -174,7 +195,7 @@
           let base64 = null;
           if (file) {
             if (file.size > 10 * 1024 * 1024) return window.fw.ui.alert('文件超过 10MB');
-            base64 = await new Promise(r => {
+            base64 = await new Promise((r) => {
               const reader = new FileReader();
               reader.onload = () => r(reader.result);
               reader.readAsDataURL(file);
@@ -183,7 +204,7 @@
 
           updateBtn.disabled = true;
           updateBtn.textContent = '更新中...';
-          
+
           const res = await fetch('/api/downloads', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -191,15 +212,15 @@
               id: record.id,
               version: newVer,
               update_note: note,
-              main_file_data: base64
-            })
+              main_file_data: base64,
+            }),
           });
           const data = await res.json();
-          
+
           if (res.ok) {
-            window.fw.ui.alert('更新成功', {type: 'success'}).then(() => location.reload());
+            window.fw.ui.alert('更新成功', { type: 'success' }).then(() => location.reload());
           } else {
-            window.fw.ui.alert(data.error, {type: 'error'});
+            window.fw.ui.alert(data.error, { type: 'error' });
             updateBtn.disabled = false;
             updateBtn.textContent = '更新资源';
           }
@@ -218,7 +239,7 @@
     }
 
     // 把它拼接到 btnHtml 后面
-    html = `... <div style="margin-top:15px; display:flex; gap:10px;">${btnHtml}${updateBtnHtml}</div> ...`
+    html = `... <div style="margin-top:15px; display:flex; gap:10px;">${btnHtml}${updateBtnHtml}</div> ...`;
 
     // 绑定插件启用按钮
     const toggleBtn = document.getElementById('btnTogglePlugin');
@@ -227,16 +248,16 @@
         const action = toggleBtn.getAttribute('data-action');
         toggleBtn.disabled = true;
         toggleBtn.textContent = action === 'enable' ? '启用中...' : '禁用中...';
-        
+
         const res = await fetch('/api/downloads/enable', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ download_id: record.id, action: action })
+          body: JSON.stringify({ download_id: record.id, action: action }),
         });
         if (res.ok) {
           location.reload();
         } else {
-          fw.ui.alert('操作失败', {type:'error'});
+          fw.ui.alert('操作失败', { type: 'error' });
           toggleBtn.disabled = false;
           toggleBtn.textContent = action === 'enable' ? '启用插件' : '禁用插件';
         }
@@ -247,18 +268,19 @@
     const deleteBtn = document.getElementById('btnDeleteDl');
     if (deleteBtn) {
       deleteBtn.onclick = async () => {
-        if (!await fw.ui.confirm('确定要永久删除该资源吗？此操作不可恢复。', {type: 'danger'})) return;
-        
+        if (!(await fw.ui.confirm('确定要永久删除该资源吗？此操作不可恢复。', { type: 'danger' })))
+          return;
+
         deleteBtn.disabled = true;
         deleteBtn.textContent = '删除中...';
-        
+
         const res = await fetch('/api/downloads?id=' + record.id, { method: 'DELETE' });
         if (res.ok) {
-          await fw.ui.alert('已删除', {type: 'success'});
+          await fw.ui.alert('已删除', { type: 'success' });
           location.href = '/download/';
         } else {
           const d = await res.json();
-          fw.ui.alert('删除失败：' + d.error, {type: 'error'});
+          fw.ui.alert('删除失败：' + d.error, { type: 'error' });
           deleteBtn.disabled = false;
           deleteBtn.textContent = '删除资源';
         }
@@ -266,13 +288,15 @@
     }
 
     // 标签切换逻辑 (复用 core.js 里的或者自己写个简单的)
-    container.querySelectorAll('.wiki-tabs-nav a').forEach(link => {
+    container.querySelectorAll('.wiki-tabs-nav a').forEach((link) => {
       link.onclick = (e) => {
         e.preventDefault();
         const target = link.getAttribute('data-tab');
-        container.querySelectorAll('.wiki-tabs-nav li').forEach(li => li.classList.remove('active'));
+        container
+          .querySelectorAll('.wiki-tabs-nav li')
+          .forEach((li) => li.classList.remove('active'));
         link.parentNode.classList.add('active');
-        container.querySelectorAll('.wiki-tab-pane').forEach(pane => {
+        container.querySelectorAll('.wiki-tab-pane').forEach((pane) => {
           pane.classList.toggle('active', pane.getAttribute('data-tab') === target);
         });
       };

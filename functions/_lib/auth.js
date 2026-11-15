@@ -11,9 +11,12 @@ export const SESSION_DAYS = 30;
 export function json(obj, status, extraHeaders) {
   return new Response(JSON.stringify(obj), {
     status: status || 200,
-    headers: Object.assign({
-      'Content-Type': 'application/json; charset=utf-8'
-    }, extraHeaders || {})
+    headers: Object.assign(
+      {
+        'Content-Type': 'application/json; charset=utf-8',
+      },
+      extraHeaders || {},
+    ),
   });
 }
 
@@ -26,7 +29,7 @@ export function getCookie(request, name) {
 // Cookie 域名由环境变量 COOKIE_DOMAIN 提供，格式为 .facesworld.gn0.cc。
 // 未配置时退回 host-only cookie，适用于本地开发与 Preview 部署。
 function getCookieDomain(env) {
-  return (env && env.COOKIE_DOMAIN) ? env.COOKIE_DOMAIN : '';
+  return env && env.COOKIE_DOMAIN ? env.COOKIE_DOMAIN : '';
 }
 
 export function makeSetCookie(name, value, maxAgeSec, env) {
@@ -36,7 +39,7 @@ export function makeSetCookie(name, value, maxAgeSec, env) {
     'HttpOnly',
     'Secure',
     'SameSite=Lax',
-    'Max-Age=' + maxAgeSec
+    'Max-Age=' + maxAgeSec,
   ];
   const domain = getCookieDomain(env);
   if (domain) parts.push('Domain=' + domain);
@@ -44,14 +47,7 @@ export function makeSetCookie(name, value, maxAgeSec, env) {
 }
 
 export function makeClearCookie(name, env) {
-  const parts = [
-    name + '=',
-    'Path=/',
-    'HttpOnly',
-    'Secure',
-    'SameSite=Lax',
-    'Max-Age=0'
-  ];
+  const parts = [name + '=', 'Path=/', 'HttpOnly', 'Secure', 'SameSite=Lax', 'Max-Age=0'];
   const domain = getCookieDomain(env);
   if (domain) parts.push('Domain=' + domain);
   return parts.join('; ');
@@ -77,18 +73,22 @@ export function randomHex(byteCount) {
 export async function hashPassword(password, saltHex) {
   const enc = new TextEncoder();
   const pairs = saltHex.match(/.{2}/g);
-  const salt = new Uint8Array(pairs.map(function(h) { return parseInt(h, 16); }));
+  const salt = new Uint8Array(
+    pairs.map(function (h) {
+      return parseInt(h, 16);
+    }),
+  );
   const key = await crypto.subtle.importKey(
     'raw',
     enc.encode(password),
     { name: 'PBKDF2' },
     false,
-    ['deriveBits']
+    ['deriveBits'],
   );
   const bits = await crypto.subtle.deriveBits(
     { name: 'PBKDF2', salt: salt, iterations: 100000, hash: 'SHA-256' },
     key,
-    256
+    256,
   );
   return toHex(bits);
 }
@@ -117,8 +117,10 @@ export async function createSession(env, userId) {
   const now = new Date();
   const expires = new Date(now.getTime() + SESSION_DAYS * 24 * 3600 * 1000);
   await env.DB.prepare(
-    'INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)'
-  ).bind(token, userId, now.toISOString(), expires.toISOString()).run();
+    'INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)',
+  )
+    .bind(token, userId, now.toISOString(), expires.toISOString())
+    .run();
   return token;
 }
 
@@ -136,14 +138,16 @@ export async function getUserFromRequest(request, env) {
     return USER_CACHE.get(request);
   }
 
-  const promise = (async function() {
+  const promise = (async function () {
     const token = getCookie(request, 'sid');
     if (!token) return null;
     const row = await env.DB.prepare(
       'SELECT s.token, s.expires_at, u.id, u.username, ' +
-      'u.is_owner, u.is_admin, u.mute_until, u.ban_until, u.last_active_at, u.trusted ' +
-      'FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?'
-    ).bind(token).first();
+        'u.is_owner, u.is_admin, u.mute_until, u.ban_until, u.last_active_at, u.trusted ' +
+        'FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?',
+    )
+      .bind(token)
+      .first();
     if (!row) return null;
     if (new Date(row.expires_at) < new Date()) {
       await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
@@ -151,7 +155,7 @@ export async function getUserFromRequest(request, env) {
     }
     const now = Date.now();
     const muteUntil = Number(row.mute_until) || 0;
-    const banUntil  = Number(row.ban_until)  || 0;
+    const banUntil = Number(row.ban_until) || 0;
     return {
       id: row.id,
       username: row.username,
@@ -160,9 +164,9 @@ export async function getUserFromRequest(request, env) {
       trusted: !!row.trusted,
       mute_until: muteUntil,
       ban_until: banUntil,
-      muted:  muteUntil > now,
+      muted: muteUntil > now,
       banned: banUntil > now,
-      lastActiveAt: Number(row.last_active_at) || 0
+      lastActiveAt: Number(row.last_active_at) || 0,
     };
   })();
 

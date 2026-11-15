@@ -10,9 +10,7 @@
 //   4. 附带清理孤立 edit-copy 草稿与孤儿头像
 
 import { json } from '../_lib/auth.js';
-import {
-  getInstallationToken, getFileMeta, deleteFile, listDir
-} from '../_lib/github.js';
+import { getInstallationToken, getFileMeta, deleteFile, listDir } from '../_lib/github.js';
 
 // 上传后 24 小时内不清理，避免"上传成功但用户尚未发表评论"时被误删
 const GRACE_MS = 24 * 60 * 60 * 1000;
@@ -65,14 +63,16 @@ export async function onRequestPost(context) {
       let lastId = '';
       while (true) {
         const res = await env.DB.prepare(
-          'SELECT id, content FROM forum_comments WHERE id > ? ORDER BY id LIMIT ?'
-        ).bind(lastId, PAGE_SIZE).all();
+          'SELECT id, content FROM forum_comments WHERE id > ? ORDER BY id LIMIT ?',
+        )
+          .bind(lastId, PAGE_SIZE)
+          .all();
         const pageRows = res.results || [];
         if (pageRows.length === 0) break;
 
-        pageRows.forEach(function(r) {
+        pageRows.forEach(function (r) {
           if (r && typeof r.content === 'string') {
-            extractForumImageUrls(r.content).forEach(function(p) {
+            extractForumImageUrls(r.content).forEach(function (p) {
               referenced[p] = 1;
             });
           }
@@ -89,7 +89,7 @@ export async function onRequestPost(context) {
     let rows = [];
     try {
       const res = await env.DB.prepare(
-        'SELECT id, path, created_at FROM upload_log WHERE path IS NOT NULL'
+        'SELECT id, path, created_at FROM upload_log WHERE path IS NOT NULL',
       ).all();
       rows = res.results || [];
     } catch (e) {
@@ -124,7 +124,7 @@ export async function onRequestPost(context) {
       const officialDrafts = {};
       try {
         const dRes = await env.DB.prepare('SELECT path FROM drafts').all();
-        (dRes.results || []).forEach(function(d) {
+        (dRes.results || []).forEach(function (d) {
           if (d && d.path) officialDrafts[d.path] = 1;
         });
         draftsLoaded = true;
@@ -157,7 +157,7 @@ export async function onRequestPost(context) {
           token,
           orphanDrafts[di].path,
           'Cleanup orphan edit-copy: ' + orphanDrafts[di].path,
-          orphanDrafts[di].sha
+          orphanDrafts[di].sha,
         );
         draftsDeleted++;
       } catch (e) {
@@ -176,7 +176,7 @@ export async function onRequestPost(context) {
       if (Array.isArray(avatarFiles)) {
         // 读取所有用户当前仍在使用的头像路径
         const avatarRows = await env.DB.prepare(
-          'SELECT avatar_url FROM users WHERE avatar_url IS NOT NULL'
+          'SELECT avatar_url FROM users WHERE avatar_url IS NOT NULL',
         ).all();
         const inUse = {};
         (avatarRows.results || []).forEach(function (r) {
@@ -206,7 +206,7 @@ export async function onRequestPost(context) {
           token,
           orphanAvatars[ai].path,
           'Cleanup orphan avatar: ' + orphanAvatars[ai].path,
-          orphanAvatars[ai].sha
+          orphanAvatars[ai].sha,
         );
         avatarsDeleted++;
       } catch (e) {
@@ -219,19 +219,21 @@ export async function onRequestPost(context) {
 
     for (let start = 0; start < slice.length; start += DELETE_CONCURRENCY) {
       const batch = slice.slice(start, start + DELETE_CONCURRENCY);
-      const results = await Promise.all(batch.map(async function(rec) {
-        try {
-          const meta = await getFileMeta(token, rec.path);
-          if (meta) {
-            await deleteFile(token, rec.path, 'Cleanup orphan: ' + rec.path, meta.sha);
+      const results = await Promise.all(
+        batch.map(async function (rec) {
+          try {
+            const meta = await getFileMeta(token, rec.path);
+            if (meta) {
+              await deleteFile(token, rec.path, 'Cleanup orphan: ' + rec.path, meta.sha);
+            }
+            await env.DB.prepare('DELETE FROM upload_log WHERE id = ?').bind(rec.id).run();
+            return { ok: true };
+          } catch (e) {
+            return { ok: false, path: rec.path, error: e.message };
           }
-          await env.DB.prepare('DELETE FROM upload_log WHERE id = ?').bind(rec.id).run();
-          return { ok: true };
-        } catch (e) {
-          return { ok: false, path: rec.path, error: e.message };
-        }
-      }));
-      results.forEach(function(r) {
+        }),
+      );
+      results.forEach(function (r) {
         if (r.ok) deleted++;
         else failed.push({ path: r.path, error: r.error });
       });
@@ -246,9 +248,8 @@ export async function onRequestPost(context) {
       remaining: Math.max(0, toDelete.length - deleted),
       failed: failed,
       draftsDeleted: draftsDeleted,
-      avatarsDeleted: avatarsDeleted
+      avatarsDeleted: avatarsDeleted,
     });
-
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

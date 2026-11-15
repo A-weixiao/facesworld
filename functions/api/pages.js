@@ -20,7 +20,9 @@ export async function onRequestGet(context) {
   const tag = url.searchParams.get('tag');
   if (tag) {
     // 如果带了 tag，只返回这个 tag 的数据
-    const { results } = await env.DB.prepare("SELECT * FROM pages WHERE tags LIKE ?").bind(`%"${tag}"%`).all();
+    const { results } = await env.DB.prepare('SELECT * FROM pages WHERE tags LIKE ?')
+      .bind(`%"${tag}"%`)
+      .all();
     return json({ pages: results });
   }
 
@@ -41,7 +43,7 @@ export async function onRequestGet(context) {
   return cachedJson(context, cacheKey, CACHE_TTL, async () => {
     let pages = await listPages(env);
     if (tag) {
-      pages = pages.filter(p => Array.isArray(p.tags) && p.tags.indexOf(tag) !== -1);
+      pages = pages.filter((p) => Array.isArray(p.tags) && p.tags.indexOf(tag) !== -1);
     }
     return { pages };
   });

@@ -14,8 +14,7 @@ export async function onRequestGet(context) {
   const user = r.user;
 
   const url = new URL(request.url);
-  const pagePath = (url.searchParams.get('path') || '')
-    .trim().replace(/^\//, '');
+  const pagePath = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
   const sha = (url.searchParams.get('sha') || '').trim();
 
   if (!/^(?:sandbox\/)?[a-z0-9_\-]+\.html?$/i.test(pagePath)) {
@@ -44,7 +43,7 @@ export async function onRequestGet(context) {
     return json({
       path: pagePath,
       sha: sha,
-      content: content
+      content: content,
     });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);

@@ -23,8 +23,10 @@ export async function onRequestPost(context) {
   }
 
   const caller = await env.DB.prepare(
-    'SELECT is_owner, password_hash, password_salt FROM users WHERE id = ?'
-  ).bind(user.id).first();
+    'SELECT is_owner, password_hash, password_salt FROM users WHERE id = ?',
+  )
+    .bind(user.id)
+    .first();
   if (!caller || !caller.is_owner) {
     return json({ error: '只有站长可以接替身份' }, 403);
   }
@@ -44,9 +46,9 @@ export async function onRequestPost(context) {
     return json({ error: '密码错误' }, 401);
   }
 
-  const target = await env.DB.prepare(
-    'SELECT id, is_owner FROM users WHERE username = ?'
-  ).bind(targetUsername).first();
+  const target = await env.DB.prepare('SELECT id, is_owner FROM users WHERE username = ?')
+    .bind(targetUsername)
+    .first();
 
   if (!target) return json({ error: '用户不存在' }, 404);
   if (target.is_owner) return json({ error: '对方已经是站长' }, 400);
@@ -56,11 +58,11 @@ export async function onRequestPost(context) {
     // batch 保证两条 UPDATE 在同一事务内执行
     await env.DB.batch([
       env.DB.prepare(
-        'UPDATE users SET is_owner = 1, former_owner = 0, is_admin = 0 WHERE id = ?'
+        'UPDATE users SET is_owner = 1, former_owner = 0, is_admin = 0 WHERE id = ?',
       ).bind(target.id),
       env.DB.prepare(
-        'UPDATE users SET is_owner = 0, former_owner = 1, is_admin = 1 WHERE id = ?'
-      ).bind(user.id)
+        'UPDATE users SET is_owner = 0, former_owner = 1, is_admin = 1 WHERE id = ?',
+      ).bind(user.id),
     ]);
 
     await logAction(env, user, {
@@ -68,7 +70,7 @@ export async function onRequestPost(context) {
       targetType: 'user',
       targetId: String(target.id),
       targetName: targetUsername,
-      details: { formerOwner: user.username }
+      details: { formerOwner: user.username },
     });
   } catch (e) {
     return json({ error: '接替失败：' + e.message }, 500);
@@ -77,6 +79,6 @@ export async function onRequestPost(context) {
   return json({
     success: true,
     newOwner: targetUsername,
-    formerOwner: user.username
+    formerOwner: user.username,
   });
 }

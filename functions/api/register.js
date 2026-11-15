@@ -7,9 +7,14 @@
 //   turnstileToken 为 Cloudflare Turnstile 的验证令牌
 
 import {
-  json, makeSetCookie, hashPassword, randomHex,
-  validateUsername, validatePassword,
-  createSession, SESSION_DAYS
+  json,
+  makeSetCookie,
+  hashPassword,
+  randomHex,
+  validateUsername,
+  validatePassword,
+  createSession,
+  SESSION_DAYS,
 } from '../_lib/auth.js';
 import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
 import { sendMessage } from '../_lib/messages.js';
@@ -30,15 +35,18 @@ export async function onRequestPost(context) {
   }
 
   let body;
-  try { body = await request.json(); }
-  catch (e) { return json({ error: '请求格式错误' }, 400); }
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ error: '请求格式错误' }, 400);
+  }
 
   const username = (body.username || '').trim();
   const password = body.password || '';
   const email = (body.email || '').trim().toLowerCase();
   const emailCode = (body.emailCode || '').trim();
   const honeypot = (body.website || '').trim();
-  const token    = body.turnstileToken || '';
+  const token = body.turnstileToken || '';
 
   if (!email) return json({ error: '请提供邮箱' }, 400);
   if (!emailCode) return json({ error: '请提供邮箱验证码' }, 400);
@@ -59,26 +67,23 @@ export async function onRequestPost(context) {
     return json({ error: '邮箱验证码错误或已过期' }, 400);
   }
 
-  const turnstileRes = await fetch(
-    'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        secret: env.TURNSTILE_SECRET_KEY,
-        response: token,
-        remoteip: request.headers.get('CF-Connecting-IP') || ''
-      })
-    }
-  );
+  const turnstileRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      secret: env.TURNSTILE_SECRET_KEY,
+      response: token,
+      remoteip: request.headers.get('CF-Connecting-IP') || '',
+    }),
+  });
   const turnstileData = await turnstileRes.json();
   if (!turnstileData.success) {
     return json({ error: '人机验证失败，请重试' }, 400);
   }
 
-  const existUser = await env.DB.prepare(
-    'SELECT id FROM users WHERE username = ?'
-  ).bind(username).first();
+  const existUser = await env.DB.prepare('SELECT id FROM users WHERE username = ?')
+    .bind(username)
+    .first();
   if (existUser) return json({ error: '用户名已被占用' }, 409);
 
   const salt = randomHex(16);
@@ -88,13 +93,15 @@ export async function onRequestPost(context) {
   let userId;
   try {
     const result = await env.DB.prepare(
-      'INSERT INTO users (username, password_hash, password_salt, created_at, email) VALUES (?, ?, ?, ?, ?)'
-    ).bind(username, hash, salt, now, email).run();
+      'INSERT INTO users (username, password_hash, password_salt, created_at, email) VALUES (?, ?, ?, ?, ?)',
+    )
+      .bind(username, hash, salt, now, email)
+      .run();
     userId = result.meta.last_row_id;
   } catch (e) {
     // 并发注册同名用户会命中 UNIQUE 约束。前置 SELECT 已做检查，
     // 但两次请求之间存在时间差（TOCTOU）。识别 UNIQUE 冲突后返回 409。
-    const msg = String(e && e.message || e);
+    const msg = String((e && e.message) || e);
     if (/UNIQUE constraint failed/i.test(msg)) {
       return json({ error: '用户名已被占用' }, 409);
     }
@@ -106,8 +113,10 @@ export async function onRequestPost(context) {
   const sessionToken = await createSession(env, userId);
 
   const full = await env.DB.prepare(
-    'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame FROM users WHERE id = ?'
-  ).bind(userId).first();
+    'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame FROM users WHERE id = ?',
+  )
+    .bind(userId)
+    .first();
 
   // 发送欢迎消息，失败不影响注册。
   // 欢迎语中包含个人主页地址，引导新人了解个人页面。
@@ -115,27 +124,31 @@ export async function onRequestPost(context) {
     // 站点页面数查询失败时降级为"不少"，不阻断欢迎消息发送
     let pagesRow = null;
     try {
-      pagesRow = await env.DB.prepare(
-        'SELECT COUNT(*) AS c FROM pages'
-      ).first();
+      pagesRow = await env.DB.prepare('SELECT COUNT(*) AS c FROM pages').first();
     } catch (e) {
       // 忽略：COUNT 失败不应阻断注册流程
     }
 
     const welcome =
-      '# Face\'s World 维基欢迎你，' + full.username + '=）\n\n' +
+      "# Face's World 维基欢迎你，" +
+      full.username +
+      '=）\n\n' +
       '别误会啊，这可不是我特意来欢迎你的，只是欢迎的模板而已，不要想多了！\n' +
-      '就在你登进来的这一刻，已经有 ' + (pagesRow?.c || '不少') + ' 篇条目待在这里了。 乱七八糟什么题材都有。\n' +
+      '就在你登进来的这一刻，已经有 ' +
+      (pagesRow?.c || '不少') +
+      ' 篇条目待在这里了。 乱七八糟什么题材都有。\n' +
       '不过才、才不是给你看的呢！\n' +
       '随便逛随便逛，爱看哪篇是你的自由，不过…我、我才不想让你看我的网站呢！\n\n' +
       '要是脑子一热，打算写点东西留在这里，[沙盒站](/sandbox)倒是还有空位。\n' +
       '…… 才不是专门留给你的！只是刚好空着而已！\n\n' +
       '先看完[创作者教程](/tutorial)再动笔。 要是乱写一通踩满坑，之后跑来哭唧唧找我诉苦，我才不会搭理你呢！\n' +
       '---\n\n' +
-      '你的个人主页： /users/' + full.username + '\n' +
+      '你的个人主页： /users/' +
+      full.username +
+      '\n' +
       '点右上角你自己的用户名也能进去，这点都要我特意说，真是麻烦!\n' +
       '碰到搞不定、想不通的事，你可以给站长发站内消息。 但是不许催回复！我才不想看你的消息！\n' +
-      '—— Face\'s World\n' +
+      "—— Face's World\n" +
       '<span class="md-note">内容由<a href="https://www.doubao.com">豆包ai</a>生成</span>';
 
     context.waitUntil(sendMessage(env, userId, welcome, null));
@@ -155,10 +168,10 @@ export async function onRequestPost(context) {
         former_owner: !!full.former_owner,
         created_at: full.created_at,
         tab_size: full.tab_size || 2,
-        show_frame: full.show_frame !== 0
-      }
+        show_frame: full.show_frame !== 0,
+      },
     },
     200,
-    { 'Set-Cookie': makeSetCookie('sid', sessionToken, SESSION_DAYS * 24 * 3600, env) }
+    { 'Set-Cookie': makeSetCookie('sid', sessionToken, SESSION_DAYS * 24 * 3600, env) },
   );
 }
