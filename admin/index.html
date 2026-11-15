@@ -12,8 +12,6 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="manifest" href="/site.webmanifest">
-  <!-- STYLE_START -->
-  <!-- STYLE_END -->
 </head>
 <body>
 
@@ -33,14 +31,53 @@
     <main class="page-container">
       <div class="region-content">
         <div class="page-title">仪表盘</div>
-        <!-- EDIT_START -->
-        <!-- EDIT_END -->
+        <p>欢迎回来。这里是站点当前的待处理概况。</p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 24px;" id="dashboardGrid">
+          <div style="text-align: center; color: var(--text-muted); grid-column: 1/-1;">正在获取数据...</div>
+        </div>
+
+        <div class="h3-title">快捷操作</div>
+        <div class="page-action-cards" style="grid-template-columns: repeat(4, 1fr);">
+          <a href="/review-drafts.html" class="page-action-card">审草稿</a>
+          <a href="/review-images.html" class="page-action-card">审图片</a>
+          <a href="/moderation.html" class="page-action-card">处理举报</a>
+          <a href="/system.html" class="page-action-card">系统维护</a>
+        </div>
       </div>
       <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>
 
-  <script src="/js/boot.js" data-preset="theme-preview"></script>
+  <script src="/js/boot.js" data-preset="page"></script>
+  <script>
+    (async function() {
+      try {
+        const res = await fetch('/api/review-list', { credentials: 'same-origin' });
+        const data = await res.json();
+        
+        if (!res.ok) throw new Error(data.error || '加载失败');
+
+        const items = [
+          { label: '待审草稿', count: data.drafts.length, link: '/review-drafts.html', color: '#78a0dc' },
+          { label: '待审图片', count: data.images.length, link: '/review-images.html', color: '#c878dc' },
+          { label: '待审标签', count: data.tags.length, link: '/review-tags.html', color: '#50c878' },
+          { label: '待审资源', count: data.downloads.length, link: '/review-downloads.html', color: '#f0a030' },
+          { label: '待处理举报', count: data.reports.length, link: '/moderation.html', color: '#e05050' }
+        ];
+
+        document.getElementById('dashboardGrid').innerHTML = items.map(item => `
+          <a href="${item.link}" style="text-decoration: none; display: block; padding: 20px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 6px; text-align: center; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
+            <div style="font-size: 2.5rem; font-weight: bold; color: ${item.color}; line-height: 1.2;">${item.count}</div>
+            <div style="color: var(--text-primary); font-size: 0.95rem; margin-top: 8px;">${item.label}</div>
+          </a>
+        `).join('');
+        
+      } catch (e) {
+        document.getElementById('dashboardGrid').innerHTML = `<div style="color: #e05050; grid-column: 1/-1;">加载失败：${e.message}</div>`;
+      }
+    })();
+  </script>
 </body>
 </html>

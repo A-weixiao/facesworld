@@ -12,8 +12,6 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="manifest" href="/site.webmanifest">
-  <!-- STYLE_START -->
-  <!-- STYLE_END -->
 </head>
 <body>
 
@@ -33,14 +31,97 @@
     <main class="page-container">
       <div class="region-content">
         <div class="page-title">用户管理</div>
-        <!-- EDIT_START -->
-        <!-- EDIT_END -->
+        
+        <div style="display:flex; gap:10px; margin-bottom:20px;">
+          <input type="text" id="usrSearch" class="ui-modal-input" placeholder="输入完整的用户名进行搜索..." style="max-width:300px;">
+          <button type="button" class="acc-btn primary" id="usrSearchBtn">搜索</button>
+        </div>
+
+        <div id="usrResult" style="display:none;">
+          <div class="settings-section">
+            <div class="settings-section-title">用户信息</div>
+            <div id="usrProfile" style="margin-bottom: 20px;"></div>
+          </div>
+          
+          <div class="settings-section">
+            <div class="settings-section-title">操作</div>
+            <div class="page-action-cards" style="grid-template-columns: repeat(3, 1fr); margin-top: 0; padding-top: 0; border: none;">
+              <button type="button" class="page-action-card" id="btnToggleAdmin">设为管理员</button>
+              <button type="button" class="page-action-card" id="btnToggleTrust">设为信任</button>
+              <button type="button" class="page-action-card" id="btnWarnHistory">警告记录</button>
+            </div>
+          </div>
+        </div>
+
       </div>
       <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>
+  <script src="/js/boot.js" data-preset="page"></script>
+  <script>
+    let targetUser = null;
+    
+    document.getElementById('usrSearchBtn').onclick = async function() {
+      const name = document.getElementById('usrSearch').value.trim();
+      if (!name) return;
+      
+      this.disabled = true; this.textContent = '搜索中...';
+      try {
+        const r = await fetch('/api/users-list').then(r=>r.json());
+        const user = (r.users || []).find(u => u.username === name);
+        if (!user) {
+          alert('未找到该用户');
+          document.getElementById('usrResult').style.display = 'none';
+          return;
+        }
+        
+        targetUser = user;
+        renderProfile(user);
+        document.getElementById('usrResult').style.display = 'block';
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        this.disabled = false; this.textContent = '搜索';
+      }
+    };
 
-  <script src="/js/boot.js" data-preset="theme-preview"></script>
+    function renderProfile(u) {
+      const role = u.is_owner ? '站长' : (u.is_admin ? '管理员' : '普通用户');
+      document.getElementById('usrProfile').innerHTML = `
+        <div style="display:flex; align-items:center; gap:15px;">
+          <div class="acc-avatar" style="width:50px;height:50px;font-size:1.5rem;background:#333;">${u.username[0].toUpperCase()}</div>
+          <div>
+            <div style="font-size:1.2rem; font-weight:bold;">${u.username} <span style="font-size:0.8rem; color:var(--text-muted);">(UID: ${u.id})</span></div>
+            <div style="font-size:0.9rem; color:var(--text-muted);">身份：${role}</div>
+          </div>
+        </div>
+      `;
+      
+      const btnAdmin = document.getElementById('btnToggleAdmin');
+      btnAdmin.textContent = u.is_admin ? '取消管理员' : '设为管理员';
+      btnAdmin.hidden = (u.is_owner);
+
+      const btnTrust = document.getElementById('btnToggleTrust');
+      btnTrust.hidden = u.is_owner;
+    }
+
+    document.getElementById('btnToggleAdmin').onclick = async function() {
+      const makeAdmin = targetUser.is_admin ? 0 : 1;
+      if (!confirm(`确定要${makeAdmin?'设为':'取消'}该用户的管理员吗？`)) return;
+      const r = await fetch('/api/set-admin', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: targetUser.username, admin: makeAdmin })
+      });
+      if (r.ok) { alert('操作成功'); document.getElementById('usrSearchBtn').click(); }
+    };
+
+    document.getElementById('btnWarnHistory').onclick = async function() {
+      const r = await fetch('/api/warn-list?userId=' + targetUser.id, { credentials: 'same-origin' }).then(r=>r.json());
+      if (!r.warnings) return alert('暂无警告');
+      const list = r.warnings.map(w => `[${w.level}] ${w.reason || '无理由'} - ${window.fw.util.formatTime(w.issuedAt)}`).join('\n');
+      alert('警告记录：\n\n' + list);
+    };
+  </script>
 </body>
 </html>

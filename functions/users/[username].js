@@ -331,7 +331,6 @@ ${user.is_owner ? `
           </section>
         </div>
       </div>
-      <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>
@@ -382,7 +381,6 @@ function renderNotFound(username) {
         <div class="page-title">用户不存在</div>
         <p>未找到用户 <strong>${esc(username)}</strong>。</p>
       </div>
-      <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>

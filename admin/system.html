@@ -12,8 +12,6 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="manifest" href="/site.webmanifest">
-  <!-- STYLE_START -->
-  <!-- STYLE_END -->
 </head>
 <body>
 
@@ -33,14 +31,73 @@
     <main class="page-container">
       <div class="region-content">
         <div class="page-title">系统维护</div>
-        <!-- EDIT_START -->
-        <!-- EDIT_END -->
+        
+        <div class="settings-section">
+          <div class="settings-section-title">手动同步与重建</div>
+          <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+            <button type="button" class="ui-modal-btn primary" id="btnSyncPages">同步 pages.json</button>
+            <button type="button" class="ui-modal-btn primary" id="btnSyncDrafts">同步 drafts.json</button>
+            <button type="button" class="ui-modal-btn" id="btnRebuildLinks">重建全站反链</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">错误日志 (最近50条)</div>
+          <button type="button" class="acc-btn" id="btnLoadErrors" style="margin-bottom:12px;">刷新日志</button>
+          <div id="errorLogs" class="mod-list"><div style="color:var(--text-muted);">点击刷新获取最新报错</div></div>
+        </div>
       </div>
       <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>
+  <script src="/js/boot.js" data-preset="page"></script>
+  <script>
+    async function callApi(type) {
+      try {
+        const r = await fetch('/api/rebuild', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type })
+        });
+        const data = await r.json();
+        if (r.ok) alert('操作成功: ' + (data.count !== undefined ? data.count + ' 条' : ''));
+        else alert('失败: ' + (data.error || '未知错误'));
+      } catch (e) {
+        alert('网络错误: ' + e.message);
+      }
+    }
 
-  <script src="/js/boot.js" data-preset="theme-preview"></script>
+    document.getElementById('btnSyncPages').onclick = () => callApi('pages-mirror');
+    document.getElementById('btnSyncDrafts').onclick = () => callApi('drafts-mirror');
+    document.getElementById('btnRebuildLinks').onclick = () => callApi('backlinks');
+
+    document.getElementById('btnLoadErrors').onclick = async function() {
+      const box = document.getElementById('errorLogs');
+      box.innerHTML = '<div style="color:var(--text-muted);">加载中...</div>';
+      try {
+        const r = await fetch('/api/error-logs?limit=50', { credentials: 'same-origin' });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error);
+        
+        if (!data.logs || !data.logs.length) {
+          box.innerHTML = '<div style="color:var(--text-muted);">暂无报错记录</div>';
+          return;
+        }
+        
+        box.innerHTML = data.logs.map(log => `
+          <div class="mod-card" style="border-left-color: #e05050;">
+            <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--text-muted); margin-bottom:8px;">
+              <span>${log.source}</span>
+              <span>${window.fw.util.formatTime(log.createdAt)}</span>
+            </div>
+            <div style="font-size:0.9rem; font-weight:bold; color:var(--text-primary); margin-bottom:4px;">${window.fw.esc(log.message)}</div>
+            <div style="font-size:0.8rem; color:var(--text-muted);">${window.fw.esc(log.stack || '')}</div>
+          </div>
+        `).join('');
+      } catch (e) {
+        box.innerHTML = `<div style="color:#e05050;">加载失败: ${e.message}</div>`;
+      }
+    };
+  </script>
 </body>
 </html>

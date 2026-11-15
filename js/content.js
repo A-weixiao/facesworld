@@ -156,7 +156,6 @@
                     <span class="license-value">“${window.fw.esc(pageTitle)}”，作者 ${window.fw.esc(authorStr)}，来自Face's World维基。原文链接：<a href="${pageUrl}">${pageUrl}</a>。遵循 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank" rel="noopener">CC BY-SA 4.0</a> 协议。</span>
                   </div>
                 </div>
-                <!-- 图片授权卡片将自动追加到此处 -->
               </div>
             </div>
           </div>

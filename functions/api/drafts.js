@@ -336,7 +336,7 @@ ${themeLink}  <!-- STYLE_START -->
     <footer class="site-footer"></footer>
   </div>
 
-  <script src="/js/boot.js" data-preset="theme-preview"></script>
+  <script src="/js/boot.js" data-preset="page"></script>
 </body>
 </html>`;
 }
