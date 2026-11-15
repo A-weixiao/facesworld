@@ -206,14 +206,42 @@
     return applyCustomColor(obj.hex, obj.mix);
   }
 
-  // 开关打开时要标记 enabled，关闭时保留颜色但标记为未启用，
+  // 开关打开时标记 enabled，关闭时保留颜色值但标记为未启用，
   // 这样下次进入页面不会自动套用。
-  function setEnabled(on) {
+  //
+  // 注意：不能依赖 localStorage 里已有记录——apply(silent=true) 不落盘，
+  // 用户可能还没应用过就勾选了开关。所以这里允许传入完整色值补写。
+  function setEnabled(on, hex, mix) {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      const obj = raw ? JSON.parse(raw) : {};
-      if (!obj || !obj.hex) return;
+      let obj = null;
+      try {
+        obj = raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        obj = null;
+      }
+
+      if (!obj || !obj.hex) {
+        // 还没有记录：用调用方给的色值建一条
+        if (!hex) return;
+        obj = { hex: hex, mix: typeof mix === 'number' ? mix : 0.6 };
+      }
+
       obj.enabled = !!on;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+    } catch (e) {}
+  }
+
+  // 关闭启用：撤掉配色，保留颜色值与强度，只把 enabled 置 false。
+  // resetCustomColor 是"恢复默认并清空记录"，两者语义不同。
+  function disableCustomColor() {
+    clearCustomColor();
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const obj = JSON.parse(raw);
+      if (!obj || !obj.hex) return;
+      obj.enabled = false;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
     } catch (e) {}
   }
@@ -229,6 +257,7 @@
   window.fw.customColor = {
     apply: applyCustomColor,
     reset: resetCustomColor,
+    disable: disableCustomColor,
     restore: restoreCustomColor,
     setEnabled: setEnabled,
     readSaved: readSaved,

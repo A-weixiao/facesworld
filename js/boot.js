@@ -40,6 +40,10 @@
     '/js/layout.js',
     '/js/content.js',
     '/js/account.js',
+    // 自定义颜色主题必须在每个页面加载，否则只在个人主页生效。
+    // 它自行判断 enabled 与板式优先级，未启用时不做任何事。
+    // 取色器（color-picker.js）只有设置界面用得到，不放在这里。
+    '/js/custom-color.js',
     '/js/plugins.js',
   ];
 

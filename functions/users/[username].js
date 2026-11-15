@@ -407,7 +407,6 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
   </div>
 
   <script src="/js/boot.js" data-preset="user"></script>
-  <script src="/js/custom-color.js"></script>
   <script src="/js/color-picker.js"></script>
   <script>window.fw = window.fw || {}; window.fw.userPageData = ${JSON.stringify({
     username: user.username,

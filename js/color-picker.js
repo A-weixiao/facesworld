@@ -167,7 +167,10 @@
       return hsvToRgb(state.h, state.s, state.v);
     }
 
-    function syncUI() {
+    // syncUI 负责把当前色值刷到所有控件上。
+    // notify 为 false 时只刷新界面、不回调 onChange——用于初始化
+    // （setColor），避免页面一打开就把配色套上去。
+    function syncUI(notify) {
       const rgb = currentRgb();
       // 方形色盘背景用当前色相
       const pure = hsvToRgb(state.h, 1, 1);
@@ -190,7 +193,7 @@
       container.querySelector('#cpGn').value = rgb.g;
       container.querySelector('#cpBn').value = rgb.b;
 
-      onChange(hex, mix / 100);
+      if (notify !== false) onChange(hex, mix / 100);
     }
 
     function setFromRgb(r, g, b, fromSlider) {
@@ -302,7 +305,9 @@
           mixRange.value = mix;
           mixVal.textContent = mix + '%';
         }
-        syncUI();
+        // notify=false：只刷界面，不触发 onChange。
+        // 初始化时套用配色会让"未勾选启用"也生效，这是之前的 bug。
+        syncUI(false);
       },
       getColor: function () {
         const rgb = currentRgb();

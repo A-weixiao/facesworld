@@ -740,15 +740,16 @@
         if (!window.fw.customColor) return;
 
         if (!on) {
-          // 关闭：立即撤掉配色，并标记为未启用（保留颜色值）
-          window.fw.customColor.reset();
+          // 关闭：撤掉配色，但保留颜色值（下次勾选还是同一个颜色）
+          window.fw.customColor.disable();
           return;
         }
 
-        // 打开：套用当前取色器颜色，并持久化为已启用
+        // 打开：套用当前取色器颜色，并把色值一并写入启用标记。
+        // 必须传色值——用户可能还没点过"应用"，localStorage 里可能没有记录。
         const c = colorPicker.getColor();
         window.fw.customColor.apply(c.hex, c.mix);
-        window.fw.customColor.setEnabled(true);
+        window.fw.customColor.setEnabled(true, c.hex, c.mix);
       });
 
       if (colorApply) {
@@ -756,7 +757,7 @@
           const c = colorPicker.getColor();
           if (window.fw.customColor && window.fw.customColor.apply(c.hex, c.mix)) {
             // 点"应用"视为明确启用，持久化后下次进站自动套用
-            window.fw.customColor.setEnabled(true);
+            window.fw.customColor.setEnabled(true, c.hex, c.mix);
             fw.ui.alert('已应用自定义颜色。', { type: 'success' });
           } else {
             fw.ui.alert('应用失败。板式主题自带配色，无法叠加自定义颜色。', { type: 'error' });
