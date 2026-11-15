@@ -285,24 +285,44 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
             </select>
           </div>
           <div class="settings-row">
-            <label class="settings-row-label" for="usCustomColorToggle">自定义颜色主题</label>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:.72rem;color:#c08030;border:1px solid #c08030;border-radius:3px;padding:1px 4px;">实验性</span>
-              <label style="display:flex;align-items:center;gap:4px;font-size:.82rem;color:var(--text-secondary);cursor:pointer;">
-                <input type="checkbox" id="usCustomColorToggle">
-                <span>启用</span>
-              </label>
-            </div>
+            <span class="settings-row-label">
+              自定义颜色主题
+              <span style="font-size:.7rem;color:#c08030;border:1px solid #c08030;border-radius:3px;padding:0 4px;margin-left:6px;">实验性</span>
+            </span>
+            <button type="button" class="user-setting-btn" id="usCustomColorOpen">更改</button>
           </div>
-          <div id="usCustomColorPanel" hidden style="margin:4px 0 10px;">
-            <p style="font-size:.76rem;color:var(--text-muted);margin:0 0 8px;line-height:1.6;">
-              选一个主色，本站所有颜色会按当前明暗主题的灰度重新计算。
-              板式（如海上生明月）自带配色，不叠加此设置。
-            </p>
-            <div id="usColorPickerRoot"></div>
-            <div style="display:flex;gap:8px;margin-top:8px;">
-              <button type="button" class="user-setting-btn primary" id="usColorApply">应用</button>
-              <button type="button" class="user-setting-btn" id="usColorReset">恢复默认</button>
+
+          <!-- 取色弹窗：默认隐藏，点「更改」后出现 -->
+          <div class="cc-modal" id="usCustomColorModal" hidden>
+            <div class="cc-dialog" role="dialog" aria-label="自定义颜色主题">
+              <div class="cc-tabs" role="tablist">
+                <button type="button" class="cc-tab" data-view="wheel" role="tab">圆形色盘</button>
+                <button type="button" class="cc-tab" data-view="square" role="tab">方形色盘</button>
+                <button type="button" class="cc-tab" data-view="rgb" role="tab">RGB</button>
+              </div>
+
+              <div class="cc-body" id="usColorPickerRoot"></div>
+
+              <div class="cc-hex-row">
+                <span class="cc-hex-label">#</span>
+                <input type="text" id="usCcHex" class="cc-hex-input" maxlength="7" spellcheck="false">
+                <span class="cc-compare">
+                  <span class="cc-swatch cc-swatch-old" id="usCcOld" title="原来的颜色"></span>
+                  <span class="cc-arrow">→</span>
+                  <span class="cc-swatch cc-swatch-new" id="usCcNew" title="选中的颜色"></span>
+                </span>
+                <label class="cc-mix">
+                  <span>上色强度</span>
+                  <input type="range" id="usCcMix" min="0" max="100" value="60" class="cc-mix-range">
+                  <span id="usCcMixVal" class="cc-mix-val">60%</span>
+                </label>
+              </div>
+
+              <div class="cc-actions">
+                <button type="button" class="user-setting-btn primary" id="usCcApply">应用</button>
+                <button type="button" class="user-setting-btn" id="usCcCancel">取消</button>
+                <button type="button" class="user-setting-btn" id="usCcReset">恢复默认</button>
+              </div>
             </div>
           </div>
 

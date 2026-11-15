@@ -696,71 +696,139 @@
 
     // ---------- 自定义颜色主题（实验性） ----------
     //
-    // 默认关闭且默认收起。只有用户主动勾选"启用"才展开取色器并生效。
-    // 已保存过自定义色时不自动恢复展开，避免一进设置页就被面板占满；
-    // 但若之前已启用，custom-color.js 会在页面加载时自动恢复配色，
-    // 此处只把开关状态同步为"已启用"。
+    // 交互模型：没有"启用/关闭"状态，只有一个「更改」按钮。
+    // 点开是类弹窗，含三视图切换 + 十六进制 + 对比色块 + 上色强度 +
+    // 应用 / 取消 / 恢复默认。
+    //
+    // 持久化：只有点「应用」才写入 localStorage（enabled:true），
+    // 「取消」回滚到打开弹窗时的状态，「恢复默认」清除设置。
+    // 拖动取色器时实时预览，但不落盘，取消即可还原。
 
-    const colorToggle = el('usCustomColorToggle');
-    const colorPanel = el('usCustomColorPanel');
-    const colorRoot = el('usColorPickerRoot');
-    const colorApply = el('usColorApply');
-    const colorReset = el('usColorReset');
-    let colorPicker = null;
+    const ccOpen = el('usCustomColorOpen');
+    const ccModal = el('usCustomColorModal');
+    const ccRoot = el('usColorPickerRoot');
+    const ccHex = el('usCcHex');
+    const ccOld = el('usCcOld');
+    const ccNew = el('usCcNew');
+    const ccMix = el('usCcMix');
+    const ccMixVal = el('usCcMixVal');
+    const ccApply = el('usCcApply');
+    const ccCancel = el('usCcCancel');
+    const ccReset = el('usCcReset');
 
-    if (colorToggle && colorPanel && colorRoot && window.fw.createColorPicker) {
-      let saved = null;
+    let ccPicker = null;
+    // 打开弹窗时的快照，用于「取消」回滚
+    let ccSnapshot = null;
+
+    function readSavedColor() {
       try {
         const raw = localStorage.getItem('fw-custom-accent');
-        if (raw) saved = JSON.parse(raw);
-      } catch (e) {}
+        if (!raw) return null;
+        const obj = JSON.parse(raw);
+        if (!obj || !obj.hex) return null;
+        return obj;
+      } catch (e) {
+        return null;
+      }
+    }
 
-      colorPicker = window.fw.createColorPicker(colorRoot, {
+    function syncHexRow(hex, mixPct) {
+      if (ccHex) ccHex.value = hex.replace('#', '');
+      if (ccNew) ccNew.style.background = hex;
+      if (ccMix) ccMix.value = mixPct;
+      if (ccMixVal) ccMixVal.textContent = mixPct + '%';
+    }
+
+    if (ccOpen && ccModal && ccRoot && window.fw.createColorPicker) {
+      const saved = readSavedColor();
+
+      // 「原来的颜色」色块：始终显示当前主题的正文色，作为对比基准
+      if (ccOld) {
+        const base =
+          getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim() ||
+          '#1a1a1a';
+        ccOld.style.background = base;
+      }
+
+      ccPicker = window.fw.createColorPicker(ccRoot, {
         onChange: function (hex, mix) {
-          // 实时预览。silent=true 表示只是拖动预览，不落盘——
-          // 是否持久化由开关状态决定，避免"没启用却被记住"。
-          if (window.fw.customColor) {
-            window.fw.customColor.apply(hex, mix, !colorToggle.checked);
-          }
+          // 实时预览：立刻套用，但不写 localStorage。
+          // 「取消」时用快照还原。
+          if (window.fw.customColor) window.fw.customColor.apply(hex, mix, true);
+          syncHexRow(hex, Math.round(mix * 100));
         },
       });
 
-      // 面板始终收起，未勾选前不显示
-      colorPanel.hidden = true;
+      // 顶部三个视图标签
+      const tabs = document.querySelectorAll('.cc-tab');
+      function activateTab(view) {
+        for (let i = 0; i < tabs.length; i++) {
+          tabs[i].classList.toggle('active', tabs[i].getAttribute('data-view') === view);
+        }
+        if (ccPicker) ccPicker.setView(view);
+      }
+      for (let i = 0; i < tabs.length; i++) {
+        tabs[i].addEventListener('click', function () {
+          activateTab(tabs[i].getAttribute('data-view'));
+        });
+      }
+      activateTab('wheel'); // 默认圆形色盘
 
-      if (saved && saved.hex) {
-        // 之前保存过颜色：开关状态取决于当时是否启用，面板保持收起
-        colorToggle.checked = saved.enabled === true;
-        colorPicker.setColor(saved.hex, saved.mix);
-      } else {
-        colorToggle.checked = false;
-        colorPicker.setColor('#c05050', 0.6);
+      // 十六进制输入
+      if (ccHex) {
+        ccHex.addEventListener('input', function () {
+          const v = ccHex.value.replace(/[^\da-fA-F]/g, '').slice(0, 6);
+          if (v !== ccHex.value) ccHex.value = v;
+        });
+        ccHex.addEventListener('change', function () {
+          const v = ccHex.value.trim();
+          if (/^[0-9a-fA-F]{6}$/.test(v)) {
+            const c = ccPicker.getColor();
+            ccPicker.setColor('#' + v, c.mix);
+          } else {
+            // 非法值：还原成当前色
+            const c = ccPicker.getColor();
+            ccHex.value = c.hex.replace('#', '');
+          }
+        });
       }
 
-      colorToggle.addEventListener('change', function () {
-        const on = colorToggle.checked;
-        colorPanel.hidden = !on;
-        if (!window.fw.customColor) return;
+      // 上色强度
+      if (ccMix) {
+        ccMix.addEventListener('input', function () {
+          const pct = Number(ccMix.value);
+          if (ccMixVal) ccMixVal.textContent = pct + '%';
+          const c = ccPicker.getColor();
+          ccPicker.setMix(pct / 100);
+          if (window.fw.customColor) window.fw.customColor.apply(c.hex, pct / 100, true);
+        });
+      }
 
-        if (!on) {
-          // 关闭：撤掉配色，但保留颜色值（下次勾选还是同一个颜色）
-          window.fw.customColor.disable();
-          return;
-        }
+      // 打开弹窗
+      ccOpen.addEventListener('click', function () {
+        const cur = readSavedColor();
+        ccSnapshot = cur ? { hex: cur.hex, mix: cur.mix } : { hex: '#c05050', mix: 0.6 };
 
-        // 打开：套用当前取色器颜色，并把色值一并写入启用标记。
-        // 必须传色值——用户可能还没点过"应用"，localStorage 里可能没有记录。
-        const c = colorPicker.getColor();
-        window.fw.customColor.apply(c.hex, c.mix);
-        window.fw.customColor.setEnabled(true, c.hex, c.mix);
+        const startHex = cur ? cur.hex : '#c05050';
+        const startMix = cur && typeof cur.mix === 'number' ? cur.mix : 0.6;
+        ccPicker.setColor(startHex, startMix);
+        syncHexRow(startHex, Math.round(startMix * 100));
+        activateTab('wheel');
+
+        ccModal.hidden = false;
       });
 
-      if (colorApply) {
-        colorApply.addEventListener('click', function () {
-          const c = colorPicker.getColor();
+      function closeModal() {
+        ccModal.hidden = true;
+      }
+
+      // 应用：写入 localStorage 并关窗
+      if (ccApply) {
+        ccApply.addEventListener('click', function () {
+          const c = ccPicker.getColor();
           if (window.fw.customColor && window.fw.customColor.apply(c.hex, c.mix)) {
-            // 点"应用"视为明确启用，持久化后下次进站自动套用
             window.fw.customColor.setEnabled(true, c.hex, c.mix);
+            closeModal();
             fw.ui.alert('已应用自定义颜色。', { type: 'success' });
           } else {
             fw.ui.alert('应用失败。板式主题自带配色，无法叠加自定义颜色。', { type: 'error' });
@@ -768,14 +836,45 @@
         });
       }
 
-      if (colorReset) {
-        colorReset.addEventListener('click', function () {
+      // 取消：回滚到打开时的状态
+      if (ccCancel) {
+        ccCancel.addEventListener('click', function () {
+          if (window.fw.customColor) {
+            const restored = readSavedColor();
+            if (restored && restored.enabled === true) {
+              window.fw.customColor.apply(restored.hex, restored.mix, true);
+            } else {
+              window.fw.customColor.reset();
+            }
+          }
+          closeModal();
+        });
+      }
+
+      // 恢复默认：清除设置
+      if (ccReset) {
+        ccReset.addEventListener('click', function () {
           if (window.fw.customColor) window.fw.customColor.reset();
-          colorToggle.checked = false;
-          colorPanel.hidden = true;
+          ccPicker.setColor('#c05050', 0.6);
+          syncHexRow('#c05050', 60);
+          closeModal();
           fw.ui.alert('已恢复默认配色。', { type: 'success' });
         });
       }
+
+      // 点遮罩关闭（等同取消）
+      ccModal.addEventListener('click', function (e) {
+        if (e.target === ccModal) {
+          if (ccCancel) ccCancel.click();
+        }
+      });
+
+      // Esc 关闭
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !ccModal.hidden) {
+          if (ccCancel) ccCancel.click();
+        }
+      });
     }
 
     // ---------- Tab 缩进偏好 ----------
