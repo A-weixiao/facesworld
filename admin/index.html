@@ -39,10 +39,10 @@
 
         <div class="h3-title">快捷操作</div>
         <div class="page-action-cards" style="grid-template-columns: repeat(4, 1fr);">
-          <a href="/review-drafts.html" class="page-action-card">审草稿</a>
-          <a href="/review-images.html" class="page-action-card">审图片</a>
-          <a href="/moderation.html" class="page-action-card">处理举报</a>
-          <a href="/system.html" class="page-action-card">系统维护</a>
+          <a href="/review?type=draft" class="page-action-card">审草稿</a>
+          <a href="/review?type=image" class="page-action-card">审图片</a>
+          <a href="/moderation" class="page-action-card">处理举报</a>
+          <a href="/system" class="page-action-card">系统维护</a>
         </div>
       </div>
       <div id="fw-license-root"></div>
@@ -60,22 +60,22 @@
         if (!res.ok) throw new Error(data.error || '加载失败');
 
         const items = [
-          { label: '待审草稿', count: data.drafts.length, link: '/review-drafts.html', color: '#78a0dc' },
-          { label: '待审图片', count: data.images.length, link: '/review-images.html', color: '#c878dc' },
-          { label: '待审标签', count: data.tags.length, link: '/review-tags.html', color: '#50c878' },
-          { label: '待审资源', count: data.downloads.length, link: '/review-downloads.html', color: '#f0a030' },
-          { label: '待处理举报', count: data.reports.length, link: '/moderation.html', color: '#e05050' }
+          { label: '待审草稿', count: data.drafts.length, link: '/review?type=draft' },
+          { label: '待审图片', count: data.images.length, link: '/review?type=image' },
+          { label: '待审标签', count: data.tags.length, link: '/review?type=tag' },
+          { label: '待审资源', count: data.downloads.length, link: '/review?type=download' },
+          { label: '待处理举报', count: data.reports.length, link: '/moderation' }
         ];
 
         document.getElementById('dashboardGrid').innerHTML = items.map(item => `
           <a href="${item.link}" style="text-decoration: none; display: block; padding: 20px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 6px; text-align: center; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
-            <div style="font-size: 2.5rem; font-weight: bold; color: ${item.color}; line-height: 1.2;">${item.count}</div>
+            <div style="font-size: 2.5rem; font-weight: bold; line-height: 1.2;">${item.count}</div>
             <div style="color: var(--text-primary); font-size: 0.95rem; margin-top: 8px;">${item.label}</div>
           </a>
         `).join('');
         
       } catch (e) {
-        document.getElementById('dashboardGrid').innerHTML = `<div style="color: #e05050; grid-column: 1/-1;">加载失败：${e.message}</div>`;
+        document.getElementById('dashboardGrid').innerHTML = `<div style="grid-column: 1/-1;">加载失败：${e.message}</div>`;
       }
     })();
   </script>
