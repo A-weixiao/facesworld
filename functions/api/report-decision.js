@@ -6,7 +6,7 @@ import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 import { logAction } from '../_lib/admin-log.js';
 
-export async function onRequestPost(context) {
+export async function onRequest(context) {
   const { request, env } = context;
 
   const r = await requireLogin(request, env);
@@ -120,16 +120,8 @@ export async function onRequestPost(context) {
   }
 }
 
-// Pages 兼容入口。
-//
-// 背景：本站在当前部署形态下，只导出 onRequestPost 的路由不会被注册
-// （实测 POST 返回 404）；导出 onRequest 的路由正常。
-//
-// 因此统一用 onRequest 承接，直接转发给 onRequestPost。这里刻意不做
-// 方法判断：此前加过"非 POST 返回 405"的分支，但 context.request.method
-// 在该运行时下未能稳定取到，导致所有写请求被误判成 405（全站写操作
-// 不可用）。直接转发则不存在这个风险——GET 进入处理器后会因请求体为空
-// 返回 400，没有任何副作用。
-export async function onRequest(context) {
-  return onRequestPost(context);
-}
+// 说明：本端点只有 POST 语义，但路由入口用 onRequest。
+// 本站在当前部署形态下只注册 onRequest / onRequestGet 路由，
+// 仅导出 onRequestPost 的端点会 404（实测）。
+// 因此入口直接命名为 onRequest，避免多一层转发——转发会导致
+// 请求体在进入处理器前就不可读（实测 request.json() 抛错）。

@@ -30,7 +30,6 @@ export async function onRequestPost(context) {
   const r = await requireLogin(request, env);
   if (r.error) return r.error;
   const user = r.user;
-
   const b = await readJsonBody(request);
   if (b.error) return b.error;
   const body = b.body;
@@ -145,4 +144,18 @@ export async function onRequestDelete(context) {
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }
+}
+
+// 路由入口。
+//
+// 本站在当前部署形态下只注册 onRequest / onRequestGet，仅导出
+// onRequestPost / onRequestDelete 的端点会 404（实测）。因此用 onRequest
+// 承接，按方法分发给下面的两个处理器。
+//
+// 这里能安全地按方法分发，是因为 forum-like 的处理器会读取 JSON 请求体，
+// 而直接把请求对象透传下去（不做任何 body 预读）不会影响可读性。
+export async function onRequest(context) {
+  const method = String(context.request.method || '').toUpperCase();
+  if (method === 'DELETE') return onRequestDelete(context);
+  return onRequestPost(context);
 }
