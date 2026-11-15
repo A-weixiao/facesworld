@@ -1,2 +1,9 @@
 /start.html  /  301
 /index.html  /  301
+
+# 事件已并入时间线页面，不再作为独立列表。
+# 老链接重定向到时间线，避免 404。
+/events            /timeline  301
+/events.html       /timeline  301
+/random-event      /timeline  301
+/random-event.html /timeline  301

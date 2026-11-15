@@ -59,8 +59,10 @@ ${COMMON}
             <li data-span="3"><a href="/random-entity">随机生物</a></li>
             <li data-span="3"><a href="/objects">物品</a></li>
             <li data-span="3"><a href="/random-object">随机物品</a></li>
-            <li data-span="3"><a href="/events">事件</a></li>
-            <li data-span="3"><a href="/random-event">随机事件</a></li>
+            <li data-span="3"><a href="/legends">传说</a></li>
+            <li data-span="3"><a href="/random-legend">随机传说</a></li>
+            <li data-span="3"><a href="/documents">文档</a></li>
+            <li data-span="3"><a href="/random-document">随机文档</a></li>
             <li data-span="3"><a href="/themes">板式</a></li>
             <li data-span="3"><a href="/random-theme">随机板式</a></li>
             <li data-span="3"><a href="/old-hub">旧页面</a></li>

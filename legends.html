@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>事件 · Face's World维基</title>
-  <meta name="description" content="Face's World维基 - 事件">
+  <title>传说 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - 传说">
   <script src="/js/theme-init.js"></script>
   <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/common.css">
@@ -15,9 +15,7 @@
 
   <script>
     window.fw = window.fw || {};
-    window.fw.pageExtraEditActions = [
-      { id: 'evedToggle', label: '添加事件名称' }
-    ];
+    window.fw.pageExtraEditActions = [{ id: 'legendToggle', label: '添加传说名称' }];
   </script>
 </head>
 <body>
@@ -36,16 +34,16 @@
 
     <main class="page-container">
       <div class="region-content">
-        <div class="page-title">事件</div>
+        <div class="page-title">传说</div>
         <p>
-          这里收录了 Face's World 中发生过的各类事件。有些只是一瞬，有些改变了一切。
+          这里收录了 Face's World 中流传的故事。它们未必真实，但总有人在讲。
         </p>
         <p>
-          按编号排列。尚未被记录的事件，其名称显示为 <code>[No Data]</code>。
+          按编号排列。尚未被记录的传说，其名称显示为 <code>[No Data]</code>。
         </p>
         <hr class="hr-divider">
 
-        <ul class="simple-list" id="event-list"></ul>
+        <ul class="simple-list" id="legend-list"></ul>
       </div>
       <div id="fw-license-root"></div>
     </main>
@@ -56,8 +54,8 @@
   <script>
     window.fw.initListPage({
       groups: [{
-        prefix: 'event',
-        listContainerId: 'event-list',
+        prefix: 'legend',
+        listContainerId: 'legend-list',
         linkClass: null
       }]
     });
