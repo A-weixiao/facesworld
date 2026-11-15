@@ -1,2 +1,11 @@
+[[d1_databases]]
+binding = "DB"
+database_name = "facesworld"
+database_id = "1812f007-cdb1-49ce-ba4e-8bf329197a37"
+
+[[kv_namespaces]]
+binding = "EMAIL_KV"
+id = "43c8ff8fa6bc46a290eb3ea42d0d698e"
+
 [ai]
 binding = "AI"
