@@ -1,0 +1,216 @@
+// 自定义颜色主题 [实验性]
+//
+// 原理：现有两套主题（dark / light）的所有颜色变量都是纯灰度值，
+// 彼此只差亮度。因此只要保留每个变量原有的亮度，把它的色相与饱和度
+// 换成用户选择的颜色，就能得到一整套色调统一、层次不变的配色。
+//
+// 做法：
+//   1. 从 CSS 里读出每个变量在当前主题下的灰度值
+//   2. 灰度 → HSL（H 无意义，S=0，L=灰度对应的亮度）
+//   3. 用用户选的 H、S 替换进去，L 保留
+//   4. 写成内联样式覆盖 :root
+//
+// 亮度保留是这套方案的关键：用户选深红，背景依然是深色，正文依然
+// 比背景亮，对比度关系不变，不需要为每个组件单独调整。
+//
+// 限制（"实验性"的原因）：
+//   - 板式主题（如 moonlight）自己定义了一套配色，本功能不叠加
+//   - 纯黑/纯白（L=0 或 100）无法上色，会保持原样
+//   - 文本强调色（--text-link 等）在极低饱和度下会显得脏
+
+(function M10_customColor() {
+  'use strict';
+
+  const STYLE_ID = 'fw-custom-color-style';
+  const STORAGE_KEY = 'fw-custom-accent';
+
+  // 需要保留原亮度、只换色相与饱和度的变量。
+  // 排除项：字体、尺寸（--font-mono / --sidebar-width 等）与
+  // 含透明度的 rgba 阴影（改色会让阴影颜色发脏）。
+  const COLOR_VARS = [
+    '--tab-active-bg',
+    '--bg-body',
+    '--bg-wrapper',
+    '--bg-content',
+    '--bg-sidebar',
+    '--bg-nav',
+    '--bg-card',
+    '--text-primary',
+    '--text-secondary',
+    '--text-muted',
+    '--text-link',
+    '--text-link-hover',
+    '--text-placeholder',
+    '--border-main',
+    '--border-light',
+    '--border-dashed',
+    '--border-dotted',
+    '--border-hover',
+    '--link-hover-border',
+    '--toggle-bg',
+    '--toggle-color',
+    '--toggle-hover-bg',
+    '--nav-hover-bg',
+    '--nav-active-bg',
+    '--switch-bg',
+    '--switch-border',
+    '--switch-option-active-bg',
+    '--switch-option-color',
+    '--switch-option-active-color',
+    '--switch-option-hover-bg',
+    '--modal-bg',
+    '--modal-border',
+    '--modal-text',
+    '--modal-title',
+    '--modal-btn-bg',
+    '--modal-btn-hover',
+    '--modal-btn-border',
+    '--modal-btn-text',
+    '--modal-btn-hover-text',
+  ];
+
+  // ---------- 颜色工具 ----------
+
+  function hexToRgb(hex) {
+    let h = String(hex || '')
+      .trim()
+      .replace('#', '');
+    if (h.length === 3) {
+      h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    }
+    if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+    return {
+      r: parseInt(h.slice(0, 2), 16),
+      g: parseInt(h.slice(2, 4), 16),
+      b: parseInt(h.slice(4, 6), 16),
+    };
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255;
+    g /= 255;
+    b /= 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    let h = 0;
+    let s = 0;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    return { h: h * 360, s: s * 100, l: l * 100 };
+  }
+
+  function hslToCss(h, s, l) {
+    return 'hsl(' + Math.round(h) + ',' + Math.round(s) + '%,' + Math.round(l) + '%)';
+  }
+
+  // ---------- 读取当前主题的基准灰度 ----------
+
+  function readBaseColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const out = {};
+    for (let i = 0; i < COLOR_VARS.length; i++) {
+      const name = COLOR_VARS[i];
+      const raw = cs.getPropertyValue(name).trim();
+      const rgb = hexToRgb(raw);
+      if (rgb) {
+        out[name] = rgbToHsl(rgb.r, rgb.g, rgb.b);
+      }
+    }
+    return out;
+  }
+
+  // ---------- 应用 / 清除 ----------
+
+  function clearCustomColor() {
+    const old = document.getElementById(STYLE_ID);
+    if (old) old.remove();
+  }
+
+  /**
+   * 应用自定义颜色。
+   * @param {string} hex   用户选的主色，如 '#c05050'
+   * @param {number} mix   上色强度 0~1。0 = 完全不上色（保持原灰度），
+   *                       1 = 完全采用用户颜色的饱和度。
+   */
+  function applyCustomColor(hex, mix) {
+    clearCustomColor();
+    const base = hexToRgb(hex);
+    if (!base) return false;
+
+    const target = rgbToHsl(base.r, base.g, base.b);
+    const strength = typeof mix === 'number' ? Math.max(0, Math.min(1, mix)) : 0.6;
+
+    const bases = readBaseColors();
+    const lines = [':root {'];
+
+    Object.keys(bases).forEach(function (name) {
+      const b = bases[name];
+      // 保留原亮度；色相用用户的；饱和度按强度插值。
+      // 原变量是纯灰度（s=0），所以插值就是从 0 到 target.s。
+      const s = target.s * strength * (b.l > 2 && b.l < 98 ? 1 : 0);
+      if (s < 0.5) return; // 纯黑纯白不上色
+      lines.push('  ' + name + ': ' + hslToCss(target.h, s, b.l) + ';');
+    });
+
+    lines.push('}');
+
+    const style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.textContent = lines.join('\n');
+    document.head.appendChild(style);
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ hex: hex, mix: strength }));
+    } catch (e) {}
+
+    return true;
+  }
+
+  function restoreCustomColor() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const obj = JSON.parse(raw);
+      if (!obj || !obj.hex) return false;
+      // 板式主题有自己的一套配色，不叠加自定义色
+      const theme = document.documentElement.getAttribute('data-theme');
+      if (theme && theme !== 'dark' && theme !== 'light') return false;
+      return applyCustomColor(obj.hex, obj.mix);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function resetCustomColor() {
+    clearCustomColor();
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {}
+  }
+
+  window.fw = window.fw || {};
+  window.fw.customColor = {
+    apply: applyCustomColor,
+    reset: resetCustomColor,
+    restore: restoreCustomColor,
+    vars: COLOR_VARS,
+  };
+
+  // 主题切换后需要按新主题的灰度重新计算
+  window.addEventListener('fw-theme-change', function () {
+    setTimeout(restoreCustomColor, 60);
+  });
+
+  // 页面加载时恢复（theme-init.js 已先设好 data-theme）
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', restoreCustomColor);
+  } else {
+    restoreCustomColor();
+  }
+})();

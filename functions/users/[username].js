@@ -286,6 +286,28 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
             </select>
           </div>
           <div class="settings-row">
+            <label class="settings-row-label" for="usCustomColorToggle">自定义颜色主题</label>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:.72rem;color:#c08030;border:1px solid #c08030;border-radius:3px;padding:1px 4px;">实验性</span>
+              <label style="display:flex;align-items:center;gap:4px;font-size:.82rem;color:var(--text-secondary);cursor:pointer;">
+                <input type="checkbox" id="usCustomColorToggle">
+                <span>启用</span>
+              </label>
+            </div>
+          </div>
+          <div id="usCustomColorPanel" hidden style="margin:4px 0 10px;">
+            <p style="font-size:.76rem;color:var(--text-muted);margin:0 0 8px;line-height:1.6;">
+              选一个主色，本站所有颜色会按当前明暗主题的灰度重新计算。
+              板式（如海上生明月）自带配色，不叠加此设置。
+            </p>
+            <div id="usColorPickerRoot"></div>
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <button type="button" class="user-setting-btn primary" id="usColorApply">应用</button>
+              <button type="button" class="user-setting-btn" id="usColorReset">恢复默认</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
             <label class="settings-row-label" for="usTabSize">Tab 键缩进</label>
             <select class="settings-select" id="usTabSize">
               <option value="1">1</option>
@@ -386,6 +408,8 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
   </div>
 
   <script src="/js/boot.js" data-preset="user"></script>
+  <script src="/js/custom-color.js"></script>
+  <script src="/js/color-picker.js"></script>
   <script>window.fw = window.fw || {}; window.fw.userPageData = ${JSON.stringify({
     username: user.username,
     userId: user.id,

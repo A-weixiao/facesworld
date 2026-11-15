@@ -674,6 +674,69 @@
       });
     }
 
+    // ---------- 自定义颜色主题（实验性） ----------
+
+    const colorToggle = el('usCustomColorToggle');
+    const colorPanel = el('usCustomColorPanel');
+    const colorRoot = el('usColorPickerRoot');
+    const colorApply = el('usColorApply');
+    const colorReset = el('usColorReset');
+    let colorPicker = null;
+
+    if (colorToggle && colorPanel && colorRoot && window.fw.createColorPicker) {
+      // 已有自定义色时，开关默认打开并展开面板
+      let saved = null;
+      try {
+        const raw = localStorage.getItem('fw-custom-accent');
+        if (raw) saved = JSON.parse(raw);
+      } catch (e) {}
+
+      colorPicker = window.fw.createColorPicker(colorRoot, {
+        onChange: function (hex, mix) {
+          // 实时预览：拖动时立刻生效，不用点"应用"
+          if (window.fw.customColor) window.fw.customColor.apply(hex, mix);
+        },
+      });
+
+      if (saved && saved.hex) {
+        colorToggle.checked = true;
+        colorPanel.hidden = false;
+        colorPicker.setColor(saved.hex, saved.mix);
+      } else {
+        colorPicker.setColor('#c05050', 0.6);
+      }
+
+      colorToggle.addEventListener('change', function () {
+        colorPanel.hidden = !colorToggle.checked;
+        if (!colorToggle.checked && window.fw.customColor) {
+          window.fw.customColor.reset();
+        } else if (colorToggle.checked && colorPicker) {
+          const c = colorPicker.getColor();
+          if (window.fw.customColor) window.fw.customColor.apply(c.hex, c.mix);
+        }
+      });
+
+      if (colorApply) {
+        colorApply.addEventListener('click', function () {
+          const c = colorPicker.getColor();
+          if (window.fw.customColor && window.fw.customColor.apply(c.hex, c.mix)) {
+            fw.ui.alert('已应用自定义颜色。', { type: 'success' });
+          } else {
+            fw.ui.alert('应用失败，请换一个颜色试试。', { type: 'error' });
+          }
+        });
+      }
+
+      if (colorReset) {
+        colorReset.addEventListener('click', function () {
+          if (window.fw.customColor) window.fw.customColor.reset();
+          colorToggle.checked = false;
+          colorPanel.hidden = true;
+          fw.ui.alert('已恢复默认配色。', { type: 'success' });
+        });
+      }
+    }
+
     // ---------- Tab 缩进偏好 ----------
 
     const tabSizeSelect = el('usTabSize');
