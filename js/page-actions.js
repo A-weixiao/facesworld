@@ -220,8 +220,8 @@
           ${/^\/drafts\/.+?-edit-[a-z0-9]+\.html?$/i.test(pagePath) ? '' : `<a href="${esc(forumUrl)}" class="page-action-card">讨论</a>`}
           <button type="button" class="page-action-card" id="paBacklinks"${draftHide}>反向链接</button>
           <button type="button" class="page-action-card" id="paHistory"${draftHide}>历史版本</button>
-          <button type="button" class="page-action-card" id="paSource"${draftHide}>展示源代码</button>
-          ${isDraft ? '<button type="button" class="page-action-card" id="paSourceEdit">编辑源代码</button>' : ''}
+          <button type="button" class="page-action-card" id="paSource"${draftHide}>源代码</button>
+          ${isDraft ? '<button type="button" class="page-action-card" id="paSourceEdit">编辑</button>' : ''}
         </div>`;
 
       const html = cardsHtml + `
