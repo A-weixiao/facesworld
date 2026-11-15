@@ -19,7 +19,7 @@ import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
 import { getDraft, upsertDraft } from '../_lib/drafts.js';
 import { getInstallationToken } from '../_lib/github.js';
-import { sendMessage } from '../_lib/messages.js';
+import { sendMessage, getActiveReviewers } from '../_lib/messages.js';
 import { isValidPagePath } from '../_lib/util.js';
 
 const MAX_TAGS = 20;
@@ -186,10 +186,7 @@ export async function onRequestPost(context) {
 
     if (pendingAdds.length) {
       try {
-        const reviewers = await env.DB.prepare(
-          "SELECT id FROM users WHERE (is_admin = 1 OR is_owner = 1) AND id != ? " +
-          "ORDER BY last_active_at DESC LIMIT 2"
-        ).bind(user.id).all();
+        const reviewers = await getActiveReviewers(env, 'tag', user.id, 2);
 
         const origin = new URL(request.url).origin;
         const reviewUrl = origin + '/review';
@@ -199,8 +196,8 @@ export async function onRequestPost(context) {
           '申请者：' + user.username + '\n' +
           '审核链接：' + reviewUrl;
 
-        for (let i = 0; i < (reviewers.results || []).length; i++) {
-          context.waitUntil(sendMessage(env, reviewers.results[i].id, msg, null));
+        for (let i = 0; i < reviewers.length; i++) {
+          context.waitUntil(sendMessage(env, reviewers[i].id, msg, null));
         }
       } catch (e) {
         console.warn('[set-tags] 通知失败:', e.message);

@@ -9,7 +9,7 @@ import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { getInstallationToken } from '../_lib/github.js';
 import { publishDraft } from '../_lib/publish-draft.js';
 import { getDraft } from '../_lib/drafts.js';
-import { sendMessage } from '../_lib/messages.js';
+import { sendMessage, getActiveReviewers } from '../_lib/messages.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -65,14 +65,9 @@ export async function onRequestPost(context) {
     // 选择最近活跃的 1-2 位审核员（管理员或站长），排除作者本人。
     const now = Date.now();
 
-    const adminRows = await env.DB.prepare(
-      'SELECT id, username FROM users ' +
-      'WHERE (is_admin = 1 OR is_owner = 1) AND id != ? ' +
-      'ORDER BY last_active_at DESC LIMIT 2'
-    ).bind(user.id).all();
-
-    const reviewerIds = [];
-    const reviewerNames = [];
+    const reviewers = await getActiveReviewers(env, 'draft', user.id, 2);
+    const reviewerIds = reviewers.map(r => r.id);
+    const reviewerNames = reviewers.map(r => r.username);
 
     (adminRows.results || []).forEach(function(r) {
       reviewerIds.push(r.id);

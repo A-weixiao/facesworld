@@ -37,6 +37,26 @@
           <div style="text-align: center; color: var(--text-muted); grid-column: 1/-1;">正在获取数据...</div>
         </div>
 
+        <div class="h3-title">审核偏好</div>
+        <div style="background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px; padding: 16px; margin-bottom: 24px;">
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">关闭某项后，系统将不再向你发送该类别的待审通知（至少需保留一项）。</p>
+          <div style="display: flex; gap: 24px; flex-wrap: wrap;">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.9rem;">
+              <input type="checkbox" id="prefDraft" class="pref-cb"> 草稿审核
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.9rem;">
+              <input type="checkbox" id="prefImage" class="pref-cb"> 图片审核
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.9rem;">
+              <input type="checkbox" id="prefTag" class="pref-cb"> 标签审核
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.9rem;">
+              <input type="checkbox" id="prefDownload" class="pref-cb"> 资源审核
+            </label>
+          </div>
+          <div id="prefMsg" style="font-size:0.8rem; margin-top:10px; min-height:1.2em;"></div>
+        </div>
+
         <div class="h3-title">快捷操作</div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
           <a href="/review?type=draft" class="page-action-card">审草稿</a>
@@ -77,6 +97,57 @@
       } catch (e) {
         document.getElementById('dashboardGrid').innerHTML = `<div style="grid-column: 1/-1;">加载失败：${e.message}</div>`;
       }
+    })();
+
+    (async function initPrefs() {
+      const res = await fetch('/api/admin-preferences', { credentials: 'same-origin' });
+      const data = await res.json();
+      if (!res.ok) return;
+
+      const prefs = data.prefs;
+      document.getElementById('prefDraft').checked = prefs.draft !== false;
+      document.getElementById('prefImage').checked = prefs.image !== false;
+      document.getElementById('prefTag').checked = prefs.tag !== false;
+      document.getElementById('prefDownload').checked = prefs.download !== false;
+
+      const cbs = document.querySelectorAll('.pref-cb');
+      cbs.forEach(cb => {
+        cb.addEventListener('change', async () => {
+          const newPrefs = {
+            draft: document.getElementById('prefDraft').checked,
+            image: document.getElementById('prefImage').checked,
+            tag: document.getElementById('prefTag').checked,
+            download: document.getElementById('prefDownload').checked
+          };
+          
+          const msgEl = document.getElementById('prefMsg');
+          msgEl.style.color = 'var(--text-muted)';
+          msgEl.textContent = '保存中...';
+
+          try {
+            const r = await fetch('/api/admin-preferences', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ prefs: newPrefs })
+            });
+            const d = await r.json();
+            if (r.ok) {
+              msgEl.style.color = '#50c878';
+              msgEl.textContent = '已保存';
+              setTimeout(() => msgEl.textContent = '', 2000);
+            } else {
+              msgEl.style.color = '#e05050';
+              msgEl.textContent = d.error || '保存失败';
+              cb.checked = !cb.checked;
+            }
+          } catch (e) {
+            msgEl.style.color = '#e05050';
+            msgEl.textContent = '网络错误';
+            cb.checked = !cb.checked;
+          }
+        });
+      });
     })();
   </script>
 </body>

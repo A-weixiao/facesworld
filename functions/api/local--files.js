@@ -11,7 +11,7 @@ import {
   getInstallationToken, listDir, putBinaryFile, getFileMeta, deleteFile
 } from '../_lib/github.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
-import { sendMessage } from '../_lib/messages.js';
+import { sendMessage, getActiveReviewers } from '../_lib/messages.js';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const IMG_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i;
@@ -202,9 +202,9 @@ export async function onRequestPost(context) {
       'Pending review: ' + rawName + ' (by ' + user.username + ')'
     );
 
-    const rv = await pickReviewers(env, user.id);
-    const reviewerIds = (rv.results || []).map(function(r) { return r.id; });
-    const reviewerNames = (rv.results || []).map(function(r) { return r.username; });
+    const reviewers = await getActiveReviewers(env, 'image', user.id, 2);
+    const reviewerIds = reviewers.map(r => r.id);
+    const reviewerNames = reviewers.map(r => r.username);
 
     // 无审核员时删除已上传的 pending 文件并报错
     if (!reviewerIds.length) {

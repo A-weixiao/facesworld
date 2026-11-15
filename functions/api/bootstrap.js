@@ -87,7 +87,8 @@ export async function onRequestGet(context) {
           former_owner: !!row.former_owner,
           created_at: row.created_at,
           tab_size: row.tab_size || 2,
-          show_frame: row.show_frame !== 0
+          show_frame: row.show_frame !== 0,
+          review_prefs: row.review_prefs ? JSON.parse(row.review_prefs) : { draft: true, image: true, tag: true, download: true }
         };
       }
 

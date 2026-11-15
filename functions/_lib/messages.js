@@ -60,3 +60,37 @@ export async function markAllRead(env, userId) {
     'UPDATE user_messages SET read_at = ? WHERE user_id = ? AND read_at IS NULL'
   ).bind(Date.now(), userId).run();
 }
+
+// 根据偏好筛选活跃审核员
+export async function getActiveReviewers(env, prefKey, excludeUserId, limit = 2) {
+  // 查出所有管理员和站长，按活跃时间倒序
+  const res = await env.DB.prepare(
+    'SELECT id, username, review_prefs FROM users WHERE (is_admin = 1 OR is_owner = 1) AND id != ? ORDER BY last_active_at DESC'
+  ).bind(excludeUserId).all();
+
+  const reviewers = [];
+  for (const user of (res.results || [])) {
+    let prefs = { draft: true, image: true, tag: true, download: true };
+    if (user.review_prefs) {
+      try {
+        const parsed = JSON.parse(user.review_prefs);
+        // 合并默认值，防止老数据缺字段
+        prefs = Object.assign(prefs, parsed);
+      } catch (e) {}
+    }
+    
+    // 如果用户开启了此项审核通知
+    if (prefs[prefKey] !== false) {
+      reviewers.push(user);
+      if (reviewers.length >= limit) break; // 达到数量限制就停
+    }
+  }
+
+  // 兜底：如果因为所有人都关了此项，导致找不到人，强制返回站长（is_owner=1）
+  if (reviewers.length === 0) {
+    const owner = await env.DB.prepare('SELECT id, username FROM users WHERE is_owner = 1 LIMIT 1').first();
+    if (owner && owner.id !== excludeUserId) reviewers.push(owner);
+  }
+
+  return reviewers;
+}
