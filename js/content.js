@@ -97,23 +97,31 @@
     pagePath = pagePath + '.html';
   }
 
-  // 沙盒域名映射（与 page-actions.js 的逻辑保持一致）
-  const isSandboxHost = location.hostname.indexOf('sandbox.') === 0;
-  const isSandboxPrefixed = /^\/sandbox\//.test(pagePath);
-  if (isSandboxHost && !/^\/drafts\//.test(pagePath) && !isSandboxPrefixed) {
-    pagePath = '/sandbox' + pagePath;
+  // 补全所有子站的路径前缀
+  const host = location.hostname;
+  let subSite = '';
+  if (host.indexOf('sandbox.') === 0) subSite = 'sandbox';
+  else if (host.indexOf('download.') === 0) subSite = 'download';
+  else if (host.indexOf('admin.') === 0) subSite = 'admin';
+  else if (host.indexOf('other.') === 0) subSite = 'other';
+
+  if (subSite && !/^\/drafts\//.test(pagePath) && !pagePath.startsWith('/' + subSite + '/')) {
+    pagePath = '/' + subSite + pagePath;
   }
 
-  // 草稿（drafts/）不需要这层引用声明，或者可以根据需要修改
+  // 草稿（drafts/）不需要这层引用声明
   if (/^\/drafts\//.test(pagePath)) return;
 
-  // 2. 独立请求页面元数据（因为不依赖 page-actions 的 context）
+  // 2. 独立请求页面元数据
   fetch('/api/pages?path=' + encodeURIComponent(pagePath))
-    .then(r => r.json())
+    .then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
     .then(resp => {
       const record = resp && resp.page;
-      if (!record) return; // 如果页面没被收录，不显示引用
-
+      if (!record) throw new Error('页面未收录'); // 强制进入兜底，避免静默消失
+      
       // 3. 构建作者名单（用顿号连接）
       const authors = [];
       if (record.author) authors.push(record.author);

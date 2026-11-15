@@ -9,6 +9,7 @@
 import { json } from '../_lib/auth.js';
 import { listPages, getPage } from '../_lib/pages.js';
 import { cachedJson } from '../_lib/cache.js';
+import { isValidPagePath } from '../_lib/util.js';
 
 const CACHE_TTL = 30;
 
@@ -26,7 +27,7 @@ export async function onRequestGet(context) {
   // 单条查询
   if (pathParam) {
     const p = String(pathParam).trim().replace(/^\//, '');
-    if (!/^(?:sandbox\/)?[a-z0-9_\-]+\.html?$/i.test(p)) {
+    if (!isValidPagePath(p)) {
       return json({ error: '路径不合法' }, 400);
     }
     return cachedJson(context, '/api/pages?path=' + p, CACHE_TTL, async () => {
