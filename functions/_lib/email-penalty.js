@@ -26,6 +26,7 @@ export const EMAIL_BLOCK_MS = 90 * DAY;
 // 这些路径在任何阶段都放行：绑邮箱是自救通道，账号管理不能封死。
 const ALWAYS_ALLOWED = {
   '/api/bind-email': 1,
+  '/api/user-emails': 1,
   '/api/send-email-code': 1,
   '/api/login': 1,
   '/api/login-email': 1,

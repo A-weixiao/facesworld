@@ -674,6 +674,153 @@
   margin-top: 16px;
   justify-content: flex-end;
 }
+
+/* ============ 偏好设置里的杂项 ============ */
+
+/* 「实验性」标签：紧跟在标题文字右侧，不换行 */
+.cc-experimental {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 4px;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: #c08030;
+  border: 1px solid #c08030;
+  border-radius: 3px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* 「更改」按钮：与 .settings-select 等宽等高，右对齐 */
+.cc-change-btn {
+  min-width: 90px;
+  height: 32px;
+  padding: 6px 30px 6px 10px;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  border-radius: 2px;
+  box-sizing: border-box;
+}
+
+/* ============ 邮箱列表 / 添加邮箱 弹窗 ============ */
+
+.em-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9100;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.em-modal[hidden] {
+  display: none;
+}
+/* 叠在列表弹窗之上的第二层 */
+.em-modal-top {
+  z-index: 9300;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.em-dialog {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-main);
+  border-radius: 8px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  width: min(420px, 100%);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}
+
+.em-title {
+  font-size: 0.95rem;
+  color: var(--text-link-hover);
+  letter-spacing: 1px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+/* 邮箱列表：一行一个 */
+.em-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  min-height: 60px;
+}
+.em-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  font-size: 0.84rem;
+  background: var(--bg-wrapper);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+}
+.em-item-addr {
+  flex: 1;
+  min-width: 0;
+  word-break: break-all;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+}
+.em-primary-tag {
+  flex-shrink: 0;
+  padding: 0 4px;
+  font-size: 0.7rem;
+  color: var(--text-link);
+  border: 1px solid var(--border-main);
+  border-radius: 3px;
+}
+.em-empty {
+  padding: 18px 0;
+  text-align: center;
+  font-size: 0.83rem;
+  color: var(--text-muted);
+}
+
+/* 添加邮箱表单 */
+.em-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.em-form-row {
+  display: flex;
+  gap: 8px;
+}
+.em-form-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  background: var(--bg-input, var(--bg-wrapper));
+  color: var(--text-primary);
+  box-sizing: border-box;
+}
+.em-msg {
+  font-size: 0.8rem;
+  min-height: 1.2em;
+  color: var(--text-muted);
+}
+
+/* 弹窗底部按钮区 */
+.em-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-light);
+  justify-content: flex-start;
+}
 `;
 
   const style = document.createElement('style');

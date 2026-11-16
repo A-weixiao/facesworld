@@ -10,6 +10,7 @@
 
 import { json, makeSetCookie, createSession, SESSION_DAYS } from '../_lib/auth.js';
 import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
+import { findUserIdByEmail } from '../_lib/user-emails.js';
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -59,11 +60,17 @@ export async function onRequest(context) {
     return json({ error: '验证码不正确' }, 401);
   }
 
+  // 用邮箱反查账号：支持 user_emails 多邮箱表，回退 users.email
+  const userId = await findUserIdByEmail(env, email);
+  if (!userId) {
+    return json({ error: '该邮箱未绑定任何账号' }, 401);
+  }
+
   const user = await env.DB.prepare(
     'SELECT id, username, bio, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame ' +
-      'FROM users WHERE email = ?',
+      'FROM users WHERE id = ?',
   )
-    .bind(email)
+    .bind(userId)
     .first();
 
   if (!user) {

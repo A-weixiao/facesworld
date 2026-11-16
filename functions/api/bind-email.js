@@ -1,25 +1,55 @@
-// POST /api/bind-email  { email, code }
-// 用途：为当前登录账号绑定邮箱
+// GET    /api/user-emails            列出当前账号已绑定的所有邮箱
+// POST   /api/bind-email  { email, code }   绑定一个新邮箱
+// DELETE /api/user-emails  { email }        解绑一个邮箱（至少保留一个）
 // 权限：登录用户
-// 限流：按用户 每小时 5 次
 //
-// 设计说明：
-//   - 验证码由 /api/send-email-code 且 purpose=bind 生成
-//   - 邮箱必须未被其他账号占用（users.email 需有 UNIQUE 约束）
-//   - 已绑定邮箱的账号需要先解绑才能换绑，避免被撞库后直接改掉找回途径
-//   - 绑定成功后强制写入，不做"待确认"状态
+// 数据存储见 _lib/user-emails.js：优先 user_emails 表，回退 users.email。
+// 验证码由 /api/send-email-code 且 purpose=bind 生成。
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
+import {
+  listUserEmails,
+  addUserEmail,
+  removeUserEmail,
+  isEmailTaken,
+  maskEmail,
+} from '../_lib/user-emails.js';
 
-export async function onRequest(context) {
+// ---------- GET：列出邮箱 ----------
+
+export async function onRequestGet(context) {
+  const { request, env } = context;
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+
+  try {
+    const list = await listUserEmails(env, r.user.id);
+    return json({
+      emails: list.map(function (x) {
+        return {
+          email: x.email,
+          masked: maskEmail(x.email),
+          isPrimary: x.isPrimary,
+          createdAt: x.createdAt,
+        };
+      }),
+    });
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
+  }
+}
+
+// ---------- POST：绑定 ----------
+
+async function handleBind(context) {
   const { request, env } = context;
 
   const r = await requireLogin(request, env);
   if (r.error) return r.error;
   const user = r.user;
 
-  const rl = await checkRateLimit(env, 'bindemail:' + user.id, 60 * 60 * 1000, 5);
+  const rl = await checkRateLimit(env, 'bindemail:' + user.id, 60 * 60 * 1000, 10);
   if (!rl.ok) {
     return json({ error: '操作过于频繁，请稍后再试' }, 429);
   }
@@ -39,20 +69,15 @@ export async function onRequest(context) {
     return json({ error: '验证码为 6 位数字' }, 400);
   }
 
-  // 当前账号状态
-  const self = await env.DB.prepare('SELECT id, email FROM users WHERE id = ?')
-    .bind(user.id)
-    .first();
-  if (!self) return json({ error: '账号不存在' }, 404);
-
-  if (self.email) {
-    return json({ error: '当前账号已绑定邮箱，如需更换请联系站长' }, 409);
+  // 已被别的账号占用？
+  if (await isEmailTaken(env, email, user.id)) {
+    return json({ error: '该邮箱已被其他账号绑定' }, 409);
   }
 
-  // 邮箱是否被占用
-  const taken = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
-  if (taken) {
-    return json({ error: '该邮箱已被其他账号绑定' }, 409);
+  // 已绑在自己名下就不重复加
+  const mine = await listUserEmails(env, user.id);
+  if (mine.some((x) => x.email === email)) {
+    return json({ error: '你已经绑定了这个邮箱' }, 409);
   }
 
   // 校验验证码
@@ -64,25 +89,63 @@ export async function onRequest(context) {
     return json({ error: '验证码不正确' }, 401);
   }
 
-  // 写入。WHERE email IS NULL 保证并发下不会覆盖别人刚绑的邮箱。
-  const upd = await env.DB.prepare(
-    'UPDATE users SET email = ? WHERE id = ? AND (email IS NULL OR email = ?)',
-  )
-    .bind(email, user.id, email)
-    .run();
-
-  const changes = (upd.meta && upd.meta.changes) || 0;
-  if (changes === 0) {
-    return json({ error: '绑定失败，请刷新后重试' }, 409);
+  const added = await addUserEmail(env, user.id, email);
+  if (!added.ok) {
+    return json({ error: added.reason || '绑定失败' }, 409);
   }
 
   await env.EMAIL_KV.delete(`code:bind:${email}`);
 
-  return json({ success: true, email });
+  const list = await listUserEmails(env, user.id);
+  return json({
+    success: true,
+    email: email,
+    emails: list.map((x) => ({
+      email: x.email,
+      masked: maskEmail(x.email),
+      isPrimary: x.isPrimary,
+    })),
+  });
 }
 
-// 说明：本端点只有 POST 语义，但路由入口用 onRequest。
-// 本站在当前部署形态下只注册 onRequest / onRequestGet 路由，
-// 仅导出 onRequestPost 的端点会 404（实测）。
-// 因此入口直接命名为 onRequest，避免多一层转发——转发会导致
-// 请求体在进入处理器前就不可读（实测 request.json() 抛错）。
+export async function onRequestPost(context) {
+  return handleBind(context);
+}
+
+// ---------- DELETE：解绑 ----------
+
+export async function onRequestDelete(context) {
+  const { request, env } = context;
+  const r = await requireLogin(request, env);
+  if (r.error) return r.error;
+
+  const b = await readJsonBody(request);
+  if (b.error) return b.error;
+
+  const email = String(b.body.email || '').trim();
+  if (!email) return json({ error: '缺少邮箱' }, 400);
+
+  const result = await removeUserEmail(env, r.user.id, email);
+  if (!result.ok) {
+    return json({ error: result.reason || '解绑失败' }, 409);
+  }
+
+  const list = await listUserEmails(env, r.user.id);
+  return json({
+    success: true,
+    emails: list.map((x) => ({
+      email: x.email,
+      masked: maskEmail(x.email),
+      isPrimary: x.isPrimary,
+    })),
+  });
+}
+
+// Pages 兼容入口：本站在当前部署形态下只注册 onRequest / onRequestGet，
+// 仅导出 onRequestPost 的路由会 404。这里按方法分发。
+export async function onRequest(context) {
+  const method = String((context.request && context.request.method) || '').toUpperCase();
+  if (method === 'GET') return onRequestGet(context);
+  if (method === 'DELETE') return onRequestDelete(context);
+  return onRequestPost(context);
+}

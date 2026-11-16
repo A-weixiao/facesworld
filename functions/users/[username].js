@@ -5,6 +5,7 @@
 import { getUserFromRequest } from '../_lib/auth.js';
 import { listDraftsByAuthor } from '../_lib/drafts.js';
 import { listPagesByAuthor } from '../_lib/pages.js';
+import { listUserEmails, maskEmail } from '../_lib/user-emails.js';
 import { esc, stripHtml, formatBeijingDay } from '../_lib/util.js';
 
 function avatarColor(username) {
@@ -13,17 +14,6 @@ function avatarColor(username) {
     hue = (hue * 31 + username.charCodeAt(i)) % 360;
   }
   return 'hsl(' + hue + ',55%,38%)';
-}
-
-// 邮箱掩码：a***@example.com。服务端只回显掩码，完整地址不下发。
-function maskEmail(email) {
-  const e = String(email || '').trim();
-  if (!e || e.indexOf('@') < 0) return '';
-  const parts = e.split('@');
-  const name = parts[0];
-  const domain = parts[1];
-  if (name.length <= 1) return '*@' + domain;
-  return name[0] + '***@' + domain;
 }
 
 function roleTag(user) {
@@ -65,7 +55,19 @@ function renderBio(bio) {
   return out.join('');
 }
 
-function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing, isAdminViewing) {
+function renderUserPage(
+  user,
+  published,
+  drafts,
+  viewer,
+  isSelf,
+  isOwnerViewing,
+  isAdminViewing,
+  emailInfo,
+) {
+  // 邮箱信息由调用方查出后传入；缺省时按"无邮箱"处理
+  const emailList = (emailInfo && emailInfo.emailList) || [];
+  const emailCount = (emailInfo && emailInfo.emailCount) || 0;
   const initial = (user.username || '?').charAt(0).toUpperCase();
   const color = avatarColor(user.username);
   const totalCount = published.length + drafts.length;
@@ -247,32 +249,41 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
         </div>
 
         <div class="settings-section">
-          <div class="settings-section-title">邮箱</div>
-          <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 8px;line-height:1.6;">
-            邮箱用于登录与找回账号，也可以直接用邮箱验证码登录。
-          </p>
-          ${
-            user.email
-              ? `<div class="settings-row">
-            <span class="settings-row-label">已绑定</span>
-            <span style="font-size:0.85rem;color:var(--text-secondary);">${esc(maskEmail(user.email))}</span>
-          </div>`
-              : `<div class="settings-row">
-            <span class="settings-row-label">状态</span>
-            <span style="font-size:0.85rem;color:#e0a050;">未绑定</span>
+          <div class="settings-row">
+            <span class="settings-row-label">已绑定邮箱</span>
+            <button type="button" class="user-setting-btn" id="usOpenEmails">查看</button>
           </div>
-          <div class="settings-row" style="display:flex;gap:8px;">
-            <input type="email" id="usBindEmail" placeholder="输入邮箱" autocomplete="email"
-              style="flex:1;padding:6px 10px;border:1px solid var(--border-light);border-radius:4px;background:var(--bg-input);color:var(--text-primary);font-size:0.85rem;">
-            <button type="button" class="user-setting-btn" id="usSendBindCode" style="white-space:nowrap;">获取验证码</button>
+
+          <!-- 邮箱列表弹窗 -->
+          <div class="em-modal" id="usEmailsModal" hidden>
+            <div class="em-dialog" role="dialog" aria-label="已绑定邮箱">
+              <div class="em-title">已绑定邮箱</div>
+              <div class="em-list" id="usEmailList"></div>
+              <div class="em-actions">
+                <button type="button" class="user-setting-btn" id="usAddEmail">添加邮箱</button>
+              </div>
+            </div>
           </div>
-          <div class="settings-row" style="display:flex;gap:8px;">
-            <input type="text" id="usBindCode" placeholder="邮箱验证码" autocomplete="one-time-code" maxlength="6"
-              style="flex:1;padding:6px 10px;border:1px solid var(--border-light);border-radius:4px;background:var(--bg-input);color:var(--text-primary);font-size:0.85rem;">
-            <button type="button" class="user-setting-btn primary" id="usBindEmailSubmit" style="white-space:nowrap;">绑定</button>
+
+          <!-- 添加邮箱弹窗（叠在列表弹窗之上） -->
+          <div class="em-modal em-modal-top" id="usAddEmailModal" hidden>
+            <div class="em-dialog" role="dialog" aria-label="添加邮箱">
+              <div class="em-title">添加邮箱</div>
+              <div class="em-form">
+                <div class="em-form-row">
+                  <input type="email" id="usBindEmail" placeholder="输入邮箱" autocomplete="email">
+                  <button type="button" class="user-setting-btn" id="usSendBindCode">获取验证码</button>
+                </div>
+                <div class="em-form-row">
+                  <input type="text" id="usBindCode" placeholder="邮箱验证码" autocomplete="one-time-code" maxlength="6">
+                </div>
+                <div id="usBindEmailMsg" class="em-msg"></div>
+              </div>
+              <div class="em-actions">
+                <button type="button" class="user-setting-btn primary" id="usBindEmailSubmit">确认</button>
+              </div>
+            </div>
           </div>
-          <div id="usBindEmailMsg" style="font-size:0.8rem;margin-top:6px;min-height:1.2em;"></div>`
-          }
         </div>
 
         <div class="settings-section">
@@ -286,10 +297,9 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
           </div>
           <div class="settings-row">
             <span class="settings-row-label">
-              自定义颜色主题
-              <span style="font-size:.7rem;color:#c08030;border:1px solid #c08030;border-radius:3px;padding:0 4px;margin-left:6px;">实验性</span>
+              自定义颜色主题<span class="cc-experimental">实验性</span>
             </span>
-            <button type="button" class="user-setting-btn" id="usCustomColorOpen">更改</button>
+            <button type="button" class="user-setting-btn cc-change-btn" id="usCustomColorOpen">更改</button>
           </div>
 
           <!-- 取色弹窗：默认隐藏，点「更改」后出现 -->
@@ -442,9 +452,10 @@ function renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing,
     notifyLike: user.notify_like !== 0,
     notifyReply: user.notify_reply !== 0,
     notifyMention: user.notify_mention !== 0,
-    // 邮箱绑定状态。完整地址不下发，只给掩码。
-    emailBound: !!user.email,
-    emailMasked: maskEmail(user.email),
+    // 邮箱绑定状态（支持多邮箱）。完整地址不下发，只给掩码。
+    emailBound: emailCount > 0,
+    emailCount: emailCount,
+    emailMasked: emailCount > 0 ? maskEmail(emailList[0].email) : '',
   }).replace(/</g, '\\u003c')};</script>
   <script src="/js/user-page.js"></script>
 </body>
@@ -511,13 +522,13 @@ export async function onRequestGet(context) {
     let user;
     if (numericId !== null) {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention FROM users WHERE id = ?',
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention, email FROM users WHERE id = ?',
       )
         .bind(numericId)
         .first();
     } else {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention FROM users WHERE username = ?',
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention, email FROM users WHERE username = ?',
       )
         .bind(rawParam)
         .first();
@@ -577,8 +588,21 @@ export async function onRequestGet(context) {
       // 读取失败不影响用户信息
     }
 
+    // 已绑定邮箱列表（支持多邮箱）。只在看自己的主页时用到，
+    // 但查出来成本很低，且模板里要用它决定「已绑定邮箱」的显示。
+    let emailList = [];
+    try {
+      emailList = await listUserEmails(env, user.id);
+    } catch (e) {
+      console.warn('[user-page] 读取邮箱列表失败:', e.message);
+    }
+    const emailCount = emailList.length;
+
     return new Response(
-      renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing, isAdminViewing),
+      renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing, isAdminViewing, {
+        emailList: emailList,
+        emailCount: emailCount,
+      }),
       { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
     );
   } catch (e) {

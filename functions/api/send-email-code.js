@@ -12,6 +12,7 @@
 
 import { json } from '../_lib/auth.js';
 import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
+import { findUserIdByEmail } from '../_lib/user-emails.js';
 
 const VALID_PURPOSES = { register: 1, login: 1, bind: 1 };
 
@@ -92,17 +93,25 @@ async function handle(context) {
 
   // 4. 检查邮箱注册状态。
   //    不直接回"邮箱不存在"，避免变成邮箱枚举接口；统一用模糊提示。
-  const emailRow = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+  //
+  //    支持多邮箱：优先查 user_emails 表，回退 users.email。
+  //    bind 用途允许"已绑到自己名下"的邮箱重复取验证码（用户可能
+  //    想给同一邮箱补绑，或刚从另一个账号解绑），因此只对
+  //    register / login 做占用判断。
+  const ownerId = await findUserIdByEmail(env, email);
 
   if (purpose === 'login') {
-    if (!emailRow) {
+    if (ownerId == null) {
       return json({ error: '该邮箱未绑定任何账号' }, 409);
     }
-  } else {
-    // register / bind：邮箱必须空闲
-    if (emailRow) {
+  } else if (purpose === 'register') {
+    if (ownerId != null) {
       return json({ error: '该邮箱已被注册' }, 409);
     }
+  } else if (purpose === 'bind') {
+    // bind：允许自己已绑的邮箱（用于补录/重复验证），
+    // 只拦"被别的账号占用"的情况。这里拿不到当前用户，
+    // 真正的归属校验放在 /api/bind-email 里做。
   }
 
   // 5. 生成 6 位验证码

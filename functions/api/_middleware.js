@@ -42,6 +42,7 @@ const ACCOUNT_PATHS = {
   '/api/messages': 1,
   // 绑定邮箱 + 取验证码：未绑定邮箱的惩罚必须留出自救通道
   '/api/bind-email': 1,
+  '/api/user-emails': 1,
   '/api/send-email-code': 1,
 };
 

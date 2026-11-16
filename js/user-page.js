@@ -599,97 +599,180 @@
       }
     }
 
-    // ---------- 绑定邮箱 ----------
+    // ---------- 邮箱管理 ----------
+    //
+    // 两层弹窗：
+    //   1) 「查看」→ 列出该账号已绑定的全部邮箱，一行一个，左下角「添加邮箱」
+    //   2) 「添加邮箱」→ 叠在上面，输入邮箱 + 验证码，底部只有「确认」
+    //
+    // 数据来自 /api/user-emails（GET 列表、POST 绑定、DELETE 解绑）。
 
-    const bindEmailInput = el('usBindEmail');
-    const bindCodeInput = el('usBindCode');
-    const bindSendBtn = el('usSendBindCode');
-    const bindSubmitBtn = el('usBindEmailSubmit');
-    const bindMsg = el('usBindEmailMsg');
+    const emOpenBtn = el('usOpenEmails');
+    const emListModal = el('usEmailsModal');
+    const emListEl = el('usEmailList');
+    const emAddBtn = el('usAddEmail');
+    const emAddModal = el('usAddEmailModal');
+    const emInput = el('usBindEmail');
+    const emCodeInput = el('usBindCode');
+    const emSendBtn = el('usSendBindCode');
+    const emSubmitBtn = el('usBindEmailSubmit');
+    const emMsg = el('usBindEmailMsg');
 
-    function setBindMsg(text, color) {
-      if (!bindMsg) return;
-      bindMsg.textContent = text;
-      bindMsg.style.color = color || 'var(--text-muted)';
+    function setEmMsg(text, color) {
+      if (!emMsg) return;
+      emMsg.textContent = text;
+      emMsg.style.color = color || 'var(--text-muted)';
     }
 
-    if (bindSendBtn && bindEmailInput) {
-      let bindCountdown = 0;
-      bindSendBtn.addEventListener('click', async function () {
-        const email = bindEmailInput.value.trim();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          setBindMsg('请输入正确的邮箱地址', '#e05050');
+    function renderEmailList(list) {
+      if (!emListEl) return;
+      if (!list || !list.length) {
+        emListEl.innerHTML = '<div class="em-empty">还没有绑定任何邮箱</div>';
+        return;
+      }
+      emListEl.innerHTML = list
+        .map(function (x) {
+          const tag = x.isPrimary ? '<span class="em-primary-tag">主邮箱</span>' : '';
+          return (
+            '<div class="em-item">' +
+            '<span class="em-item-addr">' +
+            window.fw.esc(x.email) +
+            '</span>' +
+            tag +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    async function loadEmails() {
+      try {
+        const r = await fetch('/api/user-emails', { credentials: 'same-origin' });
+        const res = await r.json();
+        if (r.ok && res.emails) {
+          renderEmailList(res.emails);
+        } else {
+          renderEmailList([]);
+        }
+      } catch (e) {
+        renderEmailList([]);
+      }
+    }
+
+    if (emOpenBtn && emListModal) {
+      emOpenBtn.addEventListener('click', function () {
+        emListModal.hidden = false;
+        renderEmailList([]);
+        loadEmails();
+      });
+
+      // 点遮罩关闭列表弹窗（若添加弹窗开着则先关它）
+      emListModal.addEventListener('click', function (e) {
+        if (e.target !== emListModal) return;
+        if (emAddModal && !emAddModal.hidden) {
+          emAddModal.hidden = true;
           return;
         }
-        bindSendBtn.disabled = true;
-        setBindMsg('发送中…');
+        emListModal.hidden = true;
+      });
+    }
+
+    if (emAddBtn && emAddModal) {
+      emAddBtn.addEventListener('click', function () {
+        emAddModal.hidden = false;
+        setEmMsg('');
+        if (emInput) emInput.value = '';
+        if (emCodeInput) emCodeInput.value = '';
+        if (emInput) emInput.focus();
+      });
+
+      emAddModal.addEventListener('click', function (e) {
+        if (e.target === emAddModal) emAddModal.hidden = true;
+      });
+    }
+
+    // 获取验证码
+    if (emSendBtn && emInput) {
+      let emCountdown = 0;
+      emSendBtn.addEventListener('click', async function () {
+        const email = emInput.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          setEmMsg('请输入正确的邮箱地址', '#e05050');
+          return;
+        }
+        emSendBtn.disabled = true;
+        setEmMsg('发送中…');
         try {
           const r = await fetch('/api/send-email-code', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, purpose: 'bind' }),
+            body: JSON.stringify({ email: email, purpose: 'bind' }),
           });
           const res = await r.json();
           if (r.ok && res.success) {
-            setBindMsg('验证码已发送，请查收邮件（含垃圾箱）', '#50c878');
-            bindCountdown = 60;
-            bindSendBtn.textContent = bindCountdown + 's';
+            setEmMsg('验证码已发送，请查收邮件（含垃圾箱）', '#50c878');
+            emCountdown = 60;
+            emSendBtn.textContent = emCountdown + 's';
             const timer = setInterval(function () {
-              bindCountdown--;
-              if (bindCountdown <= 0) {
+              emCountdown--;
+              if (emCountdown <= 0) {
                 clearInterval(timer);
-                bindSendBtn.disabled = false;
-                bindSendBtn.textContent = '获取验证码';
+                emSendBtn.disabled = false;
+                emSendBtn.textContent = '获取验证码';
               } else {
-                bindSendBtn.textContent = bindCountdown + 's';
+                emSendBtn.textContent = emCountdown + 's';
               }
             }, 1000);
           } else {
-            setBindMsg((res && res.error) || '发送失败', '#e05050');
-            bindSendBtn.disabled = false;
+            setEmMsg((res && res.error) || '发送失败', '#e05050');
+            emSendBtn.disabled = false;
           }
         } catch (e) {
-          setBindMsg('网络错误：' + e.message, '#e05050');
-          bindSendBtn.disabled = false;
+          setEmMsg('网络错误：' + e.message, '#e05050');
+          emSendBtn.disabled = false;
         }
       });
     }
 
-    if (bindSubmitBtn && bindEmailInput && bindCodeInput) {
-      bindSubmitBtn.addEventListener('click', async function () {
-        const email = bindEmailInput.value.trim();
-        const code = bindCodeInput.value.trim();
+    // 确认绑定
+    if (emSubmitBtn && emInput && emCodeInput) {
+      emSubmitBtn.addEventListener('click', async function () {
+        const email = emInput.value.trim();
+        const code = emCodeInput.value.trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          setBindMsg('请输入正确的邮箱地址', '#e05050');
+          setEmMsg('请输入正确的邮箱地址', '#e05050');
           return;
         }
         if (!/^\d{6}$/.test(code)) {
-          setBindMsg('请输入 6 位验证码', '#e05050');
+          setEmMsg('请输入 6 位验证码', '#e05050');
           return;
         }
-        bindSubmitBtn.disabled = true;
-        setBindMsg('绑定中…');
+        emSubmitBtn.disabled = true;
+        setEmMsg('绑定中…');
         try {
           const r = await fetch('/api/bind-email', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, code }),
+            body: JSON.stringify({ email: email, code: code }),
           });
           const res = await r.json();
           if (r.ok && res.success) {
-            setBindMsg('绑定成功，正在刷新…', '#50c878');
-            setTimeout(function () {
-              location.reload();
-            }, 800);
+            setEmMsg('绑定成功', '#50c878');
+            // 关掉添加弹窗，刷新列表
+            if (emAddModal) emAddModal.hidden = true;
+            if (res.emails) renderEmailList(res.emails);
+            else loadEmails();
+            // 同步顶部的「已绑定邮箱」状态与未绑定提示
+            if (window.fw && fw.refreshUser) fw.refreshUser();
           } else {
-            setBindMsg((res && res.error) || '绑定失败', '#e05050');
-            bindSubmitBtn.disabled = false;
+            setEmMsg((res && res.error) || '绑定失败', '#e05050');
           }
         } catch (e) {
-          setBindMsg('网络错误：' + e.message, '#e05050');
-          bindSubmitBtn.disabled = false;
+          setEmMsg('网络错误：' + e.message, '#e05050');
+        } finally {
+          emSubmitBtn.disabled = false;
         }
       });
     }

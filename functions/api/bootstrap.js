@@ -6,6 +6,7 @@
 
 import { json, getUserFromRequest } from '../_lib/auth.js';
 import { emailPenaltyStage } from '../_lib/email-penalty.js';
+import { listUserEmails } from '../_lib/user-emails.js';
 
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -93,6 +94,17 @@ export async function onRequestGet(context) {
         .bind(user.id)
         .first();
       if (row) {
+        // 查出该账号的全部已绑邮箱（支持多邮箱）
+        let emailList = [];
+        try {
+          emailList = await listUserEmails(env, row.id);
+        } catch (e) {
+          console.warn('[bootstrap] 读取邮箱列表失败:', e && e.message);
+        }
+        // 兼容：表不存在时 listUserEmails 已回退 users.email，但若它
+        // 也失败，再用 row.email 兜一次，保证"有没有绑定"判断正确。
+        const primaryEmail = emailList.length ? emailList[0].email : String(row.email || '').trim();
+
         userInfo = {
           id: row.id,
           username: row.username,
@@ -105,11 +117,19 @@ export async function onRequestGet(context) {
           created_at: row.created_at,
           tab_size: row.tab_size || 2,
           show_frame: row.show_frame !== 0,
-          // 邮箱只回显掩码，绝不把完整地址发给前端
-          email: row.email || '',
-          emailMasked: maskEmail(row.email),
+          // 邮箱：只回显掩码，完整地址不下发
+          email: primaryEmail,
+          emailMasked: maskEmail(primaryEmail),
+          emailCount: emailList.length,
+          emails: emailList.map(function (x) {
+            return {
+              email: x.email,
+              masked: maskEmail(x.email),
+              isPrimary: x.isPrimary,
+            };
+          }),
           emailPenaltyStage: emailPenaltyStage({
-            email: row.email,
+            email: primaryEmail,
             is_owner: !!row.is_owner,
             banned: user.banned,
             muted: user.muted,
