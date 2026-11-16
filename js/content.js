@@ -119,15 +119,36 @@
   if (/^\/drafts\//.test(pagePath)) return;
 
   // 2. 渲染兜底声明。
-  //    标题取自页面上已渲染的 .page-title（服务端渲染时已存在），
-  //    取不到才退回用路径推断。这样既不需要请求 API，也不会出现
-  //    "接口失败就换一套文案"的情况。
-  function renderLicense() {
-    const titleEl = document.querySelector('.page-title, .user-header-name');
-    let pageTitle = titleEl ? titleEl.textContent.trim() : '';
-    if (!pageTitle) {
-      pageTitle = pagePath.replace(/\.html?$/i, '').replace(/^\//, '');
+  //
+  // 标题来源按可靠性排序，逐级回退：
+  //   1) 页面上的标题元素（.page-title / .user-header-name / <h1>）
+  //   2) document.title（形如「区域 · Face's World维基」，去掉站点后缀）
+  //   3) 路径推断（最后手段）
+  //
+  // 之所以要三级回退：部分页面由前端脚本注入标题，DOMContentLoaded 时
+  // 标题元素可能还不存在；此时若直接退到路径推断，引用里就会显示
+  // "regions.html" 这种文件名，而不是「区域」。
+  function readPageTitle() {
+    const el = document.querySelector(
+      '.page-title, .user-header-name, .page-container h1, .region-content h1',
+    );
+    if (el) {
+      const t = el.textContent.trim();
+      if (t) return t;
     }
+
+    // 退到 <title>：去掉「· 站点名」这类后缀
+    const docTitle = (document.title || '').trim();
+    if (docTitle) {
+      const cut = docTitle.split(/\s*[·|—–-]\s*/)[0].trim();
+      if (cut) return cut;
+    }
+
+    return pagePath.replace(/\.html?$/i, '').replace(/^\//, '');
+  }
+
+  function renderLicense() {
+    const pageTitle = readPageTitle();
 
     const pageUrl = location.origin + pagePath.replace(/\.html?$/i, '.html');
 
@@ -144,7 +165,7 @@
             <div class="collapsible-block-content">
               <div class="license-item">
                 <div class="license-row">
-                  <span class="license-value">“${window.fw.esc(pageTitle)}”，来自Face's World维基。原文链接：<a href="${pageUrl}">${pageUrl}</a>。遵循 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank" rel="noopener">CC BY-SA 4.0</a> 协议。</span>
+                  <span class="license-value">“${window.fw.esc(pageTitle)}”，来自Face's World维基。原文链接：<a class="license-link" href="${pageUrl}">${pageUrl}</a>。遵循 <a class="license-link" href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank" rel="noopener">CC BY-SA 4.0</a> 协议。</span>
                 </div>
               </div>
             </div>
@@ -174,12 +195,38 @@
     });
   }
 
-  // 页面标题由 boot.js 注入，等 DOM 就绪再取
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', renderLicense);
-  } else {
+  // 渲染时机。
+  //
+  // 多数页面的标题是服务端渲染的，DOMContentLoaded 时已存在。
+  // 但用户主页的 .user-header-name 由 user-page.js 异步注入，
+  // 首次渲染时可能还没出现，于是退到了 <title> 或路径推断。
+  //
+  // 处理：先渲染一次，再在「authchange」事件与若干次短延迟后复检；
+  // 若标题变了就重绘。复检次数有限，避免无谓的常驻定时器。
+  let renderedTitle = null;
+
+  function renderAndTrack() {
+    if (!root) return;
+    const title = readPageTitle();
+    if (title === renderedTitle) return;
+    renderedTitle = title;
     renderLicense();
   }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderAndTrack);
+  } else {
+    renderAndTrack();
+  }
+
+  // 异步内容到位后复检（用户主页 / 动态标题页面）
+  const RETRY_DELAYS = [120, 400, 1200, 2500];
+  RETRY_DELAYS.forEach(function (ms) {
+    setTimeout(renderAndTrack, ms);
+  });
+  window.addEventListener('authchange', function () {
+    setTimeout(renderAndTrack, 200);
+  });
 })();
 
 // 图片授权注入逻辑（独立出来）
@@ -214,11 +261,16 @@
       data.items.forEach((item) => {
         const license = item.license || '未知';
 
+        // 图片的站内地址。即使协议是"原创"也要给出来，
+        // 否则别人引用时无从定位原始文件。
+        const fileUrl = location.origin + '/local--files/' + encodeURIComponent(item.name || '');
+
         // 如果是放弃版权的协议，只显示名称和协议
         if (license === 'CC0 公有领域' || license === '公有领域') {
           html += `
                   <div class="license-item">
                     <strong>图片名称：</strong>${window.fw.esc(item.name)}<br>
+                    <strong>站内链接：</strong><a class="license-link" href="${fileUrl}">${fileUrl}</a><br>
                     <strong>授权协议：</strong>${window.fw.esc(license)}
                   </div>
                 `;
@@ -227,19 +279,20 @@
 
         // 其他协议，正常拼装来源和作者
         let sourceHtml = item.source
-          ? `<a href="${window.fw.escapeAttr(item.source)}" target="_blank" rel="noopener">${window.fw.esc(item.source)}</a>`
+          ? `<a class="license-link" href="${window.fw.escapeAttr(item.source)}" target="_blank" rel="noopener">${window.fw.esc(item.source)}</a>`
           : '无';
 
-        const noteHtml = item.note ? `<br><strong>备注：</strong>${window.fw.esc(item.note)}` : '';
-
-        // 如果是原创，没必要把长长的站内相对路径显示出来，可以直接写“本站原创”
+        // 原创图片：来源写"本站原创"，但站内链接照样给出来
         if (license === '原创') {
           sourceHtml = '本站原创';
         }
 
+        const noteHtml = item.note ? `<br><strong>备注：</strong>${window.fw.esc(item.note)}` : '';
+
         html += `
                 <div class="license-item">
                   <strong>图片名称：</strong>${window.fw.esc(item.name)}<br>
+                  <strong>站内链接：</strong><a class="license-link" href="${fileUrl}">${fileUrl}</a><br>
                   <strong>来源链接：</strong>${sourceHtml}<br>
                   <strong>作者：</strong>${window.fw.esc(item.author || '未知')}<br>
                   <strong>授权协议：</strong>${window.fw.esc(license)}${noteHtml}

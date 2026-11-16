@@ -4292,6 +4292,19 @@ html.theme-transitioning *::after {
   text-decoration: underline;
 }
 
+/* 授权块内所有链接的兜底配色。
+   上面的 .license-link 需要 HTML 显式带类；这里给整个区块内的 <a>
+   兜底，避免将来新增链接时漏加类、退回浏览器默认的蓝色。 */
+.license-block a:not(.collapsible-block-link) {
+  color: var(--text-link);
+  text-decoration: none;
+  word-break: break-all;
+}
+.license-block a:not(.collapsible-block-link):hover {
+  color: var(--text-link-hover);
+  text-decoration: underline;
+}
+
 /* ============================================================
    B. 修订历史面板
    ============================================================ */
