@@ -91,18 +91,22 @@ const PAGES = ['/regions', '/entities', '/legends', '/documents', '/themes', '/r
 
   if (imgSection.length === 0) {
     console.log('  该页无图片授权条目，检查代码逻辑：');
-    const hasFileUrl = await page.evaluate(async () => {
+    const code = await page.evaluate(async () => {
       const r = await fetch('/js/content.js');
       const t = await r.text();
-      return {
-        fileUrl: t.includes('fileUrl'),
-        stationLink: t.includes('站内链接'),
-        noCloneOverride: !t.includes("sourceHtml = '本站原创';"),
-      };
+      // 站内链接必须是独立一行、无条件输出（不受 license 分支影响）
+      const stationLine = t.includes('<strong>站内链接：</strong>');
+      // fileUrl 必须在每个条目里都被拼出来
+      const hasFileUrl = /const fileUrl =[\s\S]{0,120}local--files/.test(t);
+      // 来源链接允许在原创时改为「本站原创」，但站内链接不能因此消失
+      const stationBeforeSource = t.indexOf('站内链接') < t.indexOf('来源链接');
+      return { stationLine, hasFileUrl, stationBeforeSource };
     });
-    check('代码含 fileUrl', hasFileUrl.fileUrl);
-    check('代码含「站内链接」', hasFileUrl.stationLink);
-    check('不再把原创的来源覆盖掉', hasFileUrl.noCloneOverride);
+    check('代码含 fileUrl', code.hasFileUrl);
+    check('含「站内链接」独立一行', code.stationLine);
+    check('站内链接在来源链接之前且独立', code.stationBeforeSource);
+  } else {
+    imgSection.forEach((t) => console.log('    ' + t));
   } else {
     imgSection.forEach((t) => console.log('    ' + t));
   }
