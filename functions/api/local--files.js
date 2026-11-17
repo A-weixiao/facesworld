@@ -137,7 +137,36 @@ export async function onRequestPost(context) {
 
   let rawName = String(body.name || '').trim();
   const dataUrl = String(body.image || '');
-  const licenseMeta = String(body.license_meta || '').trim(); // 新增：接收图片授权信息
+  let licenseMeta = String(body.license_meta || '').trim(); // 接收图片授权信息
+
+  // 规范 license_meta.author。
+  //
+  // 网站前端把它展示为「作者：xxx」，语义上应当是**作者**的名字。
+  // 早期版本的 VS Code 插件曾传死字符串 '原创'，导致显示成「作者：原创」。
+  //
+  // 这里只处理"明显不是人名的占位值"，不做激进改写：
+  //   - 空值                → 填上传者用户名
+  //   - 协议名当成了作者    → 填上传者用户名（'原创' / 'CC0' / 'CC BY-SA 4.0' 等）
+  //   - 其它值              → 原样保留（可能是管理员代传，作者另有其人）
+  //
+  // 只纠正 author，其余字段（license / source / note）不动。
+  if (licenseMeta) {
+    try {
+      const meta = JSON.parse(licenseMeta);
+      if (meta && typeof meta === 'object') {
+        const author = String(meta.author || '').trim();
+        // 协议名被误当成作者的已知取值
+        const PLACEHOLDER = /^(原创|公有领域|CC0.*|CC[- ]BY.*|未知|原创作品|本站原创)$/i;
+        if (!author || PLACEHOLDER.test(author)) {
+          meta.author = user.username;
+        }
+        licenseMeta = JSON.stringify(meta);
+      }
+    } catch (e) {
+      // 不是合法 JSON：丢弃脏数据，只保留用户名
+      licenseMeta = JSON.stringify({ author: user.username });
+    }
+  }
 
   if (!rawName) return json({ error: '缺少文件名' }, 400);
 
