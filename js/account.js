@@ -86,6 +86,12 @@
   const authSendCodeBtn = document.getElementById('authSendCodeBtn');
   const authSubmit = document.getElementById('authSubmit');
 
+  // 邮箱可用性实时校验：失焦时若为国内易被拦截的邮箱，输入框变红并
+  // 在下方显示提示。不阻止提交——判断可能过时，真正发送时后端仍会校验。
+  if (authEmail && window.fw.emailCheck) {
+    window.fw.emailCheck.attach(authEmail);
+  }
+
   function renderAccountArea() {
     // 页面无 header 时跳过 UI 渲染，但 authchange 事件仍需派发
     if (!header) {

@@ -42,8 +42,12 @@
     '/js/account.js',
     // 自定义颜色主题必须在每个页面加载，否则只在个人主页生效。
     // 它自行判断 enabled 与板式优先级，未启用时不做任何事。
+    // color-luma.js 提供灰度基准表，必须排在 custom-color.js 之前。
     // 取色器（color-picker.js）只有设置界面用得到，不放在这里。
+    '/js/color-luma.js',
     '/js/custom-color.js',
+    // 邮箱可用性校验：登录弹窗与个人主页的添加邮箱表单共用
+    '/js/email-check.js',
     '/js/plugins.js',
   ];
 

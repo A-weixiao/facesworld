@@ -377,6 +377,7 @@ function renderUserPage(
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>${esc(user.username)} · Face's World维基</title>
   <script src="/js/theme-init.js"></script>
+  <script src="/js/color-luma.js"></script>
   <script src="/js/custom-color-early.js"></script>
   <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/common.css">
@@ -469,6 +470,7 @@ function renderNotFound(username) {
   <meta charset="UTF-8">
   <title>用户不存在 · Face's World维基</title>
   <script src="/js/theme-init.js"></script>
+  <script src="/js/color-luma.js"></script>
   <script src="/js/custom-color-early.js"></script>
   <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/common.css">

@@ -195,6 +195,28 @@ export async function onRequest(context) {
     return json({ error: '没有任何要更新的内容' }, 400);
   }
 
+  // 封禁 / 禁言期间的细分限制。
+  //
+  // 简介与简介 CSS 是公开展示的内容，被封禁者不应还能修改；头像只是
+  // 账号自己的视觉标识，不涉及向他人发布内容，仍然允许更换——否则
+  // 一个被封禁的用户连头像都不能换，惩罚过宽。
+  //
+  // 该端点已从 _middleware 的 ACCOUNT_PATHS 移出，所以能走到这里说明
+  // 中间件没有拦；这里再用同一套判定做二次校验。
+  if (user.banned || user.muted) {
+    if (hasBio || hasCss) {
+      return json(
+        {
+          error: user.banned
+            ? '你的账号已被封禁，暂时无法修改个人简介'
+            : '你已被禁言，暂时无法修改个人简介',
+        },
+        403,
+      );
+    }
+    // 仅头像时继续往下走
+  }
+
   let newBio = null;
   if (hasBio) {
     newBio = body.bio.trim();

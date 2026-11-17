@@ -12,7 +12,8 @@
 //   一一对应），按当前主题选表。custom-color.js 在运行时则用
 //   getComputedStyle，那边读的是实际计算值，两者结果一致。
 //
-// 依赖：theme-init.js 已设好 <html data-theme>
+// 依赖：theme-init.js 已设好 <html data-theme>；
+//       color-luma.js 已在前一行加载（提供 FW_COLOR_LUMA 灰度表）。
 
 (function M10_customColorEarly() {
   'use strict';
@@ -21,91 +22,7 @@
   const STORAGE_KEY = 'fw-custom-accent';
 
   // dark 主题下各颜色变量的亮度（%）。由 common.css 的十六进制灰度换算而来。
-  const DARK_LUMA = {
-    '--tab-active-bg': 14,
-    '--bg-body': 4,
-    '--bg-wrapper': 8,
-    '--bg-content': 8,
-    '--bg-sidebar': 7,
-    '--bg-nav': 10,
-    '--bg-card': 10,
-    '--text-primary': 83,
-    '--text-secondary': 75,
-    '--text-muted': 53,
-    '--text-link': 69,
-    '--text-link-hover': 88,
-    '--text-placeholder': 47,
-    '--border-main': 23,
-    '--border-light': 16,
-    '--border-dashed': 27,
-    '--border-dotted': 20,
-    '--border-hover': 48,
-    '--link-hover-border': 40,
-    '--toggle-bg': 16,
-    '--toggle-color': 83,
-    '--toggle-hover-bg': 23,
-    '--nav-hover-bg': 18,
-    '--nav-active-bg': 23,
-    '--switch-bg': 10,
-    '--switch-border': 23,
-    '--switch-option-active-bg': 24,
-    '--switch-option-color': 47,
-    '--switch-option-active-color': 88,
-    '--switch-option-hover-bg': 18,
-    '--modal-bg': 8,
-    '--modal-border': 23,
-    '--modal-text': 75,
-    '--modal-title': 83,
-    '--modal-btn-bg': 10,
-    '--modal-btn-hover': 18,
-    '--modal-btn-border': 23,
-    '--modal-btn-text': 69,
-    '--modal-btn-hover-text': 88,
-  };
-
   // light 主题下对应的亮度（%）。
-  const LIGHT_LUMA = {
-    '--tab-active-bg': 76,
-    '--bg-body': 91,
-    '--bg-wrapper': 82,
-    '--bg-content': 82,
-    '--bg-sidebar': 86,
-    '--bg-nav': 75,
-    '--bg-card': 85,
-    '--text-primary': 13,
-    '--text-secondary': 20,
-    '--text-muted': 33,
-    '--text-link': 27,
-    '--text-link-hover': 10,
-    '--text-placeholder': 29,
-    '--border-main': 53,
-    '--border-light': 67,
-    '--border-dashed': 58,
-    '--border-dotted': 60,
-    '--border-hover': 44,
-    '--link-hover-border': 33,
-    '--toggle-bg': 82,
-    '--toggle-color': 20,
-    '--toggle-hover-bg': 75,
-    '--nav-hover-bg': 69,
-    '--nav-active-bg': 63,
-    '--switch-bg': 85,
-    '--switch-border': 73,
-    '--switch-option-active-bg': 72,
-    '--switch-option-color': 53,
-    '--switch-option-active-color': 13,
-    '--switch-option-hover-bg': 78,
-    '--modal-bg': 86,
-    '--modal-border': 67,
-    '--modal-text': 20,
-    '--modal-title': 13,
-    '--modal-btn-bg': 78,
-    '--modal-btn-hover': 72,
-    '--modal-btn-border': 67,
-    '--modal-btn-text': 27,
-    '--modal-btn-hover-text': 10,
-  };
-
   function hexToRgb(hex) {
     let h = String(hex || '')
       .trim()
@@ -153,7 +70,10 @@
     const target = rgbToHsl(base.r, base.g, base.b);
     const strength = typeof obj.mix === 'number' ? Math.max(0, Math.min(1, obj.mix)) : 0.6;
 
-    const table = theme === 'light' ? LIGHT_LUMA : DARK_LUMA;
+    // 灰度基准与 custom-color.js 共用一份，避免两处数据不一致导致
+    // 首屏套色与运行期重算得出不同结果。
+    const LUMA = window.FW_COLOR_LUMA || { dark: {}, light: {} };
+    const table = theme === 'light' ? LUMA.light : LUMA.dark;
     const lines = [':root {'];
     Object.keys(table).forEach(function (name) {
       const l = table[name];

@@ -27,47 +27,10 @@
   // 需要保留原亮度、只换色相与饱和度的变量。
   // 排除项：字体、尺寸（--font-mono / --sidebar-width 等）与
   // 含透明度的 rgba 阴影（改色会让阴影颜色发脏）。
-  const COLOR_VARS = [
-    '--tab-active-bg',
-    '--bg-body',
-    '--bg-wrapper',
-    '--bg-content',
-    '--bg-sidebar',
-    '--bg-nav',
-    '--bg-card',
-    '--text-primary',
-    '--text-secondary',
-    '--text-muted',
-    '--text-link',
-    '--text-link-hover',
-    '--text-placeholder',
-    '--border-main',
-    '--border-light',
-    '--border-dashed',
-    '--border-dotted',
-    '--border-hover',
-    '--link-hover-border',
-    '--toggle-bg',
-    '--toggle-color',
-    '--toggle-hover-bg',
-    '--nav-hover-bg',
-    '--nav-active-bg',
-    '--switch-bg',
-    '--switch-border',
-    '--switch-option-active-bg',
-    '--switch-option-color',
-    '--switch-option-active-color',
-    '--switch-option-hover-bg',
-    '--modal-bg',
-    '--modal-border',
-    '--modal-text',
-    '--modal-title',
-    '--modal-btn-bg',
-    '--modal-btn-hover',
-    '--modal-btn-border',
-    '--modal-btn-text',
-    '--modal-btn-hover-text',
-  ];
+  // 变量清单与灰度基准都来自 color-luma.js（由 boot.js 先加载）。
+  // 这里不再维护名单，避免两处不同步。
+  const LUMA_TABLE = window.FW_COLOR_LUMA || { dark: {}, light: {} };
+  const COLOR_VARS = Object.keys(LUMA_TABLE.dark);
 
   // ---------- 颜色工具 ----------
 
@@ -111,17 +74,19 @@
 
   // ---------- 读取当前主题的基准灰度 ----------
 
+  // 取当前主题的灰度基准表。
+  //
+  // 不读 getComputedStyle：自定义配色本身就写在 :root 上，读回来的是
+  // 已上色的值，二次计算会在旧结果上再叠一次，导致颜色越算越偏、极端
+  // 情况下饱和度归零（表现为"配色突然变回默认"）。另外样式标签刚被
+  // 移除时，同一次任务里 getComputedStyle 未必立即反映新值。
   function readBaseColors() {
-    const cs = getComputedStyle(document.documentElement);
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const table = theme === 'light' ? LUMA_TABLE.light : LUMA_TABLE.dark;
     const out = {};
-    for (let i = 0; i < COLOR_VARS.length; i++) {
-      const name = COLOR_VARS[i];
-      const raw = cs.getPropertyValue(name).trim();
-      const rgb = hexToRgb(raw);
-      if (rgb) {
-        out[name] = rgbToHsl(rgb.r, rgb.g, rgb.b);
-      }
-    }
+    Object.keys(table || {}).forEach(function (name) {
+      out[name] = { l: table[name] };
+    });
     return out;
   }
 

@@ -38,12 +38,14 @@ const ACCOUNT_PATHS = {
   '/api/change-password': 1,
   '/api/change-username': 1,
   '/api/update-preferences': 1,
-  '/api/update-profile': 1,
   '/api/messages': 1,
   // 绑定邮箱 + 取验证码：未绑定邮箱的惩罚必须留出自救通道
   '/api/bind-email': 1,
   '/api/user-emails': 1,
   '/api/send-email-code': 1,
+  // 注意：/api/update-profile 不在此列。
+  // 它同时承载「简介 / 简介 CSS」与「头像」两类修改，前者是公开内容。
+  // 该端点内部按封禁状态细分处理：封禁时只允许改头像，拒绝改简介。
 };
 
 const MUTE_ONLY_PATHS = {

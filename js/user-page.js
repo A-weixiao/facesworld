@@ -584,14 +584,25 @@
         themeSelect.addEventListener('change', function () {
           const next = themeSelect.value;
           if (next !== 'dark' && next !== 'light') return;
-          document.documentElement.setAttribute('data-theme', next);
-          try {
-            localStorage.setItem('theme', next);
-          } catch (e) {}
-          // 通知其他模块（如板式展示页、自定义颜色）主题已变
-          window.dispatchEvent(new CustomEvent('fw-theme-change', { detail: { theme: next } }));
+
+          // 交给 fw.setTheme 统一处理：它会写 data-theme、存 localStorage、
+          // 加 .theme-transitioning 过渡类，并通知其它模块。
+          //
+          // 不要在这里先 setAttribute 再派发事件——applyTheme 开头有一句
+          // "若 data-theme 已等于目标值就直接 return"，先设值会让它提前
+          // 返回，过渡类与后续同步全部跳过，表现为"切到暗色没反应"。
+          if (window.fw && typeof window.fw.setTheme === 'function') {
+            window.fw.setTheme(next);
+          } else {
+            // 兜底：fw 未就绪时至少把主题切过去
+            document.documentElement.setAttribute('data-theme', next);
+            try {
+              localStorage.setItem('theme', next);
+            } catch (e) {}
+            window.dispatchEvent(new CustomEvent('fw-theme-change', { detail: { theme: next } }));
+          }
+
           themeSelect.blur();
-          // 明暗由 theme-init.js 从 localStorage 读取，不写库
           if (window.fw && fw.ui && fw.ui.toast) {
             fw.ui.toast(next === 'light' ? '已切换到亮色' : '已切换到暗色');
           }
@@ -617,6 +628,11 @@
     const emSendBtn = el('usSendBindCode');
     const emSubmitBtn = el('usBindEmailSubmit');
     const emMsg = el('usBindEmailMsg');
+
+    // 添加邮箱表单的实时可用性校验
+    if (emInput && window.fw.emailCheck) {
+      window.fw.emailCheck.attach(emInput);
+    }
 
     function setEmMsg(text, color) {
       if (!emMsg) return;
