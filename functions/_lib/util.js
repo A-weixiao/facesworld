@@ -185,3 +185,38 @@ export function isSandboxPath(p) {
   if (typeof p !== 'string') return false;
   return p.indexOf('sandbox/') === 0;
 }
+
+/**
+ * 把 HTML 转成可搜索的纯文本。
+ *
+ * 用于全文搜索索引：去标签、去脚本样式，块级标签转空格避免段落粘连，
+ * 压缩空白。中文标点不剔除——trigram 分词下它们只是普通字符。
+ */
+export function htmlToSearchText(html) {
+  let s = String(html || '');
+
+  // 整块丢弃：这些内容不该被搜索到
+  s = s.replace(/<script[\s\S]*?<\/script>/gi, ' ');
+  s = s.replace(/<style[\s\S]*?<\/style>/gi, ' ');
+  s = s.replace(/<!--[\s\S]*?-->/g, ' ');
+
+  // 块级标签转成空格，避免相邻段落粘连成一个词
+  s = s.replace(/<\/?(?:p|div|br|li|tr|td|th|h[1-6]|section|article|blockquote)\b[^>]*>/gi, ' ');
+
+  // 其余标签直接去掉
+  s = s.replace(/<[^>]+>/g, ' ');
+
+  // 常见 HTML 实体
+  s = s
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'");
+
+  // 压缩空白
+  s = s.replace(/\s+/g, ' ').trim();
+
+  return s;
+}

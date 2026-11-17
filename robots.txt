@@ -1,2 +1,28 @@
+# Face's World 维基 robots.txt
+#
+# 此前这里是 "User-agent: * / Disallow: /"，等于明确禁止所有爬虫抓取
+# 全站——搜索引擎完全收录不到任何页面。已改为允许抓取，并只排除
+# 不该被索引的路径。
+#
+# 不该被索引的：
+#   /drafts/   编辑中的草稿，内容未完成
+#   /api/      接口，不是页面
+#   /admin/    职员站，需要权限
+#   /users/    个人主页，属于用户隐私信息
+#   搜索结果页  内容重复，且会产生无限多的 URL
+#
+# 想临时让全站不被收录（比如重建期间），把最后一行改成 Disallow: /
+
 User-agent: *
-Disallow: /
+Allow: /
+
+Disallow: /drafts/
+Disallow: /api/
+Disallow: /admin/
+Disallow: /users/
+Disallow: /search
+Disallow: /review
+Disallow: /sandbox/
+
+# 站点地图
+Sitemap: https://facesworld.gn0.cc/sitemap.xml

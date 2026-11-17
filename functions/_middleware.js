@@ -2,6 +2,7 @@
 // 职责：识别请求属于主站还是子站，并对子站请求做路径重写
 
 import { getUserFromRequest } from './_lib/auth.js';
+import { injectMeta } from './_lib/meta.js';
 
 const COMMON =
   /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$|403\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\\.html$|policy-license\\.html$|policy-account\\.html$|policy-rating\\.html$)/;
@@ -52,10 +53,12 @@ export async function onRequest(context) {
 
   // 2. 公共资源放行（必须放在路由重写前面）
   // 这样不管在哪个子站，请求 /css/ 或 /js/ 都会正确指向根目录的资源
+  //
+  // 这里也调用 injectMeta：它内部按 Content-Type 判断，非 HTML 直接原样
+  // 返回，所以静态资源不会有额外开销。
   if (COMMON.test(path)) {
-    return next();
+    return injectMeta(await next(), url);
   }
-
   // 3. 确定基础域名
   const baseDomain = (env && env.BASE_DOMAIN) || 'facesworld.gn0.cc';
 
@@ -82,7 +85,7 @@ export async function onRequest(context) {
         return render403(context, request);
       }
     }
-    return next();
+    return injectMeta(await next(), url);
   }
 
   if (siteType === 'sub') {
@@ -93,7 +96,7 @@ export async function onRequest(context) {
     if (currentSite.prefix === 'admin') {
       // 1. 放行静态资源和 API
       if (path.startsWith('/api/') || path.match(/\.(css|js|woff2?|png|jpe?g|gif|svg|ico)$/i)) {
-        return next();
+        return injectMeta(await next(), url);
       }
       // 2. 拦截页面请求，校验权限
       const user = await getUserFromRequest(request, env);
@@ -106,7 +109,7 @@ export async function onRequest(context) {
     // 请求的本身就是子站目录，直接放行
     for (const dir of allowedDirs) {
       if (path === `/${dir}` || path.startsWith(`/${dir}/`)) {
-        return next();
+        return injectMeta(await next(), url);
       }
     }
 
@@ -116,7 +119,7 @@ export async function onRequest(context) {
 
     const newUrl = new URL(request.url);
     newUrl.pathname = rewritten;
-    return context.next(new Request(newUrl.toString(), request));
+    return injectMeta(await context.next(new Request(newUrl.toString(), request)), newUrl);
   }
 
   // 7. 未知域名返回 404

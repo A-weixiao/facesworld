@@ -114,13 +114,90 @@ export async function onRequestGet(context) {
     const user = await getUserFromRequest(request, env);
     const viewerId = user ? user.id : 0;
 
+    // ---------- 分页 ----------
+    //
+    // 评论是树形结构（parent_id 指向父评论），不能简单按时间戳切片——
+    // 那样会把某个顶层评论的回复拆到两页。正确做法是：
+    //   1. 对顶层评论（parent_id IS NULL）分页
+    //   2. 本页所有顶层评论的**全部后代**一次性取出
+    //
+    // 这样每页的内容是完整的讨论线程，不会出现"回复悬空"。
+    //
+    // 参数：page（从 1 开始）、pageSize（默认 30，上限 100）
+    // 返回 total / pages / hasMore，供前端做"加载更多"。
+
+    const pageRaw = parseInt(url.searchParams.get('page') || '1', 10);
+    const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
+    const sizeRaw = parseInt(url.searchParams.get('pageSize') || '30', 10);
+    const pageSize = Math.min(Number.isFinite(sizeRaw) && sizeRaw > 0 ? sizeRaw : 30, 100);
+
+    // 顶层评论总数
+    const countRow = await env.DB.prepare(
+      'SELECT COUNT(*) AS c FROM forum_comments WHERE path = ? AND parent_id IS NULL',
+    )
+      .bind(fullPath)
+      .first();
+    const totalTop = (countRow && countRow.c) || 0;
+    const totalPages = Math.max(1, Math.ceil(totalTop / pageSize));
+
+    // 本页的顶层评论 id。按时间正序，翻页从最新一页往回看更符合直觉时
+    // 可以改成 DESC 后反转——这里保持正序，与原先全量返回的顺序一致。
+    const topRows = await env.DB.prepare(
+      'SELECT id FROM forum_comments WHERE path = ? AND parent_id IS NULL ' +
+        'ORDER BY created_at ASC LIMIT ? OFFSET ?',
+    )
+      .bind(fullPath, pageSize, (page - 1) * pageSize)
+      .all();
+
+    const topIds = (topRows.results || []).map(function (r) {
+      return r.id;
+    });
+
+    if (topIds.length === 0) {
+      return json({
+        comments: [],
+        page: page,
+        pageSize: pageSize,
+        totalTop: totalTop,
+        totalPages: totalPages,
+        hasMore: false,
+      });
+    }
+
+    // 递归收集这些顶层评论的全部后代 id。
+    // 层数上限 4（与发帖时的 MAX_DEPTH 一致），所以最多查 4 轮。
+    const idSet = new Set(topIds);
+    let frontier = topIds.slice();
+    for (let depth = 0; depth < 4 && frontier.length > 0; depth++) {
+      const ph = frontier.map(() => '?').join(',');
+      const childRows = await env.DB.prepare(
+        'SELECT id FROM forum_comments WHERE path = ? AND parent_id IN (' + ph + ')',
+      )
+        .bind(fullPath, ...frontier)
+        .all();
+
+      const next = [];
+      (childRows.results || []).forEach(function (r) {
+        if (!idSet.has(r.id)) {
+          idSet.add(r.id);
+          next.push(r.id);
+        }
+      });
+      frontier = next;
+    }
+
+    const allIds = Array.from(idSet);
+    const ph = allIds.map(() => '?').join(',');
+
     const rows = await env.DB.prepare(
       'SELECT c.id, c.parent_id, c.author_id, c.author, c.content, ' +
         '       c.created_at, c.date_str, c.like_count, ' +
         '       EXISTS(SELECT 1 FROM forum_likes WHERE comment_id = c.id AND user_id = ?) AS liked_by_me ' +
-        'FROM forum_comments c WHERE c.path = ? ORDER BY c.created_at ASC',
+        'FROM forum_comments c WHERE c.id IN (' +
+        ph +
+        ') ORDER BY c.created_at ASC',
     )
-      .bind(viewerId, fullPath)
+      .bind(viewerId, ...allIds)
       .all();
 
     const list = rows.results || [];
@@ -138,7 +215,14 @@ export async function onRequestGet(context) {
       };
     });
 
-    return json({ comments: comments });
+    return json({
+      comments: comments,
+      page: page,
+      pageSize: pageSize,
+      totalTop: totalTop,
+      totalPages: totalPages,
+      hasMore: page < totalPages,
+    });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

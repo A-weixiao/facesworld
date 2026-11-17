@@ -10,6 +10,7 @@
 
 import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
 import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../_lib/github.js';
+import { indexPage } from '../_lib/search-index.js';
 import { getPage } from '../_lib/pages.js';
 import { getDraft } from '../_lib/drafts.js';
 import { isValidPagePath } from '../_lib/util.js';
@@ -236,6 +237,24 @@ export async function onRequestPost(context) {
       : 'Edit ' + pagePath + ' (by ' + user.username + ')';
 
     await putFile(token, pagePath, finalContent, commitMessage, meta.sha);
+
+    // 同步全文搜索索引。
+    //
+    // 正文存在 GitHub，搜索需要 D1 里一份去标签的副本。这里在文件写入
+    // 成功之后同步——顺序很重要：索引写成功但文件写失败，会留下指向
+    // 旧内容的索引；反过来只是搜索慢一拍，可以接受。
+    //
+    // 用 waitUntil 异步执行，不拖慢保存响应；索引失败也不影响保存。
+    const dbRecord = await getPage(env, pagePath).catch(function () {
+      return null;
+    });
+    context.waitUntil(
+      indexPage(env, pagePath, (dbRecord && dbRecord.title) || pagePath, finalContent).catch(
+        function (e) {
+          console.warn('[page-content] 搜索索引同步失败:', e && e.message);
+        },
+      ),
+    );
 
     return json({ success: true, path: '/' + pagePath });
   } catch (e) {

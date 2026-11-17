@@ -12,6 +12,7 @@ import { getUserFromRequest, json } from '../_lib/auth.js';
 import { logAction } from '../_lib/admin-log.js';
 import { getInstallationToken, getFileMeta, deleteFile } from '../_lib/github.js';
 import { getPage, scheduleMirror } from '../_lib/pages.js';
+import { removePageIndex } from '../_lib/search-index.js';
 import { getDraft, deleteDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
 
 export async function onRequest(context) {
@@ -129,6 +130,13 @@ export async function onRequest(context) {
     }
 
     scheduleMirror(token, env, context);
+
+    // 清理该页面的搜索索引——页面已删，索引留着会把搜索引向 404
+    context.waitUntil(
+      removePageIndex(env, pagePath).catch(function (e) {
+        console.warn('[delete-page] 清理搜索索引失败:', e && e.message);
+      }),
+    );
 
     // 异步重算反链
     context.waitUntil(
