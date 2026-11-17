@@ -463,12 +463,40 @@ function renderUserPage(
 </html>`;
 }
 
-function renderNotFound(username) {
+/** 错误页（403/404/500 通用版式）
+ *
+ * 与根目录的 403.html / 404.html / 500.html 保持同一套视觉：
+ * 大号状态码 + 标题 + 两行描述 + 操作按钮 + 表情收尾。
+ *
+ * 这些静态页面向的是"整站级"错误；这里面向的是"某个路由内部的错误"
+ * （如用户主页查不到人）。两者版式一致，用户观感统一。
+ *
+ * @param {Object} o
+ *   o.code    状态码文本，如 '404'
+ *   o.title   标题，如 '页面不存在'
+ *   o.lines   描述段落数组
+ *   o.action  操作按钮 { href, label, primary } 或 null
+ *   o.detail  可选的技术信息（仅 500 用）
+ */
+function renderErrorPage(o) {
+  const actionHtml = o.action
+    ? `<a href="${esc(o.action.href)}" class="sorry-btn${o.action.primary ? ' primary' : ''}">${esc(o.action.label)}</a>`
+    : '';
+
+  const detailHtml = o.detail
+    ? `<details class="sorry-detail" open>
+         <summary>查看技术信息</summary>
+         <pre>${esc(o.detail)}</pre>
+       </details>`
+    : '';
+
   return `<!DOCTYPE html>
 <html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <title>用户不存在 · Face's World维基</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${esc(o.title)} · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - ${esc(o.title)}">
   <script src="/js/theme-init.js"></script>
   <script src="/js/color-luma.js"></script>
   <script src="/js/custom-color-early.js"></script>
@@ -478,26 +506,123 @@ function renderNotFound(username) {
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="manifest" href="/site.webmanifest">
+  <style>
+    .sorry-content { text-align: center; padding: 50px 20px 20px; }
+    .sorry-code {
+      font-size: 6rem; font-weight: bold; letter-spacing: 12px;
+      color: var(--text-primary); line-height: 1; margin-bottom: 22px;
+      text-shadow: 0 0 40px rgba(200, 200, 200, 0.12); user-select: none;
+    }
+    .sorry-title {
+      font-size: 1.6rem; color: var(--text-primary); letter-spacing: 6px;
+      margin-bottom: 20px; font-weight: normal;
+    }
+    .sorry-desc {
+      color: var(--text-secondary); font-size: 0.95rem; line-height: 1.9;
+      max-width: 540px; margin: 0 auto 28px;
+    }
+    .sorry-desc p { margin-bottom: 6px; }
+    .sorry-detail { max-width: 620px; margin: 0 auto 24px; text-align: left; }
+    .sorry-detail summary {
+      cursor: pointer; font-size: 0.82rem; color: var(--text-muted);
+      text-align: center; padding: 6px 0; user-select: none;
+    }
+    .sorry-detail summary:hover { color: var(--text-link); }
+    .sorry-detail pre {
+      margin-top: 10px; padding: 12px 14px; background: var(--bg-card);
+      border: 1px solid var(--border-light); border-radius: 4px;
+      font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6;
+      color: var(--text-secondary); white-space: pre-wrap; word-break: break-all;
+      overflow: auto; max-height: 240px;
+    }
+    .sorry-actions {
+      display: flex; gap: 12px; justify-content: center;
+      flex-wrap: wrap; margin-bottom: 30px;
+    }
+    .sorry-btn {
+      display: inline-block; padding: 10px 30px; background: var(--bg-card);
+      border: 1px solid var(--border-light); color: var(--text-link);
+      text-decoration: none; font-family: inherit; font-size: 0.92rem;
+      letter-spacing: 2px; border-radius: 4px; cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .sorry-btn:hover {
+        background: var(--nav-hover-bg); color: var(--text-link-hover);
+        border-color: var(--border-hover); transform: translateY(-2px);
+      }
+    }
+    .sorry-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
+    .sorry-face {
+      font-family: serif; font-size: 2rem; color: var(--text-muted);
+      letter-spacing: 8px; opacity: 0.45; margin-top: 24px; user-select: none;
+    }
+    @media (max-width: 768px) {
+      .sorry-content { padding: 30px 12px 10px; }
+      .sorry-code { font-size: 4rem; letter-spacing: 8px; }
+      .sorry-title { font-size: 1.2rem; letter-spacing: 3px; }
+      .sorry-face { font-size: 1.5rem; }
+    }
+  </style>
 </head>
 <body>
   <aside class="left-sidebar" id="leftSidebar"></aside>
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
-    <span class="hamburger-box"><span class="hamburger-line"></span><span class="hamburger-line"></span><span class="hamburger-line"></span></span>
+    <span class="hamburger-box">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </span>
   </button>
   <div class="wiki-wrapper">
     <header class="site-header"></header>
     <main class="page-container">
       <div class="region-content">
-        <div class="page-title">用户不存在</div>
-        <p>未找到用户 <strong>${esc(username)}</strong>。</p>
+        <div class="sorry-content">
+          <div class="sorry-code">${esc(o.code)}</div>
+          <div class="sorry-title">${esc(o.title)}</div>
+          <div class="sorry-desc">
+            ${(o.lines || []).map((t) => '<p>' + esc(t) + '</p>').join('')}
+          </div>
+          ${detailHtml}
+          <div class="sorry-actions">
+            <a href="/" class="sorry-btn primary">返回主页</a>
+            ${actionHtml}
+          </div>
+          <div class="sorry-face">=)</div>
+        </div>
       </div>
+      <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>
-
-  <script src="/js/boot.js" data-preset="user"></script>
+  <script src="/js/boot.js" data-preset="base"></script>
 </body>
 </html>`;
+}
+
+function renderNotFound(username) {
+  const detail = username ? '未找到用户 ' + username + '。' : '未指定用户。';
+  return renderErrorPage({
+    code: '404',
+    title: '页面不存在',
+    lines: [
+      detail,
+      '这个用户可能已注销，或者链接里的用户名拼错了。',
+      '也可能它只是暂时被藏起来了。',
+    ],
+    action: null,
+  });
+}
+
+function renderServerError(message) {
+  return renderErrorPage({
+    code: '500',
+    title: '服务器错误',
+    lines: ['处理这个请求时出了点问题。', '可能是暂时的故障，刷新一下通常就好了。'],
+    action: null,
+    detail: message || '',
+  });
 }
 
 export async function onRequestGet(context) {
@@ -524,13 +649,13 @@ export async function onRequestGet(context) {
     let user;
     if (numericId !== null) {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention, email FROM users WHERE id = ?',
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention FROM users WHERE id = ?',
       )
         .bind(numericId)
         .first();
     } else {
       user = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention, email FROM users WHERE username = ?',
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, mute_until, ban_until, tab_size, show_frame, trusted, notify_like, notify_reply, notify_mention FROM users WHERE username = ?',
       )
         .bind(rawParam)
         .first();
@@ -608,7 +733,11 @@ export async function onRequestGet(context) {
       { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
     );
   } catch (e) {
-    return new Response('<pre>Error: ' + esc(e.message || String(e)) + '</pre>', {
+    // 500 用与 /403、/404 同样的版式渲染，状态码保持 500（不做重定向，
+    // 否则客户端看到的是 302，错误语义丢失）。
+    // 错误详情渲染在「查看技术信息」折叠区，方便用户回报问题。
+    const msg = String((e && e.message) || e || '未知错误').slice(0, 2000);
+    return new Response(renderServerError(msg), {
       status: 500,
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
     });

@@ -89,21 +89,19 @@ export async function onRequestGet(context) {
     const user = await getUserFromRequest(request, env);
     if (user) {
       const row = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame, email, review_prefs FROM users WHERE id = ?',
+        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame, review_prefs FROM users WHERE id = ?',
       )
         .bind(user.id)
         .first();
       if (row) {
-        // 查出该账号的全部已绑邮箱（支持多邮箱）
+        // 查出该账号的全部已绑邮箱（user_emails 表，支持多邮箱）
         let emailList = [];
         try {
           emailList = await listUserEmails(env, row.id);
         } catch (e) {
           console.warn('[bootstrap] 读取邮箱列表失败:', e && e.message);
         }
-        // 兼容：表不存在时 listUserEmails 已回退 users.email，但若它
-        // 也失败，再用 row.email 兜一次，保证"有没有绑定"判断正确。
-        const primaryEmail = emailList.length ? emailList[0].email : String(row.email || '').trim();
+        const primaryEmail = emailList.length ? emailList[0].email : '';
 
         userInfo = {
           id: row.id,

@@ -1,60 +1,17 @@
 // 用户邮箱存储层。
 //
-// 支持两种数据形态，运行时自动选择：
-//   A. user_emails 表（推荐，支持多邮箱）
-//   B. users.email 单字段（旧结构，仅一个邮箱）
+// 数据源：user_emails 表（一个账号可绑多个邮箱）。
+// 历史背景：早期版本用 users.email 存单个邮箱，现已全部迁移到
+// user_emails，代码里不再保留回退分支——两套结构同时维护极易出现
+// "写进旧表、读走新表"的错位，且已确认迁移完成。
 //
-// 为什么做兼容：D1 的表结构无法从代码里创建，只能手动执行 SQL。
-// 在 schema-user-emails.sql 执行之前，代码必须还能正常工作，否则
-// 一上线就会把所有邮箱登录/绑定功能打挂。
-//
-// 表存在性用一次探针查询判定，结果在同一请求内缓存（WeakMap，
-// 以 DB 对象为 key）。
-
-const PROBE_CACHE = new WeakMap();
-
-// 判定 user_emails 是否存在。失败时按"不存在"处理，走旧逻辑。
-//
-// 缓存说明：以 env.DB 为 key 的 WeakMap。同一个请求内多次调用只探一次。
-// 不用模块级布尔值——那样一旦某次探测失败（比如冷启动时 D1 抖动），
-// 整个 isolate 生命周期内都会错误地走旧结构。
-async function hasEmailTable(env) {
-  if (PROBE_CACHE.has(env.DB)) return PROBE_CACHE.get(env.DB);
-
-  const promise = (async function () {
-    try {
-      await env.DB.prepare('SELECT 1 FROM user_emails LIMIT 1').first();
-      return true;
-    } catch (e) {
-      // 只有明确的"表不存在"才判为没有；其它错误（网络、超时）也按
-      // 没有处理——回退到 users.email 至少不会让绑定功能整个挂掉。
-      return false;
-    }
-  })();
-
-  PROBE_CACHE.set(env.DB, promise);
-  return promise;
-}
-
-function normalize(email) {
-  return String(email || '')
-    .trim()
-    .toLowerCase();
-}
+// 表结构见 schema-user-emails.sql。
 
 /**
- * 列出某个用户的全部邮箱。
+ * 列出某个用户的全部邮箱（主邮箱在前，其余按绑定时间升序）。
  * @returns {Promise<Array<{email: string, isPrimary: boolean, createdAt: number}>>}
  */
 export async function listUserEmails(env, userId) {
-  const has = await hasEmailTable(env);
-
-  if (!has) {
-    const row = await env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(userId).first();
-    const email = normalize(row && row.email);
-    return email ? [{ email: email, isPrimary: true, createdAt: 0 }] : [];
-  }
-
   const res = await env.DB.prepare(
     'SELECT email, is_primary, created_at FROM user_emails WHERE user_id = ? ' +
       'ORDER BY is_primary DESC, created_at ASC',
@@ -71,6 +28,12 @@ export async function listUserEmails(env, userId) {
   });
 }
 
+function normalize(email) {
+  return String(email || '')
+    .trim()
+    .toLowerCase();
+}
+
 /**
  * 按邮箱反查账号 id。用于邮箱验证码登录。
  * @returns {Promise<number|null>}
@@ -79,20 +42,10 @@ export async function findUserIdByEmail(env, email) {
   const e = normalize(email);
   if (!e) return null;
 
-  const has = await hasEmailTable(env);
-
-  if (has) {
-    const row = await env.DB.prepare('SELECT user_id FROM user_emails WHERE email = ?')
-      .bind(e)
-      .first();
-    if (row) return row.user_id;
-    // 表存在但没查到：回退查 users.email，兼容尚未迁移的数据
-  }
-
-  const legacy = await env.DB.prepare('SELECT id FROM users WHERE LOWER(TRIM(email)) = ?')
+  const row = await env.DB.prepare('SELECT user_id FROM user_emails WHERE email = ?')
     .bind(e)
     .first();
-  return legacy ? legacy.id : null;
+  return row ? row.user_id : null;
 }
 
 /**
@@ -103,52 +56,20 @@ export async function isEmailTaken(env, email, exceptUserId) {
   const e = normalize(email);
   if (!e) return false;
 
-  const has = await hasEmailTable(env);
-
-  if (has) {
-    const row = await env.DB.prepare('SELECT user_id FROM user_emails WHERE email = ?')
-      .bind(e)
-      .first();
-    if (row) {
-      return exceptUserId == null || row.user_id !== exceptUserId;
-    }
-  }
-
-  const legacy = await env.DB.prepare('SELECT id FROM users WHERE LOWER(TRIM(email)) = ?')
+  const row = await env.DB.prepare('SELECT user_id FROM user_emails WHERE email = ?')
     .bind(e)
     .first();
-  if (legacy) {
-    return exceptUserId == null || legacy.id !== exceptUserId;
-  }
-
-  return false;
+  if (!row) return false;
+  return exceptUserId == null || row.user_id !== exceptUserId;
 }
 
 /**
- * 给用户添加一个邮箱。
- * 表存在时写入 user_emails；否则回退写 users.email（仅当原先为空）。
+ * 给用户添加一个邮箱。第一个邮箱自动成为主邮箱。
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
 export async function addUserEmail(env, userId, email) {
   const e = normalize(email);
   if (!e) return { ok: false, reason: '邮箱为空' };
-
-  const has = await hasEmailTable(env);
-
-  if (!has) {
-    // 旧结构：users.email 只能存一个，已有值就不覆盖
-    const row = await env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(userId).first();
-    if (row && normalize(row.email)) {
-      return { ok: false, reason: '当前账号已绑定邮箱（旧结构仅支持一个）' };
-    }
-    const upd = await env.DB.prepare(
-      'UPDATE users SET email = ? WHERE id = ? AND (email IS NULL OR TRIM(email) = ?)',
-    )
-      .bind(e, userId, '')
-      .run();
-    const changes = (upd.meta && upd.meta.changes) || 0;
-    return changes > 0 ? { ok: true } : { ok: false, reason: '写入失败' };
-  }
 
   // 第一个邮箱标记为主邮箱
   const countRow = await env.DB.prepare('SELECT COUNT(*) AS c FROM user_emails WHERE user_id = ?')
@@ -174,23 +95,12 @@ export async function addUserEmail(env, userId, email) {
 }
 
 /**
- * 删除用户的某个邮箱。
+ * 删除用户的某个邮箱。至少保留一个，删主邮箱时自动提升下一个。
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
 export async function removeUserEmail(env, userId, email) {
   const e = normalize(email);
   if (!e) return { ok: false, reason: '邮箱为空' };
-
-  const has = await hasEmailTable(env);
-
-  if (!has) {
-    const upd = await env.DB.prepare(
-      'UPDATE users SET email = NULL WHERE id = ? AND LOWER(TRIM(email)) = ?',
-    )
-      .bind(userId, e)
-      .run();
-    return (upd.meta && upd.meta.changes) > 0 ? { ok: true } : { ok: false, reason: '邮箱不存在' };
-  }
 
   const list = await listUserEmails(env, userId);
   // 不允许删掉最后一个邮箱，否则账号会失去登录手段

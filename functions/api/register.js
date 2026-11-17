@@ -93,9 +93,9 @@ export async function onRequest(context) {
   let userId;
   try {
     const result = await env.DB.prepare(
-      'INSERT INTO users (username, password_hash, password_salt, created_at, email) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO users (username, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?)',
     )
-      .bind(username, hash, salt, now, email)
+      .bind(username, hash, salt, now)
       .run();
     userId = result.meta.last_row_id;
   } catch (e) {
@@ -106,6 +106,21 @@ export async function onRequest(context) {
       return json({ error: '用户名已被占用' }, 409);
     }
     return json({ error: '注册失败：' + msg }, 500);
+  }
+
+  // 邮箱写入 user_emails（支持多邮箱；注册时的这个是第一个，标为主邮箱）
+  try {
+    await env.DB.prepare(
+      'INSERT INTO user_emails (user_id, email, is_primary, created_at) VALUES (?, ?, 1, ?)',
+    )
+      .bind(userId, email, Date.now())
+      .run();
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    if (/UNIQUE constraint/i.test(msg)) {
+      return json({ error: '该邮箱已被注册' }, 409);
+    }
+    return json({ error: '邮箱写入失败：' + msg }, 500);
   }
 
   await env.EMAIL_KV.delete(`code:register:${email}`);
