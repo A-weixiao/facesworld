@@ -57,7 +57,7 @@ export async function onRequest(context) {
   // 这里也调用 injectMeta：它内部按 Content-Type 判断，非 HTML 直接原样
   // 返回，所以静态资源不会有额外开销。
   if (COMMON.test(path)) {
-    return injectMeta(await next(), url);
+    return await injectMeta(await next(), url);
   }
   // 3. 确定基础域名
   const baseDomain = (env && env.BASE_DOMAIN) || 'facesworld.gn0.cc';
@@ -85,7 +85,7 @@ export async function onRequest(context) {
         return render403(context, request);
       }
     }
-    return injectMeta(await next(), url);
+    return await injectMeta(await next(), url);
   }
 
   if (siteType === 'sub') {
@@ -96,7 +96,7 @@ export async function onRequest(context) {
     if (currentSite.prefix === 'admin') {
       // 1. 放行静态资源和 API
       if (path.startsWith('/api/') || path.match(/\.(css|js|woff2?|png|jpe?g|gif|svg|ico)$/i)) {
-        return injectMeta(await next(), url);
+        return await injectMeta(await next(), url);
       }
       // 2. 拦截页面请求，校验权限
       const user = await getUserFromRequest(request, env);
@@ -109,7 +109,7 @@ export async function onRequest(context) {
     // 请求的本身就是子站目录，直接放行
     for (const dir of allowedDirs) {
       if (path === `/${dir}` || path.startsWith(`/${dir}/`)) {
-        return injectMeta(await next(), url);
+        return await injectMeta(await next(), url);
       }
     }
 
@@ -119,7 +119,7 @@ export async function onRequest(context) {
 
     const newUrl = new URL(request.url);
     newUrl.pathname = rewritten;
-    return injectMeta(await context.next(new Request(newUrl.toString(), request)), newUrl);
+    return await injectMeta(await context.next(new Request(newUrl.toString(), request)), newUrl);
   }
 
   // 7. 未知域名返回 404
