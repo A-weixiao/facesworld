@@ -5,7 +5,12 @@
 
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
-import { formatBeijingDate, isValidCommentPath, isEditCopyPath } from '../_lib/util.js';
+import {
+  formatBeijingDate,
+  isValidCommentPath,
+  isEditCopyPath,
+  canonicalPagePath,
+} from '../_lib/util.js';
 import { getPage } from '../_lib/pages.js';
 
 const MAX_LENGTH = 2000;
@@ -35,7 +40,16 @@ function normalizePath(p) {
   }
 
   // 统一去除开头所有的斜杠
-  return s.replace(/^\/+/, '');
+  s = s.replace(/^\/+/, '');
+
+  // 迭代页与主页面共用讨论区。
+  //
+  // xxx-part1.html / xxx-part2.html … 的评论统一记在 xxx.html 下，
+  // 这样同一篇内容拆成多页时，读者仍在同一个讨论里说话。
+  //
+  // 归一放在这里，GET（读列表）、POST（发评论）、DELETE（删评论）
+  // 三个入口都会经过，不需要各改一次。
+  return canonicalPagePath(s).replace(/^\/+/, '');
 }
 
 // 从评论内容提取 @ 提及，去重后最多返回 MAX_MENTION_NOTIFY 个用户名

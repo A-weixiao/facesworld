@@ -9,7 +9,7 @@
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 import { getPage } from '../_lib/pages.js';
-import { isValidPagePath } from '../_lib/util.js';
+import { isValidPagePath, canonicalPagePath } from '../_lib/util.js';
 import { checkRateLimit, getClientIP } from '../_lib/ratelimit.js';
 
 async function loadRatings(env, fullPath) {
@@ -64,8 +64,11 @@ async function loadRatings(env, fullPath) {
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
-  const path = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
+  let path = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
   if (!isValidPagePath(path)) return json({ error: '路径不合法' }, 400);
+
+  // 迭代页与主页面共用评分：把 xxx-part1.html 归一成 xxx.html
+  path = canonicalPagePath(path).replace(/^\//, '');
   const fullPath = '/' + path;
 
   try {
@@ -96,13 +99,6 @@ export async function onRequestGet(context) {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  // 防刷：同一 IP 1 小时内给同一页面最多评 5 次（正常只有 1 次）
-  const ip = getClientIP(request);
-  const path = (body.path || '').trim().replace(/^\//, '');
-  const rl = await checkRateLimit(env, `rate-ip:${ip}:${path}`, 60 * 60 * 1000, 5);
-  if (!rl.ok) {
-    return json({ error: '操作过于频繁，请稍后再试' }, 429);
-  }
   const r = await requireLogin(request, env);
   if (r.error) return r.error;
   const user = r.user;
@@ -111,7 +107,22 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
+  let path = (body.path || '').trim().replace(/^\//, '');
   if (!isValidPagePath(path)) return json({ error: '路径不合法' }, 400);
+
+  // 迭代页与主页面共用评分：把 xxx-part1.html 归一成 xxx.html
+  //
+  // 归一后再做限流：否则给 part1、part2…各评一次可以绕过"每页每小时 5 次"
+  // 的限制。
+  path = canonicalPagePath(path).replace(/^\//, '');
+
+  // 防刷：同一 IP 1 小时内给同一页面最多评 5 次（正常只有 1 次）
+  const ip = getClientIP(request);
+  const rl = await checkRateLimit(env, `rate-ip:${ip}:${path}`, 60 * 60 * 1000, 5);
+  if (!rl.ok) {
+    return json({ error: '操作过于频繁，请稍后再试' }, 429);
+  }
+
   const fullPath = '/' + path;
 
   const ratingRaw = body.rating;

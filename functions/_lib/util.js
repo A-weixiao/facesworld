@@ -179,6 +179,36 @@ export function isEditCopyPath(p) {
   return /^drafts\/.+?_edit_[a-z0-9]+\.html$/i.test(p);
 }
 
+// 迭代页（-partN）归一到主页面路径。
+//
+// 用途：让 xxx-part1 / xxx-part2 … 与 xxx 共用同一份评论、评分。
+//
+// 约定：xxx-part1.html → xxx.html。与前端 page-actions.js 的
+// detectIteration() 用的是同一套正则，两边必须保持一致。
+//
+// 为什么在读取时就归一，而不是把评论写进同一个 path：
+//   - 已有数据不动，历史评论自动归到主页面
+//   - 不需要数据迁移
+//   - 主页面被删时，-part 页的评论也一并失效，符合直觉
+//
+// 注意：只归一 .html 结尾的路径。-part 页本身就是正式页面，
+// 不接受 .md。
+export function canonicalPagePath(p) {
+  if (typeof p !== 'string') return p;
+  const s = p.trim();
+  if (!s) return s;
+
+  // 保留前导斜杠状态，便于调用方直接用
+  const hasSlash = s.charAt(0) === '/';
+  const body = hasSlash ? s.slice(1) : s;
+
+  const m = body.match(/^(.*?)-part\d+\.html?$/i);
+  if (!m) return s;
+
+  const canonical = m[1] + '.html';
+  return hasSlash ? '/' + canonical : canonical;
+}
+
 // 是否位于 sandbox/ 目录下
 export function isSandboxPath(p) {
   if (typeof p !== 'string') return false;
