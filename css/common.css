@@ -5042,6 +5042,16 @@ body.editor-page .page-source-edit-panel {
   padding: 0 !important;
 }
 
+/* hidden 属性必须生效。
+   上面的 .page-source-edit-panel 用了 display: flex !important，
+   优先级高于浏览器对 [hidden] 的默认 display: none，
+   导致面板在页面加载时就展开（当时还没有任何内容，
+   表现为「什么都没点，轻量编辑就出来了」）。
+   这条规则用同等优先级把它压回去。 */
+.page-source-edit-panel[hidden] {
+  display: none !important;
+}
+
 /* 2. 左右分栏 */
 body.editor-page .ed-layout {
   display: flex !important;
