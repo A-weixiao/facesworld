@@ -214,6 +214,15 @@
       line-height: 1.4;
       padding-left: 2px;
     }
+
+    /* 迭代页的标签栏：与主页面共用，设为只读 */
+    .sb-locked,
+    input.sb-locked:read-only {
+      background: var(--bg-body);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      border-style: dashed;
+    }
     .sb-form-actions {
       display: flex;
       gap: 8px;

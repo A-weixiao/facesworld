@@ -209,6 +209,24 @@ export function canonicalPagePath(p) {
   return hasSlash ? '/' + canonical : canonical;
 }
 
+// 判断路径是否为迭代页（xxx-partN.html）。
+// 与 canonicalPagePath() 用同一套正则，保证判定与归一始终一致。
+export function isIterationPath(p) {
+  if (typeof p !== 'string') return false;
+  return /^(?:.*?)-part\d+\.html?$/i.test(p.trim());
+}
+
+// 取迭代页的 base（不含 -partN 与扩展名）。
+//   regions-part1.html → regions
+//   entity-1-part3.html → entity-1
+//   非迭代页 → null
+export function iterationBase(p) {
+  if (typeof p !== 'string') return null;
+  const s = p.trim().replace(/^\/+/, '');
+  const m = s.match(/^(.*?)-part\d+\.html?$/i);
+  return m ? m[1] : null;
+}
+
 // 是否位于 sandbox/ 目录下
 export function isSandboxPath(p) {
   if (typeof p !== 'string') return false;

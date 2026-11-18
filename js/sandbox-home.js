@@ -148,6 +148,111 @@
   //
   // 提交成功后清空表单，保留结果提示。失败时显示错误文本。
 
+  // ============================================================
+  // 迭代页（-partN）的标签锁定
+  // ============================================================
+  //
+  // 迭代页与主页面共用标签，所以新建 xxx-part2 时不该让人手填标签——
+  // 填了也只会造成主页面与 part 页不一致。这里在文件名输入后检测：
+  //   1. 是 -partN 格式 → 锁定标签栏
+  //   2. 若主页面存在 → 把它的标签自动填入（只读展示）
+  //   3. 主页面不存在 → 锁定并提示「先创建主页面」
+  //
+  // 判断依据与服务端的 canonicalPagePath / iterationBase 一致：
+  // 形如 base-partN.html，N 为数字。
+
+  let partLocked = false;
+  let partBaseTags = null;
+
+  function detectPart(fname) {
+    const m = String(fname || '')
+      .trim()
+      .replace(/^.*[\\/]/, '')
+      .match(/^(.*?)-part(\d+)\.(html?)$/i);
+    if (!m) return null;
+    return { base: m[1], num: parseInt(m[2], 10) };
+  }
+
+  function setTagsLocked(locked, reason, tags) {
+    partLocked = locked;
+    if (!tagsInput) return;
+
+    tagsInput.readOnly = locked;
+    tagsInput.classList.toggle('sb-locked', locked);
+
+    // 提示文字：放在标签输入框下方
+    let hint = document.getElementById('sbTagsHint');
+    if (!hint) {
+      hint = document.createElement('div');
+      hint.id = 'sbTagsHint';
+      hint.className = 'sb-field-hint';
+      tagsInput.parentNode.appendChild(hint);
+    }
+
+    if (locked) {
+      if (Array.isArray(tags)) {
+        partBaseTags = tags.slice();
+        tagsInput.value = tags.join('，');
+        hint.textContent = `与主页面「${reason}」共用标签，自动继承，不可修改`;
+      } else {
+        partBaseTags = null;
+        tagsInput.value = '';
+        hint.textContent = `主页面「${reason}」尚不存在，请先创建主页面再建迭代页`;
+      }
+      hint.hidden = false;
+    } else {
+      partBaseTags = null;
+      tagsInput.value = '';
+      hint.hidden = true;
+      hint.textContent = '';
+    }
+  }
+
+  // 文件名变化时检测。用防抖，避免每敲一个字就请求一次
+  let partCheckTimer = null;
+  function checkPartAndLoadTags() {
+    if (!fileNameInput) return;
+    const info = detectPart(fileNameInput.value);
+
+    if (!info) {
+      if (partLocked) setTagsLocked(false);
+      return;
+    }
+
+    // 已经是锁定状态且 base 没变，不重复请求
+    if (partLocked && partBaseTags !== null && partBaseTags.__base === info.base) return;
+
+    const baseFile = info.base + '.html';
+    fetch('/api/pages?path=' + encodeURIComponent('/' + baseFile), {
+      credentials: 'same-origin',
+    })
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (d) {
+        const rec = d && d.page;
+        if (rec && Array.isArray(rec.tags)) {
+          const tags = rec.tags.slice();
+          tags.__base = info.base;
+          setTagsLocked(true, info.base, tags);
+        } else {
+          setTagsLocked(true, info.base, null);
+        }
+      })
+      .catch(function () {
+        // 查询失败：仍然锁定，避免填出不一致的标签
+        setTagsLocked(true, info.base, null);
+      });
+  }
+
+  if (fileNameInput) {
+    fileNameInput.addEventListener('input', function () {
+      clearTimeout(partCheckTimer);
+      partCheckTimer = setTimeout(checkPartAndLoadTags, 300);
+    });
+    fileNameInput.addEventListener('blur', checkPartAndLoadTags);
+  }
+
   submitBtn.addEventListener('click', function () {
     const type = currentType();
     let fname = fileNameInput.value.trim();
@@ -241,6 +346,28 @@
           })
           .filter(Boolean)
       : [];
+
+    // 迭代页：标签必须与主页面一致。
+    //
+    // 输入框是只读的，但如果用户在检测完成前就点了提交，tagsRaw 可能是
+    // 空的或旧值。这里以 partBaseTags 为准；主页面不存在时直接拦下——
+    // 建一个没有主页面的 part 页，标签共享就无从谈起。
+    if (type !== 'theme') {
+      const info = detectPart(fname);
+      if (info) {
+        if (partBaseTags === null) {
+          showFileError('主页面「' + info.base + '」尚不存在，请先创建主页面');
+          return;
+        }
+        // 用继承来的标签覆盖输入框里的值。
+        // partBaseTags 上挂了一个 __base 属性（用于跳过重复请求），
+        // 它不可枚举，forEach 不会遍历到，但仍显式跳过非字符串更稳妥。
+        tags.length = 0;
+        partBaseTags.forEach(function (t) {
+          if (typeof t === 'string' && t) tags.push(t);
+        });
+      }
+    }
 
     submitBtn.disabled = true;
     submitBtn.textContent = '提交中…';

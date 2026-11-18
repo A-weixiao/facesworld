@@ -20,6 +20,7 @@ import { getPage, upsertPage, scheduleMirror } from '../_lib/pages.js';
 import { getDraft, upsertDraft } from '../_lib/drafts.js';
 import { getInstallationToken } from '../_lib/github.js';
 import { sendMessage, getActiveReviewers } from '../_lib/messages.js';
+import { syncGroupTags } from '../_lib/tag-share.js';
 import { isValidPagePath } from '../_lib/util.js';
 
 const MAX_TAGS = 20;
@@ -193,8 +194,17 @@ export async function onRequest(context) {
       page.tags = newTags;
       await upsertPage(env, page);
 
+      // 迭代页与主页面共用标签：整组一起更新。
+      // 否则列表页按标签筛选时只会出现改了的那一页，part2 就漏了。
+      const group = await syncGroupTags(env, pagePath, newTags);
+
       const token = await getInstallationToken(env);
       scheduleMirror(token, env, context);
+
+      // 组内其它页面也要镜像一次，保持一致
+      if (group.updated.length > 1) {
+        console.log('[set-tags] 同步迭代组标签:', group.updated.join(', '));
+      }
     }
 
     for (let i = 0; i < pendingAdds.length; i++) {
@@ -319,6 +329,9 @@ async function handleDraftTags(context, user, draftPath, body) {
 
     record.tags = newTags;
     await upsertDraft(env, record);
+
+    // 草稿同样支持迭代页：整组一起更新，避免发布后标签不一致
+    await syncGroupTags(env, record.path, newTags);
 
     return json({
       success: true,
