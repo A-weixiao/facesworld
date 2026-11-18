@@ -185,9 +185,9 @@
         return;
       }
     } else {
-      // 页面支持 .md 和 .html 两种后缀
+      // 页面统一使用 .html 后缀
       if (!/^[a-z0-9-]+\.(md|html?)$/i.test(fname)) {
-        showFileError('页面文件名格式：小写字母、数字、连字符 + .md 或 .html');
+        showFileError('页面文件名格式：小写字母、数字、连字符 + .html');
         return;
       }
     }

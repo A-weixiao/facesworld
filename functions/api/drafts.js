@@ -521,16 +521,24 @@ export async function onRequest(context) {
         return json({ error: '只有站长可以指定子站' }, 403, cors);
       }
 
-      // 支持 .md 和 .html 两种后缀
+      // 草稿统一使用 .html 后缀。
+      //
+      // 历史上曾允许 .md，但页面早已改为 HTML 标记体系（STYLE/EDIT 区段、
+      // 评级卡组件等），Markdown 无法表达。且所有校验都不认 .md：
+      // DRAFT_PATH_RE 只匹配 .html，建出 .md 草稿后后续编辑/发布会被拒绝。
+      // 这里统一补 .html，与校验规则对齐。
       let finalName;
-      if (/\.(md|html?)$/i.test(fileName)) {
+      if (/\.html?$/i.test(fileName)) {
         finalName = fileName;
+      } else if (/\.md$/i.test(fileName)) {
+        // 旧客户端可能仍传 .md，静默转换成 .html，避免建出无法编辑的草稿
+        finalName = fileName.replace(/\.md$/i, '.html');
       } else {
-        finalName = fileName + '.md';
+        finalName = fileName + '.html';
       }
 
       // -part 迭代页防伪造：验证主页面存在且原作者是当前用户
-      const partMatch = finalName.match(/^(.+)-part(\d+)\.(md|html?)$/i);
+      const partMatch = finalName.match(/^(.+)-part(\d+)\.html?$/i);
       if (partMatch) {
         const baseName = partMatch[1];
         const originalPath = '/' + baseName + '.html';

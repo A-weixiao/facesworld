@@ -157,12 +157,11 @@ export function isValidCommentPath(p) {
 }
 
 // 草稿路径：drafts/ 下的普通草稿、板式预览页、板式展示页。
-// 允许的形态：
-//   drafts/xxx.md
+// 允许的形态（统一为 .html）：
 //   drafts/xxx.html
 //   drafts/xxx.css.html
-//   drafts/theme_xxx.md
-//   drafts/xxx_edit_xxxx.md (系统生成)
+//   drafts/theme_xxx.html
+//   drafts/xxx_edit_xxxx.html (系统生成)
 // 注意：允许下划线 _ 是为了让系统生成的 _edit_ 后缀通过校验。
 // 用户手动创建草稿时，在 drafts.js 中会单独拦截下划线。
 export const DRAFT_PATH_RE = /^drafts\/(?:theme_)?[a-z0-9_\-]+(?:\.css)?\.html$/;
