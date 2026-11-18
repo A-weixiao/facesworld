@@ -49,12 +49,18 @@ async function detectCapabilities(env) {
 
 /**
  * 写入或更新某页面的搜索索引。
- * @param {string} path       页面路径，如 'regions.html'（无前导 /）
+ *
+ * 路径约定很重要：pages 表的 path 带前导斜杠（'/regions.html'），
+ * pages_fts 里也统一存带斜杠的形式——否则 search.js 里的
+ * `JOIN pages p ON p.path = f.path` 永远匹配不上，表现为
+ * "mode=fts 但永远 0 条结果"。
+ *
+ * @param {string} path       页面路径，带不带前导 / 都可以
  * @param {string} title      标题
  * @param {string} html       完整 HTML 原文
  */
 export async function indexPage(env, path, title, html) {
-  const cleanPath = String(path || '').replace(/^\//, '');
+  const cleanPath = normalizePath(path);
   if (!cleanPath) return;
 
   const caps = await detectCapabilities(env);
@@ -67,7 +73,7 @@ export async function indexPage(env, path, title, html) {
   if (caps.hasBodyText) {
     try {
       await env.DB.prepare('UPDATE pages SET body_text = ? WHERE path = ?')
-        .bind(body, '/' + cleanPath)
+        .bind(body, cleanPath)
         .run();
     } catch (e) {
       console.warn('[search-index] 写 body_text 失败:', cleanPath, e && e.message);
@@ -88,9 +94,16 @@ export async function indexPage(env, path, title, html) {
   }
 }
 
+/** 路径统一为带前导斜杠的形式；空值返回空串。 */
+function normalizePath(path) {
+  const p = String(path || '').trim();
+  if (!p) return '';
+  return p.startsWith('/') ? p : '/' + p;
+}
+
 /** 删除某页面的索引（页面被删时调用）。 */
 export async function removePageIndex(env, path) {
-  const cleanPath = String(path || '').replace(/^\//, '');
+  const cleanPath = normalizePath(path);
   if (!cleanPath) return;
 
   const caps = await detectCapabilities(env);
@@ -102,9 +115,7 @@ export async function removePageIndex(env, path) {
   }
   if (caps.hasBodyText) {
     try {
-      await env.DB.prepare("UPDATE pages SET body_text = '' WHERE path = ?")
-        .bind('/' + cleanPath)
-        .run();
+      await env.DB.prepare("UPDATE pages SET body_text = '' WHERE path = ?").bind(cleanPath).run();
     } catch (e) {}
   }
 }
