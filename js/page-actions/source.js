@@ -252,6 +252,10 @@
         }
 
         // 2. 加载核心 JS
+        //
+        // onerror 给不出具体原因（跨域时 message 常为空，日志里就是
+        // 「加载失败: undefined」），所以这里把 src、事件类型、以及
+        // 加载后 window.CodeMirror 是否存在都打出来，便于定位。
         const loadScript = (src, id) => {
           return new Promise((res, rej) => {
             if (document.getElementById(id)) {
@@ -261,13 +265,37 @@
                   res();
                 }
               }, 100);
+              // 10 秒后仍未就绪就放弃，避免 Promise 永远 pending
+              setTimeout(() => {
+                clearInterval(timer);
+                rej(new Error('已有 <script> 但 10 秒内未就绪: ' + src));
+              }, 10000);
               return;
             }
             const s = document.createElement('script');
             s.id = id;
             s.src = src;
-            s.onload = res;
-            s.onerror = () => rej(new Error('加载失败: ' + src));
+            s.onload = function () {
+              // onload 只代表请求完成，不代表挂上了全局变量
+              const ok = id === 'cm-script' ? !!window.CodeMirror : !!window.html_beautify;
+              if (ok) {
+                res();
+              } else {
+                rej(
+                  new Error(
+                    src +
+                      ' 已下载但未挂载全局变量（CodeMirror=' +
+                      typeof window.CodeMirror +
+                      ' html_beautify=' +
+                      typeof window.html_beautify +
+                      '）',
+                  ),
+                );
+              }
+            };
+            s.onerror = function () {
+              rej(new Error('脚本请求失败（可能 404 或被拦截）: ' + src));
+            };
             document.body.appendChild(s);
           });
         };
@@ -450,6 +478,31 @@
         });
         fallbackTa.style.height = 'auto';
         fallbackTa.style.height = fallbackTa.scrollHeight + 'px';
+
+        // 诊断：把实际尺寸写进状态栏。
+        // 降级模式下如果 textarea 高度/颜色异常，这里能直接看出来，
+        // 不必开控制台逐层量。
+        setTimeout(() => {
+          if (!fallbackTa) return;
+          const r = fallbackTa.getBoundingClientRect();
+          const cs = getComputedStyle(fallbackTa);
+          console.info(
+            '[编辑器] textarea 尺寸 ' +
+              Math.round(r.width) +
+              '×' +
+              Math.round(r.height) +
+              ' | color=' +
+              cs.color +
+              ' bg=' +
+              cs.backgroundColor +
+              ' opacity=' +
+              cs.opacity +
+              ' visibility=' +
+              cs.visibility +
+              ' | 内容长度=' +
+              fallbackTa.value.length,
+          );
+        }, 300);
       }
 
       if (window.ResizeObserver) {
@@ -482,7 +535,22 @@
       ]);
 
       if (loadErr) {
-        console.warn('编辑器加载失败，降级到 textarea:', loadErr.message);
+        // loadErr 可能是 Error、字符串或其他值。之前直接打 loadErr.message
+        // 会得到 undefined（跨域 onerror 的 message 常为空），看起来像没有
+        // 任何信息。这里把各种形态都展开。
+        const reason =
+          loadErr instanceof Error
+            ? loadErr.message || loadErr.stack || String(loadErr)
+            : typeof loadErr === 'string'
+              ? loadErr
+              : JSON.stringify(loadErr);
+        console.warn('[编辑器] 加载失败，降级到 textarea。原因:', reason);
+        console.warn(
+          '[编辑器] 当前环境: CodeMirror=' +
+            typeof window.CodeMirror +
+            ', html_beautify=' +
+            typeof window.html_beautify,
+        );
         statusEl.textContent = '降级模式';
       }
 
