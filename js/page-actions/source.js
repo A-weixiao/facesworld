@@ -207,8 +207,65 @@
     }
 
     // ====== 动态加载依赖 ======
+    // CodeMirror 的基础结构样式。
+    //
+    // 项目里 js/vendor/codemirror/ 目录不存在（4 个官方 CSS 全部 404），
+    // 但 codemirror-all.min.js 在。结果就是：编辑器实例建起来了、内容
+    // 也在 DOM 里（Ctrl+F 能搜到），但没有样式时行高塌陷、不可见、
+    // 全选也没有选中背景。
+    //
+    // 这里内联最小可用的一套，只负责结构：定位、滚动、行高、光标、
+    // 选中背景、折叠箭头。配色仍由 common.css 的
+    // .page-source-edit-editor .CodeMirror* 规则提供。
+    //
+    // 注意：必须无条件注入。之前放在 `if (window.CodeMirror) return`
+    // 之后，第二次打开面板时库已存在、直接返回，样式就永远注不进去了。
+    function injectBaseCss() {
+      const styleId = 'cm-base-style';
+      if (document.getElementById(styleId)) return;
+
+      const css = `
+.CodeMirror{position:relative;overflow:hidden;height:100%;font-family:var(--font-mono,monospace);line-height:1.6}
+.CodeMirror-scroll{overflow:auto;height:100%;position:relative;outline:none;cursor:text}
+.CodeMirror-sizer{position:relative;border-right:1px solid transparent;min-height:1px}
+.CodeMirror-lines{padding:8px 0}
+.CodeMirror pre.CodeMirror-line{padding:0 8px;margin:0;white-space:pre;word-wrap:normal;line-height:inherit;color:inherit;background:transparent;font-family:inherit;font-size:inherit;border-radius:0;border-width:0}
+.CodeMirror-gutters{position:absolute;left:0;top:0;min-height:100%;z-index:3;background:#1e1e1e;border-right:1px solid #333}
+.CodeMirror-gutter{white-space:normal;height:100%;display:inline-block;vertical-align:top;margin-bottom:-30px}
+.CodeMirror-gutter-wrapper{position:absolute;z-index:4;background:none!important;border:none!important}
+.CodeMirror-linenumber{padding:0 8px 0 5px;min-width:20px;text-align:right;white-space:nowrap;color:#858585}
+.CodeMirror-cursor{border-left:2px solid #d4d4d4;border-right:none;width:0}
+.CodeMirror-measure{position:absolute;width:100%;height:0;overflow:hidden;visibility:hidden}
+.CodeMirror-focused .CodeMirror-cursor{visibility:visible}
+.CodeMirror-selected{background:#264f78!important}
+.CodeMirror-line::selection,.CodeMirror-line>span::selection,.CodeMirror-line>span>span::selection{background:#264f78!important}
+.CodeMirror-activeline-background{background:rgba(255,255,255,.04)}
+.CodeMirror-foldgutter{width:16px}
+.CodeMirror-foldgutter-open,.CodeMirror-foldgutter-folded{cursor:pointer}
+.CodeMirror-foldgutter-open:after{content:"\\25BE"}
+.CodeMirror-foldgutter-folded:after{content:"\\25B8"}
+.CodeMirror-matchingbracket{outline:1px solid #888}
+`;
+
+      const st = document.createElement('style');
+      st.id = styleId;
+      st.textContent = css;
+      document.head.appendChild(st);
+    }
+
     function loadDependencies() {
       return new Promise((resolve, reject) => {
+        // 前置检查：两个库都在就快速返回，但**不能跳过样式注入**。
+        //
+        // 这里原来是 `if (window.CodeMirror && window.html_beautify) return resolve();`，
+        // 一旦库已经加载过（第二次打开面板、或页面里预置了脚本），
+        // 整个函数直接返回，下面那份基础 CSS 永远不会被注入。
+        // CodeMirror 因此处于「有 DOM、无样式」状态——文字在 DOM 里
+        // （Ctrl+F 能搜到）但高度塌陷、看不见、也无法选中。
+        //
+        // 所以改成：先注入样式，再决定要不要加载脚本。
+        injectBaseCss();
+
         if (window.CodeMirror && window.html_beautify) return resolve();
 
         // 1. 加载所需的 CSS
@@ -218,38 +275,8 @@
         // 时高度和可见性都会错乱，表现为「Ctrl+F 能搜到文字，但一个字符
         // 都看不见、全选也没有选中框」。
         //
-        // 现在改为内联一份最小可用的样式：只保证结构正确（相对定位、
-        // 滚动区、行高、光标），配色由 common.css 里的
-        // .page-source-edit-editor .CodeMirror* 规则提供。
-        const CM_BASE_CSS = `
-.CodeMirror{position:relative;overflow:hidden;height:100%;font-family:monospace;line-height:1.6}
-.CodeMirror-scroll{overflow:auto;height:100%;position:relative;outline:none;cursor:text}
-.CodeMirror-sizer{position:relative;border-right:1px solid transparent}
-.CodeMirror-lines{padding:8px 0}
-.CodeMirror pre.CodeMirror-line{padding:0 8px;margin:0;white-space:pre;word-wrap:normal;line-height:inherit;color:inherit;background:transparent;font-family:inherit;font-size:inherit;border-radius:0;border-width:0}
-.CodeMirror-gutters{position:absolute;left:0;top:0;min-height:100%;z-index:3;background:#1e1e1e;border-right:1px solid #333}
-.CodeMirror-gutter{white-space:normal;height:100%;display:inline-block;vertical-align:top;margin-bottom:-30px}
-.CodeMirror-linenumber{padding:0 8px 0 5px;min-width:20px;text-align:right;white-space:nowrap;color:#858585}
-.CodeMirror-cursor{border-left:2px solid #d4d4d4;border-right:none;width:0}
-.CodeMirror-measure{position:absolute;width:100%;height:0;overflow:hidden;visibility:hidden}
-.CodeMirror-focused .CodeMirror-cursor{visibility:visible}
-.CodeMirror-selected{background:#264f78}
-.CodeMirror-line::selection,.CodeMirror-line>span::selection,.CodeMirror-line>span>span::selection{background:#264f78}
-.CodeMirror-activeline-background{background:rgba(255,255,255,.04)}
-.CodeMirror-foldgutter{width:16px}
-.CodeMirror-foldgutter-open,.CodeMirror-foldgutter-folded{cursor:pointer}
-.CodeMirror-foldgutter-open:after{content:"\\25BE"}
-.CodeMirror-foldgutter-folded:after{content:"\\25B8"}
-.CodeMirror-matchingbracket{outline:1px solid #888}
-`;
-
-        const styleId = 'cm-base-style';
-        if (!document.getElementById(styleId)) {
-          const st = document.createElement('style');
-          st.id = styleId;
-          st.textContent = CM_BASE_CSS;
-          document.head.appendChild(st);
-        }
+        // 样式已提到 injectBaseCss()（在函数最开头无条件调用），
+        // 这里不再重复。
 
         // 2. 加载核心 JS
         // 3. 两个库都加载完后确认全局变量就位
