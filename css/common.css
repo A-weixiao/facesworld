@@ -1880,15 +1880,19 @@ img.acc-avatar {
 }
 
 .page-source-edit-editor {
-  flex: 1;
-  min-height: 0;
+  /* 不给 flex:1。flex-basis:0 会覆盖显式高度，让元素按内容伸展，
+     与下面的固定高度冲突。这里只要它按 height 占位即可。 */
+  flex: 0 0 auto;
   background: #1e1e1e;
   position: relative;
   width: 100%;
   max-width: 100%;
-  /* 高度由 flex 决定。原先写死 500px，与内部 CodeMirror 的
-     setSize('100%','500px') 冲突，导致滚动区高度算成 0。 */
-  height: 100%;
+  /* 必须是确定的长度值：父级 .page-container 没有固定高度，
+     百分比会退化成 auto；CodeMirror 一旦拿不到可用高度就会把
+     内容总高当作自身高度，页面随之无限延伸。 */
+  height: 60vh;
+  min-height: 400px;
+  max-height: 720px;
   overflow: hidden;
 }
 
@@ -5037,7 +5041,9 @@ body.editor-page .page-source-edit-panel {
   display: flex !important;
   flex-direction: column !important;
   width: 100% !important;
-  height: 100% !important;
+  /* 不能用 height:100%——父级 .page-container 只有 min-height，
+     没有确定高度，百分比会退化成 auto，再配合内部 flex:1 就无限撑高。
+     高度由下面的编辑器容器给死。 */
   border: none !important;
   border-radius: 0 !important;
   margin: 0 !important;
@@ -5376,10 +5382,15 @@ body.editor-page.is-resizing * {
    原来这里的 max-height: 500px 与容器、与 CodeMirror 自己 setSize 的
    像素高度三方冲突，内部 .CodeMirror-scroll 会算成 0 高，
    表现为「行数/字符数正确但编辑区空白」。 */
+/* 父级 .page-source-edit-editor 有确定高度（60vh），
+   所以这里的 100% 能正确解析，不会退化成 auto。 */
 .page-source-edit-editor .CodeMirror {
   height: 100% !important;
   width: 100% !important;
   max-width: 100% !important;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
 }
 
 .page-source-edit-editor .CodeMirror-scroll {

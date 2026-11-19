@@ -369,7 +369,12 @@
           tabSize: tabSize,
           indentWithTabs: false,
           lineWrapping: false,
-          viewportMargin: Infinity,
+          // viewportMargin 不设 Infinity。
+          //
+          // Infinity 会让 CodeMirror 把所有行一次性渲染出来，高度随之
+          // 变成内容总高，配合外层 flex 就是页面无限延伸。默认值 10
+          // 只渲染视口内可见的行，配合固定高度才能正常滚动。
+          viewportMargin: 10,
           // 拦截 F11 全屏按键，不再生效
           extraKeys: {
             F11: function () {
@@ -380,20 +385,23 @@
 
         cm.on('change', onEditorChanged);
 
-        // 让 CodeMirror 填满容器，不写死像素高度。
+        // 尺寸完全交给 CSS。
         //
-        // 原来这里调 cm.setSize('100%', '500px')，而 CSS 里编辑器容器又是
-        // flex:1 + height:500px + max-height:500px。两套硬编码高度互相
-        // 打架，CodeMirror 内部的 .CodeMirror-scroll 会算成 0 高，
-        // 表现为「行数、字符数都正确，但编辑区一片空白」。
+        // 这里曾调 cm.setSize('100%', '500px') 和 cm.setSize('100%', '100%')：
+        //   - 像素高度与 CSS 的 flex/高度规则互相打架，滚动区会算成 0 高；
+        //   - 百分比高度在父级没有确定高度时退化成 auto，配合
+        //     viewportMargin 会让页面无限撑长。
         //
-        // 现在只设宽度，高度交给 CSS 的 flex 布局；再在布局稳定后
-        // refresh 一次让 CodeMirror 重新测量。
+        // 现在容器由 CSS 给了明确高度（60vh，420–720px），CodeMirror
+        // 只需在布局稳定后 refresh 一次，让它重新测量可视区域。
         setTimeout(() => {
           if (!cm) return;
-          cm.setSize('100%', '100%');
           cm.refresh();
         }, 100);
+        setTimeout(() => {
+          if (!cm) return;
+          cm.refresh();
+        }, 400);
       } else {
         editorBox.innerHTML =
           '<textarea class="page-source-edit-textarea" id="paSourceEditTextarea" spellcheck="false"></textarea>';
