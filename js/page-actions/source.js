@@ -252,60 +252,86 @@
         }
 
         // 2. 加载核心 JS
+        // 3. 两个库都加载完后确认全局变量就位
         //
-        // onerror 给不出具体原因（跨域时 message 常为空，日志里就是
-        // 「加载失败: undefined」），所以这里把 src、事件类型、以及
-        // 加载后 window.CodeMirror 是否存在都打出来，便于定位。
-        const loadScript = (src, id) => {
+        // 关键：window.CodeMirror / window.html_beautify 由这两个脚本挂载。
+        // 如果页面里已经有同名 <script> 标签（比如上一次打开面板时插入的），
+        // 这里会走 setInterval 轮询分支。
+        //
+        // 之前用 Promise.all + .catch(reject) 时，日志只显示 [null,null]：
+        // 那是两个 Promise 各自的 reject 值被 Promise.all 合并后的形态，
+        // 完全看不出是哪个文件、为什么失败。这里改为逐个报错。
+        const loadScript = (src, id, globalName) => {
           return new Promise((res, rej) => {
-            if (document.getElementById(id)) {
-              const timer = setInterval(() => {
-                if (window.CodeMirror && (id !== 'beautify-script' || window.html_beautify)) {
+            const existing = document.getElementById(id);
+
+            if (existing) {
+              // 已有标签：只要全局变量在就立刻成功，否则最多等 3 秒。
+              // 原来等 10 秒，用户感觉像卡住。
+              if (window[globalName]) return res();
+              let waited = 0;
+              const timer = setInterval(function () {
+                waited += 100;
+                if (window[globalName]) {
                   clearInterval(timer);
                   res();
+                  return;
+                }
+                if (waited >= 3000) {
+                  clearInterval(timer);
+                  rej(
+                    new Error(
+                      '已存在 <script id="' +
+                        id +
+                        '"> 但 3 秒内 window.' +
+                        globalName +
+                        ' 仍未就绪（当前类型：' +
+                        typeof window[globalName] +
+                        '）',
+                    ),
+                  );
                 }
               }, 100);
-              // 10 秒后仍未就绪就放弃，避免 Promise 永远 pending
-              setTimeout(() => {
-                clearInterval(timer);
-                rej(new Error('已有 <script> 但 10 秒内未就绪: ' + src));
-              }, 10000);
               return;
             }
+
             const s = document.createElement('script');
             s.id = id;
             s.src = src;
             s.onload = function () {
-              // onload 只代表请求完成，不代表挂上了全局变量
-              const ok = id === 'cm-script' ? !!window.CodeMirror : !!window.html_beautify;
-              if (ok) {
+              if (window[globalName]) {
                 res();
               } else {
                 rej(
                   new Error(
                     src +
-                      ' 已下载但未挂载全局变量（CodeMirror=' +
-                      typeof window.CodeMirror +
-                      ' html_beautify=' +
-                      typeof window.html_beautify +
+                      ' 下载完成但未挂载 window.' +
+                      globalName +
+                      '（当前类型：' +
+                      typeof window[globalName] +
                       '）',
                   ),
                 );
               }
             };
             s.onerror = function () {
-              rej(new Error('脚本请求失败（可能 404 或被拦截）: ' + src));
+              rej(new Error('脚本请求失败（404 或被拦截）: ' + src));
             };
             document.body.appendChild(s);
           });
         };
 
-        Promise.all([
-          loadScript('/js/vendor/codemirror-all.min.js', 'cm-script'),
-          loadScript('/js/vendor/beautify-html.min.js', 'beautify-script'),
-        ])
-          .then(resolve)
-          .catch(reject);
+        // 不用 Promise.all：它把两个失败值合并成 [null,null]，无法定位。
+        // 顺序 await 更慢一点，但错误信息精确。
+        (async function () {
+          try {
+            await loadScript('/js/vendor/codemirror-all.min.js', 'cm-script', 'CodeMirror');
+            await loadScript('/js/vendor/beautify-html.min.js', 'beautify-script', 'html_beautify');
+            resolve();
+          } catch (e) {
+            reject(e);
+          }
+        })();
       });
     }
 
