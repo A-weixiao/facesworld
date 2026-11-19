@@ -1829,8 +1829,12 @@ img.acc-avatar {
   border-color: rgba(224, 80, 80, 0.8);
 }
 
+/* CodeMirror 加载失败时的降级编辑器。
+   overflow-y 必须是 auto：原来写的 hidden 会把超出 120px 的内容
+   全部裁掉，1590 字符的页面只能看到最上面几行。 */
 .page-source-edit-textarea {
   width: 100%;
+  height: 100%;
   min-height: 120px;
   padding: 14px 16px;
   background: var(--bg-body);
@@ -1843,7 +1847,7 @@ img.acc-avatar {
   tab-size: 2;
   -moz-tab-size: 2;
   white-space: pre;
-  overflow-y: hidden;
+  overflow-y: auto;
   overflow-x: auto;
   box-sizing: border-box;
   display: block;
