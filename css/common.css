@@ -1886,7 +1886,9 @@ img.acc-avatar {
   position: relative;
   width: 100%;
   max-width: 100%;
-  height: 500px; /* 基础高度，IDE 模式会覆盖 */
+  /* 高度由 flex 决定。原先写死 500px，与内部 CodeMirror 的
+     setSize('100%','500px') 冲突，导致滚动区高度算成 0。 */
+  height: 100%;
   overflow: hidden;
 }
 
@@ -5370,15 +5372,18 @@ body.editor-page.is-resizing * {
 
 /* .page-source-edit-body / .page-source-edit-editor 基础高度
    已在 8.3 合并定义，这里补 CodeMirror 的高度约束。 */
+/* 高度全部交给 flex 布局，不写死像素。
+   原来这里的 max-height: 500px 与容器、与 CodeMirror 自己 setSize 的
+   像素高度三方冲突，内部 .CodeMirror-scroll 会算成 0 高，
+   表现为「行数/字符数正确但编辑区空白」。 */
 .page-source-edit-editor .CodeMirror {
   height: 100% !important;
-  max-height: 500px !important;
   width: 100% !important;
   max-width: 100% !important;
 }
 
 .page-source-edit-editor .CodeMirror-scroll {
-  max-height: 500px !important;
+  height: 100% !important;
   overflow-y: auto !important;
 }
 

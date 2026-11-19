@@ -380,11 +380,19 @@
 
         cm.on('change', onEditorChanged);
 
+        // 让 CodeMirror 填满容器，不写死像素高度。
+        //
+        // 原来这里调 cm.setSize('100%', '500px')，而 CSS 里编辑器容器又是
+        // flex:1 + height:500px + max-height:500px。两套硬编码高度互相
+        // 打架，CodeMirror 内部的 .CodeMirror-scroll 会算成 0 高，
+        // 表现为「行数、字符数都正确，但编辑区一片空白」。
+        //
+        // 现在只设宽度，高度交给 CSS 的 flex 布局；再在布局稳定后
+        // refresh 一次让 CodeMirror 重新测量。
         setTimeout(() => {
-          if (cm) {
-            cm.setSize('100%', '500px');
-            cm.refresh();
-          }
+          if (!cm) return;
+          cm.setSize('100%', '100%');
+          cm.refresh();
         }, 100);
       } else {
         editorBox.innerHTML =
