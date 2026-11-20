@@ -5395,6 +5395,15 @@ body.editor-page.is-resizing * {
   font-family: var(--font-mono);
   font-size: 0.82rem;
   line-height: 1.6;
+  /* 官方 codemirror.min.css 里写死了 background:#fff 与 color:#000，
+     深色主题下会整块变白。这里按主题覆盖回去。 */
+  background: #1e1e1e !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme='light'] .page-source-edit-editor .CodeMirror {
+  background: #ffffff !important;
+  color: #1f1f1f !important;
 }
 
 .page-source-edit-editor .CodeMirror-scroll {

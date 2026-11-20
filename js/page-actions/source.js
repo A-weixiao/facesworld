@@ -207,28 +207,49 @@
     }
 
     // ====== 动态加载依赖 ======
-    // CodeMirror 的基础结构样式。
+    // CodeMirror 的官方样式表加载。
     //
-    // 项目里 js/vendor/codemirror/ 目录不存在（4 个官方 CSS 全部 404），
-    // 但 codemirror-all.min.js 在。结果就是：编辑器实例建起来了、内容
-    // 也在 DOM 里（Ctrl+F 能搜到），但没有样式时行高塌陷、不可见、
-    // 全选也没有选中背景。
+    // 文件实际放在 css/codemirror/ 下（codemirror.min.css、dialog.css、
+    // foldgutter.min.css、show-hint.min.css），但代码里一直写成
+    // /js/vendor/codemirror/，导致 4 个 CSS 全部 404。
     //
-    // 这里内联最小可用的一套，只负责结构：定位、滚动、行高、光标、
-    // 选中背景、折叠箭头。配色仍由 common.css 的
-    // .page-source-edit-editor .CodeMirror* 规则提供。
+    // 后果：CodeMirror 的 DOM 建起来了、文字也在里面，但没有样式时
+    // 行高与布局塌陷，表现为「Ctrl+F 能搜到内容，但屏幕上一个字都看不见」。
     //
-    // 注意：必须无条件注入。之前放在 `if (window.CodeMirror) return`
-    // 之后，第二次打开面板时库已存在、直接返回，样式就永远注不进去了。
+    // 这里同时保留一份内联兜底：即使外链 CSS 因网络原因失败，
+    // 编辑器至少还能看见文字、能编辑。
+    function loadCmCss() {
+      const files = [
+        '/css/codemirror/codemirror.min.css',
+        '/css/codemirror/dialog.css',
+        '/css/codemirror/foldgutter.min.css',
+        '/css/codemirror/show-hint.min.css',
+      ];
+
+      files.forEach(function (href) {
+        if (document.querySelector('link[data-cm-css="' + href + '"]')) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        link.setAttribute('data-cm-css', href);
+        document.head.appendChild(link);
+      });
+
+      injectBaseCss();
+    }
+
+    // 兜底样式：只保证「能看见、能滚动、能选中」。
+    // 放在官方 CSS 之后注入，靠选择器权重让官方样式优先——
+    // 这里只补官方 CSS 没覆盖到的极端情况（外链加载失败）。
     function injectBaseCss() {
       const styleId = 'cm-base-style';
       if (document.getElementById(styleId)) return;
 
       const css = `
-.CodeMirror{position:relative;overflow:hidden;height:100%;font-family:var(--font-mono,monospace);line-height:1.6}
+.CodeMirror{position:relative;overflow:hidden;height:100%;font-family:var(--font-mono,monospace);line-height:1.6;background:#1e1e1e;color:#d4d4d4}
 .CodeMirror-scroll{overflow:auto;height:100%;position:relative;outline:none;cursor:text}
 .CodeMirror-sizer{position:relative;border-right:1px solid transparent;min-height:1px}
-.CodeMirror-lines{padding:8px 0}
+.CodeMirror-lines{padding:8px 0;min-height:1px;cursor:text}
 .CodeMirror pre.CodeMirror-line{padding:0 8px;margin:0;white-space:pre;word-wrap:normal;line-height:inherit;color:inherit;background:transparent;font-family:inherit;font-size:inherit;border-radius:0;border-width:0}
 .CodeMirror-gutters{position:absolute;left:0;top:0;min-height:100%;z-index:3;background:#1e1e1e;border-right:1px solid #333}
 .CodeMirror-gutter{white-space:normal;height:100%;display:inline-block;vertical-align:top;margin-bottom:-30px}
@@ -238,12 +259,9 @@
 .CodeMirror-measure{position:absolute;width:100%;height:0;overflow:hidden;visibility:hidden}
 .CodeMirror-focused .CodeMirror-cursor{visibility:visible}
 .CodeMirror-selected{background:#264f78!important}
-.CodeMirror-line::selection,.CodeMirror-line>span::selection,.CodeMirror-line>span>span::selection{background:#264f78!important}
 .CodeMirror-activeline-background{background:rgba(255,255,255,.04)}
 .CodeMirror-foldgutter{width:16px}
 .CodeMirror-foldgutter-open,.CodeMirror-foldgutter-folded{cursor:pointer}
-.CodeMirror-foldgutter-open:after{content:"\\25BE"}
-.CodeMirror-foldgutter-folded:after{content:"\\25B8"}
 .CodeMirror-matchingbracket{outline:1px solid #888}
 `;
 
@@ -255,28 +273,19 @@
 
     function loadDependencies() {
       return new Promise((resolve, reject) => {
-        // 前置检查：两个库都在就快速返回，但**不能跳过样式注入**。
+        // 前置检查：库已存在时快速返回，但**必须先加载样式**。
         //
-        // 这里原来是 `if (window.CodeMirror && window.html_beautify) return resolve();`，
-        // 一旦库已经加载过（第二次打开面板、或页面里预置了脚本），
-        // 整个函数直接返回，下面那份基础 CSS 永远不会被注入。
-        // CodeMirror 因此处于「有 DOM、无样式」状态——文字在 DOM 里
-        // （Ctrl+F 能搜到）但高度塌陷、看不见、也无法选中。
-        //
-        // 所以改成：先注入样式，再决定要不要加载脚本。
-        injectBaseCss();
+        // 原来的第一行是
+        //   if (window.CodeMirror && window.html_beautify) return resolve();
+        // 而样式加载写在它后面。只要库已经加载过（第二次打开面板、
+        // 或页面预置了脚本），函数直接返回，样式永远进不来，
+        // CodeMirror 就成了「有 DOM、无样式」——文字在页面里
+        // （Ctrl+F 能搜到）但行高塌陷、一个字都看不见。
+        loadCmCss();
 
         if (window.CodeMirror && window.html_beautify) return resolve();
 
-        // 1. 加载所需的 CSS
-        //
-        // 原来这里有 4 个路径指向 /js/vendor/codemirror/*.css，但那个目录
-        // 根本不存在（4 个文件全部 404）。CodeMirror 的 DOM 结构没有样式
-        // 时高度和可见性都会错乱，表现为「Ctrl+F 能搜到文字，但一个字符
-        // 都看不见、全选也没有选中框」。
-        //
-        // 样式已提到 injectBaseCss()（在函数最开头无条件调用），
-        // 这里不再重复。
+        // 1. 加载所需的 CSS（已由 loadCmCss 完成，这里不再重复）
 
         // 2. 加载核心 JS
         // 3. 两个库都加载完后确认全局变量就位
