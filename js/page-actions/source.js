@@ -544,31 +544,6 @@
         });
         fallbackTa.style.height = 'auto';
         fallbackTa.style.height = fallbackTa.scrollHeight + 'px';
-
-        // 诊断：把实际尺寸写进状态栏。
-        // 降级模式下如果 textarea 高度/颜色异常，这里能直接看出来，
-        // 不必开控制台逐层量。
-        setTimeout(() => {
-          if (!fallbackTa) return;
-          const r = fallbackTa.getBoundingClientRect();
-          const cs = getComputedStyle(fallbackTa);
-          console.info(
-            '[编辑器] textarea 尺寸 ' +
-              Math.round(r.width) +
-              '×' +
-              Math.round(r.height) +
-              ' | color=' +
-              cs.color +
-              ' bg=' +
-              cs.backgroundColor +
-              ' opacity=' +
-              cs.opacity +
-              ' visibility=' +
-              cs.visibility +
-              ' | 内容长度=' +
-              fallbackTa.value.length,
-          );
-        }, 300);
       }
 
       if (window.ResizeObserver) {
