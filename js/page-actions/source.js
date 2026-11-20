@@ -651,11 +651,19 @@
         const text = getValue();
         const payload = { path: pagePath };
 
-        // 保存策略：能识别出 STYLE / EDIT 区段就只提交这两个区段
-        // （后端按标记拼接，非编辑区的内容不会被覆盖）；识别不到
-        // 标记时退回整篇提交。
+        // 保存策略（安全优先）：
         //
-        // 这比整篇提交更安全：读者在编辑器里改到骨架时不会写坏页面。
+        //   1. 能识别出 STYLE / EDIT 标记 → 只提交这两个区段的内容。
+        //      后端按标记拼接，标记外的骨架一个字都不会被动。
+        //   2. 原文（云端）本来就没有标记 → 才允许整篇提交。
+        //   3. 原文有标记，但用户在编辑器里把标记删掉了 → **拒绝保存**。
+        //
+        // 第 3 条是之前缺失的。原来的逻辑是「识别不到标记就整篇提交」，
+        // 等于删掉标记即可解锁整篇覆盖——用户误删骨架（或故意删）后保存，
+        // 页面的 <head>、侧栏、页脚会整块消失。
+        //
+        // 判断「原文有没有标记」要看 cachedSkeleton（云端原文），
+        // 不能看当前编辑器内容。
         function extract(s, e) {
           const a = text.indexOf(s);
           if (a === -1) return null;
@@ -666,9 +674,45 @@
         const st = extract(STYLE_START_MARK, STYLE_END_MARK);
         const ed = extract(EDIT_START_MARK, EDIT_END_MARK);
 
-        if (st !== null) payload.style = st;
-        if (ed !== null) payload.editable = ed;
-        if (st === null && ed === null) payload.content = text;
+        // 云端原文是否本来就带标记
+        const skeleton = String(cachedSkeleton || '');
+        const originHasStyle = skeleton.indexOf(STYLE_START_MARK) !== -1;
+        const originHasEdit = skeleton.indexOf(EDIT_START_MARK) !== -1;
+        const originHasMarkers = originHasStyle || originHasEdit;
+
+        if (originHasMarkers) {
+          // 原文有标记：一个都不能丢
+          const lostStyle = originHasStyle && st === null;
+          const lostEdit = originHasEdit && ed === null;
+
+          if (lostStyle || lostEdit) {
+            isDirty = true;
+            saveBtn.disabled = false;
+            saveBtn.textContent = '保存';
+            statusEl.textContent = '缺少标记';
+
+            const lost = [];
+            if (lostStyle) lost.push('<!-- STYLE_START --> / <!-- STYLE_END -->');
+            if (lostEdit) lost.push('<!-- EDIT_START --> / <!-- EDIT_END -->');
+
+            await window.fw.ui.alert(
+              '保存被拒绝：检测到页面标记缺失。\n\n' +
+                '缺少：\n' +
+                lost.join('\n') +
+                '\n\n这些标记界定了正文范围，删除后会把页面骨架（头部、侧栏、页脚）' +
+                '一起覆盖掉。\n\n' +
+                '请撤销对这些标记的删除（Ctrl+Z），或点击「关闭」后重新打开草稿恢复原文。',
+              { type: 'error' },
+            );
+            return;
+          }
+
+          if (st !== null) payload.style = st;
+          if (ed !== null) payload.editable = ed;
+        } else {
+          // 原文本来就没有标记（老页面、纯 HTML 页面）：整篇提交是唯一方式
+          payload.content = text;
+        }
 
         const r = await fetch('/api/page-content', {
           method: 'POST',

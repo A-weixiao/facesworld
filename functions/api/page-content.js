@@ -171,12 +171,44 @@ export async function onRequestPost(context) {
     let finalContent;
 
     if (hasContent && !hasStyle && !hasEditable && !hasScript) {
-      // 完整写入。拒绝空内容——完整写入会覆盖整个文件，传空串会清空
-      // 页面，且 GitHub commit 后前端无感知。确需清空页面时，应在
-      // 编辑器中至少保留页面骨架。
+      // 完整写入。两重保护：
+      //
+      //   1. 拒绝空内容——完整写入会覆盖整个文件，传空串会清空页面。
+      //   2. 拒绝「原文件带标记、但提交内容里标记消失了」的情况。
+      //
+      // 第 2 条是必须的：前端虽然也会拦，但接口是公开可调的，
+      // 任何人都能直接 POST 一个 content 把页面骨架（head / 侧栏 /
+      // 页脚）整块抹掉。服务端不能依赖前端校验。
       if (body.content === '') {
         return json({ error: '内容不能为空。如需清空页面，请至少保留页面骨架。' }, 400);
       }
+
+      const original = await getFileRaw(token, pagePath);
+      if (original === null) return json({ error: '读取原文件失败' }, 500);
+
+      const originHasStyle = STYLE_RE.test(original);
+      const originHasEdit = EDIT_RE.test(original);
+      const nextHasStyle = STYLE_RE.test(body.content);
+      const nextHasEdit = EDIT_RE.test(body.content);
+
+      const lostMarkers = [];
+      if (originHasStyle && !nextHasStyle) lostMarkers.push('STYLE');
+      if (originHasEdit && !nextHasEdit) lostMarkers.push('EDIT');
+
+      if (lostMarkers.length) {
+        return json(
+          {
+            error:
+              '提交的内容缺少页面标记（' +
+              lostMarkers.join('、') +
+              '）。' +
+              '这些标记界定了正文范围，删掉后会把页面骨架一起覆盖。' +
+              '请恢复标记后重试；如果确实需要重写整个页面（含骨架），请改用「发布」流程。',
+          },
+          400,
+        );
+      }
+
       finalContent = body.content;
     } else {
       // 局部写入：读取原文后按标记拼接
