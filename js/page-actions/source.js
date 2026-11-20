@@ -514,26 +514,46 @@
       lockedMarks = [];
 
       const total = cm.lineCount();
+      let lockedCount = 0;
+      const detected = [];
       for (let i = 0; i < total; i++) {
         const text = cm.getLine(i);
         if (!isLockedLine(text)) continue;
+        lockedCount++;
+        detected.push(i + 1);
         lockedMarks.push(
           cm.markText(
             { line: i, ch: 0 },
             { line: i, ch: text.length },
             {
               className: 'cm-locked',
-              // 只负责视觉高亮。是否允许修改由 beforeChange 判定——
-              // 那里能拿到改动范围，比 markText 的 readOnly 更精确。
+              // 用 readOnly 做硬锁：CodeMirror 会直接拒绝落在该区间的
+              // 任何输入，比 beforeChange 可靠（后者在某些编辑路径上
+              // 不会触发，比如 IME 输入、拖拽文本）。
               //
-              // 不设 readOnly / inclusiveRight：设了会让光标无法停在行尾，
-              // 影响上下移动和选择。
+              // inclusiveLeft: 光标不能停在行首之前
+              // inclusiveRight: 光标不能停在行尾之后（防止在行尾回车把
+              //   新行插进锁定行内部）。代价是无法在行尾按回车——正文
+              //   要写在标记之间的空行里。
+              readOnly: true,
               inclusiveLeft: true,
-              inclusiveRight: false,
+              inclusiveRight: true,
+              atomic: false,
             },
           ),
         );
       }
+
+      // 诊断：把锁定结果打到控制台。若 lockedCount 为 0，
+      // 说明 isLockedLine 没匹配上（或 cm.getLine 取到的是空）。
+      console.info(
+        '[锁定] 共 ' +
+          total +
+          ' 行，锁定 ' +
+          lockedCount +
+          ' 行' +
+          (detected.length ? '（第 ' + detected.join(',') + ' 行）' : ''),
+      );
     }
 
     // ====== 初始化编辑器 ======
