@@ -183,7 +183,6 @@ export async function onRequest(context) {
         former_owner: !!full.former_owner,
         created_at: full.created_at,
         tab_size: full.tab_size || 2,
-        show_frame: full.show_frame !== 0,
       },
     },
     200,

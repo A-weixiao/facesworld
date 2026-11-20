@@ -162,9 +162,14 @@
     let pendingLocalContent = null;
     let cachedSkeleton = '';
 
-    // 判断是否是框架模式
+    // 当前用户（用于读取 tab_size 等偏好）。可能为 null。
     const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-    const showFrame = !cu || cu.show_frame !== false;
+
+    // 编辑器固定按「显示框架」工作：始终加载完整 HTML。
+    //
+    // 原先有「只加载 STYLE / EDIT 区段」的骨架模式（用户可在设置里关闭
+    // 页面框架显示）。两种模式维护成本高，且骨架模式下看不到完整结构、
+    // 容易误改，该设置已移除。历史数据里的 show_frame = 0 会被忽略。
 
     // ====== 本地缓存 ======
     const LOCAL_KEY = 'fw:source_edit:' + pagePath;
@@ -380,7 +385,6 @@
     }
 
     function buildPreviewHtml() {
-      if (!showFrame) return null;
       let html = cachedSkeleton;
       if (!html) return null;
 
@@ -414,7 +418,7 @@
     }
 
     function refreshPreview() {
-      if (!previewOpen || !showFrame) return;
+      if (!previewOpen) return;
       const html = buildPreviewHtml();
       if (!html) {
         previewFrame.srcdoc = '<p style="padding:20px;color:#888;">无法预览</p>';
@@ -424,7 +428,7 @@
     }
 
     function schedulePreview() {
-      if (!previewOpen || !showFrame) return;
+      if (!previewOpen) return;
       clearTimeout(previewTimer);
       previewTimer = setTimeout(refreshPreview, 600);
     }
@@ -623,26 +627,9 @@
 
       cachedSkeleton = contentRes.content;
 
-      let serverContent;
-      if (showFrame) {
-        serverContent = contentRes.content;
-      } else {
-        const parts = [];
-        if (contentRes.hasStyleBoundary) {
-          parts.push(STYLE_START_MARK);
-          parts.push(contentRes.style || '');
-          parts.push(STYLE_END_MARK);
-        }
-        if (contentRes.hasEditBoundary) {
-          parts.push(EDIT_START_MARK);
-          parts.push(contentRes.editable || '');
-          parts.push(EDIT_END_MARK);
-        }
-        // 脚本区段（SCRIPT_START_MARK / hasScriptBoundary）后端尚未实现，
-        // 此处不做拼接。待 /api/page-content 返回 hasScriptBoundary 与
-        // script 字段后再补。
-        serverContent = parts.join('\n');
-      }
+      // 始终加载完整 HTML。原先还有一条「只拼 STYLE / EDIT 区段」的分支，
+      // 随「页面框架显示」设置一起移除了。
+      const serverContent = contentRes.content;
 
       initEditor(serverContent);
 
@@ -689,23 +676,24 @@
         const text = getValue();
         const payload = { path: pagePath };
 
-        if (showFrame) {
-          function extract(s, e) {
-            const a = text.indexOf(s);
-            if (a === -1) return null;
-            const b = text.indexOf(e, a + s.length);
-            if (b === -1) return null;
-            return text.slice(a + s.length, b);
-          }
-          const st = extract(STYLE_START_MARK, STYLE_END_MARK);
-          const ed = extract(EDIT_START_MARK, EDIT_END_MARK);
-
-          if (st !== null) payload.style = st;
-          if (ed !== null) payload.editable = ed;
-          if (st === null && ed === null) payload.content = text;
-        } else {
-          payload.content = text;
+        // 保存策略：能识别出 STYLE / EDIT 区段就只提交这两个区段
+        // （后端按标记拼接，非编辑区的内容不会被覆盖）；识别不到
+        // 标记时退回整篇提交。
+        //
+        // 这比整篇提交更安全：读者在编辑器里改到骨架时不会写坏页面。
+        function extract(s, e) {
+          const a = text.indexOf(s);
+          if (a === -1) return null;
+          const b = text.indexOf(e, a + s.length);
+          if (b === -1) return null;
+          return text.slice(a + s.length, b);
         }
+        const st = extract(STYLE_START_MARK, STYLE_END_MARK);
+        const ed = extract(EDIT_START_MARK, EDIT_END_MARK);
+
+        if (st !== null) payload.style = st;
+        if (ed !== null) payload.editable = ed;
+        if (st === null && ed === null) payload.content = text;
 
         const r = await fetch('/api/page-content', {
           method: 'POST',
@@ -780,10 +768,6 @@
     });
 
     previewBtn.addEventListener('click', function () {
-      if (!showFrame) {
-        fw.ui.alert('你当前关闭了页面框架显示，因此无法使用实时预览。', { type: 'info' });
-        return;
-      }
       previewOpen = !previewOpen;
       previewBox.hidden = !previewOpen;
       previewBtn.textContent = previewOpen ? '关闭预览' : '预览';

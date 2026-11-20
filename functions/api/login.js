@@ -85,7 +85,6 @@ export async function onRequest(context) {
         former_owner: !!user.former_owner,
         created_at: user.created_at,
         tab_size: user.tab_size || 2,
-        show_frame: user.show_frame !== 0,
       },
     },
     200,

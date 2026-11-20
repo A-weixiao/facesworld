@@ -350,13 +350,6 @@ function renderUserPage(
               <option value="12">12</option>
             </select>
           </div>
-          <div class="settings-row">
-            <label class="settings-row-label" for="usShowFrame">页面框架显示</label>
-            <select class="settings-select" id="usShowFrame">
-              <option value="1">开启</option>
-              <option value="0">关闭</option>
-            </select>
-          </div>
         </div>
 
         <div class="settings-section settings-section-danger">
@@ -449,7 +442,6 @@ function renderUserPage(
     bio: user.bio || '',
     bio_css: user.bio_css || '',
     tabSize: user.tab_size || 2,
-    showFrame: user.show_frame !== 0,
     notifyLike: user.notify_like !== 0,
     notifyReply: user.notify_reply !== 0,
     notifyMention: user.notify_mention !== 0,

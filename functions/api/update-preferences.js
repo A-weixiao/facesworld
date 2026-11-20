@@ -1,5 +1,7 @@
 // POST /api/update-preferences
-//   { tabSize?, notifyLike?, notifyReply?, notifyMention?, showFrame? }
+//   { tabSize?, notifyLike?, notifyReply?, notifyMention? }
+//
+// showFrame 已移除：编辑器固定按完整框架模式工作。
 // 权限：登录用户
 //
 // 仅更新请求体中出现的字段，未出现的字段保持不变。
@@ -42,10 +44,6 @@ export async function onRequest(context) {
   if (body.notifyMention !== undefined) {
     sets.push('notify_mention = ?');
     vals.push(body.notifyMention ? 1 : 0);
-  }
-  if (body.showFrame !== undefined) {
-    sets.push('show_frame = ?');
-    vals.push(body.showFrame ? 1 : 0);
   }
 
   if (!sets.length) {

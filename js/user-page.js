@@ -1014,40 +1014,12 @@
     }
 
     // ---------- 页面框架显示 ----------
-
-    const showFrameSelect = el('usShowFrame');
-    if (showFrameSelect) {
-      showFrameSelect.value = data.showFrame ? '1' : '0';
-      showFrameSelect.addEventListener('change', async function () {
-        const newVal = showFrameSelect.value === '1';
-        const oldVal = showFrameSelect.value;
-        showFrameSelect.disabled = true;
-
-        try {
-          const r = await fetch('/api/update-preferences', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ showFrame: newVal }),
-          });
-          const res = await r.json();
-
-          if (r.ok && res.success) {
-            data.showFrame = newVal;
-            const cu = window.fw.getCurrentUser && window.fw.getCurrentUser();
-            if (cu) cu.show_frame = newVal;
-          } else {
-            showFrameSelect.value = oldVal;
-            fw.ui.alert('保存失败：' + ((res && res.error) || '未知错误'), { type: 'error' });
-          }
-        } catch (e) {
-          showFrameSelect.value = oldVal;
-          fw.ui.alert('网络错误：' + e.message, { type: 'error' });
-        } finally {
-          showFrameSelect.disabled = false;
-        }
-      });
-    }
+    //
+    // 该设置已移除。编辑器始终按「显示框架」工作（加载完整 HTML），
+    // 与原先的默认值一致，因此这里只保留数据字段，不再有 UI。
+    //
+    // 历史数据里如果有 show_frame = 0，现在会被忽略——不再有只编辑
+    // 区段的模式。
 
     // ---------- 消息通知偏好 ----------
     //
