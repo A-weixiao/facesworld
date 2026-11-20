@@ -462,9 +462,77 @@
       return cm ? cm.getValue() : fallbackTa ? fallbackTa.value : '';
     }
 
+    // 当前锁定行的 markText 句柄，重算时先清空
+    let lockedMarks = [];
+
     function setValue(val) {
-      if (cm) cm.setValue(val);
-      else if (fallbackTa) fallbackTa.value = val;
+      if (cm) {
+        cm.setValue(val);
+        // 整篇替换后锁定范围要重算（行号全变了）
+        applyLockedLines();
+      } else if (fallbackTa) {
+        fallbackTa.value = val;
+      }
+    }
+
+    // ====== 骨架锁定 ======
+    //
+    // 这几行不允许编辑：
+    //   <!DOCTYPE html>
+    //   <html ...> / </html>
+    //   <!-- STYLE_START --> / <!-- STYLE_END -->
+    //   <!-- EDIT_START -->  / <!-- EDIT_END -->
+    //
+    // 为什么必须锁：这些行定义了页面骨架与正文边界。删掉标记后，
+    // 保存时无法按区段拼接，只能整篇覆盖——页面的 head、侧栏、页脚
+    // 会一起消失。与其事后拦截，不如根本不让人改。
+    //
+    // 实现方式：
+    //   1. beforeChange 拦下落在锁定行上的修改（含删除、粘贴、拖拽）
+    //   2. 用 markText 标记为 cm-locked，视觉上灰掉
+    //   3. 初始化 / setValue 之后重新计算锁定范围
+
+    // 判断某一行是否为锁定行
+    function isLockedLine(text) {
+      const t = String(text || '').trim();
+      if (!t) return false;
+      if (/^<!DOCTYPE\s+html>/i.test(t)) return true;
+      if (/^<html[\s>]/i.test(t) || /^<\/html>$/i.test(t)) return true;
+      if (/^<!--\s*STYLE_(START|END)\s*-->$/i.test(t)) return true;
+      if (/^<!--\s*EDIT_(START|END)\s*-->$/i.test(t)) return true;
+      return false;
+    }
+
+    // 重新计算并标记锁定行
+    function applyLockedLines() {
+      if (!cm) return;
+
+      // 清掉旧的标记
+      lockedMarks.forEach(function (m) {
+        m.clear();
+      });
+      lockedMarks = [];
+
+      const total = cm.lineCount();
+      for (let i = 0; i < total; i++) {
+        const text = cm.getLine(i);
+        if (!isLockedLine(text)) continue;
+        lockedMarks.push(
+          cm.markText(
+            { line: i, ch: 0 },
+            { line: i, ch: Math.max(text.length, 1) },
+            {
+              className: 'cm-locked',
+              // 关键：inclusiveLeft/Right 让光标无法插到标记内部
+              inclusiveLeft: true,
+              inclusiveRight: true,
+              readOnly: true,
+              // 拖动选择时也不允许整段覆盖
+              atomic: false,
+            },
+          ),
+        );
+      }
     }
 
     // ====== 初始化编辑器 ======
@@ -502,6 +570,38 @@
         });
 
         cm.on('change', onEditorChanged);
+
+        // 拦截所有落在锁定行上的修改。
+        //
+        // beforeChange 能覆盖：输入、删除、粘贴、拖拽、撤销重做、
+        // 以及程序调用 replaceRange。任一 change 的起止行只要碰到
+        // 锁定行就整批取消（cancel()），避免出现"改了一半"。
+        cm.on('beforeChange', function (instance, change) {
+          const from = change.from;
+          const to = change.to;
+
+          // 检查这次改动覆盖到的所有行
+          let locked = false;
+          for (let i = from.line; i <= to.line; i++) {
+            if (isLockedLine(instance.getLine(i))) {
+              locked = true;
+              break;
+            }
+          }
+          if (!locked) return;
+
+          // 允许纯光标移动（from 与 to 相同且只是选中）
+          if (from.line === to.line && from.ch === to.ch) return;
+
+          change.cancel();
+          statusEl.textContent = '该行已锁定';
+          setTimeout(function () {
+            if (statusEl.textContent === '该行已锁定') statusEl.textContent = '';
+          }, 2000);
+        });
+
+        // 初始内容应用锁定标记
+        setTimeout(applyLockedLines, 0);
 
         // 尺寸完全交给 CSS。
         //
@@ -651,19 +751,16 @@
         const text = getValue();
         const payload = { path: pagePath };
 
-        // 保存策略（安全优先）：
+        // 保存策略：只按区段提交，不存在「整篇覆盖」这条路径。
         //
-        //   1. 能识别出 STYLE / EDIT 标记 → 只提交这两个区段的内容。
-        //      后端按标记拼接，标记外的骨架一个字都不会被动。
-        //   2. 原文（云端）本来就没有标记 → 才允许整篇提交。
-        //   3. 原文有标记，但用户在编辑器里把标记删掉了 → **拒绝保存**。
+        // 编辑器里已经把 <!DOCTYPE>、<html>、</html> 和四个标记行锁死
+        // （见 isLockedLine / beforeChange），所以正常情况下这四个标记
+        // 一定在。万一被绕过（比如扩展改 DOM、或粘贴绕过了 beforeChange），
+        // 这里再兜一次底：标记缺失就拒绝保存。
         //
-        // 第 3 条是之前缺失的。原来的逻辑是「识别不到标记就整篇提交」，
-        // 等于删掉标记即可解锁整篇覆盖——用户误删骨架（或故意删）后保存，
-        // 页面的 <head>、侧栏、页脚会整块消失。
-        //
-        // 判断「原文有没有标记」要看 cachedSkeleton（云端原文），
-        // 不能看当前编辑器内容。
+        // 不提供整篇提交的原因：页面的 head、侧栏、页脚由服务端渲染，
+        // 整篇覆盖会把它们一并抹掉。要重写整个页面应该走「发布」流程，
+        // 而不是在草稿编辑器里做。
         function extract(s, e) {
           const a = text.indexOf(s);
           if (a === -1) return null;
@@ -674,45 +771,31 @@
         const st = extract(STYLE_START_MARK, STYLE_END_MARK);
         const ed = extract(EDIT_START_MARK, EDIT_END_MARK);
 
-        // 云端原文是否本来就带标记
-        const skeleton = String(cachedSkeleton || '');
-        const originHasStyle = skeleton.indexOf(STYLE_START_MARK) !== -1;
-        const originHasEdit = skeleton.indexOf(EDIT_START_MARK) !== -1;
-        const originHasMarkers = originHasStyle || originHasEdit;
+        const lost = [];
+        if (st === null) lost.push('<!-- STYLE_START --> … <!-- STYLE_END -->');
+        if (ed === null) lost.push('<!-- EDIT_START --> … <!-- EDIT_END -->');
 
-        if (originHasMarkers) {
-          // 原文有标记：一个都不能丢
-          const lostStyle = originHasStyle && st === null;
-          const lostEdit = originHasEdit && ed === null;
+        if (lost.length) {
+          isDirty = true;
+          saveBtn.disabled = false;
+          saveBtn.textContent = '保存';
+          statusEl.textContent = '缺少标记';
 
-          if (lostStyle || lostEdit) {
-            isDirty = true;
-            saveBtn.disabled = false;
-            saveBtn.textContent = '保存';
-            statusEl.textContent = '缺少标记';
-
-            const lost = [];
-            if (lostStyle) lost.push('<!-- STYLE_START --> / <!-- STYLE_END -->');
-            if (lostEdit) lost.push('<!-- EDIT_START --> / <!-- EDIT_END -->');
-
-            await window.fw.ui.alert(
-              '保存被拒绝：检测到页面标记缺失。\n\n' +
-                '缺少：\n' +
-                lost.join('\n') +
-                '\n\n这些标记界定了正文范围，删除后会把页面骨架（头部、侧栏、页脚）' +
-                '一起覆盖掉。\n\n' +
-                '请撤销对这些标记的删除（Ctrl+Z），或点击「关闭」后重新打开草稿恢复原文。',
-              { type: 'error' },
-            );
-            return;
-          }
-
-          if (st !== null) payload.style = st;
-          if (ed !== null) payload.editable = ed;
-        } else {
-          // 原文本来就没有标记（老页面、纯 HTML 页面）：整篇提交是唯一方式
-          payload.content = text;
+          await window.fw.ui.alert(
+            '保存被拒绝：缺少页面标记。\n\n' +
+              lost.join('\n') +
+              '\n\n这些标记界定了可编辑范围，标记外的骨架（head、侧栏、页脚）' +
+              '不允许通过编辑器修改。\n\n' +
+              '这些行在编辑器里已被锁定、正常改不动。如果你看到了这个提示，' +
+              '说明内容被外部程序破坏了（比如浏览器扩展）。\n\n' +
+              '请点击「关闭」后重新打开草稿以恢复原文。',
+            { type: 'error' },
+          );
+          return;
         }
+
+        payload.style = st;
+        payload.editable = ed;
 
         const r = await fetch('/api/page-content', {
           method: 'POST',
