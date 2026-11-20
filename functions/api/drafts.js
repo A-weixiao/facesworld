@@ -302,6 +302,7 @@ function buildDraftHtml(title, theme) {
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="manifest" href="/site.webmanifest">
 ${themeLink}  <!-- STYLE_START -->
+
   <!-- STYLE_END -->
 </head>
 <body>
@@ -323,6 +324,7 @@ ${themeLink}  <!-- STYLE_START -->
       <div class="region-content">
         <div class="page-title">${renderFaceInTitle(titleEsc)}</div>
         <!-- EDIT_START -->
+
         <!-- EDIT_END -->
       </div>
       <div id="fw-license-root"></div>

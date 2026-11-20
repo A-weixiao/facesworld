@@ -520,15 +520,16 @@
         lockedMarks.push(
           cm.markText(
             { line: i, ch: 0 },
-            { line: i, ch: Math.max(text.length, 1) },
+            { line: i, ch: text.length },
             {
               className: 'cm-locked',
-              // 关键：inclusiveLeft/Right 让光标无法插到标记内部
+              // 只负责视觉高亮。是否允许修改由 beforeChange 判定——
+              // 那里能拿到改动范围，比 markText 的 readOnly 更精确。
+              //
+              // 不设 readOnly / inclusiveRight：设了会让光标无法停在行尾，
+              // 影响上下移动和选择。
               inclusiveLeft: true,
-              inclusiveRight: true,
-              readOnly: true,
-              // 拖动选择时也不允许整段覆盖
-              atomic: false,
+              inclusiveRight: false,
             },
           ),
         );
@@ -571,27 +572,46 @@
 
         cm.on('change', onEditorChanged);
 
-        // 拦截所有落在锁定行上的修改。
+        // 拦截落在锁定行上的任何修改。
         //
-        // beforeChange 能覆盖：输入、删除、粘贴、拖拽、撤销重做、
-        // 以及程序调用 replaceRange。任一 change 的起止行只要碰到
-        // 锁定行就整批取消（cancel()），避免出现"改了一半"。
+        // 规则很简单：**只要改动触及锁定行的字符，就整批取消**。
+        // 不做「行尾回车放行」这类例外——那会让规则变得难解释，
+        // 也留下绕过口子。
+        //
+        // 那正文怎么输入？靠模板在两个标记之间预置空行：
+        //     <!-- EDIT_START -->
+        //     （这里空一行，光标可以停在这）
+        //     <!-- EDIT_END -->
+        // 空行本身不是锁定行，可以自由输入、也能继续回车加行。
         cm.on('beforeChange', function (instance, change) {
           const from = change.from;
           const to = change.to;
 
-          // 检查这次改动覆盖到的所有行
-          let locked = false;
-          for (let i = from.line; i <= to.line; i++) {
-            if (isLockedLine(instance.getLine(i))) {
-              locked = true;
-              break;
+          let blocked = false;
+
+          if (from.line === to.line && from.ch === to.ch) {
+            // 插入：插入点只要落在锁定行上就拦，包括行尾。
+            // 不设「行尾回车放行」的例外——正文能写进去靠的是模板在
+            // 两个标记之间预留的空行（那不是锁定行）。
+            if (isLockedLine(instance.getLine(from.line))) {
+              blocked = true;
+            }
+          } else {
+            // 删除/替换：覆盖到任一锁定行的字符就拦
+            for (let i = from.line; i <= to.line; i++) {
+              const lineText = instance.getLine(i);
+              if (!isLockedLine(lineText)) continue;
+
+              const startCh = i === from.line ? from.ch : 0;
+              const endCh = i === to.line ? to.ch : lineText.length;
+              if (endCh > startCh) {
+                blocked = true;
+                break;
+              }
             }
           }
-          if (!locked) return;
 
-          // 允许纯光标移动（from 与 to 相同且只是选中）
-          if (from.line === to.line && from.ch === to.ch) return;
+          if (!blocked) return;
 
           change.cancel();
           statusEl.textContent = '该行已锁定';
