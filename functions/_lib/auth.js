@@ -154,6 +154,27 @@ export async function getUserFromRequest(request, env) {
       await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
       return null;
     }
+
+    // 邮箱以 user_emails 表为准。
+    //
+    // users.email 是历史列：注册与绑邮箱都只写 user_emails，全仓库没有
+    // 一处 UPDATE users SET email。而 emailPenaltyStage() 用 user.email
+    // 判断"是否已绑定"——于是新用户永远被判为未绑定，注册满 7 天就被
+    // 自动限权，绑了邮箱也解不掉（设计意图被完全反转）。
+    //
+    // 这里统一从新表取，users.email 仅作为兜底（老数据可能只在那儿）。
+    let email = row.email || '';
+    try {
+      const em = await env.DB.prepare(
+        'SELECT email FROM user_emails WHERE user_id = ? ORDER BY is_primary DESC, rowid ASC LIMIT 1',
+      )
+        .bind(row.id)
+        .first();
+      if (em && em.email) email = em.email;
+    } catch (e) {
+      // user_emails 表不存在（老环境）时退回 users.email
+    }
+
     const now = Date.now();
     const muteUntil = Number(row.mute_until) || 0;
     const banUntil = Number(row.ban_until) || 0;
@@ -169,7 +190,7 @@ export async function getUserFromRequest(request, env) {
       banned: banUntil > now,
       lastActiveAt: Number(row.last_active_at) || 0,
       // 邮箱绑定状态与注册时间：供未绑定邮箱的梯度惩罚使用
-      email: row.email || '',
+      email: email,
       created_at: Number(row.created_at) || 0,
     };
   })();

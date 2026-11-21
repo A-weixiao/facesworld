@@ -24,6 +24,43 @@ export async function onRequest(context) {
     if (!Array.isArray(targetIds) || targetIds.length === 0)
       return json({ error: '缺少目标' }, 400);
 
+    // 目标校验。
+    //
+    // 原版直接 UPDATE users SET ban_until，没有任何检查——管理员可以封站长、
+    // 封自己、对不存在的 id 写脏数据。punish-user.js 里那套保护
+    // （不能封站长 / 不能封自己 / 双票制）在这里被整条绕过。
+    //
+    // 这里补上最低限度的两道：
+    //   1. 不能对站长动手（否则管理员一封就能接管全站）
+    //   2. 不能对自己动手（自伤且会锁死自己）
+    //
+    // 不做"双票制"：批量封禁的语义就是一次处理一撮小号，
+    // 逐目标投票会让这个功能没法用。改为在日志里留全量记录。
+    const placeholders = targetIds.map(() => '?').join(',');
+    const targets = await env.DB.prepare(
+      'SELECT id, username, is_owner FROM users WHERE id IN (' + placeholders + ')',
+    )
+      .bind(...targetIds)
+      .all();
+
+    const rows = targets.results || [];
+    const blocked = [];
+
+    for (const t of rows) {
+      if (t.is_owner) {
+        blocked.push(t.username + '（站长）');
+      } else if (t.id === user.id) {
+        blocked.push(t.username + '（自己）');
+      }
+    }
+
+    if (blocked.length) {
+      return json(
+        { error: '不能封禁：' + blocked.join('、') },
+        403,
+      );
+    }
+
     const now = Date.now();
     const until = now + 7 * 24 * 60 * 60 * 1000; // 默认 7 天
 

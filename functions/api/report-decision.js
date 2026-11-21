@@ -2,14 +2,18 @@
 // 权限：管理员 / 站长
 // 用途：处理一条举报。delete 表示删除评论（含子树），ignore 表示忽略举报
 
-import { json, requireLogin, readJsonBody } from '../_lib/auth.js';
+import { json, requireModerator, readJsonBody } from '../_lib/auth.js';
 import { sendMessage } from '../_lib/messages.js';
 import { logAction } from '../_lib/admin-log.js';
 
 export async function onRequest(context) {
   const { request, env } = context;
 
-  const r = await requireLogin(request, env);
+  // 必须是管理员或站长。
+  //
+  // 这里原来是 requireLogin —— 任何注册用户都能调，而 decision:'delete'
+  // 会按 CTE 递归删掉整棵评论子树。等于把"处理举报"开成了任意删评论。
+  const r = await requireModerator(request, env);
   if (r.error) return r.error;
   const user = r.user;
 

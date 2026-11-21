@@ -4,8 +4,13 @@
 import { getUserFromRequest } from './_lib/auth.js';
 import { injectMeta } from './_lib/meta.js';
 
+// 子站通用资源。命中这里直接放行，不做子站路径重写。
+//
+// editor.html 也必须在这里：它介绍的是桌面编辑器，沙盒站的草稿页会跳
+// 到 /editor.html?path=…，如果不在白名单，沙盒域名下会被重写成
+// /sandbox/editor.html 而 404。
 const COMMON =
-  /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$|403\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\\.html$|policy-license\\.html$|policy-account\\.html$|policy-rating\\.html$)/;
+  /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|editor(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$|403\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\\.html$|policy-license\\.html$|policy-account\\.html$|policy-rating\\.html$)/;
 
 const SUB_SITES = {
   sandbox: { dirs: ['sandbox', 'drafts'] },

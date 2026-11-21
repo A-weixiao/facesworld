@@ -59,8 +59,18 @@ export async function onRequest(context) {
     const uniq = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     const baseName = srcPath.replace(/\.(md|html?)$/i, '');
     // 保留源文件扩展名，默认 .html（根目录页面只允许 .html/.htm）
-    const srcExt = (/\.(md|html?)$/i.exec(srcPath) || [])[1];
-    const ext = '.' + (srcExt || 'html').toLowerCase().replace('htm', 'html');
+    //
+    // 这里原来写的是
+    //     '.' + (srcExt || 'html').toLowerCase().replace('htm', 'html')
+    // 而 'html'.replace('htm','html') 结果是 'htmll' —— 字符串替换是把
+    // 匹配到的 'htm' 换成 'html'，不是"把 htm 归一成 html"。
+    // 于是每个 .html 页面生成的编辑副本都是 xxx.htmll，随后被所有路径校验
+    // （DRAFT_PATH_RE、page-content、submit-review、delete-page…）400 拒绝，
+    // 变成删不掉也编辑不了的垃圾。
+    //
+    // 用显式映射，避免任何字符串替换的歧义。
+    const srcExt = ((/\.(md|html?)$/i.exec(srcPath) || [])[1] || 'html').toLowerCase();
+    const ext = srcExt === 'md' ? '.md' : '.html';
     const draftName = baseName + '_edit_' + uniq + ext;
     const draftPath = 'drafts/' + draftName;
 

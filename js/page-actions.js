@@ -242,7 +242,7 @@
           <button type="button" class="page-action-card" id="paBacklinks"${draftHide}>反向链接</button>
           <button type="button" class="page-action-card" id="paHistory"${draftHide}>历史版本</button>
           <button type="button" class="page-action-card" id="paSource"${draftHide}>源代码</button>
-          ${isDraft ? '<button type="button" class="page-action-card" id="paSourceEdit">编辑</button>' : ''}
+          ${isDraft ? '<a href="/editor.html?path=' + encodeURIComponent(pagePath) + '" class="page-action-card">打开编辑器</a>' : ''}
         </div>`;
 
       const html =
@@ -262,6 +262,7 @@
         <div class="page-history-panel" id="paHistoryPanel" hidden></div>
         <div class="page-edit-panel" id="paEditPanel" hidden>
           <button type="button" class="page-edit-action" id="paEditInSandbox">在沙盒站内编辑</button>
+          <a href="/editor.html?path=${encodeURIComponent(pagePath)}" class="page-edit-action" id="paEditInApp">在桌面编辑器中打开</a>
           <button type="button" class="page-edit-action" id="paAdminOptions">管理员选项</button>
           <button type="button" class="page-edit-action danger" id="paAuthorArchive">移至旧页面</button>
         </div>
