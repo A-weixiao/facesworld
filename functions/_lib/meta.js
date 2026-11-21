@@ -107,12 +107,31 @@ export async function injectMeta(response, url) {
 
   // 插到 </head> 之前。用字符串拼接而非 HTMLRewriter：
   // 手写站点的 head 结构可控，且已经完整读取了内容，直接插入最简单可靠。
+  //
+  // 图标在这里统一注入，而不是逐个 HTML 文件加 <link>：
+  // 站点有 40 多个手写页面，靠人工维护必然会漏（新增页面也会忘）。
+  // 这里注入的是**矢量图标**，同一份 logo.svg 生成的 PNG/ICO 由
+  // facesworld-exe/editor/build-icons.mjs 负责，页面不必各管一份。
+  //
+  // 顺序有讲究：浏览器取最后一个"能理解的" rel="icon"。
+  //   - 支持 SVG 的浏览器（现代 Chrome/Edge/Firefox）用 svg
+  //   - 不支持的会跳过 svg，落到后面的 ico
+  // 所以 svg 放最后，ico 放前面兜底。
+  const iconTags =
+    '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">\n' +
+    '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">\n' +
+    '<link rel="icon" type="image/x-icon" href="/favicon.ico">\n' +
+    '<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n' +
+    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">\n';
+
+  const allTags = iconTags + tags;
+
   let out;
   if (/<\/head>/i.test(html)) {
-    out = html.replace(/<\/head>/i, tags + '</head>');
+    out = html.replace(/<\/head>/i, allTags + '</head>');
   } else {
     // 没有 head（罕见），插到 <body 之前
-    out = html.replace(/<body/i, '<head>' + tags + '</head><body');
+    out = html.replace(/<body/i, '<head>' + allTags + '</head><body');
   }
 
   return rebuild(out, response);
