@@ -108,19 +108,22 @@ export async function injectMeta(response, url) {
   // 插到 </head> 之前。用字符串拼接而非 HTMLRewriter：
   // 手写站点的 head 结构可控，且已经完整读取了内容，直接插入最简单可靠。
   //
-  // 图标在这里统一注入，而不是逐个 HTML 文件加 <link>：
-  // 站点有 40 多个手写页面，靠人工维护必然会漏（新增页面也会忘）。
-  // 这里注入的是**矢量图标**，同一份 logo.svg 生成的 PNG/ICO 由
-  // facesworld-exe/editor/build-icons.mjs 负责，页面不必各管一份。
+  // 图标统一在这里注入，且**只用 SVG**。
   //
-  // 顺序有讲究：浏览器取最后一个"能理解的" rel="icon"。
-  //   - 支持 SVG 的浏览器（现代 Chrome/Edge/Firefox）用 svg
-  //   - 不支持的会跳过 svg，落到后面的 ico
-  // 所以 svg 放最后，ico 放前面兜底。
+  // 为什么不逐页面写 <link>：站点有 40 多个手写页面，人工维护必漏；
+  // 而且之前每个页面都硬编码了 PNG 引用，与这里注入的标签重复，
+  // head 里会出现两组 rel="icon"，浏览器实际用的是最后那组 —— 导致
+  // "改了 favicon 但页面显示旧图标"。
+  //
+  // 为什么不要 PNG/ICO 兜底：
+  //   · SVG favicon 从 2021 年起被所有现代浏览器支持（Chrome 80+、
+  //     Firefox 41+、Safari 15+）
+  //   · 矢量图标在任何 DPI 下都清晰，PNG 要么糊要么要备多份
+  //   · 一份 SVG 只有 300 字节，比 512×512 的 PNG 小 30 倍
+  //
+  // 仍保留 apple-touch-icon：iOS 的"添加到主屏幕"只认 PNG，
+  // 这是平台限制，不是我们可以选的。
   const iconTags =
-    '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">\n' +
-    '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">\n' +
-    '<link rel="icon" type="image/x-icon" href="/favicon.ico">\n' +
     '<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n' +
     '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">\n';
 

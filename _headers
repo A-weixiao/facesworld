@@ -17,6 +17,18 @@
   Content-Type: application/javascript; charset=utf-8
   Cache-Control: public, max-age=0, stale-while-revalidate=86400
 
+# SVG 图标：显式声明 MIME。
+#
+# 下面的全局规则带 X-Content-Type-Options: nosniff —— 一旦 MIME 判错，
+# 浏览器会直接拒绝渲染这个 favicon（不是降级，是彻底不显示）。
+# Cloudflare Pages 通常能按扩展名推断出 image/svg+xml，但把它写死
+# 成本为零，且能避免边缘节点行为差异。
+#
+# 缓存给 1 天而不是 immutable：图标偶尔会换，换完能较快生效。
+/favicon.svg
+  Content-Type: image/svg+xml
+  Cache-Control: public, max-age=86400
+
 /local--files/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
