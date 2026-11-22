@@ -139,7 +139,29 @@
 
     if (!silent) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ hex: hex, mix: strength }));
+        // 保存时必须保留 enabled 字段。
+        //
+        // 这里曾经直接写 { hex, mix }，把 enabled 弄丢了。而
+        // restoreCustomColor 的第一道判断是 `obj.enabled !== true → return`，
+        // 于是：
+        //
+        //   用户点"应用" → 样式立刻注入，当前页看着正常
+        //   用户翻到任何其他页 → restore 读到没有 enabled 的记录 → 不套用
+        //
+        // 表现就是"自定义颜色只在设置那一页生效，一换页就没了"。
+        //
+        // enabled 的语义是"用户是否想让这个配色生效"，与"选了什么颜色"
+        // 是两件事：改颜色不应该顺手把开关状态清掉。
+        //
+        // 首次调用（还没有任何记录）时设为 true：用户主动选色并应用，
+        // 本身就是"我要用它"的表达。如果之后他关掉开关，setEnabled(false)
+        // 会把状态记下来，这里就不会再覆盖回去。
+        const prev = readSaved();
+        const enabled = prev ? prev.enabled === true : true;
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ hex: hex, mix: strength, enabled: enabled }),
+        );
       } catch (e) {}
     }
 
