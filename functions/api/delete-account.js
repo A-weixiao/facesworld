@@ -80,14 +80,54 @@ export async function onRequest(context) {
   }
 
   const avatarUrl = row.avatar_url || null;
+  const userId = user.id;
 
+  // 注销时一并清掉所有"以该用户为主体"的附属行。
+  //
+  // 原先只删 sessions + users，user_emails 原样残留 —— 而 user_emails.email
+  // 有 UNIQUE 约束，于是该邮箱被永久烧掉：
+  //   · 想重新注册 → send-email-code 命中残留行 → 409「该邮箱已被注册」
+  //   · 想绑到新账号 → bind-email → 409「该邮箱已被其他账号绑定」
+  // 站点又不允许未绑邮箱的用户发言，等于本人彻底无法回归，且没有自助路径。
+  //
+  // 所以 user_emails 必须与 users 在同一个 batch 里删：batch 在 D1 中是
+  // 事务性的，失败整体回滚，不会出现"邮箱清了但账号还在"（或反之）的半删
+  // 状态。
   try {
     await env.DB.batch([
-      env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
-      env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
+      env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
+      env.DB.prepare('DELETE FROM user_emails WHERE user_id = ?').bind(userId),
+      env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId),
     ]);
   } catch (e) {
     return json({ error: '注销失败：' + e.message }, 500);
+  }
+
+  // 其余附属数据是"清理更好、留着也无害"的一类：它们只按 user_id 索引，
+  // 不会像邮箱那样产生唯一性冲突把用户锁在门外。
+  //
+  // 单独执行且逐条容错，理由老环境可能缺表（upload_log / punishment_votes
+  // 都是后期新增）。把这些和 users 的删除塞进同一个 batch 会让"某张表不
+  // 存在"直接导致账号注销失败 —— 那比留下几行孤儿数据严重得多。
+  //
+  // 不删的：pages / drafts / forum_comments 保留 authorId 与 author 快照
+  // （见文件头说明），帖子内容属于社区，不随账号消失。
+  const OPTIONAL_CLEANUP = [
+    'DELETE FROM user_follows WHERE follower_id = ? OR followee_id = ?',
+    'DELETE FROM user_messages WHERE user_id = ?',
+    'DELETE FROM page_ratings WHERE user_id = ?',
+    'DELETE FROM forum_likes WHERE user_id = ?',
+    'DELETE FROM upload_log WHERE user_id = ?',
+    'DELETE FROM punishment_votes WHERE voter_id = ?',
+  ];
+  for (const sql of OPTIONAL_CLEANUP) {
+    try {
+      // 前一条 SQL 有两个占位符，其余一个。绑定数量必须与占位符一致。
+      const stmt = env.DB.prepare(sql);
+      await (sql.split('?').length - 1 === 2 ? stmt.bind(userId, userId) : stmt.bind(userId)).run();
+    } catch (e) {
+      console.warn('[delete-account] 清理附属数据失败:', sql, e && e.message);
+    }
   }
 
   // 删除头像文件，失败不影响注销流程

@@ -707,13 +707,20 @@ export async function onRequestGet(context) {
       // 读取失败不影响用户信息
     }
 
-    // 已绑定邮箱列表（支持多邮箱）。只在看自己的主页时用到，
-    // 但查出来成本很低，且模板里要用它决定「已绑定邮箱」的显示。
+    // 已绑定邮箱列表（支持多邮箱）。
+    //
+    // 只在看自己的主页时才会渲染「设置 → 已绑定邮箱」，所以这里也只在
+    // isSelf 时查询并下发给模板。原实现无条件查询、无条件写进
+    // window.fw.userPageData.emailMasked —— 任何人打开他人主页，查看源码
+    // 就能拿到 "a***@example.com" 这个掩码，配合已知域名可缩小到具体邮箱，
+    // 属于不必要的信息暴露。
     let emailList = [];
-    try {
-      emailList = await listUserEmails(env, user.id);
-    } catch (e) {
-      console.warn('[user-page] 读取邮箱列表失败:', e.message);
+    if (isSelf) {
+      try {
+        emailList = await listUserEmails(env, user.id);
+      } catch (e) {
+        console.warn('[user-page] 读取邮箱列表失败:', e.message);
+      }
     }
     const emailCount = emailList.length;
 

@@ -46,6 +46,27 @@ const ALWAYS_ALLOWED = {
   '/api/page-content': 1, // 只读获取在 GET，POST 由 stage 判断
 };
 
+// 第 1 阶段（>7 天）拦截的"发言"类操作。
+//
+// 原先这里是一个 `return true` 的空操作——注释写着"第 1 阶段只禁发言类"，
+// 但没有任何一张表去定义"发言"是什么，于是整级惩罚形同虚设：
+// 承诺的"7 天禁发言"从来没有生效过，account.js 里的提示文案与实际
+// 行为完全不符。
+//
+// 现在显式列出"发言"这一类：
+//   · 发帖 / 评论 / 回复 / 删评论      /api/forum
+//   · 上传图片（附图属于发言的一部分）  /api/upload-forum-image
+//   · 提交审核（把作品推进发布流程）    /api/submit-review
+//
+// 注意 /api/forum 同时承载 GET（读评论）与 POST/DELETE（写评论）。
+// 该路径的读写区分在下面的 isAllowedByStage 里单独处理——与
+// /api/page-content 同理，第 3 阶段也不该让人连评论都看不到。
+const SPEECH_KEYS = {
+  '/api/forum': 1,
+  '/api/upload-forum-image': 1,
+  '/api/submit-review': 1,
+};
+
 // 第 2 阶段（>30 天）额外拦截的内容操作
 const CONTENT_KEYS = {
   '/api/page-content': 1,
@@ -53,11 +74,9 @@ const CONTENT_KEYS = {
   '/api/drafts': 1,
   '/api/draft-content': 1,
   '/api/rename-draft': 1,
-  '/api/submit-review': 1,
   '/api/page-ratings': 1,
   '/api/forum-like': 1,
   '/api/report-comment': 1,
-  '/api/upload-forum-image': 1,
 };
 
 /**
@@ -101,7 +120,7 @@ export function emailPenaltyStage(user, now) {
       stage: 1,
       blocked: false,
       message:
-        '你的账号注册已超过 7 天但未绑定邮箱，现已暂停发言功能（发帖、评论、提交审核）。' +
+        '你的账号注册已超过 7 天但未绑定邮箱，现已暂停发言功能（发帖、评论、上传图片、提交审核）。' +
         '请在个人主页的设置中绑定邮箱以恢复。',
     };
   }
@@ -128,17 +147,30 @@ export function isAllowedByStage(pathname, stage, method) {
     return stage < 2;
   }
 
+  // /api/forum 同理：GET 是读评论（页面能否正常显示评论取决于它），
+  // 只有 POST / DELETE 属于"发言"。注意 api/_middleware.js 本身对
+  // GET/HEAD/OPTIONS 直接放行，这里的判断是给直调本函数的地方兜底。
+  if (pathname === '/api/forum') {
+    if (upper === 'GET' || upper === 'HEAD') return true;
+  }
+
   // 自救与账号管理通道永远放行
   if (ALWAYS_ALLOWED[pathname]) return true;
 
   if (stage === 1) {
-    // 第 1 阶段只禁"发言"类：其余写操作（如页面编辑）仍允许
-    return true;
+    // 第 1 阶段只禁"发言"（发帖 / 评论 / 上传图片 / 提交审核），
+    // 其余写操作（编辑页面、创建草稿等）仍允许。
+    //
+    // 原实现这里是 `return true`：注释许诺禁发言，代码一行都没禁。
+    return !SPEECH_KEYS[pathname];
   }
 
   if (stage === 2) {
-    // 第 2 阶段禁内容操作
-    return !CONTENT_KEYS[pathname];
+    // 第 2 阶段 = 第 1 阶段的禁发言 + 禁内容操作。
+    //
+    // 原实现只查 CONTENT_KEYS，而那张表里没有 /api/forum ——
+    // 于是"30 天禁内容"时评论照样能发，比第 1 阶段还宽松。
+    return !SPEECH_KEYS[pathname] && !CONTENT_KEYS[pathname];
   }
 
   // 第 3 阶段：只允许 ALWAYS_ALLOWED 里的路径

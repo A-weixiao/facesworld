@@ -464,80 +464,113 @@ function b64EncodeBytes(bytes) {
   return btoa(s);
 }
 
+// 读取 GitHub 响应，非 2xx 一律抛错。
+//
+// 原先这个函数的六步 fetch 一个 res.ok 都没检查，只有前两个的 .json()
+// 被取用，最关键的"更新分支 ref"那一步返回值被整个丢弃。任一步失败
+// （分支被推进 → 422、限流 → 403、blob 内容超限 → 422）都不会抛错，
+// 函数带着 newCommitData.sha === undefined 正常返回：
+//   · sync-backlinks.js 打印"成功批量修复 N 个文件，Commit SHA: undefined"
+//   · move-page.js 据此认为链接已修好，接着基于未修改的旧内容重建反链
+//   · 没有任何一层会重试
+// 静默数据损坏比直接报错难查得多，所以这里必须硬失败。
+async function readGithubJson(res, what) {
+  if (!res.ok) {
+    let detail = '';
+    try {
+      detail = await res.text();
+    } catch (e) {}
+    throw new Error(
+      what + ' 失败：HTTP ' + res.status + (detail ? ' — ' + detail.slice(0, 300) : ''),
+    );
+  }
+  try {
+    return await res.json();
+  } catch (e) {
+    throw new Error(what + ' 返回的不是合法 JSON');
+  }
+}
+
 // 批量提交多个文件（只生成一个 commit）
 export async function commitMultipleFiles(token, files, message) {
   // files 格式: [{ path: 'xxx.html', content: '...' }]
+  if (!Array.isArray(files) || files.length === 0) {
+    throw new Error('批量提交失败：没有要提交的文件');
+  }
+
+  const authHeaders = { Authorization: 'token ' + token, 'User-Agent': 'facesworld-site' };
 
   // 1. 获取当前 main 分支的最新 commit SHA
   const refRes = await fetch(
     `https://api.github.com/repos/${OWNER}/${REPO}/git/ref/heads/${BRANCH}`,
-    {
-      headers: { Authorization: 'token ' + token, 'User-Agent': 'facesworld-site' },
-    },
+    { headers: authHeaders },
   );
-  const refData = await refRes.json();
-  const latestCommitSha = refData.object.sha;
+  const refData = await readGithubJson(refRes, '读取分支 ref');
+  const latestCommitSha = refData && refData.object && refData.object.sha;
+  if (!latestCommitSha) throw new Error('读取分支 ref 失败：响应里没有 commit SHA');
 
   // 2. 获取该 commit 对应的 tree SHA
   const commitRes = await fetch(
     `https://api.github.com/repos/${OWNER}/${REPO}/git/commits/${latestCommitSha}`,
-    {
-      headers: { Authorization: 'token ' + token, 'User-Agent': 'facesworld-site' },
-    },
+    { headers: authHeaders },
   );
-  const commitData = await commitRes.json();
-  const baseTreeSha = commitData.tree.sha;
+  const commitData = await readGithubJson(commitRes, '读取基础 commit');
+  const baseTreeSha = commitData && commitData.tree && commitData.tree.sha;
+  if (!baseTreeSha) throw new Error('读取基础 commit 失败：响应里没有 tree SHA');
 
   // 3. 为每个文件创建 blob
+  //
+  // sha 缺失时绝不能把 { sha: undefined } 塞进 tree —— GitHub 会接受这种
+  // 请求并生成一个空文件，把原内容覆盖掉。
   const tree = [];
   for (const file of files) {
     const blobRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/blobs`, {
       method: 'POST',
-      headers: {
-        Authorization: 'token ' + token,
-        'Content-Type': 'application/json',
-        'User-Agent': 'facesworld-site',
-      },
+      headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders),
       body: JSON.stringify({ content: b64EncodeUnicode(file.content), encoding: 'base64' }),
     });
-    const blobData = await blobRes.json();
+    const blobData = await readGithubJson(blobRes, '创建 blob（' + file.path + '）');
+    if (!blobData || !blobData.sha) {
+      throw new Error('创建 blob 失败：' + file.path + ' 的响应里没有 sha');
+    }
     tree.push({ path: file.path, mode: '100644', type: 'blob', sha: blobData.sha });
   }
 
   // 4. 创建新的 tree
   const newTreeRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/trees`, {
     method: 'POST',
-    headers: {
-      Authorization: 'token ' + token,
-      'Content-Type': 'application/json',
-      'User-Agent': 'facesworld-site',
-    },
+    headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders),
     body: JSON.stringify({ base_tree: baseTreeSha, tree }),
   });
-  const newTreeData = await newTreeRes.json();
+  const newTreeData = await readGithubJson(newTreeRes, '创建 tree');
+  if (!newTreeData || !newTreeData.sha) {
+    throw new Error('创建 tree 失败：响应里没有 sha');
+  }
 
   // 5. 创建新的 commit
   const newCommitRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/commits`, {
     method: 'POST',
-    headers: {
-      Authorization: 'token ' + token,
-      'Content-Type': 'application/json',
-      'User-Agent': 'facesworld-site',
-    },
+    headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders),
     body: JSON.stringify({ message, tree: newTreeData.sha, parents: [latestCommitSha] }),
   });
-  const newCommitData = await newCommitRes.json();
+  const newCommitData = await readGithubJson(newCommitRes, '创建 commit');
+  if (!newCommitData || !newCommitData.sha) {
+    throw new Error('创建 commit 失败：响应里没有 sha');
+  }
 
   // 6. 更新分支 ref 指向新 commit
-  await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`, {
-    method: 'PATCH',
-    headers: {
-      Authorization: 'token ' + token,
-      'Content-Type': 'application/json',
-      'User-Agent': 'facesworld-site',
+  //
+  // 这一步失败意味着"commit 建好了但分支没动" —— 调用方会看到旧内容、
+  // 收不到任何信号。原实现把返回值直接丢弃，正是静默失败的核心。
+  const patchRes = await fetch(
+    `https://api.github.com/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`,
+    {
+      method: 'PATCH',
+      headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders),
+      body: JSON.stringify({ sha: newCommitData.sha, force: false }),
     },
-    body: JSON.stringify({ sha: newCommitData.sha, force: false }),
-  });
+  );
+  await readGithubJson(patchRes, '更新分支 ref');
 
   return newCommitData.sha;
 }

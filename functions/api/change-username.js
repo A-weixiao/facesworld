@@ -51,8 +51,15 @@ export async function onRequest(context) {
       return json({ error: '密码错误' }, 401);
     }
 
-    const taken = await env.DB.prepare('SELECT id FROM users WHERE username = ?')
-      .bind(newUsername)
+    // 用户名唯一性按小写比较，理由同 register.js：
+    // `alice` 改成 `Alice` 后旧名会立刻空出，任何人可抢注；而
+    // forum_comments.author / admin_logs.actor_name 存的是用户名快照，
+    // 历史归属就此错乱。大小写不同但视觉相同的两个账号还能用来冒充。
+    //
+    // 并发下的最终防线是数据库索引 idx_users_username_lower
+    // （建索引语句与冲突排查 SQL 见 register.js 的注释）。
+    const taken = await env.DB.prepare('SELECT id FROM users WHERE LOWER(username) = ? AND id != ?')
+      .bind(newUsername.toLowerCase(), user.id)
       .first();
     if (taken) return json({ error: '新用户名已被占用' }, 409);
 

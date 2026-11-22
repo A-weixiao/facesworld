@@ -23,7 +23,20 @@ export function json(obj, status, extraHeaders) {
 export function getCookie(request, name) {
   const header = request.headers.get('Cookie') || '';
   const match = header.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
-  return match ? decodeURIComponent(match[1]) : null;
+  if (!match) return null;
+
+  // decodeURIComponent 遇到畸形的百分号编码会抛 URIError（例如 "%" 或
+  // "%E0%A4%A"）。浏览器截断的旧 cookie、隐私插件改写过的 cookie 都能
+  // 产生这种值，而调用链上没有兜底：api/_middleware.js 与根级中间件都
+  // 直接 await getUserFromRequest，未捕获异常会让 Workers 返回 1101，
+  // 结果是"带一个坏 cookie 就全站 500"。
+  //
+  // 解析失败按"没有这个 cookie"处理：宁可降级成未登录，也不能整站崩。
+  try {
+    return decodeURIComponent(match[1]);
+  } catch (e) {
+    return null;
+  }
 }
 
 // Cookie 域名由环境变量 COOKIE_DOMAIN 提供，格式为 .facesworld.gn0.cc。

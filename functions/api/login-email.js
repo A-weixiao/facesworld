@@ -60,6 +60,33 @@ export async function onRequest(context) {
     return json({ error: '验证码不正确' }, 401);
   }
 
+  // 消费验证码 —— 必须原子。
+  //
+  // 原实现的注释写着"验证码一次性：校验成功后立即删除"，但 KV 的
+  // get/delete 不是原子的：两个并发请求可以都读到同一个验证码、都通过
+  // 比对、都建出会话，然后各自删一次 —— 这就是"验证码双花"。
+  //
+  // KV 没有 CAS，所以这里把"谁先消费"的判定挪到 D1（写操作串行执行）。
+  // checkRateLimit 内部是
+  //   INSERT ... ON CONFLICT(key, window_start) DO UPDATE SET count = count + 1
+  //   RETURNING count
+  // 单条语句原子递增。把 key 绑到 <邮箱>:<验证码>，额度设为 1：
+  // 第一个请求拿到 count=1（放行），第二个并发请求拿到 count=2（拒绝）。
+  // 换一个验证码就是换一个 key，正常重试不受影响。
+  //
+  // 窗口用 5 分钟桶，与验证码本身的 TTL 一致；跨桶重放的窗口期必然
+  // 落在验证码已过期之后，会被上面的 KV get 挡住。
+  //
+  // 注意这里与其它调用点不同，是**失败关闭**的：checkRateLimit 在 D1
+  // 故障时会返回 { ok: true, count: 0 }（它自己的语义是"宁可漏拦不可误拦"），
+  // 但在这里"漏拦"等于允许双花。count === 0 只可能来自那条降级分支，
+  // 所以一并拒绝。紧随其后的用户查询同样依赖 D1，D1 真挂了这次登录
+  // 本来也走不下去。
+  const consumed = await checkRateLimit(env, 'emailcode:' + email + ':' + code, 5 * 60 * 1000, 1);
+  if (!consumed.ok || consumed.count === 0) {
+    return json({ error: '验证码已被使用或服务暂时不可用，请重新获取' }, 401);
+  }
+
   // 用邮箱反查账号：支持 user_emails 多邮箱表，回退 users.email
   const userId = await findUserIdByEmail(env, email);
   if (!userId) {
@@ -77,8 +104,13 @@ export async function onRequest(context) {
     return json({ error: '该邮箱未绑定任何账号' }, 401);
   }
 
-  // 验证码一次性
-  await env.EMAIL_KV.delete(`code:login:${email}`);
+  // 顺手清掉 KV 里的验证码，缩小残留窗口。失败不影响结果：
+  // 真正保证一次性的是上面 D1 里的那句原子递增。
+  try {
+    await env.EMAIL_KV.delete(`code:login:${email}`);
+  } catch (e) {
+    console.warn('[login-email] 清理验证码失败:', e && e.message);
+  }
 
   const token = await createSession(env, user.id);
 

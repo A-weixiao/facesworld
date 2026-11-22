@@ -54,16 +54,13 @@ export async function onRequest(context) {
         return json({ error: '只有草稿作者或站长可以删除' }, 403);
       }
 
-      const fileMeta = await getFileMeta(token, rawPath);
-      if (fileMeta) {
-        await deleteFile(
-          token,
-          rawPath,
-          'Delete draft: ' + rawPath + ' (by ' + user.username + ')',
-          fileMeta.sha,
-        );
-      }
-
+      // 删除顺序与正式页面分支保持一致：先 D1，再 GitHub 文件。
+      //
+      // 文件头写着"删除顺序：先删 D1（原子级联），再删 GitHub 文件。
+      // 反向顺序会在 D1 失败时留下'记录还在、文件已删'的孤儿状态"，
+      // 但草稿分支原先恰好是反过来的：:59 先删文件、:67 后删 D1。
+      // 于是 D1 删除失败时页面上还挂着一条指向已消失文件的草稿记录，
+      // 点进去就是 404，而且用户没有第二次机会把它删掉。
       await deleteDraft(env, rawPath);
 
       // 清理草稿关联数据：审核记录、评论与点赞
@@ -80,6 +77,22 @@ export async function onRequest(context) {
         ]);
       } catch (e) {
         console.warn('[delete-page] 批量清理草稿关联数据失败:', e.message);
+      }
+
+      // D1 已清干净，再删 GitHub 文件。失败只留下一个孤儿 HTML，
+      // 无害，仅占用仓库空间。
+      const fileMeta = await getFileMeta(token, rawPath);
+      if (fileMeta) {
+        try {
+          await deleteFile(
+            token,
+            rawPath,
+            'Delete draft: ' + rawPath + ' (by ' + user.username + ')',
+            fileMeta.sha,
+          );
+        } catch (e) {
+          console.warn('[delete-page] GitHub 文件删除失败（D1 已删）:', rawPath, e.message);
+        }
       }
 
       scheduleDraftsMirror(token, env, context);

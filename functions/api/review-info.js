@@ -7,6 +7,7 @@
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getDraft } from '../_lib/drafts.js';
 import { getInstallationToken, getFileRaw } from '../_lib/github.js';
+import { isEditCopyPath } from '../_lib/util.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -60,9 +61,11 @@ async function handleDraftInfo(context, user, draftPath) {
     const isAuditorOwner = user.is_owner === true;
     const skipSecurityWarnings = isAuthorOwner || isAuditorOwner;
 
-    // 骨架完整性自动检测（仅限网页草稿）
+    // 骨架完整性自动检测（仅限网页草稿）。
+    // 板式展示页是系统生成的，文件名用下划线（drafts/theme_xxx.html），
+    // 原先的 /^drafts\/theme-/ 永远不匹配，展示页会被当成网页草稿去检查骨架。
     const warnings = [];
-    if (!/\.css(\.html)?$/i.test(draftPath) && !/^drafts\/theme-/.test(draftPath)) {
+    if (!/\.css(\.html)?$/i.test(draftPath) && !/^drafts\/theme_/.test(draftPath)) {
       try {
         const token = await getInstallationToken(env);
         const content = await getFileRaw(token, draftPath);
@@ -173,16 +176,24 @@ async function handleDraftInfo(context, user, draftPath) {
           if (rec && Array.isArray(rec.tags)) tags = rec.tags;
         } catch (e) {}
 
-        // 如果是编辑副本，尝试拉取原始页面的内容用于对比
-        const editMatch = draftPath.match(/^drafts\/(.+)\.html$/i); // 这里修正了原代码漏掉的 $ 和 \ 匹配
-        if (editMatch && editMatch[1].includes('-edit-')) {
-          const originalPath = editMatch[1].split('-edit-')[0] + '.html';
-          try {
-            const token = await getInstallationToken(env);
-            const orig = await getFileRaw(token, originalPath);
-            if (orig) originalContent = orig;
-          } catch (e) {
-            console.warn('[review-info] 获取原文件对比失败:', e.message);
+        // 如果是编辑副本，尝试拉取原始页面的内容用于对比。
+        //
+        // 编辑副本的命名是 drafts/<base>_edit_<uniq>.html（见
+        // api/edit-copy.js）。这里原先判定 '-edit-'（连字符），永远不成立，
+        // 于是审核界面的 Diff 区块从来没有原文件可对比 —— 审核员只能看到
+        // 新版内容，看不到改了什么。统一用 _lib/util.js 的 isEditCopyPath
+        // 判定，避免又一处手抄分隔符。
+        if (isEditCopyPath(draftPath)) {
+          const m = draftPath.match(/^drafts\/(.+)_edit_[a-z0-9]+\.html?$/i);
+          const originalPath = m ? m[1] + '.html' : null;
+          if (originalPath) {
+            try {
+              const token = await getInstallationToken(env);
+              const orig = await getFileRaw(token, originalPath);
+              if (orig) originalContent = orig;
+            } catch (e) {
+              console.warn('[review-info] 获取原文件对比失败:', e.message);
+            }
           }
         }
       }

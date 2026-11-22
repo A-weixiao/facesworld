@@ -3,8 +3,8 @@
 // 权限：GET 公开；POST 需登录（指定非 main 目标站时需站长）
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
-import { getInstallationToken, getFileMeta, putFile } from '../_lib/github.js';
-import { listDrafts, upsertDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
+import { getInstallationToken, getFileMeta, putFile, deleteFile } from '../_lib/github.js';
+import { listDrafts, upsertDraft, deleteDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
 import { getPage } from '../_lib/pages.js';
 
 const DRAFTS_DIR = 'drafts';
@@ -455,24 +455,56 @@ export async function onRequest(context) {
 
         const meta = { themeImage, themeCategory, themeDesc, themeTitle, themeSubtitle };
 
-        await putFile(
-          token,
-          cssPath,
-          buildThemeCss(themeId, meta),
-          'Add theme css: ' + fileName + ' (by ' + user.username + ')',
-        );
-        await putFile(
-          token,
-          htmlPath,
-          buildThemePreviewHtml(themeId, meta),
-          'Add theme preview: ' + fileName + '.html (by ' + user.username + ')',
-        );
-        await putFile(
-          token,
-          showcasePath,
-          buildThemeShowcaseHtml(themeId, meta),
-          'Add theme showcase: theme_' + themeId + '.html (by ' + user.username + ')',
-        );
+        // 三次文件写入 + 两次 D1 写入必须整体成功，否则回滚已写的文件。
+        //
+        // 原先这里是一串裸 await，中间没有任何 try/catch。第 2 或第 3 次
+        // putFile 失败时（GitHub 限流、409、网络错误）：
+        //   · 前面写成功的 CSS / 预览页已落库
+        //   · D1 里没有 drafts 记录
+        // 用户重试会被上面的 getFileMeta(cssPath) 拦成 409「同名板式已存在」，
+        // 但草稿列表里根本看不到它 —— 用户无法自愈，只能站长手删 GitHub 文件。
+        //
+        // 现在记录每一步"写成功了什么"，失败时反向删除。
+        const written = [];
+        try {
+          await putFile(
+            token,
+            cssPath,
+            buildThemeCss(themeId, meta),
+            'Add theme css: ' + fileName + ' (by ' + user.username + ')',
+          );
+          written.push(cssPath);
+
+          await putFile(
+            token,
+            htmlPath,
+            buildThemePreviewHtml(themeId, meta),
+            'Add theme preview: ' + fileName + '.html (by ' + user.username + ')',
+          );
+          written.push(htmlPath);
+
+          await putFile(
+            token,
+            showcasePath,
+            buildThemeShowcaseHtml(themeId, meta),
+            'Add theme showcase: theme_' + themeId + '.html (by ' + user.username + ')',
+          );
+          written.push(showcasePath);
+        } catch (e) {
+          // 反向删除已写入的文件。删除本身失败只能记日志——原始错误更重要，
+          // 且这些文件在下次重试时会以"已存在"的形式暴露。
+          for (let i = written.length - 1; i >= 0; i--) {
+            try {
+              const m = await getFileMeta(token, written[i]);
+              if (m) {
+                await deleteFile(token, written[i], 'Rollback theme create: ' + written[i], m.sha);
+              }
+            } catch (e2) {
+              console.error('[drafts] 回滚板式文件失败:', written[i], e2 && e2.message);
+            }
+          }
+          return json({ error: '创建板式失败，已回滚：' + ((e && e.message) || e) }, 500, cors);
+        }
 
         const now = formatDate(new Date());
 
@@ -487,7 +519,6 @@ export async function onRequest(context) {
           author: user.username,
           authorId: user.id,
         };
-        await upsertDraft(env, entry);
 
         // 展示页为正式草稿，挂标签
         const showcaseEntry = {
@@ -500,7 +531,38 @@ export async function onRequest(context) {
           author: user.username,
           authorId: user.id,
         };
-        await upsertDraft(env, showcaseEntry);
+
+        // 两次 D1 写入也要与文件写入同生共死。
+        //
+        // 只回滚文件写入是不够的：若 upsertDraft 抛错，三个 GitHub 文件已经
+        // 存在、D1 里没有相应记录，用户重试依然会被"同名板式已存在"挡住，
+        // 与上面描述的死局完全一样。所以第二次 upsertDraft 失败时，不但要
+        // 删文件，还要把第一条已写入的 drafts 记录撤掉。
+        try {
+          await upsertDraft(env, entry);
+          await upsertDraft(env, showcaseEntry);
+        } catch (e) {
+          // 先撤 D1（幂等：deleteDraft 删不存在的行不报错）
+          for (const p of [htmlPath, showcasePath]) {
+            try {
+              await deleteDraft(env, p);
+            } catch (e2) {
+              console.error('[drafts] 回滚板式索引失败:', p, e2 && e2.message);
+            }
+          }
+          // 再删已写入的文件
+          for (let i = written.length - 1; i >= 0; i--) {
+            try {
+              const m = await getFileMeta(token, written[i]);
+              if (m) {
+                await deleteFile(token, written[i], 'Rollback theme create: ' + written[i], m.sha);
+              }
+            } catch (e2) {
+              console.error('[drafts] 回滚板式文件失败:', written[i], e2 && e2.message);
+            }
+          }
+          return json({ error: '创建板式失败，已回滚：' + ((e && e.message) || e) }, 500, cors);
+        }
 
         scheduleDraftsMirror(token, env, context);
 

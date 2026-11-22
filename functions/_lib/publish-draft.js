@@ -50,7 +50,14 @@ export async function publishDraft(env, token, draftPath, user, context) {
 
   if (!record) {
     const rawName = draftPath.replace(/^drafts\//, '');
-    const editMatch = rawName.match(/^(.+)-edit-\d+\.html?$/i);
+    // 编辑副本的命名是 base_edit_<uniq>.html（见 api/edit-copy.js 的
+    // `baseName + '_edit_' + uniq + ext`，uniq 是 12 位十六进制短串）。
+    //
+    // 这里原先写成 `-edit-\d+` —— 连字符 + 纯数字，与实际命名两处都不符，
+    // 于是 rec 为 null 时的恢复逻辑永远认不出编辑副本，baseName 保留了
+    // `_edit_xxxx` 后缀，后面遍历所有目标目录都找不到对应文件，用户看到
+    // 的是一句"找不到该草稿"。与下面 :87 的正常路径用的是同一套正则。
+    const editMatch = rawName.match(/^(.+)_edit_[a-z0-9]+\.html?$/i);
     const baseName = editMatch ? editMatch[1] + '.html' : rawName;
 
     // record 为 null 时无法确定目标站，遍历所有可能的目标目录尝试恢复。
@@ -75,6 +82,8 @@ export async function publishDraft(env, token, draftPath, user, context) {
         success: true,
         path: '/' + foundPath,
         resumed: true,
+        // 只有编辑副本才是"覆盖"语义；用（已修正的）editMatch 判断，
+        // 不能像原先那样拿一个永远不成立的变量决定是否覆盖。
         overwrite: !!editMatch,
       };
     }

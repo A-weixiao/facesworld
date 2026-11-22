@@ -35,13 +35,22 @@ export async function onRequestGet(context) {
   const cacheKey = '/api/search?q=' + encodeURIComponent(qLower);
 
   return cachedJson(context, cacheKey, 60, async () => {
+    // 三级降级的每一级都必须检查**结果是否为空**，不能只判断真假。
+    //
+    // searchFts / searchBodyText 返回的是 `results || []` —— 空数组在 JS
+    // 里是 truthy。原先写的是 `if (fts) return ...`，于是只要 pages_fts
+    // 表存在（正常部署就有），任何 0 命中的搜索词都会在第一级直接返回
+    // 空结果，第二级 body_text 与第三级 title/tags 兜底永远不执行。
+    //
+    // 表现：全站搜索"经常搜不到"，而实际上标题是能匹配上的。
+
     // ---------- 1. 尝试 FTS5 ----------
     const fts = await searchFts(env, q).catch(() => null);
-    if (fts) return { results: fts, mode: 'fts' };
+    if (fts && fts.length) return { results: fts, mode: 'fts' };
 
     // ---------- 2. 尝试 body_text 列 ----------
     const body = await searchBodyText(env, qLower).catch(() => null);
-    if (body) return { results: body, mode: 'body' };
+    if (body && body.length) return { results: body, mode: 'body' };
 
     // ---------- 3. 回退到标题 / 标签 ----------
     const { results } = await env.DB.prepare(

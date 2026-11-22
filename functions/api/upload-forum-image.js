@@ -77,17 +77,23 @@ export async function onRequest(context) {
   try {
     body = await request.json();
   } catch (e) {
+    // 请求体解析失败也必须回收占位行，否则这次失败的上传会白占一个配额。
+    await rollbackPlaceholder(env, rowId);
     return json({ error: '请求格式错误' }, 400);
   }
 
   const dataUrl = String(body.image || '');
   const m = dataUrl.match(/^data:image\/(png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+/=]+)$/);
-  if (!m) return json({ error: '图片格式不支持' }, 400);
+  if (!m) {
+    await rollbackPlaceholder(env, rowId);
+    return json({ error: '图片格式不支持' }, 400);
+  }
 
   const ext = ALLOWED[m[1]];
   const base64 = m[2];
   const approxBytes = Math.floor((base64.length * 3) / 4);
   if (approxBytes > MAX_BYTES) {
+    await rollbackPlaceholder(env, rowId);
     return json(
       { error: '图片不能超过 2MB（当前约 ' + Math.round(approxBytes / 1024) + 'KB）' },
       400,

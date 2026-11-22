@@ -81,8 +81,29 @@ export async function onRequest(context) {
     return json({ error: '人机验证失败，请重试' }, 400);
   }
 
-  const existUser = await env.DB.prepare('SELECT id FROM users WHERE username = ?')
-    .bind(username)
+  // 用户名唯一性按小写比较。
+  //
+  // SQLite 对 TEXT 默认大小写敏感，而 validateUsername 允许大小写混排，
+  // 于是 `Face` 与 `face` 可以并存 —— 视觉上完全一样，可用来冒充他人。
+  // 同理，`alice` 改成 `Alice` 后旧名立刻空出，任何人可抢注；而
+  // forum_comments.author / admin_logs.actor_name 存的是用户名快照，
+  // 历史归属就此错乱。
+  //
+  // 这里做前置检查给出友好提示。并发下的最后一道防线是数据库索引，
+  // 需由站长在 D1 上手动执行一次（本仓库没有自动迁移）：
+  //
+  //   CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower
+  //     ON users (LOWER(username));
+  //
+  // 若执行时因历史数据里已存在 Face/face 这类冲突而失败，先查出冲突行
+  // 并改名，再建索引：
+  //
+  //   SELECT LOWER(username) AS u, COUNT(*) AS c, GROUP_CONCAT(id)
+  //     FROM users GROUP BY u HAVING c > 1;
+  //
+  // 索引未建时本函数仍然有效（只是并发窗口存在），不会因此报错。
+  const existUser = await env.DB.prepare('SELECT id, username FROM users WHERE LOWER(username) = ?')
+    .bind(username.toLowerCase())
     .first();
   if (existUser) return json({ error: '用户名已被占用' }, 409);
 

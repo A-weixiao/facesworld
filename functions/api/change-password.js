@@ -9,6 +9,7 @@ import {
   hashPassword,
   randomHex,
   validatePassword,
+  getCookie,
 } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/ratelimit.js';
 
@@ -59,7 +60,36 @@ export async function onRequest(context) {
       .bind(newHash, newSalt, user.id)
       .run();
 
-    return json({ success: true });
+    // 改密后失效其它所有会话，只保留当前这一个。
+    //
+    // 原先这里只 UPDATE users —— 一个会话都不清，而 SESSION_DAYS 是 30 天。
+    // 于是"账号被盗 → 改密码自救"在安全语义上是空操作：攻击者的 sid 还能
+    // 继续用 30 天，甚至能再改一次密码把真正的号主踢出去。全站也没有
+    // "退出所有设备"的入口。
+    //
+    // 保留当前会话（token != 当前 token）是必要的：否则用户改完密码自己
+    // 立刻被登出，而前端并不会重新设置 cookie，体验上等于改密失败。
+    const currentToken = getCookie(request, 'sid');
+    try {
+      if (currentToken) {
+        await env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?')
+          .bind(user.id, currentToken)
+          .run();
+      } else {
+        await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
+      }
+    } catch (e) {
+      // 会话清理失败不该让用户以为密码没改成功——密码确实已经改了。
+      // 但要明确记日志：这种情况下旧会话仍然有效。
+      console.error('[change-password] 清理旧会话失败:', e && e.message);
+      return json({
+        success: true,
+        sessionsCleared: false,
+        warning: '密码已修改，但清理其它登录设备失败，建议你手动退出其它设备后重新登录。',
+      });
+    }
+
+    return json({ success: true, sessionsCleared: true });
   } catch (e) {
     return json({ error: e.message || String(e) }, 500);
   }

@@ -4,7 +4,7 @@
   "description": "Face's World Wiki",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test tests/unit-fixes.mjs",
     "lint": "eslint js/ functions/ tests/"
   },
   "repository": {
