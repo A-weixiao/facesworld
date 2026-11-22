@@ -13,11 +13,20 @@ const TEST_PASS = process.env.TEST_PASSWORD;
 
 setup('登录测试账号并保存状态', async ({ page }) => {
   if (!TEST_USER || !TEST_PASS) {
-    // 没配账号 → 写一个空文件占位，main 测试会跳过登录相关部分
-    fs.mkdirSync(path.dirname(authFile), { recursive: true });
-    fs.writeFileSync(authFile, JSON.stringify({ cookies: [], origins: [] }));
-    setup.skip(true, '未配置 TEST_USERNAME / TEST_PASSWORD');
-    return;
+    // 凭据缺失时**直接失败**，不要 skip。
+    //
+    // 原来的写法是 setup.skip(true, ...) 然后 return —— 配合
+    // playwright.config.js 里其它 spec 的 test.skip，CI 在缺 secrets 时
+    // 会以「0 失败」通过，而实际执行的断言可能只剩个位数。这种"假绿"
+    // 比覆盖率低更危险：它让人以为 CI 在保护代码。
+    //
+    // 要跑离线测试请用 npm run test:readonly（明确排除需要登录的用例），
+    // 而不是让 CI 悄悄跳过。
+    throw new Error(
+      '缺少 TEST_USERNAME / TEST_PASSWORD 环境变量。\n' +
+        '需要登录的测试无法运行。\n' +
+        '如果只想跑不需要登录的用例，请用：npm run test:readonly',
+    );
   }
 
   await page.goto('/');

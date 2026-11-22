@@ -107,8 +107,6 @@ const PAGES = ['/regions', '/entities', '/legends', '/documents', '/themes', '/r
     check('站内链接在来源链接之前且独立', code.stationBeforeSource);
   } else {
     imgSection.forEach((t) => console.log('    ' + t));
-  } else {
-    imgSection.forEach((t) => console.log('    ' + t));
   }
 
   const pass = results.filter((r) => r[1]).length;

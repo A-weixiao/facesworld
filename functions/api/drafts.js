@@ -4,7 +4,12 @@
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken, getFileMeta, putFile } from '../_lib/github.js';
-import { listDrafts, upsertDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
+import {
+  listDrafts,
+  listDraftsByAuthor,
+  upsertDraft,
+  scheduleDraftsMirror,
+} from '../_lib/drafts.js';
 import { getPage } from '../_lib/pages.js';
 
 const DRAFTS_DIR = 'drafts';
@@ -385,7 +390,25 @@ export async function onRequest(context) {
 
   try {
     if (request.method === 'GET') {
-      const drafts = await listDrafts(env);
+      // 草稿列表按身份分流，未登录只拿到空列表。
+      //
+      // 原先是无条件 listDrafts(env) —— 那是 SELECT * FROM drafts，
+      // 没有任何过滤，于是**未登录访客能拿到全站所有草稿的元数据**
+      // （标题、作者、标签、状态）。草稿是未发布内容，不该公开。
+      //
+      // 三条分支：
+      //   未登录    → 空列表
+      //   站长      → 全部（需要总览所有草稿）
+      //   普通用户  → 只有自己的
+      let drafts;
+      if (!user) {
+        drafts = [];
+      } else if (user.is_owner) {
+        drafts = await listDrafts(env);
+      } else {
+        drafts = await listDraftsByAuthor(env, user.id);
+      }
+
       return new Response(JSON.stringify(drafts), {
         headers: Object.assign({}, cors, {
           'Content-Type': 'application/json; charset=utf-8',

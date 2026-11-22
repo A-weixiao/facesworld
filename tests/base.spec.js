@@ -31,21 +31,11 @@ test.describe('基础渲染与前端架构', () => {
   });
 
   test('不存在的页面返回 404', async ({ page }) => {
-    try {
-      const resp = await page.goto('/this-is-a-fake-page-' + Date.now() + '.html', { 
-        timeout: 15000,
-        waitUntil: 'commit' // 只要收到响应头就返回，不等页面 load
-      });
-      expect(resp.status()).toBe(404);
-      await expect(page.locator('.sorry-code')).toHaveText('404');
-    } catch (e) {
-      // 如果是因为 pages.dev 网络差导致超时，直接跳过
-      if (e.message.includes('TIMED_OUT') || e.message.includes('Timeout')) {
-        console.warn('⚠️ pages.dev 网络超时，跳过 404 断言');
-        test.skip();
-      } else {
-        throw e;
-      }
-    }
+    const resp = await page.goto('/this-is-a-fake-page-' + Date.now() + '.html', {
+      timeout: 30000,
+      waitUntil: 'commit', // 只要收到响应头就返回，不等页面 load
+    });
+    expect(resp.status()).toBe(404);
+    await expect(page.locator('.sorry-code')).toHaveText('404');
   });
 });
