@@ -4,12 +4,7 @@
 
 import { getUserFromRequest, json } from '../_lib/auth.js';
 import { getInstallationToken, getFileMeta, putFile } from '../_lib/github.js';
-import {
-  listDrafts,
-  listDraftsByAuthor,
-  upsertDraft,
-  scheduleDraftsMirror,
-} from '../_lib/drafts.js';
+import { listDrafts, upsertDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
 import { getPage } from '../_lib/pages.js';
 
 const DRAFTS_DIR = 'drafts';
@@ -390,24 +385,19 @@ export async function onRequest(context) {
 
   try {
     if (request.method === 'GET') {
-      // 草稿列表按身份分流，未登录只拿到空列表。
+      // 草稿列表保持公开。
       //
-      // 原先是无条件 listDrafts(env) —— 那是 SELECT * FROM drafts，
-      // 没有任何过滤，于是**未登录访客能拿到全站所有草稿的元数据**
-      // （标题、作者、标签、状态）。草稿是未发布内容，不该公开。
+      // 这里曾改成"未登录返回空、普通用户只看自己的" —— 已经回退。
+      // 理由：沙盒站的草稿列表是**公开作品展示区**，游客应该能看到
+      // 有哪些草稿、作者是谁、处于什么状态。要求登录才能看列表会让
+      // 沙盒站失去展示作用。
       //
-      // 三条分支：
-      //   未登录    → 空列表
-      //   站长      → 全部（需要总览所有草稿）
-      //   普通用户  → 只有自己的
-      let drafts;
-      if (!user) {
-        drafts = [];
-      } else if (user.is_owner) {
-        drafts = await listDrafts(env);
-      } else {
-        drafts = await listDraftsByAuthor(env, user.id);
-      }
+      // 与之配套的是 sandbox 站 /drafts/xxx.html 的静态访问也放开：
+      // 能看到列表却打不开任何一篇，没有意义。
+      //
+      // 如果将来确实需要私密草稿，正确做法是加一个 status = 'private'
+      // 之类的字段按行过滤，而不是按身份整表拦截。
+      const drafts = await listDrafts(env);
 
       return new Response(JSON.stringify(drafts), {
         headers: Object.assign({}, cors, {

@@ -3,7 +3,6 @@
 
 import { getUserFromRequest } from './_lib/auth.js';
 import { injectMeta } from './_lib/meta.js';
-import { getDraft } from './_lib/drafts.js';
 
 // 子站通用资源。命中这里直接放行，不做子站路径重写。
 //
@@ -21,45 +20,6 @@ const SUB_SITES = {
 };
 
 const MAIN_EXCLUDES = ['sandbox', 'admin', 'drafts', 'download', 'other'];
-
-/**
- * 判断当前请求方能否读取某个草稿文件。
- *
- * 规则与 /api/draft-content 的 checkDraftAuth 保持一致，改写在这里是因为
- * 静态路径（drafts/xxx.html）根本不经过 API 层 —— 两条入口必须有同一套规则，
- * 否则只要有一条忘了加校验，整个草稿目录就公开了。
- *
- * 放行条件：
- *   1. 请求的不是 .html（图片、CSS 等草稿附带的静态资源照常放行）
- *   2. 请求方是作者本人
- *   3. 请求方是管理员或站长
- *
- * 拿不到草稿记录（D1 里没有这条索引）时按拒绝处理 —— 宁可 403 也不误放。
- */
-async function canReadDraft(env, path, user) {
-  // 只保护 HTML。草稿引用的图片等资源不在 D1 索引里，
-  // 也没有敏感内容，挡掉反而会让作者自己看不到预览图。
-  if (!/\.html?$/i.test(path)) return true;
-
-  if (!user) return false;
-  if (user.is_owner || user.is_admin) return true;
-
-  try {
-    const draftPath = path.replace(/^\//, '');
-    const rec = await getDraft(env, draftPath);
-
-    // 索引里没有：可能是刚写入还没同步，也可能是路径拼错。
-    // 这种情况下只有管理员能看（上面已放行），普通用户拒绝。
-    if (!rec) return false;
-
-    return rec.authorId != null && rec.authorId === user.id;
-  } catch (e) {
-    // D1 查询失败：保守拒绝。作者遇到问题可以找站长，
-    // 但公开未发布内容是更严重的后果。
-    console.warn('[middleware] 草稿鉴权查询失败:', e && e.message);
-    return false;
-  }
-}
 
 /**
  * 返回 403 页面。
@@ -240,24 +200,14 @@ export async function onRequest(context) {
     // 请求的本身就是子站目录，直接放行
     for (const dir of allowedDirs) {
       if (path === `/${dir}` || path.startsWith(`/${dir}/`)) {
-        // --- 草稿目录的访问控制 ---
+        // 草稿目录保持公开。
         //
-        // 这是最容易被忽略的一处：drafts/ 是普通静态目录，Pages 会
-        // 原样返回 drafts/xxx.html 的完整 HTML。而草稿是未发布内容，
-        // 不该对陌生人可见。
+        // 这里曾加过 canReadDraft（作者/管理员/站长）—— 已经回退。
+        // 沙盒站的草稿是公开作品展示，游客应当能点开任意一篇查看；
+        // 加鉴权会让展示区变成"看得到列表、点开全是 403"。
         //
-        // 之前只在 /api/draft-content 里做了作者校验 —— 但那只守住了
-        // API 读，静态路径是另一条完全独立的入口，绕过了那道防线。
-        //
-        // 规则与 API 保持一致：作者本人、管理员、站长可读；其余 403。
-        if (dir === 'drafts') {
-          const user = await getUserFromRequest(request, env);
-          const allowed = await canReadDraft(env, path, user);
-          if (!allowed) {
-            return render403(context, request);
-          }
-        }
-
+        // 注意：未发布内容因此对所有人可读。这是有意的取舍，
+        // 不是疏漏 —— 草稿在沙盒站上本来就是给审核员与读者看的。
         return await injectMeta(await next(), url);
       }
     }
