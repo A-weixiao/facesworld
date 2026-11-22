@@ -65,7 +65,12 @@ export async function renamePageFile(token, from, to) {
   }
 }
 
-// 同步更新 D1 中与路径相关的表：pages / forum_comments / page_ratings
+// 同步更新 D1 中与路径相关的表：
+//   pages / forum_comments / page_ratings / page_links
+//
+// page_links 是 /api/backlinks 的数据源。级联下推（trimmed- → old- →
+// old-old-…）同样是"页面路径变了"，不改的话每次归档降级都会在反链
+// 面板里留下一层死链。
 export async function renamePageInD1(env, from, to) {
   const fromFull = '/' + from;
   const toFull = '/' + to;
@@ -74,6 +79,8 @@ export async function renamePageInD1(env, from, to) {
     env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(toFull, fromFull),
     env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?').bind(toFull, fromFull),
     env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(toFull, fromFull),
+    env.DB.prepare('UPDATE page_links SET source = ? WHERE source = ?').bind(toFull, fromFull),
+    env.DB.prepare('UPDATE page_links SET target = ? WHERE target = ?').bind(toFull, fromFull),
   ]);
 }
 

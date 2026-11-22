@@ -25,6 +25,77 @@ const CONCURRENCY = 3;
 // 匹配 href="/xxx" / href='/xxx' / href="xxx.html"
 const LINK_RE = /href\s*=\s*["']\/?([a-z0-9_\-]+)(?:\.html?)?(?:[#?][^"']*)?["']/gi;
 
+// ============================================================
+// page_links 的迁移：改名 / 移动 / 删除时维护这张表
+// ============================================================
+//
+// page_links 是 /api/backlinks 的数据源（source → target 的出链表），
+// 由 api/page-content.js 在保存页面时全量重写。
+//
+// 但"全量重写"只覆盖了**内容变化**这一条路径。页面的路径本身变化时
+// （改名、移动、删除），表里的旧路径不会被任何人改写 —— 于是：
+//
+//   · 页面 A 改名成 B：所有 source = '/A.html' 的行留在表里，
+//     而 pages 表里已经没有 A，反链面板对 A 显示一条指向死路径的条目
+//   · 页面被删除：同上，而且 target 侧也会留下指向它的行
+//
+// 这里补上迁移。三个入口分别调用对应函数，与 pages/forum_comments/
+// page_ratings 的更新放在同一个 batch 里，保证同生共死。
+
+/**
+ * 页面路径变了：把它作为 source 或被指向的 target 的行都改到新路径。
+ *
+ * 为什么要同时改两侧：一个页面既能链出（source），也能被链（target）。
+ * 只改一侧的话，改名后"它链出去的"和"链到它的"会有一半断掉。
+ *
+ * 注意：改名后页面内容里指向自己的链接不受影响（自链接本来就被排除），
+ * 但**别的页面里的链接文本**仍指向旧路径 —— 那部分由
+ * syncBacklinksAfterMove() 去改文件内容，两者配合才完整。
+ */
+export async function renamePageLinks(env, fromPath, toPath) {
+  const fromFull = '/' + String(fromPath).replace(/^\//, '');
+  const toFull = '/' + String(toPath).replace(/^\//, '');
+
+  await env.DB.batch([
+    env.DB.prepare('UPDATE page_links SET source = ? WHERE source = ?').bind(toFull, fromFull),
+    env.DB.prepare('UPDATE page_links SET target = ? WHERE target = ?').bind(toFull, fromFull),
+  ]);
+}
+
+/**
+ * 页面被删除：清掉它作为 source 的行，以及所有指向它的行。
+ *
+ * 只清 source 不够 —— 别的页面仍链向它，那些 target 行会变成死链，
+ * 反链面板会一直显示"某人链到了这个已经不存在的页面"。
+ */
+export async function removePageLinks(env, pagePath) {
+  const full = '/' + String(pagePath).replace(/^\//, '');
+
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM page_links WHERE source = ?').bind(full),
+    env.DB.prepare('DELETE FROM page_links WHERE target = ?').bind(full),
+  ]);
+}
+
+/**
+ * 同名页面被"空位让位"式的级联下推时用（trimmed- → old-）。
+ *
+ * 与 renamePageLinks 的差别只在于容错：级联重命名是 best-effort 的
+ * （页面可能在 pages 表里没记录），表不存在或行冲突都不该让整条链失败。
+ */
+export async function renamePageLinksSafe(env, fromPath, toPath) {
+  try {
+    await renamePageLinks(env, fromPath, toPath);
+  } catch (e) {
+    console.warn('[backlinks] page_links 迁移失败（已忽略）:', fromPath, '→', toPath, e && e.message);
+  }
+}
+
+/** 路径统一成带前导斜杠的形式。 */
+export function fullPath(p) {
+  return '/' + String(p || '').replace(/^\//, '');
+}
+
 // 单次抓取失败时记录前 5 条错误，便于排查网络或权限问题。
 async function fetchRaw(token, path, errors) {
   try {

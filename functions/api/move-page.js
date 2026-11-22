@@ -421,6 +421,11 @@ async function performMove(token, env, context, pagePath, target, user) {
     ),
     env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?').bind(newFull, oldFull),
     env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(newFull, oldFull),
+    // page_links 与上面几张表同理：它是 /api/backlinks 的数据源，
+    // 路径变了就得跟着改，否则反链面板会留着指向旧路径的死链。
+    // 两侧都改 —— 页面既能链出（source），也能被链（target）。
+    env.DB.prepare('UPDATE page_links SET source = ? WHERE source = ?').bind(newFull, oldFull),
+    env.DB.prepare('UPDATE page_links SET target = ? WHERE target = ?').bind(newFull, oldFull),
   ]);
 
   // 3. 删除旧文件。失败时仅留下一个内容相同的孤儿 HTML，不影响功能。

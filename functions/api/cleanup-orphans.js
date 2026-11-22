@@ -114,7 +114,7 @@ export async function onRequest(context) {
       }
     }
 
-    // 步骤 3.5：清理孤立的 drafts/*-edit-*.html
+    // 步骤 3.5：清理孤立的 drafts/*_edit_*.html
     //
     // 判定依据：文件名匹配 edit-copy 命名规则，且不在 drafts 表中。
     // 所有正常创建的 edit-copy 都会写入 drafts 表，因此表外记录可视为孤儿。

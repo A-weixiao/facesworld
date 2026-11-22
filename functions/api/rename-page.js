@@ -114,10 +114,17 @@ export async function onRequest(context) {
 
     // 2. 更新 D1（batch 保证原子性）
     //    评论与评分通过 path 关联页面，需跟随路径变更。
+    //
+    //    page_links 也要一起改：它存的是 source → target 的出链表，
+    //    是 /api/backlinks 的数据源。不改的话，改名后表里仍留着旧路径，
+    //    反链面板会显示一条指向已不存在页面的死链。
+    //    两侧都要改 —— 这个页面既能链出（source），也能被链（target）。
     const updates = [
       env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(newFull, oldFull),
       env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?').bind(newFull, oldFull),
       env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(newFull, oldFull),
+      env.DB.prepare('UPDATE page_links SET source = ? WHERE source = ?').bind(newFull, oldFull),
+      env.DB.prepare('UPDATE page_links SET target = ? WHERE target = ?').bind(newFull, oldFull),
     ];
     if (newTitle !== null) {
       updates.push(

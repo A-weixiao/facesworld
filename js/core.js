@@ -55,12 +55,15 @@
     return root.innerHTML;
   }
 
-  function escapeAttr(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-
+  // HTML 转义。
+  //
+  // 曾经这里有两个函数：esc() 和一个独立的 escapeAttr()，函数体逐字相同。
+  // 两个名字、一份逻辑，改其中一个忘了另一个就是转义漏洞。而
+  // window.fw.escapeAttr 本来就直接指向 esc，说明那个独立函数从没被
+  // 真正需要过 —— 它只是被内部几处调用点引用着，删除时一并改成 esc()。
+  //
+  // 现在源码里只有 esc()；对外的 fw.escapeAttr 是它的别名，保证已有调用方
+  // （content.js / page-actions.js / spa.js / 多个页面）不受影响。
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -69,6 +72,8 @@
 
   window.fw.sanitizeHtml = sanitizeHtml;
   window.fw.esc = esc;
+  // 别名：历史 API，多个页面直接用 fw.escapeAttr 转义属性值。
+  // 语义与 esc 相同（都是转义 & < > " '），保留名字是为了不破坏调用方。
   window.fw.escapeAttr = esc;
 
   // 把标题里的 =) =( =| =∫ 转成内联表情 HTML
@@ -135,7 +140,7 @@
         rawStore.push(m);
         return '\uE000R' + (rawStore.length - 1) + '\uE000';
       }
-      const urlAttr = escapeAttr(url);
+      const urlAttr = esc(url);
       return (
         '<a class="md-img-link" href="' +
         urlAttr +
@@ -143,7 +148,7 @@
         '<img src="' +
         urlAttr +
         '" alt="' +
-        escapeAttr(alt) +
+        esc(alt) +
         '" loading="lazy" referrerpolicy="no-referrer">' +
         '</a>'
       );
@@ -165,13 +170,13 @@
       if (isExternal) {
         return (
           '<a href="' +
-          escapeAttr(url) +
+          esc(url) +
           '" target="_blank" rel="noopener noreferrer">' +
           txt +
           '</a>'
         );
       }
-      return '<a href="' + escapeAttr(url) + '">' + txt + '</a>';
+      return '<a href="' + esc(url) + '">' + txt + '</a>';
     });
 
     out = out.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
@@ -215,7 +220,7 @@
       const isInternal = /^\/(?:forum-images|local--files)\//.test(url);
       if (!isExternal && !isInternal) return esc(url) + esc(trailing);
 
-      const urlAttr = escapeAttr(url);
+      const urlAttr = esc(url);
       const isImg =
         /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*)?$/i.test(
           url,

@@ -238,7 +238,7 @@
           <button type="button" class="page-action-card" id="paTags">标签</button>
           <button type="button" class="page-action-card" id="paRename">重命名</button>
           <button type="button" class="page-action-card" id="paAuthor">作者</button>
-          ${/^\/drafts\/.+?-edit-[a-z0-9]+\.html?$/i.test(pagePath) ? '' : `<a href="${esc(forumUrl)}" class="page-action-card">讨论</a>`}
+          ${/^\/drafts\/.+?_edit_[a-z0-9]+\.html?$/i.test(pagePath) ? '' : `<a href="${esc(forumUrl)}" class="page-action-card">讨论</a>`}
           <button type="button" class="page-action-card" id="paBacklinks"${draftHide}>反向链接</button>
           <button type="button" class="page-action-card" id="paHistory"${draftHide}>历史版本</button>
           <button type="button" class="page-action-card" id="paSource"${draftHide}>源代码</button>

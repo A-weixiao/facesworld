@@ -3,7 +3,7 @@
 // 权限：管理员 / 站长
 // 用途：通过或拒绝草稿审核与图片审核
 
-import { getUserFromRequest, json } from '../_lib/auth.js';
+import { json, requireModerator } from '../_lib/auth.js';
 import {
   getInstallationToken,
   getFileMeta,
@@ -22,8 +22,20 @@ const MAX_REASON = 500;
 export async function onRequest(context) {
   const { request, env } = context;
 
-  const user = await getUserFromRequest(request, env);
-  if (!user) return json({ error: '请先登录' }, 401);
+  // 权限先于一切：登录 → 角色 → 才碰请求体。
+  //
+  // 原先的顺序是"只查登录 → 校验请求体 → 查审核记录 → 最后才判断
+  // 是不是管理员"。功能上没漏（真正的动作在权限检查之后），但会把
+  // 内部细节透露给不该知道的人：
+  //   · 普通用户传畸形 decision 会拿到「decision 必须是 approve 或 reject」
+  //     —— 这是在教他怎么调这个接口
+  //   · 传一个存在的审核记录能拿到 409「该草稿已被审核」
+  //   —— 这等于告诉他"这个草稿存在且已被处理"
+  //
+  // 提前到最前面之后，普通用户对所有输入都只会拿到同一个 403。
+  const r = await requireModerator(request, env);
+  if (r.error) return r.error;
+  const user = r.user;
 
   let body;
   try {
@@ -78,11 +90,7 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
     }
 
     const isOwner = user.is_owner === true;
-    const isAdmin = user.is_admin === true;
-    if (!isOwner && !isAdmin) {
-      return json({ error: '只有管理员或站长可以审核' }, 403);
-    }
-    // 不能审核自己的草稿，站长例外
+    // 角色已在入口处由 requireModerator 拦过，这里只留"不能审自己"这条业务规则
     if (review.author_id === user.id && !isOwner) {
       return json({ error: '不能审核自己的草稿' }, 403);
     }
@@ -193,10 +201,7 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
     }
 
     const isOwner = user.is_owner === true;
-    const isAdmin = user.is_admin === true;
-    if (!isOwner && !isAdmin) {
-      return json({ error: '只有管理员或站长可以审核' }, 403);
-    }
+    // 同上：角色已在入口拦过，这里只剩"不能审自己"的业务规则
     if (review.uploader_id === user.id && !isOwner) {
       return json({ error: '不能审核自己上传的图片' }, 403);
     }

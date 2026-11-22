@@ -124,6 +124,12 @@ export async function onRequest(context) {
       ).bind(fullPath),
       env.DB.prepare('DELETE FROM forum_comments WHERE path = ?').bind(fullPath),
       env.DB.prepare('DELETE FROM page_ratings WHERE path = ?').bind(fullPath),
+      // page_links 也要清，而且两侧都要清：
+      //   source 侧 —— 这个页面链出去的那些行，页面没了就该消失
+      //   target 侧 —— 别的页面链向它的那些行，不清的话反链面板会一直
+      //                显示"某人链到了一个已经不存在的页面"
+      env.DB.prepare('DELETE FROM page_links WHERE source = ?').bind(fullPath),
+      env.DB.prepare('DELETE FROM page_links WHERE target = ?').bind(fullPath),
     ]);
 
     // D1 已成功后再删 GitHub 文件。失败时仅留下一个孤儿 HTML，
