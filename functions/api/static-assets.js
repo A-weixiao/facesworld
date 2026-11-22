@@ -26,6 +26,13 @@ export async function onRequestGet(context) {
           name: f.name,
           path: `/${prefix}/${f.name}`,
           size: f.size,
+          // git blob SHA。VS Code 扩展的"检查云端更新"会自己算本地文件的
+          // git blob SHA（sha1("blob " + len + "\0" + 内容)）再和这个比，
+          // 两边算法一致，所以能直接比对。
+          //
+          // 这里原先没有返回 sha，扩展那侧 `localSha !== f.sha` 就恒为真
+          // —— "检查更新"永远报告每个文件都有更新，功能等于坏的。
+          sha: f.sha || '',
         }));
     };
 
