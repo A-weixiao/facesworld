@@ -9,8 +9,20 @@ import { injectMeta } from './_lib/meta.js';
 // editor.html 也必须在这里：它介绍的是桌面编辑器，沙盒站的草稿页会跳
 // 到 /editor.html?path=…，如果不在白名单，沙盒域名下会被重写成
 // /sandbox/editor.html 而 404。
+//
+// 图标类必须单独列全，不能只写 favicon：
+//   站点图标已经在 2445dea 收敛成「一份 SVG + 平台强制的 PNG」，但白名单
+//   原先还是 CSS 早期那套 favicon[^/]*\.(ico|png)$。于是：
+//     · /favicon.svg          不匹配 → 子站上被重写成 /sandbox/favicon.svg → 404
+//     · /android-chrome-*.png 不匹配 → 同上，PWA 安装时图标取不到
+//   根目录已无 favicon.ico / favicon-16x16.png / favicon-32x32.png（同一次
+//   提交删掉了），保留 ico/png 分支只是兜底：将来若有人补 .ico，不至于
+//   又在子站上 404。
+//
+// svg 单独写一条而不是并进 favicon 的字符类，是因为 MIME 与缓存策略不同
+// （见 _headers），且它现在是唯一真正生效的 favicon。
 const COMMON =
-  /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|editor(\.html)?$|favicon[^\/]*\.(ico|png)$|apple-touch-icon\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$|403\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\.html$|policy-license\.html$|policy-account\.html$|policy-rating\.html$)/;
+  /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|editor(\.html)?$|favicon[^\/]*\.(ico|png|svg)$|apple-touch-icon\.png$|android-chrome-[^\/]*\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$|403\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\.html$|policy-license\.html$|policy-account\.html$|policy-rating\.html$)/;
 
 const SUB_SITES = {
   sandbox: { dirs: ['sandbox', 'drafts'] },
