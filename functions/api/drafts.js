@@ -93,11 +93,6 @@ function buildThemePreviewHtml(themeId, meta) {
 <body>
   <aside class="left-sidebar" id="leftSidebar"></aside>
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
-    <span class="hamburger-box">
-      <span class="hamburger-line"></span>
-      <span class="hamburger-line"></span>
-      <span class="hamburger-line"></span>
-    </span>
   </button>
   <div class="wiki-wrapper">
     <header class="site-header"></header>
@@ -242,11 +237,6 @@ function buildThemeShowcaseHtml(themeId, meta) {
 <body>
   <aside class="left-sidebar" id="leftSidebar"></aside>
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
-    <span class="hamburger-box">
-      <span class="hamburger-line"></span>
-      <span class="hamburger-line"></span>
-      <span class="hamburger-line"></span>
-    </span>
   </button>
   <div class="wiki-wrapper">
     <header class="site-header"></header>
@@ -300,11 +290,6 @@ ${themeLink}  <!-- STYLE_START -->
   <aside class="left-sidebar" id="leftSidebar"></aside>
 
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
-    <span class="hamburger-box">
-      <span class="hamburger-line"></span>
-      <span class="hamburger-line"></span>
-      <span class="hamburger-line"></span>
-    </span>
   </button>
 
   <div class="wiki-wrapper">

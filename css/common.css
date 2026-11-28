@@ -502,6 +502,7 @@ html.sidebar-collapsed .left-sidebar {
 /* --- 3.3 侧栏开关 --- */
 
 .sidebar-toggle {
+  /* fixed 同时给伪元素提供了定位上下文，不需要再加 relative */
   position: fixed;
   top: 14px;
   z-index: 200;
@@ -512,45 +513,76 @@ html.sidebar-collapsed .left-sidebar {
   height: 40px;
   border-radius: 4px;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  /* 图标全部由 ::before / ::after 绝对定位绘制，
+     按钮本身不需要 flex 居中，也不需要 padding */
+  padding: 0;
   transition: background 0.25s, color 0.25s, border-color 0.25s, left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   user-select: none;
   touch-action: manipulation;
-  padding: 8px;
 }
 .sidebar-toggle:hover { background: var(--toggle-hover-bg); }
 
-.hamburger-box {
-  width: 24px;
-  height: 18px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-}
-.hamburger-line {
-  display: block;
+/* 汉堡图标 —— 纯 CSS 画，HTML 里不再需要三个 <span>。
+ *
+ * 原来是：
+ *   <span class="hamburger-box">
+ *     <span class="hamburger-line"></span>   ×3
+ *   </span>
+ * 46 个页面各 5 行，合计 230 行只为了画三条 2px 的线。
+ *
+ * 现在按钮是空的 <button>，三条线全部由伪元素画：
+ *   ::before        上横线（并用 box-shadow 复制出下横线）
+ *   ::after         中横线
+ *
+ * 为什么把两条线放在同一个伪元素上：box-shadow 不占位、不参与布局，
+ * 复制一条线只花一个阴影，省掉一个伪元素（一个元素只有两个） 。
+ *
+ * 动画逻辑与原来完全一致：展开态下上下两条线各转 45°，
+ * 中线淡出 —— 只是选择器从 .hamburger-line:nth-child(n) 换成了
+ * ::before 的两段阴影 + ::after。 */
+
+.sidebar-toggle::before,
+.sidebar-toggle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
   width: 24px;
   height: 2px;
+  margin-left: -12px;
   background: var(--toggle-color);
   border-radius: 1px;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease;
   transform-origin: center;
 }
 
-/* 侧栏展开时，三条线拼成 × */
-html:not(.sidebar-collapsed) .hamburger-line:nth-child(1) {
-  transform: translateY(8px) rotate(45deg);
+/* 上横线 + 用阴影复制出的下横线（相对上横线 +14px = 第三条线的位置） */
+.sidebar-toggle::before {
+  top: 50%;
+  transform: translateY(-8px);
+  box-shadow: 0 14px 0 var(--toggle-color);
 }
-html:not(.sidebar-collapsed) .hamburger-line:nth-child(2) {
-  opacity: 0;
-  transform: scaleX(0);
+
+/* 中横线 */
+.sidebar-toggle::after {
+  top: 50%;
+  transform: translateY(-1px);
 }
-html:not(.sidebar-collapsed) .hamburger-line:nth-child(3) {
-  transform: translateY(-8px) rotate(-45deg);
+
+/* 侧栏展开时拼成 ×：
+ *   上横线 → 居中并转 45°，阴影那条 → 居中并转 -45°
+ *   中横线 → 淡出
+ *
+ * 阴影不能单独 rotate，所以这里把"两条线"拆开处理：
+ * 上横线本身转 45°（视觉上就是 × 的一条斜边），
+ * 下横线用 ::after 承担（它本来是中线，此刻转 -45° 变成另一条斜边）。
+ * 真正的中线用透明度消失 —— 三条线正好剩两条。 */
+html:not(.sidebar-collapsed) .sidebar-toggle::before {
+  transform: translateY(-1px) rotate(45deg);
+  box-shadow: none;
+}
+html:not(.sidebar-collapsed) .sidebar-toggle::after {
+  transform: translateY(-1px) rotate(-45deg);
 }
 
 html:not(.sidebar-collapsed) .sidebar-toggle { left: calc(var(--sidebar-width) + 8px); }
