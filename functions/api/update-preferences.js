@@ -1,5 +1,5 @@
 // POST /api/update-preferences
-//   { tabSize?, notifyLike?, notifyReply?, notifyMention? }
+//   { tabSize?, notifyLike?, notifyReply?, notifyMention?, stylePluginId? }
 //
 // showFrame 已移除：编辑器固定按完整框架模式工作。
 // 权限：登录用户
@@ -46,6 +46,48 @@ export async function onRequest(context) {
     vals.push(body.notifyMention ? 1 : 0);
   }
 
+  // 样式插件：存 downloads.id，空串表示"不使用任何样式插件"。
+  //
+  // 为什么要校验它确实是「当前用户已启用、且是 CSS 的站内插件」：
+  //   style_plugin_id 会被前端直接拼成 <link href>。
+  //   如果不校验，用户可以把这个字段改成任意 URL（含站外地址），
+  //   等于让任何人在自己的页面上加载任意第三方 CSS —— 那是 CSS 注入。
+  //   所以这里必须回查 user_plugins + downloads 两张表确认归属。
+  if (body.stylePluginId !== undefined) {
+    const raw = String(body.stylePluginId || '').trim();
+
+    if (!raw) {
+      sets.push('style_plugin_id = ?');
+      vals.push('');
+    } else {
+      let row = null;
+      try {
+        row = await env.DB.prepare(
+          'SELECT d.main_file_url ' +
+            'FROM user_plugins u ' +
+            'JOIN downloads d ON u.download_id = d.id ' +
+            "WHERE u.user_id = ? AND d.id = ? AND d.plugin_type = 'internal' " +
+            "AND d.status = 'approved'",
+        )
+          .bind(user.id, raw)
+          .first();
+      } catch (e) {
+        return json({ error: '样式插件表不可用' }, 500);
+      }
+
+      if (!row) return json({ error: '该插件未启用或不存在' }, 400);
+
+      // 只接受 CSS 主文件
+      const url = String(row.main_file_url || '').split(/[?#]/)[0];
+      if (!/\.css$/i.test(url)) {
+        return json({ error: '该插件不是样式插件' }, 400);
+      }
+
+      sets.push('style_plugin_id = ?');
+      vals.push(raw);
+    }
+  }
+
   if (!sets.length) {
     return json({ error: '没有要更新的内容' }, 400);
   }
@@ -58,6 +100,17 @@ export async function onRequest(context) {
 
     return json({ success: true });
   } catch (e) {
+    // style_plugin_id 列可能还没建（老环境）。给出可操作的提示，
+    // 而不是把 SQL 错误直接抛给用户。
+    if (/no such column.*style_plugin_id/i.test(String(e.message || ''))) {
+      return json(
+        {
+          error: '样式偏好暂不可用：数据库缺少 style_plugin_id 列。请站长执行一次迁移。',
+          needMigration: 'ALTER TABLE users ADD COLUMN style_plugin_id TEXT DEFAULT \'\'',
+        },
+        500,
+      );
+    }
     return json({ error: e.message || String(e) }, 500);
   }
 }

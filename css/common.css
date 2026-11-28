@@ -1730,6 +1730,113 @@ img.acc-avatar {
   padding: 10px 8px;
 }
 
+/* --- 7.5 轻提示 Toast ---
+ *
+ * 不打断操作的短反馈。全站原来只有模态框，每一条提示都要用户点"确定"
+ * 才能继续；"已启用插件"这类不需要确认的信息用模态框是打扰。
+ *
+ * 位置：右下角（移动端贴底）。用 fixed 但避开安全区。
+ * 层级：比弹窗低一档（弹窗 10000），提示不该盖住用户正在操作的弹窗。 */
+
+.fw-toast-host {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+  /* 容器不吃点击，避免挡住底下的内容 */
+  pointer-events: none;
+  max-width: min(420px, calc(100vw - 40px));
+}
+
+.fw-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--modal-bg);
+  border: 1px solid var(--modal-border);
+  border-left: 3px solid var(--text-muted);
+  border-radius: 4px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--modal-text);
+  /* 只有提示本身可点（动作链接），容器仍不拦截 */
+  pointer-events: auto;
+  animation: fw-toast-in 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.fw-toast-out {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+@keyframes fw-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.fw-toast-text { flex: 1 1 auto; word-break: break-word; }
+
+/* 动作链接：下划线提示"这个能点"，与普通文字区分 */
+.fw-toast-action {
+  flex: 0 0 auto;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-link);
+  font-family: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+
+.fw-toast-action:hover { color: var(--text-link-hover); }
+
+.fw-toast-close {
+  flex: 0 0 auto;
+  padding: 0 2px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.fw-toast-close:hover { color: var(--text-primary); }
+
+/* 类型色：只染左边那条竖线，不整块变色 */
+.fw-toast-success { border-left-color: #50c878; }
+.fw-toast-error   { border-left-color: #e05050; }
+.fw-toast-warn    { border-left-color: #f0a030; }
+
+@media (max-width: 768px) {
+  .fw-toast-host {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+    align-items: stretch;
+  }
+}
+
+/* 减少动效偏好下不做入场动画 */
+@media (prefers-reduced-motion: reduce) {
+  .fw-toast { animation: none; }
+  .fw-toast-out { transition: none; }
+}
+
 /* ================================================================
    8. 页面底部工具卡片
    ================================================================ */
@@ -3219,6 +3326,16 @@ img.user-avatar-big {
   color: var(--text-link);
   letter-spacing: 1px;
 }
+
+/* 设置项标题下的补充说明（如"来自下载中心已启用的 CSS 插件"）。
+ * 比标签低一档，不抢主文案。 */
+.settings-row-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
 .settings-select {
   padding: 6px 30px 6px 10px;
   background: var(--bg-wrapper);
@@ -3412,6 +3529,54 @@ img.user-avatar-big {
   background: var(--nav-active-bg);
   color: var(--text-primary);
   font-weight: bold;
+}
+
+/* --- 搜索模式（select 带 data-searchable）---
+ *
+ * 菜单从 <ul> 改成 <div>（内部再套 <ul class="fw-select-list">），
+ * 因为搜索框要和选项列表并列在菜单里。 */
+
+.fw-select .fw-select-search {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  background: var(--bg-content);
+  border: none;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  outline: none;
+  /* 搜索框吸顶：选项多时滚动，输入框始终可见 */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.fw-select .fw-select-search::placeholder { color: var(--text-placeholder); }
+
+.fw-select .fw-select-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 键盘高亮：与 hover 区分开，避免鼠标和键盘状态混淆 */
+.fw-select .fw-select-option.is-cursor {
+  background: var(--nav-hover-bg);
+  color: var(--text-primary);
+  outline: none;
+}
+
+/* 搜索无结果 */
+.fw-select .fw-select-empty {
+  padding: 14px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  text-align: center;
+  list-style: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

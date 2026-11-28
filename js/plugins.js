@@ -14,7 +14,24 @@
     .then((r) => r.json())
     .then((data) => {
       if (!data || !Array.isArray(data.plugins)) return;
-      data.plugins.forEach((p) => {
+
+      const plugins = data.plugins;
+
+      // 用户选定的「样式插件」（个人主页 → 偏好设置 → 样式选择）。
+      //
+      // 只是给这个插件打一个标记，不改变"已启用就注入"的既有行为：
+      //   · 所有已启用的 CSS 插件照常注入（用户可能同时用多个）
+      //   · 被选中的那个额外加 data-style-active，供样式本身判断
+      //     "我是不是当前生效的那个"，做条件渲染
+      //
+      // 之所以不在这里额外插一次 <link>：同一个文件插两次会让浏览器
+      // 请求两次，且优先级难控。已有的一次注入足够。
+      let selectedId = '';
+      try {
+        selectedId = (window.fw && window.fw.stylePluginId) || '';
+      } catch (e) {}
+
+      plugins.forEach((p) => {
         if (!p.main_file_url) return;
         // 目前仅支持 CSS 注入
         if (p.main_file_url.endsWith('.css')) {
@@ -22,6 +39,9 @@
           link.rel = 'stylesheet';
           link.href = p.main_file_url;
           link.setAttribute('data-plugin-id', p.id);
+          if (selectedId && String(p.id) === String(selectedId)) {
+            link.setAttribute('data-style-active', '1');
+          }
           document.head.appendChild(link);
         }
       });

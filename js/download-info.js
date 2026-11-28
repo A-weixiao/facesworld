@@ -254,14 +254,89 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ download_id: record.id, action: action }),
         });
-        if (res.ok) {
-          location.reload();
-        } else {
+
+        if (!res.ok) {
           fw.ui.alert('操作失败', { type: 'error' });
           toggleBtn.disabled = false;
           toggleBtn.textContent = action === 'enable' ? '启用插件' : '禁用插件';
+          return;
+        }
+
+        // ---- 启用成功 ----
+        //
+        // 不刷新页面。原先 location.reload() 有三个问题：
+        //   1. 用户在页面下方的滚动位置、展开的详情全丢
+        //   2. 刷新后没有任何"刚才发生了什么"的提示，用户不确定是否生效
+        //   3. CSS 插件要等整页重载完才注入，反馈延迟明显
+        //
+        // 改为就地处理：插 <link> 立即生效，同时给一条带动作的提示。
+        if (action === 'enable') {
+          applyPluginStyle(record);
+
+          toggleBtn.setAttribute('data-action', 'disable');
+          toggleBtn.textContent = '禁用插件';
+          toggleBtn.disabled = false;
+
+          // 更新本地缓存，避免同一页面内重复判断出错
+          if (!activePlugins.some((p) => p.id === record.id)) {
+            activePlugins.push({ id: record.id });
+          }
+
+          // Toast：文案固定，动作链接"立即应用"带下划线（CSS 里做的）
+          if (fw.ui && fw.ui.toast) {
+            fw.ui.toast('已启用插件', {
+              type: 'success',
+              // 停留久一点：用户要读文案 + 决定点不点
+              ms: 6000,
+              action: {
+                label: '立即应用',
+                onClick: function () {
+                  applyPluginStyle(record);
+                  fw.ui.toast('样式已应用', { type: 'success', ms: 2500 });
+                },
+              },
+            });
+          }
+        } else {
+          // ---- 禁用成功 ----
+          removePluginStyle(record);
+          toggleBtn.setAttribute('data-action', 'enable');
+          toggleBtn.textContent = '启用插件';
+          toggleBtn.disabled = false;
+
+          activePlugins = activePlugins.filter((p) => p.id !== record.id);
+          if (fw.ui && fw.ui.toast) {
+            fw.ui.toast('已禁用插件', { type: 'info' });
+          }
         }
       };
+    }
+
+    /**
+     * 把插件的 CSS 插进当前页面。已插过则不动。
+     *
+     * 只处理 .css —— 与 js/plugins.js 的能力边界保持一致（目前仅支持 CSS）。
+     */
+    function applyPluginStyle(rec) {
+      const url = String(rec.main_file_url || '').split(/[?#]/)[0];
+      if (!/\.css$/i.test(url)) return false;
+
+      if (document.querySelector('link[data-plugin-id="' + rec.id + '"]')) {
+        return true;
+      }
+
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = rec.main_file_url;
+      link.setAttribute('data-plugin-id', rec.id);
+      document.head.appendChild(link);
+      return true;
+    }
+
+    /** 摘掉插件的 CSS。 */
+    function removePluginStyle(rec) {
+      const link = document.querySelector('link[data-plugin-id="' + rec.id + '"]');
+      if (link) link.remove();
     }
 
     // 绑定删除按钮

@@ -900,6 +900,102 @@
         dismissValue: null,
       });
     },
+
+    /**
+     * 轻提示。不打断操作，几秒后自动消失。
+     *
+     * 为什么需要：原来全站只有模态框（alert / confirm / prompt），
+     * 每一条反馈都要用户点"确定"才能继续。"已启用插件"这种不需要
+     * 确认的信息用模态框是打扰。
+     *
+     * options:
+     *   type     info | success | warn | error
+     *   ms       停留时长，默认 4000
+     *   action   { label, onClick } —— 右侧一个可点的动作链接
+     *
+     * 为什么 action 是对象而不是直接把 HTML 塞进 message：
+     * 提示文案里可能含用户可控内容（插件名、文件名），拼 HTML 会漏转义。
+     * 这里文案走 textContent，只有 action.label 是开发者写的固定文案。
+     */
+    toast: function (message, options) {
+      options = options || {};
+      const type = options.type || 'info';
+      const ms = typeof options.ms === 'number' ? options.ms : 4000;
+
+      let host = document.getElementById('fwToastHost');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'fwToastHost';
+        host.className = 'fw-toast-host';
+        // aria-live：屏幕阅读器会读出提示内容
+        host.setAttribute('role', 'status');
+        host.setAttribute('aria-live', 'polite');
+        document.body.appendChild(host);
+      }
+
+      const node = document.createElement('div');
+      node.className = 'fw-toast fw-toast-' + type;
+
+      const text = document.createElement('span');
+      text.className = 'fw-toast-text';
+      text.textContent = String(message == null ? '' : message);
+      node.appendChild(text);
+
+      // 动作链接（如"立即应用"）
+      if (options.action && options.action.label) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fw-toast-action';
+        btn.textContent = options.action.label;
+        btn.addEventListener('click', function () {
+          try {
+            options.action.onClick && options.action.onClick();
+          } catch (e) {
+            console.error('[toast] action 抛错', e);
+          }
+          dismiss();
+        });
+        node.appendChild(btn);
+      }
+
+      // 关闭按钮：长提示（含动作）给用户一个主动收起的出口
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'fw-toast-close';
+      close.setAttribute('aria-label', '关闭提示');
+      close.textContent = '×';
+      close.addEventListener('click', dismiss);
+      node.appendChild(close);
+
+      let timer = null;
+      let removed = false;
+
+      function dismiss() {
+        if (removed) return;
+        removed = true;
+        if (timer) clearTimeout(timer);
+        node.classList.add('fw-toast-out');
+        setTimeout(function () {
+          node.remove();
+        }, 200);
+      }
+
+      // 鼠标移入暂停自动消失 —— 用户可能正在读，或正要点击动作
+      node.addEventListener('mouseenter', function () {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+      });
+      node.addEventListener('mouseleave', function () {
+        if (!removed && !timer) timer = setTimeout(dismiss, 1200);
+      });
+
+      host.appendChild(node);
+      timer = setTimeout(dismiss, ms);
+
+      return { dismiss: dismiss, el: node };
+    },
   };
 
   // 兼容层。旧的 fw.showModal / hideModal 统一走 fw.ui.alert。
@@ -932,6 +1028,10 @@
     if (select.dataset.fwSelectReady) return;
     select.dataset.fwSelectReady = '1';
 
+    // 搜索模式：给 select 加 data-searchable 属性即可。
+    // 选项很多时（如"列出所有已启用插件"）光靠滚动找太慢。
+    const searchable = select.hasAttribute('data-searchable');
+
     const wrap = document.createElement('span');
     wrap.className = 'fw-select';
 
@@ -953,9 +1053,27 @@
     trigger.appendChild(label);
     trigger.appendChild(arrow);
 
-    const menu = document.createElement('ul');
+    const menu = document.createElement('div');
     menu.className = 'fw-select-menu';
     menu.setAttribute('role', 'listbox');
+
+    // 搜索框：只在 searchable 时创建，放在菜单顶部
+    let searchInput = null;
+    if (searchable) {
+      searchInput = document.createElement('input');
+      searchInput.type = 'text';
+      searchInput.className = 'fw-select-search';
+      searchInput.setAttribute('placeholder', '搜索…');
+      searchInput.setAttribute('autocomplete', 'off');
+      searchInput.setAttribute('spellcheck', 'false');
+      // 搜索框本身不该被 aria 当成选项
+      searchInput.setAttribute('aria-label', '搜索选项');
+      menu.appendChild(searchInput);
+    }
+
+    const list = document.createElement('ul');
+    list.className = 'fw-select-list';
+    menu.appendChild(list);
 
     wrap.appendChild(trigger);
     wrap.appendChild(menu);
@@ -964,8 +1082,23 @@
 
     select.hidden = true;
 
+    // 当前过滤关键词
+    let keyword = '';
+    // 键盘高亮项索引（-1 表示未高亮）
+    let cursor = -1;
+
+    /** 当前可见的选项元素（受搜索过滤影响） */
+    function visibleItems() {
+      return Array.from(list.querySelectorAll('.fw-select-option')).filter(
+        function (li) {
+          return !li.hidden;
+        },
+      );
+    }
+
     function rebuildOptions() {
-      menu.innerHTML = '';
+      list.innerHTML = '';
+
       Array.from(select.options).forEach(function (opt) {
         const li = document.createElement('li');
         li.className = 'fw-select-option';
@@ -985,16 +1118,58 @@
           updateLabel();
           close();
         });
-        menu.appendChild(li);
+        list.appendChild(li);
       });
+
+      applyFilter();
       updateLabel();
+    }
+
+    /**
+     * 按关键词过滤。空结果给一条提示，避免"菜单里什么都没有"。
+     */
+    function applyFilter() {
+      const kw = keyword.trim().toLowerCase();
+      let shown = 0;
+
+      list.querySelectorAll('.fw-select-option').forEach(function (li) {
+        const hit = !kw || li.textContent.toLowerCase().indexOf(kw) !== -1;
+        li.hidden = !hit;
+        if (hit) shown++;
+      });
+
+      // 空态提示
+      let empty = list.querySelector('.fw-select-empty');
+      if (!shown) {
+        if (!empty) {
+          empty = document.createElement('li');
+          empty.className = 'fw-select-empty';
+          empty.textContent = '没有匹配的选项';
+          list.appendChild(empty);
+        }
+      } else if (empty) {
+        empty.remove();
+      }
+
+      cursor = -1;
+      highlight(cursor);
+    }
+
+    /** 键盘高亮：给第 n 个可见项加 is-cursor */
+    function highlight(n) {
+      const items = visibleItems();
+      items.forEach(function (li, i) {
+        li.classList.toggle('is-cursor', i === n);
+      });
+      if (n >= 0 && items[n]) {
+        items[n].scrollIntoView({ block: 'nearest' });
+      }
     }
 
     function updateLabel() {
       const opt = select.options[select.selectedIndex];
       label.textContent = opt ? opt.textContent : '';
-      const lis = menu.querySelectorAll('.fw-select-option');
-      lis.forEach(function (li) {
+      list.querySelectorAll('.fw-select-option').forEach(function (li) {
         const on = li.dataset.value === select.value;
         li.classList.toggle('is-selected', on);
         if (on) li.setAttribute('aria-selected', 'true');
@@ -1006,11 +1181,24 @@
       closeAllExcept(wrap);
       wrap.classList.add('is-open');
       trigger.setAttribute('aria-expanded', 'true');
+
+      // 每次打开重置搜索与高亮，避免上次的过滤残留
+      if (searchInput) {
+        searchInput.value = '';
+        keyword = '';
+        applyFilter();
+        // 打开后光标直接进搜索框，用户可以立刻打关键词
+        setTimeout(function () {
+          searchInput.focus();
+        }, 0);
+      }
     }
 
     function close() {
       wrap.classList.remove('is-open');
       trigger.setAttribute('aria-expanded', 'false');
+      cursor = -1;
+      highlight(-1);
     }
 
     function toggle() {
@@ -1022,6 +1210,49 @@
       e.stopPropagation();
       toggle();
     });
+
+    // 搜索输入
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        keyword = searchInput.value;
+        applyFilter();
+      });
+
+      // 搜索框里的键盘：上下选择、回车确认、Esc 关闭
+      searchInput.addEventListener('keydown', function (e) {
+        const items = visibleItems();
+
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (!items.length) return;
+          cursor = Math.min(cursor + 1, items.length - 1);
+          highlight(cursor);
+          return;
+        }
+
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!items.length) return;
+          cursor = Math.max(cursor - 1, 0);
+          highlight(cursor);
+          return;
+        }
+
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          // 有高亮项就选它；没有就选第一个可见项
+          const target = cursor >= 0 ? items[cursor] : items[0];
+          if (target) target.click();
+          return;
+        }
+
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          close();
+          trigger.focus();
+        }
+      });
+    }
 
     // select 原生的 value 被程序改动时同步 UI。
     // 典型场景：update-preferences 成功后重置下拉值。
@@ -1037,7 +1268,7 @@
       });
     }
 
-    // 监听 option 变更。典型场景：沙盒站动态追加板式列表。
+    // 监听 option 变更。典型场景：插件列表异步加载后填充。
     const mo = new MutationObserver(function () {
       rebuildOptions();
     });

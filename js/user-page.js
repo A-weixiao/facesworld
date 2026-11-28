@@ -976,6 +976,152 @@
       });
     }
 
+    // ---------- 样式插件选择 ----------
+    //
+    // 列出「下载中心里已启用的 CSS 插件」，选中即应用。
+    //
+    // 数据流：
+    //   1. /api/downloads/enabled-css 拿列表（只含已启用 + 主文件是 .css）
+    //   2. 填充 <select>，选中项来自当前用户的 stylePluginId
+    //   3. 用户改动 → POST /api/update-preferences { stylePluginId }
+    //   4. 成功后立即把对应 <link> 换掉（不刷新页面）
+
+    (function bindStylePlugin() {
+      const sel = el('usStylePlugin');
+      if (!sel) return;
+
+      // 记录当前已插入的样式插件 link，切换时要摘掉旧的
+      let currentLink = null;
+
+      function findLink(pluginId) {
+        return document.querySelector('link[data-plugin-id="' + pluginId + '"]');
+      }
+
+      /** 把某个插件的样式应用上去；传空串则恢复默认。 */
+      function applyStyle(pluginId, url) {
+        // 摘掉上一个（如果和新的不是同一个）
+        if (currentLink && currentLink.parentNode) {
+          const oldId = currentLink.getAttribute('data-plugin-id');
+          if (String(oldId) !== String(pluginId)) {
+            currentLink.remove();
+          }
+        }
+
+        if (!pluginId) {
+          currentLink = null;
+          return;
+        }
+
+        // 插件原本没启用时，plugins.js 没插过它 —— 这里补一次。
+        // 已插过的直接复用，避免同一文件请求两次。
+        let link = findLink(pluginId);
+        if (!link && url) {
+          link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = url;
+          link.setAttribute('data-plugin-id', pluginId);
+          document.head.appendChild(link);
+        }
+        if (link) link.setAttribute('data-style-active', '1');
+
+        // 其他插件的 active 标记清掉
+        document.querySelectorAll('link[data-style-active]').forEach(function (l) {
+          if (l !== link) l.removeAttribute('data-style-active');
+        });
+
+        currentLink = link || null;
+      }
+
+      // 异步拉列表
+      fetch('/api/downloads/enabled-css', { credentials: 'same-origin' })
+        .then(function (r) {
+          return r.json();
+        })
+        .then(function (data) {
+          const plugins = (data && data.plugins) || [];
+
+          // 记住每个 id 对应的地址，切换时要用
+          const urlById = {};
+
+          plugins.forEach(function (p) {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            // 只显示插件名 —— 用户认的是名字，不是 id
+            opt.textContent = p.name || p.id;
+            sel.appendChild(opt);
+            urlById[p.id] = p.url;
+          });
+
+          // 如果列表为空，把默认项改成更明确的提示
+          if (!plugins.length) {
+            sel.options[0].textContent = '（没有已启用的样式插件）';
+            sel.disabled = true;
+            return;
+          }
+
+          sel.disabled = false;
+
+          // 回填当前选择
+          const saved = (window.fw && window.fw.stylePluginId) || '';
+          if (saved && urlById[saved]) {
+            sel.value = saved;
+          } else {
+            sel.value = '';
+          }
+
+          // 初次同步：如果用户选过某个插件，确保它被标记为 active
+          if (saved && urlById[saved]) {
+            currentLink = findLink(saved);
+            if (currentLink) currentLink.setAttribute('data-style-active', '1');
+          }
+
+          sel.addEventListener('change', async function () {
+            const newId = String(sel.value || '');
+            const oldId = (window.fw && window.fw.stylePluginId) || '';
+            sel.disabled = true;
+
+            try {
+              const r = await fetch('/api/update-preferences', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ stylePluginId: newId }),
+              });
+              const res = await r.json();
+
+              if (r.ok && res.success) {
+                if (window.fw) window.fw.stylePluginId = newId;
+                applyStyle(newId, urlById[newId]);
+
+                const name = newId
+                  ? (sel.options[sel.selectedIndex] || {}).textContent || newId
+                  : '';
+                if (fw.ui && fw.ui.toast) {
+                  fw.ui.toast(name ? '已应用样式：' + name : '已恢复默认样式', {
+                    type: 'success',
+                  });
+                }
+              } else {
+                sel.value = oldId;
+                fw.ui.alert('保存失败：' + ((res && res.error) || '未知错误'), {
+                  type: 'error',
+                });
+              }
+            } catch (e) {
+              sel.value = oldId;
+              fw.ui.alert('网络错误：' + e.message, { type: 'error' });
+            } finally {
+              sel.disabled = false;
+            }
+          });
+        })
+        .catch(function (e) {
+          sel.options[0].textContent = '（样式列表加载失败）';
+          sel.disabled = true;
+          console.warn('[style-plugin] 加载失败', e);
+        });
+    })();
+
     // ---------- Tab 缩进偏好 ----------
 
     const tabSizeSelect = el('usTabSize');

@@ -702,6 +702,14 @@
       const rolesData = results[1] || {};
 
       currentUser = bootstrapData.user || null;
+
+      // 用户选定的样式插件 id，挂到 fw 上供 js/plugins.js 读取。
+      //
+      // 为什么走这里而不是让 plugins.js 自己再请求一次：bootstrap 已经
+      // 查过 users 表了，再查一次是多余往返。account.js 是唯一调用
+      // bootstrap 的地方，顺手把字段透出去成本为零。
+      window.fw.stylePluginId = (currentUser && currentUser.stylePluginId) || '';
+
       renderAccountArea();
 
       const r = rolesData.roles;

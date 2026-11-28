@@ -4,7 +4,7 @@
   "description": "Face's World Wiki",
   "type": "module",
   "scripts": {
-    "test": "npm run test:unit && npm run test:authz && npm run test:links && npm run test:codes && npm run test:icons && npm run test:semantics && npm run test:hamburger && npm run test:review",
+    "test": "npm run test:unit && npm run test:authz && npm run test:links && npm run test:codes && npm run test:icons && npm run test:semantics && npm run test:hamburger && npm run test:settings && npm run test:style && npm run test:review",
     "test:unit": "node --test tests/unit-fixes.mjs",
     "test:authz": "node tests/admin-403.mjs",
     "test:links": "node tests/page-links-migration.mjs",
@@ -12,6 +12,8 @@
     "test:icons": "node tests/check-icons.mjs",
     "test:semantics": "node tests/check-semantics.mjs",
     "test:hamburger": "node tests/check-hamburger.mjs",
+    "test:settings": "node tests/check-settings-template.mjs",
+    "test:style": "node tests/check-style-plugin.mjs",
     "test:review": "node tests/check-review-split.mjs",
     "lint": "eslint js/ functions/ tests/"
   },

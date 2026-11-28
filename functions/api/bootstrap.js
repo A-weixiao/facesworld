@@ -88,11 +88,25 @@ export async function onRequestGet(context) {
   try {
     const user = await getUserFromRequest(request, env);
     if (user) {
-      const row = await env.DB.prepare(
-        'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame, review_prefs FROM users WHERE id = ?',
-      )
-        .bind(user.id)
-        .first();
+      let row = null;
+      try {
+        row = await env.DB.prepare(
+          'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame, style_plugin_id, review_prefs FROM users WHERE id = ?',
+        )
+          .bind(user.id)
+          .first();
+      } catch (e) {
+        // style_plugin_id 列可能还没建（老环境尚未迁移）。
+        //
+        // 不能因为这个可选列让整个 SELECT 失败 —— 那样用户连登录态都拿不到，
+        // 表现为"登录了但页面显示未登录"。退回不含该列的查询。
+        console.warn('[bootstrap] 含 style_plugin_id 的查询失败，退回基础查询:', e && e.message);
+        row = await env.DB.prepare(
+          'SELECT id, username, bio, bio_css, avatar_url, is_admin, is_owner, former_owner, created_at, tab_size, show_frame, review_prefs FROM users WHERE id = ?',
+        )
+          .bind(user.id)
+          .first();
+      }
       if (row) {
         // 查出该账号的全部已绑邮箱（user_emails 表，支持多邮箱）
         let emailList = [];
@@ -132,6 +146,9 @@ export async function onRequestGet(context) {
             muted: user.muted,
             created_at: Number(row.created_at) || 0,
           }).stage,
+          // 用户选定的样式插件 id（downloads.id）。空串表示不使用。
+          // 列缺失时 row.style_plugin_id 是 undefined，统一成空串。
+          stylePluginId: row.style_plugin_id || '',
           review_prefs: row.review_prefs
             ? JSON.parse(row.review_prefs)
             : { draft: true, image: true, tag: true, download: true },

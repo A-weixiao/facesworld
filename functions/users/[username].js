@@ -350,6 +350,22 @@ function renderUserPage(
               <option value="12">12</option>
             </select>
           </div>
+
+          <div class="settings-row">
+            <span class="settings-row-label">
+              样式
+              <span class="settings-row-hint">来自下载中心已启用的 CSS 插件</span>
+            </span>
+            <!--
+              可搜索下拉。选项由 user-page.js 异步填充
+              （/api/downloads/enabled-css）。
+              data-searchable 让 fwSelect 渲染搜索框 —— 插件可能很多，
+              滚动找太慢。
+            -->
+            <select class="settings-select" id="usStylePlugin" data-searchable>
+              <option value="">（默认样式）</option>
+            </select>
+          </div>
         </div>
 
         <div class="settings-section settings-section-danger">

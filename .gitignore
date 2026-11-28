@@ -21,3 +21,7 @@ npm-debug.log*
 # æäº¤ä¿¡æ¯ä¸´æ—¶æ–‡ä»¶ï¼ˆç”¨ git commit -F æ—¶ç”Ÿæˆï¼Œä¸åº”è¿›åº“ï¼‰
 .git-commit-msg
 *.git-commit-msg*
+
+# ²âÊÔ½ØÍ¼£ºÃ¿´ÎÅÜ check-*.mjs ¶¼»á¸²¸ÇÖØĞ´£¬²»Èë¿â
+tests/screenshots/
+
