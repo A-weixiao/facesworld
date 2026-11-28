@@ -19,9 +19,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 
-import { getCookie } from '../functions/_lib/auth.js';
-import { isAllowedByStage } from '../functions/_lib/email-penalty.js';
-import { commitMultipleFiles } from '../functions/_lib/github.js';
+import { getCookie } from '../../functions/_lib/auth.js';
+import { isAllowedByStage } from '../../functions/_lib/email-penalty.js';
+import { commitMultipleFiles } from '../../functions/_lib/github.js';
 
 // ---------------------------------------------------------------------------
 // 1. getCookie：畸形 cookie 必须降级成"未登录"，而不是抛 URIError
@@ -382,11 +382,11 @@ function sessionHandler(row) {
   return { prefix: 'SELECT s.token', first: () => row };
 }
 
-const { onRequest: deleteAccount } = await import('../functions/api/delete-account.js');
-const { onRequest: changePassword } = await import('../functions/api/change-password.js');
-const { onRequest: punishBatch } = await import('../functions/api/admin-punish-batch.js');
-const { onRequest: uploadImage } = await import('../functions/api/upload-forum-image.js');
-const { hashPassword } = await import('../functions/_lib/auth.js');
+const { onRequest: deleteAccount } = await import('../../functions/api/delete-account.js');
+const { onRequest: changePassword } = await import('../../functions/api/change-password.js');
+const { onRequest: punishBatch } = await import('../../functions/api/admin-punish-batch.js');
+const { onRequest: uploadImage } = await import('../../functions/api/upload-forum-image.js');
+const { hashPassword } = await import('../../functions/_lib/auth.js');
 
 function postRequest(url, body, cookie) {
   return new Request(url, {
@@ -607,7 +607,7 @@ test('上传失败必须回收配额占位行', async () => {
 // 9. page-content：板式展示页不可编辑（含作者本人）
 // ---------------------------------------------------------------------------
 
-const { onRequestPost: pageContentPost } = await import('../functions/api/page-content.js');
+const { onRequestPost: pageContentPost } = await import('../../functions/api/page-content.js');
 
 function installGithubStub(fileText) {
   const { privateKey } = generateKeyPairSync('rsa', {
@@ -687,7 +687,7 @@ test('他人草稿仍然被拒绝', async () => {
 // 10. 板式创建三连写：中途失败必须回滚，否则主题 ID 被永久烧毁
 // ---------------------------------------------------------------------------
 
-const { onRequest: createDraft } = await import('../functions/api/drafts.js');
+const { onRequest: createDraft } = await import('../../functions/api/drafts.js');
 
 // 带"文件系统"的 GitHub 桩：记录 PUT/DELETE，可让第 N 次 PUT 失败
 function makeGithubFsStub({ failPutAt }) {

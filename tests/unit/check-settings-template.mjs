@@ -5,6 +5,9 @@
 //
 // 这类"模板里没有某个 id、JS 却在找它"的错位，正是最容易被漏掉的。
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 let failures = 0;
 function check(name, cond, detail) {
@@ -12,8 +15,8 @@ function check(name, cond, detail) {
   console.log((cond ? 'PASS' : 'FAIL').padEnd(5), name, detail || '');
 }
 
-const tpl = fs.readFileSync('E:/GitHub/facesworld/functions/users/[username].js', 'utf8');
-const js = fs.readFileSync('E:/GitHub/facesworld/js/user-page.js', 'utf8');
+const tpl = fs.readFileSync(path.join(__dirname, '../../functions/users/[username].js'), 'utf8');
+const js = fs.readFileSync(path.join(__dirname, '../../js/user-page.js'), 'utf8');
 
 // ---- 1. 模板里有那个 select ----
 check('模板含 usStylePlugin', tpl.includes('id="usStylePlugin"'));
@@ -26,15 +29,15 @@ check('模板有默认项', /id="usStylePlugin"[\s\S]{0,200}<option value="">/.t
 check('user-page.js 绑定 usStylePlugin', /el\('usStylePlugin'\)/.test(js));
 
 // ---- 3. JS 调用的接口存在 ----
-const enabledCss = fs.existsSync('E:/GitHub/facesworld/functions/api/downloads/enabled-css.js');
+const enabledCss = fs.existsSync(path.join(__dirname, '../../functions/api/downloads/enabled-css.js'));
 check('enabled-css 端点存在', enabledCss);
 
-const upd = fs.readFileSync('E:/GitHub/facesworld/functions/api/update-preferences.js', 'utf8');
+const upd = fs.readFileSync(path.join(__dirname, '../../functions/api/update-preferences.js'), 'utf8');
 check('update-preferences 接收 stylePluginId', /body\.stylePluginId/.test(upd));
 check('update-preferences 校验插件归属', /user_plugins/.test(upd) && /该插件未启用/.test(upd));
 
 // ---- 4. bootstrap 下发字段 ----
-const boot = fs.readFileSync('E:/GitHub/facesworld/functions/api/bootstrap.js', 'utf8');
+const boot = fs.readFileSync(path.join(__dirname, '../../functions/api/bootstrap.js'), 'utf8');
 check('bootstrap 查询 style_plugin_id', /style_plugin_id/.test(boot));
 check('bootstrap 返回 stylePluginId', /stylePluginId:/.test(boot));
 check(
@@ -43,16 +46,16 @@ check(
 );
 
 // ---- 5. account.js 透传 ----
-const acc = fs.readFileSync('E:/GitHub/facesworld/js/account.js', 'utf8');
+const acc = fs.readFileSync(path.join(__dirname, '../../js/account.js'), 'utf8');
 check('account.js 设置 fw.stylePluginId', /fw\.stylePluginId\s*=/.test(acc));
 
 // ---- 6. plugins.js 读取 ----
-const pl = fs.readFileSync('E:/GitHub/facesworld/js/plugins.js', 'utf8');
+const pl = fs.readFileSync(path.join(__dirname, '../../js/plugins.js'), 'utf8');
 check('plugins.js 读取 fw.stylePluginId', /fw\.stylePluginId/.test(pl));
 check('plugins.js 标记 data-style-active', /data-style-active/.test(pl));
 
 // ---- 7. download-info.js 的 Toast ----
-const di = fs.readFileSync('E:/GitHub/facesworld/js/download-info.js', 'utf8');
+const di = fs.readFileSync(path.join(__dirname, '../../js/download-info.js'), 'utf8');
 
 // 只留代码行，去掉注释 —— 注释里会提到原实现的 location.reload()，
 // 那是说明文字，不是还在执行的代码。
@@ -70,10 +73,10 @@ check('download-info 有「立即应用」', /立即应用/.test(diCode));
 check('download-info 有 applyPluginStyle', /function applyPluginStyle/.test(diCode));
 
 // ---- 8. Toast 组件与样式 ----
-const core = fs.readFileSync('E:/GitHub/facesworld/js/core.js', 'utf8');
+const core = fs.readFileSync(path.join(__dirname, '../../js/core.js'), 'utf8');
 check('core.js 提供 fw.ui.toast', /toast:\s*function/.test(core));
 
-const css = fs.readFileSync('E:/GitHub/facesworld/css/common.css', 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '../../css/common.css'), 'utf8');
 check('CSS 有 .fw-toast', /\.fw-toast\s*\{/.test(css));
 check('CSS 给动作链接下划线', /\.fw-toast-action[\s\S]{0,300}text-decoration:\s*underline/.test(css));
 check('CSS 有 .fw-select-search', /\.fw-select-search/.test(css));

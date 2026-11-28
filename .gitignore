@@ -22,6 +22,6 @@ npm-debug.log*
 .git-commit-msg
 *.git-commit-msg*
 
-# 测试截图：每次跑 check-*.mjs 都会覆盖重写，不入库
+# 娴嬭瘯鎴浘锛氭瘡娆¤窇 check-*.mjs 閮戒細瑕嗙洊閲嶅啓锛屼笉鍏ュ簱
 tests/screenshots/
-
+tests/unit/screenshots/

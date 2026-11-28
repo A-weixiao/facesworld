@@ -28,14 +28,16 @@ export default defineConfig({
       testMatch: /auth\.setup\.js/,
     },
     // 阶段 2：所有 spec 跑之前，从 setup 保存的状态恢复
-    // 注意：storageState 路径相对于**本配置文件所在目录**（tests/），
-    // 不是相对于仓库根目录 —— 写 'tests/.auth/...' 会拼成 tests/tests/...
+    //
+    // storageState 相对于**配置文件所在目录**（现在是 tests/e2e/）。
+    // 登录态统一放在 tests/.auth/，所以这里要退一层写成 '../.auth/...'。
+    // .auth/ 已被 tests/.gitignore 忽略，不会入库。
     {
       name: 'chromium',
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
-        storageState: '.auth/user.json',
+        storageState: '../.auth/user.json',
       },
     },
   ],

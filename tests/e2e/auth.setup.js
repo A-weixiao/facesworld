@@ -6,7 +6,10 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const authFile = path.join(__dirname, '.auth', 'user.json');
+// 登录态放在 tests/.auth/，与 playwright.config.js 里的 storageState 一致。
+// 本文件在 tests/e2e/ 下，所以要退一层。
+// .auth/ 已被 tests/.gitignore 忽略，不会入库。
+const authFile = path.join(__dirname, '..', '.auth', 'user.json');
 
 const TEST_USER = process.env.TEST_USERNAME;
 const TEST_PASS = process.env.TEST_PASSWORD;

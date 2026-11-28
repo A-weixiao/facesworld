@@ -100,15 +100,44 @@ $env:TEST_USERNAME="e2e_runner"; $env:TEST_PASSWORD="你的密码"; npx playwrig
 
 ```
 tests/
-├── .auth/               # 登录后的 cookie（自动生成，.gitignore 忽略）
+├── .auth/                 # 登录后的 cookie（自动生成，.gitignore 忽略）
 ├── .gitignore
-├── package.json
-├── playwright.config.js # 全局配置（含 setup project）
-├── auth.setup.js        # 登录一次，存 storageState
-├── helpers.js           # 常用封装（login / logout / apiPost 等）
-├── smoke.spec.js        # 主要测试
-└── README.md
+├── package.json           # Playwright E2E 的依赖与脚本
+├── README.md              # 本文件
+│
+├── unit/                  # 自检脚本：自起 mock，不碰生产
+│   ├── unit-fixes.mjs            核心逻辑单测（36 项）
+│   ├── admin-403.mjs             管理端点权限（44 项）
+│   ├── page-links-migration.mjs  反链迁移（20 项）
+│   ├── code-double-spend.mjs     验证码双花（10 项）
+│   ├── check-icons.mjs           图标白名单（15 项）
+│   ├── check-semantics.mjs       标题层级 + 折叠块（18 项）
+│   ├── check-hamburger.mjs       侧栏按钮（11 项）
+│   ├── check-settings-template.mjs  设置面板结构（26 项）
+│   ├── check-style-plugin.mjs    样式插件 + Toast（26 项）
+│   └── check-review-split.mjs    审核工作台拆分对照（38 项）
+│
+└── e2e/                   # Playwright：打真实站点
+    ├── playwright.config.js
+    ├── auth.setup.js             # 登录一次，存 storageState
+    ├── helpers.js                # login / logout / apiPost 等封装
+    ├── api-security.spec.js
+    ├── base.spec.js
+    ├── draft.spec.js
+    └── forum.spec.js
 ```
+
+### 两类的区别
+
+| | `unit/` | `e2e/` |
+|---|---|---|
+| 跑法 | `npm test`（仓库根） | `cd tests && npm test` |
+| 依赖 | 无（自带 mock 后端） | 需要 Playwright + 真实站点 |
+| 碰生产 | 否 | 是（`@write` 标记的会写数据） |
+| 速度 | 全部约 40 秒 | 2–3 分钟 |
+
+`unit/` 下的脚本都从 `__dirname` 出发定位仓库根（`path.resolve(__dirname, '..', '..')`），
+不写死绝对路径——换机器、换目录都能跑。
 
 ## 测试清单
 

@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "playwright test",
-    "test:readonly": "playwright test --grep-invert @write",
-    "test:ci": "playwright test --grep-invert @write"
+    "test": "playwright test --config=e2e/playwright.config.js",
+    "test:readonly": "playwright test --config=e2e/playwright.config.js --grep-invert @write",
+    "test:ci": "playwright test --config=e2e/playwright.config.js --grep-invert @write"
   },
   "devDependencies": {
     "@playwright/test": "^1.48.0"

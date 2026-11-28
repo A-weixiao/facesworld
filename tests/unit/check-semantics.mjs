@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SITE = path.resolve(__dirname, '..');
+const SITE = path.resolve(__dirname, '..', '..');
 
 let failures = 0;
 function check(name, cond, detail) {
