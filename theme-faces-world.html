@@ -31,7 +31,7 @@
     <main class="page-container">
       <div class="showcase-content">
 
-        <div class="page-title">默认板式</div>
+        <h1>默认板式</h1>
         <div class="scp-image-block block-right">
           <div class="image-wrap">
             <img class="theme-preview-img" src="/local--files/Face_s_World板式.jpg" alt="默认板式预览图">
@@ -55,9 +55,9 @@
           <div class="wiki-tabs-content">
 
             <div class="wiki-tab-pane active" data-tab="tab-title">
-              <h1>一级标题</h1>
-              <h2>二级标题</h2>
-              <h3>三级标题</h3>
+              <h2 class="demo-h1">一级标题</h2>
+              <h3 class="demo-h2">二级标题</h3>
+              <h4 class="demo-h3">三级标题</h4>
             </div>
 
             <div class="wiki-tab-pane" data-tab="tab-quote-block">
@@ -110,19 +110,12 @@
 
             <div class="wiki-tab-pane" data-tab="tab-collapse-image">
 
-              <div class="collapsible-block">
-                <div class="collapsible-block-folded">
-                  <a class="collapsible-block-link" href="javascript:;">点击展开查看内容</a>
+              <details class="collapsible-block">
+                <summary>点击展开查看内容</summary>
+                <div class="collapsible-content">
+                  <p>折叠块的内容。</p>
                 </div>
-                <div class="collapsible-block-unfolded" style="display:none;">
-                  <div class="collapsible-block-unfolded-link">
-                    <a class="collapsible-block-link" href="javascript:;">收起</a>
-                  </div>
-                  <div class="collapsible-block-content">
-                    <p>折叠块的内容。</p>
-                  </div>
-                </div>
-              </div>
+              </details>
 
               <hr class="hr-divider">
 

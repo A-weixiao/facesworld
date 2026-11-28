@@ -23,7 +23,7 @@
     <header class="site-header"></header>
     <main class="page-container">
       <div class="region-content">
-        <div class="page-title">常见问题与发布规范</div>
+        <h1>常见问题与发布规范</h1>
         
         <div class="notice-box" style="border-left-color: #f0a030; background: rgba(240,160,48,0.08);">
           <div class="text">
@@ -36,106 +36,64 @@
           </div>
         </div>
 
-        <div class="h3-title" style="margin-top: 24px;">为什么我的资源上传/发布失败了？</div>
+        <h2 style="margin-top: 24px;">为什么我的资源上传/发布失败了？</h2>
 
-        <div class="collapsible-block">
-          <div class="collapsible-block-folded">
-            <a class="collapsible-block-link" href="javascript:;">提示“文件超过 10MB 限制”？</a>
+        <details class="collapsible-block">
+          <summary>提示“文件超过 10MB 限制”？</summary>
+          <div class="collapsible-content">
+            <p><strong>原因</strong>：本站使用 GitHub 作为底层存储，大文件会拖垮仓库并导致部署失败。</p>
+            <p><strong>解决</strong>：请将文件上传到 GitHub Release 或网盘，并在发布时选择“外链模式”。</p>
           </div>
-          <div class="collapsible-block-unfolded" style="display:none;">
-            <div class="collapsible-block-unfolded-link">
-              <a class="collapsible-block-link" href="javascript:;">收起</a>
-            </div>
-            <div class="collapsible-block-content">
-              <p><strong>原因</strong>：本站使用 GitHub 作为底层存储，大文件会拖垮仓库并导致部署失败。</p>
-              <p><strong>解决</strong>：请将文件上传到 GitHub Release 或网盘，并在发布时选择“外链模式”。</p>
-            </div>
-          </div>
-        </div>
+        </details>
 
-        <div class="collapsible-block">
-          <div class="collapsible-block-folded">
-            <a class="collapsible-block-link" href="javascript:;">提示“版本号格式错误”？</a>
+        <details class="collapsible-block">
+          <summary>提示“版本号格式错误”？</summary>
+          <div class="collapsible-content">
+            <p><strong>原因</strong>：系统强制校验版本号语义化。</p>
+            <p><strong>解决</strong>：必须是以小写 <code>v</code> 开头的三段式数字，如 <code>v1.0.0</code>。不能填 <code>1.0</code>、<code>v1.0</code> 或 <code>最终版</code>。</p>
           </div>
-          <div class="collapsible-block-unfolded" style="display:none;">
-            <div class="collapsible-block-unfolded-link">
-              <a class="collapsible-block-link" href="javascript:;">收起</a>
-            </div>
-            <div class="collapsible-block-content">
-              <p><strong>原因</strong>：系统强制校验版本号语义化。</p>
-              <p><strong>解决</strong>：必须是以小写 <code>v</code> 开头的三段式数字，如 <code>v1.0.0</code>。不能填 <code>1.0</code>、<code>v1.0</code> 或 <code>最终版</code>。</p>
-            </div>
-          </div>
-        </div>
+        </details>
 
-        <div class="collapsible-block">
-          <div class="collapsible-block-folded">
-            <a class="collapsible-block-link" href="javascript:;">提示“仓库缺少必要的规范文件”？</a>
+        <details class="collapsible-block">
+          <summary>提示“仓库缺少必要的规范文件”？</summary>
+          <div class="collapsible-content">
+            <p><strong>原因</strong>：使用 GitHub 自动抓取模式时，系统要求你的仓库根目录必须包含以下三个文件：</p>
+            <ul>
+            <li><code>README.md</code>（作为“介绍”）</li>
+            <li><code>LICENSE</code>（作为“许可证”）</li>
+            <li><code>CHANGELOG.md</code>（作为“更新日志”）</li>
+            </ul>
+            <p><strong>解决</strong>：请在 GitHub 仓库补齐这三个文件后再提交。</p>
           </div>
-          <div class="collapsible-block-unfolded" style="display:none;">
-            <div class="collapsible-block-unfolded-link">
-              <a class="collapsible-block-link" href="javascript:;">收起</a>
-            </div>
-            <div class="collapsible-block-content">
-              <p><strong>原因</strong>：使用 GitHub 自动抓取模式时，系统要求你的仓库根目录必须包含以下三个文件：</p>
-              <ul>
-                <li><code>README.md</code>（作为“介绍”）</li>
-                <li><code>LICENSE</code>（作为“许可证”）</li>
-                <li><code>CHANGELOG.md</code>（作为“更新日志”）</li>
-              </ul>
-              <p><strong>解决</strong>：请在 GitHub 仓库补齐这三个文件后再提交。</p>
-            </div>
-          </div>
-        </div>
+        </details>
 
-        <div class="collapsible-block">
-          <div class="collapsible-block-folded">
-            <a class="collapsible-block-link" href="javascript:;">提示“源代码必填”？</a>
+        <details class="collapsible-block">
+          <summary>提示“源代码必填”？</summary>
+          <div class="collapsible-content">
+            <p><strong>原因</strong>：开源精神是本站的基石。如果你上传了主包，必须提供源码（可以是 <code>.zip</code> 文件，也可以是仓库链接）；如果你没有主包，那源码包将作为用户的默认下载项。</p>
           </div>
-          <div class="collapsible-block-unfolded" style="display:none;">
-            <div class="collapsible-block-unfolded-link">
-              <a class="collapsible-block-link" href="javascript:;">收起</a>
-            </div>
-            <div class="collapsible-block-content">
-              <p><strong>原因</strong>：开源精神是本站的基石。如果你上传了主包，必须提供源码（可以是 <code>.zip</code> 文件，也可以是仓库链接）；如果你没有主包，那源码包将作为用户的默认下载项。</p>
-            </div>
-          </div>
-        </div>
+        </details>
 
-        <div class="collapsible-block">
-          <div class="collapsible-block-folded">
-            <a class="collapsible-block-link" href="javascript:;">提交后为什么在前台看不到？</a>
+        <details class="collapsible-block">
+          <summary>提交后为什么在前台看不到？</summary>
+          <div class="collapsible-content">
+            <p><strong>原因</strong>：所有资源（即使你是站长）提交后都会进入 <code>待审核</code> 状态。</p>
+            <p><strong>解决</strong>：请等待管理员/站长在审核页处理。通过后才会在列表中出现。</p>
           </div>
-          <div class="collapsible-block-unfolded" style="display:none;">
-            <div class="collapsible-block-unfolded-link">
-              <a class="collapsible-block-link" href="javascript:;">收起</a>
-            </div>
-            <div class="collapsible-block-content">
-              <p><strong>原因</strong>：所有资源（即使你是站长）提交后都会进入 <code>待审核</code> 状态。</p>
-              <p><strong>解决</strong>：请等待管理员/站长在审核页处理。通过后才会在列表中出现。</p>
-            </div>
+        </details>
+        <details class="collapsible-block">
+          <summary>上传的资源需要注意开源许可证吗？</summary>
+          <div class="collapsible-content">
+            <p><strong>是的，这是强制的。</strong>如果您分发的是基于 GPL、AGPL 等“传染性”协议的衍生软件，您必须遵守协议要求开源全部代码。如果您使用了 MIT 协议，需保留原作者的版权声明。</p>
+            <p>平台会对涉嫌违规侵权的举报进行处理。请在上传前确认您的授权范围。</p>
           </div>
-        </div>
-        <div class="collapsible-block">
-          <div class="collapsible-block-folded">
-            <a class="collapsible-block-link" href="javascript:;">上传的资源需要注意开源许可证吗？</a>
-          </div>
-          <div class="collapsible-block-unfolded" style="display:none;">
-            <div class="collapsible-block-unfolded-link">
-              <a class="collapsible-block-link" href="javascript:;">收起</a>
-            </div>
-            <div class="collapsible-block-content">
-              <p><strong>是的，这是强制的。</strong>如果您分发的是基于 GPL、AGPL 等“传染性”协议的衍生软件，您必须遵守协议要求开源全部代码。如果您使用了 MIT 协议，需保留原作者的版权声明。</p>
-              <p>平台会对涉嫌违规侵权的举报进行处理。请在上传前确认您的授权范围。</p>
-            </div>
-          </div>
-        </div>
+        </details>
 
-        <div class="h3-title">插件类型说明</div>
+        <h2>插件类型说明</h2>
         <p><strong>外部插件</strong>：常规的软件、压缩包或补丁。用户点击后会下载到本地。</p>
         <p><strong>站内插件</strong>：目前<strong>仅支持 <code>.css</code> 样式文件</strong>。上传并“启用”后，会直接改变你在本站看到的页面样式（比如黑暗模式增强、字体替换）。为防止 XSS 攻击，站内插件不允许上传 JS 脚本。</p>
 
-        <div class="h3-title">关于依赖与第三方扩展</div>
+        <h2>关于依赖与第三方扩展</h2>
         <ul>
           <li><strong>依赖怎么填？</strong> 如果你的资源需要运行库（如 .NET 6.0），或者你的扩展需要另一个主包才能运行，请在上传时添加依赖。</li>
           <li><strong>第三方扩展？</strong> 任何人都可以为主包发布第三方扩展包。第三方扩展需要经过管理员审核，审核通过后会展示在主包的附属包列表中。</li>

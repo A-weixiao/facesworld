@@ -48,31 +48,14 @@
     });
   }
 
-  // 折叠块
-  const blocks = document.querySelectorAll('.collapsible-block');
-  if (blocks.length) {
-    blocks.forEach(function (block) {
-      const foldedLink = block.querySelector('.collapsible-block-folded a');
-      const unfoldedLink = block.querySelector('.collapsible-block-unfolded-link a');
-      const foldedDiv = block.querySelector('.collapsible-block-folded');
-      const unfoldedDiv = block.querySelector('.collapsible-block-unfolded');
-
-      if (foldedLink && unfoldedDiv && foldedDiv) {
-        foldedLink.addEventListener('click', function (e) {
-          e.preventDefault();
-          foldedDiv.style.display = 'none';
-          unfoldedDiv.style.display = 'block';
-        });
-      }
-      if (unfoldedLink && foldedDiv && unfoldedDiv) {
-        unfoldedLink.addEventListener('click', function (e) {
-          e.preventDefault();
-          unfoldedDiv.style.display = 'none';
-          foldedDiv.style.display = 'block';
-        });
-      }
-    });
-  }
+  // 折叠块不需要 JS 了。
+  //
+  // 原来这里有 24 行：查 .collapsible-block，找 folded / unfolded 两个
+  // div 和它们的链接，绑 click 切换 display。现在结构改成原生
+  // <details><summary>，展开收起由浏览器负责 —— 键盘可操作、屏幕阅读器
+  // 会报状态、连 JS 都不用加载。
+  //
+  // 保留这段注释是为了让后来人知道"这里本来有代码，是故意删的不是漏了"。
 })();
 
 // ============================================================
@@ -121,16 +104,19 @@
   // 2. 渲染兜底声明。
   //
   // 标题来源按可靠性排序，逐级回退：
-  //   1) 页面上的标题元素（.page-title / .user-header-name / <h1>）
+  //   1) 页面上的标题元素（<h1> / .user-header-name）
   //   2) document.title（形如「区域 · Face's World维基」，去掉站点后缀）
   //   3) 路径推断（最后手段）
   //
   // 之所以要三级回退：部分页面由前端脚本注入标题，DOMContentLoaded 时
   // 标题元素可能还不存在；此时若直接退到路径推断，引用里就会显示
   // "regions.html" 这种文件名，而不是「区域」。
+  //
+  // 注意：原来这里还查 .page-title —— 那个类已经改成 <h1> 元素了，
+  // 保留它只会是一段永不命中的死选择器。
   function readPageTitle() {
     const el = document.querySelector(
-      '.page-title, .user-header-name, .page-container h1, .region-content h1',
+      '.page-container h1, .region-content h1, .user-header-name',
     );
     if (el) {
       const t = el.textContent.trim();
@@ -154,45 +140,21 @@
 
     root.innerHTML = `
       <div class="license-block">
-        <div class="collapsible-block">
-          <div class="collapsible-block-folded">
-            <a class="collapsible-block-link" href="javascript:;">‡ 引用/授权</a>
-          </div>
-          <div class="collapsible-block-unfolded" style="display:none;">
-            <div class="collapsible-block-unfolded-link">
-              <a class="collapsible-block-link" href="javascript:;">‡ 收起</a>
-            </div>
-            <div class="collapsible-block-content">
-              <div class="license-item">
-                <div class="license-row">
-                  <span class="license-value">“${window.fw.esc(pageTitle)}”，来自Face's World维基。原文链接：<a class="license-link" href="${pageUrl}">${pageUrl}</a>。遵循 <a class="license-link" href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank" rel="noopener">CC BY-SA 4.0</a> 协议。</span>
-                </div>
+        <details class="collapsible-block">
+          <summary>‡ 引用/授权</summary>
+          <div class="license-items">
+            <div class="license-item">
+              <div class="license-row">
+                <span class="license-value">“${window.fw.esc(pageTitle)}”，来自Face's World维基。原文链接：<a class="license-link" href="${pageUrl}">${pageUrl}</a>。遵循 <a class="license-link" href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank" rel="noopener">CC BY-SA 4.0</a> 协议。</span>
               </div>
             </div>
           </div>
-        </div>
+        </details>
       </div>
     `;
 
-    // 绑定折叠块（HTML 是动态注入的，需重新绑定）
-    const block = root.querySelector('.collapsible-block');
-    if (!block) return;
-    const foldedLink = block.querySelector('.collapsible-block-folded a');
-    const unfoldedLink = block.querySelector('.collapsible-block-unfolded-link a');
-    const foldedDiv = block.querySelector('.collapsible-block-folded');
-    const unfoldedDiv = block.querySelector('.collapsible-block-unfolded');
-    if (!foldedLink || !unfoldedLink) return;
-
-    foldedLink.addEventListener('click', function (e) {
-      e.preventDefault();
-      foldedDiv.style.display = 'none';
-      unfoldedDiv.style.display = 'block';
-    });
-    unfoldedLink.addEventListener('click', function (e) {
-      e.preventDefault();
-      unfoldedDiv.style.display = 'none';
-      foldedDiv.style.display = 'block';
-    });
+    // 不再需要绑展开/收起：<details> 由浏览器处理。
+    // 原来这里有 18 行手写显隐切换，现在整段消失。
   }
 
   // 渲染时机。
@@ -254,7 +216,11 @@
     .then((data) => {
       if (!data || !data.items || !data.items.length) return;
 
-      const contentBox = root.querySelector('.collapsible-block-content');
+      // 素材卡片插到 .license-items 里（与"引用/授权"那段并列）。
+      //
+      // 原来查的是 .collapsible-block-content —— 那个类随折叠块改成
+      // <details> 之后已经不存在了。用一个明确的容器类，比依赖结构更稳。
+      const contentBox = root.querySelector('.license-items');
       if (!contentBox) return;
 
       let html = '';

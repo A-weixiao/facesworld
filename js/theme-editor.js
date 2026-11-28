@@ -28,7 +28,7 @@
 
       if (!r.ok || !data || typeof data.content !== 'string') {
         contentEl.innerHTML =
-          '<div class="h3-title">加载失败</div><p>' +
+          '<h2>加载失败</h2><p>' +
           fw.esc((data && data.error) || '未知错误') +
           '</p>';
         return;
@@ -41,13 +41,13 @@
       }
     } catch (e) {
       contentEl.innerHTML =
-        '<div class="h3-title">加载失败</div><p>' + fw.esc(e.message || String(e)) + '</p>';
+        '<h2>加载失败</h2><p>' + fw.esc(e.message || String(e)) + '</p>';
     }
   })();
 
   function renderReadOnly(content) {
     contentEl.innerHTML =
-      '<div class="h3-title">' +
+      '<h2>' +
       fw.esc(themeId) +
       '.css</div>' +
       '<pre class="theme-source-pre"></pre>';
@@ -56,7 +56,7 @@
 
   function renderEditor(initialContent) {
     contentEl.innerHTML = `
-      <div class="page-title">编辑板式 · ${fw.esc(themeId)}.css</div>
+      <h1>编辑板式 · ${fw.esc(themeId)}.css</h1>
       <div class="theme-editor">
         <div class="theme-editor-header">
           <span class="theme-editor-status" id="teStatus">已加载</span>

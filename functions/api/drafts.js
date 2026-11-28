@@ -25,7 +25,7 @@ function escHtml(s) {
 
 // 把标题中的 =) =( =| =∫ 转为内联表情 HTML
 //
-// 仅用于 <page-title> 内部。<title> 标签内不能放 HTML，因此 <title>
+// 仅用于 <h1> 内部。<title> 标签内不能放 HTML，因此 <title>
 // 使用纯文本转义后的标题。
 function renderFaceInTitle(escapedTitle) {
   return escapedTitle.replace(/=(\)|\(|\||∫)/g, function (m, sym) {
@@ -103,7 +103,7 @@ function buildThemePreviewHtml(themeId, meta) {
     <header class="site-header"></header>
     <main class="page-container">
       <div class="region-content" id="themeContent">
-        <div class="page-title">${titleEsc}</div>
+        <h1>${titleEsc}</h1>
         <p>正在加载…</p>
       </div>
       <div id="fw-license-root"></div>
@@ -206,19 +206,12 @@ function buildThemeShowcaseHtml(themeId, meta) {
     '',
     '            <div class="wiki-tab-pane" data-tab="tab-collapse-image">',
     '',
-    '              <div class="collapsible-block">',
-    '                <div class="collapsible-block-folded">',
-    '                  <a class="collapsible-block-link" href="javascript:;">点击展开查看内容</a>',
+    '              <details class="collapsible-block">',
+    '                <summary>点击展开查看内容</summary>',
+    '                <div class="collapsible-content">',
+    '                  <p>折叠块的内容。</p>',
     '                </div>',
-    '                <div class="collapsible-block-unfolded" style="display:none;">',
-    '                  <div class="collapsible-block-unfolded-link">',
-    '                    <a class="collapsible-block-link" href="javascript:;">收起</a>',
-    '                  </div>',
-    '                  <div class="collapsible-block-content">',
-    '                    <p>折叠块的内容。</p>',
-    '                  </div>',
-    '                </div>',
-    '              </div>',
+    '              </details>',
     '',
     '              <hr class="hr-divider">',
     '',
@@ -319,7 +312,7 @@ ${themeLink}  <!-- STYLE_START -->
 
     <main class="page-container">
       <div class="region-content">
-        <div class="page-title">${renderFaceInTitle(titleEsc)}</div>
+        <h1>${renderFaceInTitle(titleEsc)}</h1>
         <!-- EDIT_START -->
 
         <!-- EDIT_END -->

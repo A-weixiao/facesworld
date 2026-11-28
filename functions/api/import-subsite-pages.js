@@ -10,7 +10,7 @@
 //   dryRun = false 实际写入
 //
 // 元数据处理：
-//   title   依次尝试 <title>、<div class="page-title">，最终回退为文件名
+//   title   依次尝试 <title>、<h1>、<div class="page-title">，最终回退为文件名
 //   date    取该文件最后一次 commit 的时间，换算为北京时间；无 commit 时
 //           回退为当前时间
 //   author  统一记为调用者（站长本人）。若历史页面的作者并非站长，导入
@@ -40,7 +40,11 @@ function extractTitle(html, fallback) {
     t = t.replace(/\s*[·|]\s*Face['’]s World.*$/i, '').trim();
     if (t) return t;
   }
-  const m2 = html.match(/<div class="page-title"[^>]*>([^<]+)<\/div>/i);
+  // 先认新的 <h1>，再认旧的 <div class="page-title"> —— 导入的是历史页面，
+  // 那些页面可能还是旧结构，两种都要能取到标题。
+  const m2 =
+    html.match(/<h1[^>]*>([^<]*)<\/h1>/i) ||
+    html.match(/<div class="page-title"[^>]*>([^<]+)<\/div>/i);
   if (m2) return m2[1].trim();
   return fallback;
 }

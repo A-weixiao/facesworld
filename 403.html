@@ -28,7 +28,9 @@
       user-select: none;
     }
 
-    .sorry-title {
+    /* 错误页的语义标题。用 h1 是为了屏幕阅读器能读出"这页讲什么"，
+     视觉样式与原来的 .sorry-title 一致。 */
+  .sorry-content h1 {
       font-size: 1.6rem;
       color: var(--text-primary);
       letter-spacing: 6px;
@@ -108,7 +110,7 @@
     @media (max-width: 768px) {
       .sorry-content { padding: 30px 12px 10px; }
       .sorry-code { font-size: 4rem; letter-spacing: 8px; }
-      .sorry-title { font-size: 1.2rem; letter-spacing: 3px; }
+      .sorry-content h1 { font-size: 1.2rem; letter-spacing: 3px; }
       .sorry-face { font-size: 1.5rem; }
     }
   </style>
@@ -132,7 +134,7 @@
       <div class="region-content">
         <div class="sorry-content">
           <div class="sorry-code">403</div>
-          <div class="sorry-title">无权访问</div>
+          <h1>无权访问</h1>
           <div class="sorry-desc">
             <p>你需要拥有管理员或站长的权限才能进入这里。</p>
             <p>如果你是本站职员，请确认你已登录正确的账号。</p>

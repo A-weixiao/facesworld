@@ -823,7 +823,16 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
 }
 
 /* 页面标题 —— 每页顶部的主标题，比章节标题稍大 */
-.page-title {
+/* 页面标题 —— 每页顶部的主标题，比章节标题稍大
+ *
+ * 用元素选择器而不是 .page-title：
+ *   · 每个页面只有一个主标题，它就该是 <h1>
+ *   · 屏幕阅读器靠 h1 判断"这页讲什么"，靠 h2 跳章节
+ *   · 原来写成 <div class="page-title">，语义上是"一个没名字的块"
+ *
+ * 注意：站点的 .region-content 里可能还有别的 h1，这里用子选择器
+ * 限定在 .page-container 的直接层级，避免误伤正文里的标题。 */
+.page-container > .region-content > h1 {
   font-size: clamp(1.55rem, 1.2vw + 1rem, 1.8rem);
   font-weight: bold;
   color: var(--text-primary);
@@ -833,8 +842,12 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   border-bottom: 2px solid var(--border-main);
 }
 
-/* 章节标题 —— 页面内部的章节头 */
-.h3-title {
+/* 章节标题 —— 页面内部的章节头
+ *
+ * 对应 <h2>。原来是 <div class="h3-title">：类名叫 h3 但页面里的 h1
+ * 是 page-title、h3 从未真正用过，命名与实际层级脱节。
+ * 现在直接用 h2，层级 = h1 页面标题 → h2 章节 → h3 子节。 */
+.region-content h2 {
   font-size: 1.5rem;
   font-weight: bold;
   color: var(--text-primary);
@@ -844,7 +857,7 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   border-bottom: 1px solid var(--border-dashed);
   padding-bottom: 6px;
 }
-.h3-title:first-of-type { margin-top: 0; }
+.region-content h2:first-of-type { margin-top: 0; }
 
 .sub-head {
   font-size: 1.2rem;
@@ -1067,17 +1080,68 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
 .wiki-tab-pane { display: none; }
 .wiki-tab-pane.active { display: block; }
 
-/* --- 5.2 折叠块 --- */
+/* --- 5.2 折叠块 ---
+ *
+ * 用原生 <details> / <summary>，不再是 div + JS。
+ *
+ * 原来是 8 个 div（folded / unfolded / unfolded-link / content …）配一段
+ * 手写的显隐切换 JS。浏览器本来就懂 <details>：点 summary 展开、再点收起，
+ * 键盘可操作、屏幕阅读器会报"已展开/已折叠"，全部免费。
+ *
+ * 写法学起来也比原来简单：
+ *   <details class="collapsible-block">
+ *     <summary>点击展开</summary>
+ *     <div>内容</div>
+ *   </details>
+ *
+ * 展开时的箭头/加减号交给 CSS 的 ::marker 与 [open] 属性。 */
 
-.collapsible-block { margin: 12px 0; }
-.collapsible-block-link {
+.collapsible-block {
+  margin: 12px 0;
+}
+
+/* summary 是原生可点的标题行 */
+.collapsible-block > summary {
   color: var(--text-link);
   cursor: pointer;
-  text-decoration: none;
   font-weight: bold;
+  /* 干掉浏览器默认的三角标记，改用自定义 +/- */
+  list-style: none;
 }
-.collapsible-block-link:hover { color: var(--text-link-hover); }
-.collapsible-block-content {
+/* Safari / 旧 WebKit 需要这条才去掉三角 */
+.collapsible-block > summary::-webkit-details-marker {
+  display: none;
+}
+.collapsible-block > summary:hover {
+  color: var(--text-link-hover);
+}
+
+/* +/- 前缀：未展开是 +，展开后是 − */
+.collapsible-block > summary::before {
+  content: '+';
+  display: inline-block;
+  width: 1em;
+  margin-right: 6px;
+  font-weight: bold;
+  line-height: 1;
+  text-align: center;
+}
+.collapsible-block[open] > summary::before {
+  content: '−';
+}
+
+/* 展开后的内容区。
+ *
+ * 结构约定：summary 之后紧跟**一个**包裹元素（通常是 <div>），
+ * 内容都放在它里面。这样只需要给这一个元素加卡片外观，
+ * 不会出现"每个 <p> 各带一个边框"的碎片化观感。
+ *
+ * 为什么不直接给 *:not(summary) 加边框：FAQ 里一个折叠块往往有
+ * 3–5 个 <p>/<ul>，逐个加边框会变成一排小卡片。
+ *
+ * 为什么不依赖 ::details-content：它到 2024 年才被 Chrome 支持，
+ * 而站点要照顾 Safari 与旧 Edge。 */
+.collapsible-block > *:not(summary) {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 4px;
@@ -1086,18 +1150,10 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   color: var(--text-secondary);
 }
 
-/* +/- 前缀 */
-.collapsible-block-folded .collapsible-block-link::before,
-.collapsible-block-unfolded-link .collapsible-block-link::before {
-  display: inline-block;
-  width: 1em;
-  margin-right: 6px;
-  font-weight: bold;
-  line-height: 1;
-  text-align: center;
+/* 展开时内容区与标题之间留一点呼吸 */
+.collapsible-block[open] > summary {
+  margin-bottom: 2px;
 }
-.collapsible-block-folded .collapsible-block-link::before { content: '+'; }
-.collapsible-block-unfolded-link .collapsible-block-link::before { content: '−'; }
 
 /* --- 5.3 图片块 --- */
 
@@ -4255,22 +4311,22 @@ html.theme-transitioning *::after {
    A. 素材授权声明折叠块（页面底部）
    —— 触发按钮无框无背景，仅显示 "‡ 授权"
    —— 展开内容为素材卡片列表，每张卡片带边框
-   用法见下方 HTML 模板；JS 逻辑复用 .collapsible-block
+   结构是原生 <details><summary>，样式上只需要覆盖通用折叠块的观感
    ============================================================ */
 
 .license-block {
   margin: 24px 0 8px;
 }
 
-/* 干掉通用折叠块可能残留的 +/- 伪元素和边框 */
-.license-block .collapsible-block-link::before,
-.license-block .collapsible-block-link::after {
+/* 干掉通用折叠块可能残留的 +/- 伪元素 */
+.license-block .collapsible-block > summary::before,
+.license-block .collapsible-block > summary::after {
   display: none;
   content: none;
 }
 
 /* 触发按钮：无框、无背景、灰字 */
-.license-block .collapsible-block-link {
+.license-block .collapsible-block > summary {
   display: inline-block;
   padding: 2px 0;
   border: none;
@@ -4282,22 +4338,23 @@ html.theme-transitioning *::after {
   cursor: pointer;
   transition: color 0.2s;
 }
-.license-block .collapsible-block-link:hover {
+.license-block .collapsible-block > summary:hover {
   color: var(--text-link-hover);
 }
 
-/* 折叠块容器本身也去掉可能的边框 */
-.license-block .collapsible-block,
-.license-block .collapsible-block-folded,
-.license-block .collapsible-block-unfolded {
+/* 折叠块容器本身去掉边框与背景 */
+.license-block .collapsible-block {
   border: none;
   background: none;
   padding: 0;
 }
 
-/* 展开后的内容区 */
-.license-block .collapsible-block-content {
+/* 展开后的内容区：不要通用折叠块那层卡片边框 */
+.license-block .collapsible-block > *:not(summary) {
   margin-top: 10px;
+  background: none;
+  border: none;
+  padding: 0;
 }
 
 /* 单个素材卡片 */
@@ -4340,13 +4397,17 @@ html.theme-transitioning *::after {
 
 /* 授权块内所有链接的兜底配色。
    上面的 .license-link 需要 HTML 显式带类；这里给整个区块内的 <a>
-   兜底，避免将来新增链接时漏加类、退回浏览器默认的蓝色。 */
-.license-block a:not(.collapsible-block-link) {
+   兜底，避免将来新增链接时漏加类、退回浏览器默认的蓝色。
+
+   原来写的是 a:not(.collapsible-block-link) —— 那个类是"展开/收起"链接
+   专用的，折叠块改成 <details><summary> 之后已经不存在，:not() 恒真，
+   直接去掉。 */
+.license-block a {
   color: var(--text-link);
   text-decoration: none;
   word-break: break-all;
 }
-.license-block a:not(.collapsible-block-link):hover {
+.license-block a:hover {
   color: var(--text-link-hover);
   text-decoration: underline;
 }

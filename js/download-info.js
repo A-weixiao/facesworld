@@ -6,7 +6,7 @@
   const container = document.getElementById('dlContent');
 
   if (!id) {
-    container.innerHTML = '<div class="page-title">错误</div><p>缺少资源 ID。</p>';
+    container.innerHTML = '<h1>错误</h1><p>缺少资源 ID。</p>';
     return;
   }
 
@@ -28,7 +28,7 @@
     })
     .catch((e) => {
       container.innerHTML =
-        '<div class="page-title">加载失败</div><p>' + fw.esc(e.message) + '</p>';
+        '<h1>加载失败</h1><p>' + fw.esc(e.message) + '</p>';
     });
 
   // 获取详情
@@ -40,7 +40,7 @@
     })
     .catch((e) => {
       container.innerHTML =
-        '<div class="page-title">加载失败</div><p>' + fw.esc(e.message) + '</p>';
+        '<h1>加载失败</h1><p>' + fw.esc(e.message) + '</p>';
     });
 
   function render(record) {

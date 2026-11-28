@@ -199,7 +199,7 @@
     <main class="page-container">
       <div class="region-content">
 
-        <div class="page-title">创作者教程</div>
+        <h1>创作者教程</h1>
         <p>
           本教程面向所有想要为 Face's World 维基写页面的创作者。
         </p>
@@ -258,7 +258,7 @@
           </div>
         </div>
 
-        <div class="h3-title">一、基础</div>
+        <h2>一、基础</h2>
 
         <p>这一节的内容你会在第一篇文章里全部用到。不需要任何 HTML 基础。</p>
 
@@ -297,21 +297,21 @@
         <p>正文里用两种标题：章节标题和子标题。</p>
 
         <div class="tut-demo">
-          <div class="h3-title" style="margin-top:0;">章节标题</div>
+          <h2 style="margin-top:0;">章节标题</h2>
           <div class="sub-head">子标题</div>
           <p>子标题下面的正文内容。</p>
         </div>
 
         <div class="tut-code-label">HTML 代码</div>
-        <pre class="tut-code">&lt;div class="h3-title"&gt;章节标题&lt;/div&gt;
+        <pre class="tut-code">&lt;h2&gt;章节标题&lt;/h2&gt;
 &lt;div class="sub-head"&gt;子标题&lt;/div&gt;
 &lt;p&gt;正文内容。&lt;/p&gt;</pre>
 
         <p><strong>使用规则：</strong></p>
         <ul>
-          <li><code>h3-title</code> 用于大章节（如"外观描述"、"行为模式"）</li>
+          <li><code>&lt;h2&gt;</code> 用于大章节（如"外观描述"、"行为模式"）</li>
           <li><code>sub-head</code> 用于章节下的子节</li>
-          <li>不要跳过层级，也不要连续用两个 <code>h3-title</code>——中间要有内容</li>
+          <li>不要跳过层级（页面标题是 <code>&lt;h1&gt;</code>，章节用 <code>&lt;h2&gt;</code>），也不要连续用两个 <code>&lt;h2&gt;</code>——中间要有内容</li>
         </ul>
 
         <div class="sub-head" id="sec-face">4. 内联表情</div>
@@ -377,7 +377,7 @@
         <div class="tut-code-label">HTML 代码</div>
         <pre class="tut-code">&lt;hr class="hr-divider"&gt;</pre>
 
-        <div class="h3-title">二、写作组件</div>
+        <h2>二、写作组件</h2>
 
         <p>这一节是写正式页面时的核心内容。每一类都对应维基上的一个"功能块"。建议按顺序学习。</p>
 
@@ -660,37 +660,34 @@
         <div class="sub-head" id="sec-collapse">13. 折叠块</div>
 
         <div class="tut-demo">
-          <div class="collapsible-block">
-            <div class="collapsible-block-folded">
-              <a class="collapsible-block-link" href="javascript:;">点击展开</a>
+          <details class="collapsible-block">
+            <summary>点击展开</summary>
+            <div class="collapsible-content">
+              <p>这里是被折叠的内容。</p>
             </div>
-            <div class="collapsible-block-unfolded" style="display:none;">
-              <div class="collapsible-block-unfolded-link">
-                <a class="collapsible-block-link" href="javascript:;">收起</a>
-              </div>
-              <div class="collapsible-block-content">
-                <p>这里是被折叠的内容。</p>
-              </div>
-            </div>
-          </div>
+          </details>
         </div>
 
         <div class="tut-code-label">HTML 代码</div>
-        <pre class="tut-code">&lt;div class="collapsible-block"&gt;
-  &lt;div class="collapsible-block-folded"&gt;
-    &lt;a class="collapsible-block-link" href="javascript:;"&gt;点击展开&lt;/a&gt;
+        <pre class="tut-code">&lt;details class="collapsible-block"&gt;
+  &lt;summary&gt;点击展开&lt;/summary&gt;
+  &lt;div class="collapsible-content"&gt;
+    &lt;p&gt;折叠内容&lt;/p&gt;
   &lt;/div&gt;
-  &lt;div class="collapsible-block-unfolded" style="display:none;"&gt;
-    &lt;div class="collapsible-block-unfolded-link"&gt;
-      &lt;a class="collapsible-block-link" href="javascript:;"&gt;收起&lt;/a&gt;
-    &lt;/div&gt;
-    &lt;div class="collapsible-block-content"&gt;
-      折叠内容
-    &lt;/div&gt;
-  &lt;/div&gt;
-&lt;/div&gt;</pre>
+&lt;/details&gt;</pre>
 
-        <div class="h3-title">三、进阶</div>
+        <div class="tut-tip">
+          <strong>为什么这么简单：</strong>用的是浏览器原生的
+          <code>&lt;details&gt;</code> / <code>&lt;summary&gt;</code>。
+          点标题就展开，再点就收起，键盘也能操作，不需要写任何 JS。
+          <br><br>
+          <strong>内容要包一层 <code>&lt;div class="collapsible-content"&gt;</code>：</strong>
+          外面那层浅色卡片是加在它身上的。如果你直接把好几个
+          <code>&lt;p&gt;</code> 铺在 <code>&lt;summary&gt;</code> 后面，
+          每个段落会各带一个边框，看起来是一排小卡片。
+        </div>
+
+        <h2>三、进阶</h2>
 
         <p>这一节的内容在写几篇页面之后会用到。</p>
 
@@ -909,7 +906,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           <strong>遇到问题？</strong>在任一页面的"讨论"里提问，或者 @站长。
         </p>
 
-        <div class="h3-title">四、高级</div>
+        <h2>四、高级</h2>
 
         <p>
           这一节讲 CSS——页面外观的样式语言。写几篇页面之后再学。不写 CSS 页面也能正常工作，只是所有元素都长得一样。想给页面加点个人风格，可以看这一节。
@@ -1153,21 +1150,14 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           <strong>调试技巧：</strong>不确定是不是 CSS 生效的问题，就在样式里临时加 <code>border: 3px solid red;</code>。红色边框出现 = 样式生效；出现但被其他属性影响 = 属性冲突；完全不出现 = 选择器没匹配到。
         </div>
 
-        <div class="collapsible-block">
-          <div class="collapsible-block-folded">
-            <a class="collapsible-block-link" href="javascript:;">学不会css?</a>
+        <details class="collapsible-block">
+          <summary>学不会css?</summary>
+          <div class="collapsible-content">
+            你可以找到拥有你想要效果的页面，点击底下的<strong>展示源代码</strong>，<s>偷走</s>借鉴别人的css
           </div>
-          <div class="collapsible-block-unfolded" style="display:none;">
-            <div class="collapsible-block-unfolded-link">
-              <a class="collapsible-block-link" href="javascript:;">很简单</a>
-            </div>
-            <div class="collapsible-block-content">
-              你可以找到拥有你想要效果的页面，点击底下的<strong>展示源代码</strong>，<s>偷走</s>借鉴别人的css
-            </div>
-          </div>
-        </div>
+        </details>
 
-        <div class="h3-title">五、自定义板式</div>
+        <h2>五、自定义板式</h2>
 
         <p>
           板式是<strong>整套视觉主题</strong>——颜色、字体、背景图。页面的 <code>&lt;html data-theme="xxx"&gt;</code> 决定用哪个板式。第 19 节的 CSS 只影响<strong>一个页面</strong>；板式是<strong>多个页面共用</strong>的样式，通过独立的 CSS 文件定义。
@@ -1300,7 +1290,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
 
           <tr>
             <td><code>--text-primary</code></td>
-            <td>标题、重点文字（如 <code>h3-title</code> / <code>strong</code>）</td>
+            <td>标题、重点文字（如 <code>&lt;h2&gt;</code> / <code>strong</code>）</td>
             <td><code>#d4d4d4</code></td>
             <td><code>#222222</code></td>
           </tr>
@@ -1351,7 +1341,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           </tr>
           <tr>
             <td><code>--border-dashed</code></td>
-            <td>虚线边框（<code>h3-title</code> 下划线、<code>hr-divider</code>）</td>
+            <td>虚线边框（<code>&lt;h2&gt;</code> 下划线、<code>hr-divider</code>）</td>
             <td><code>#444</code></td>
             <td><code>#959595</code></td>
           </tr>
