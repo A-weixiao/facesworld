@@ -301,128 +301,130 @@
     <header class="site-header"></header>
 
     <main class="page-container">
-      <h1>沙盒站</h1>
+      <div class="region-content">
+        <h1>沙盒站</h1>
 
-      <p class="sb-home-hero">
-        这里是创作的地方。先看 <a href="/tutorial">创作者教程</a>，再新建草稿。
-      </p>
+        <p class="sb-home-hero">
+          这里是创作的地方。先看 <a href="/tutorial">创作者教程</a>，再新建草稿。
+        </p>
 
-      <div class="sb-home-login-hint" id="sbHomeLoginHint" hidden>
-        请先<button type="button" id="sbHomeLoginBtn">登录</button>，才能创建草稿。
+        <div class="sb-home-login-hint" id="sbHomeLoginHint" hidden>
+          请先<button type="button" id="sbHomeLoginBtn">登录</button>，才能创建草稿。
+        </div>
+
+        <section class="sb-home-section" id="sbHomeNewSection" hidden>
+          <div class="sb-home-section-head">新建页面</div>
+          <div id="sbForm" class="sb-form">
+
+            <div class="sb-form-row">
+              <label>类型</label>
+              <div class="sb-input-wrap sb-type-toggle">
+                <label class="sb-radio"><input type="radio" name="sbType" value="page" checked> 页面</label>
+                <label class="sb-radio"><input type="radio" name="sbType" value="theme"> 板式</label>
+              </div>
+            </div>
+
+            <div class="sb-form-row">
+              <label for="sbFileName">文件名</label>
+              <div class="sb-input-wrap">
+                <input type="text" id="sbFileName" autocomplete="off" spellcheck="false">
+                <div class="sb-field-error" id="sbFileNameError" hidden></div>
+              </div>
+            </div>
+
+            <div id="sbPageFields">
+              <div class="sb-form-row">
+                <label for="sbTitle">标题</label>
+                <div class="sb-input-wrap">
+                  <input type="text" id="sbTitle" autocomplete="off">
+                </div>
+              </div>
+              <div class="sb-form-row">
+                <label for="sbTags">标签</label>
+                <div class="sb-input-wrap">
+                  <input type="text" id="sbTags" autocomplete="off">
+                </div>
+              </div>
+              <div class="sb-form-row">
+                <label for="sbTheme">板式</label>
+                <div class="sb-input-wrap">
+                  <select id="sbTheme" class="sb-select">
+                    <option value="">默认板式</option>
+                  </select>
+                  <div class="sb-field-hint">选好之后无法从编辑器里修改，需谨慎选择。</div>
+                </div>
+              </div>
+              <div class="sb-form-row" id="sbTargetRow" hidden>
+                <label for="sbTarget">目标站</label>
+                <div class="sb-input-wrap">
+                  <select id="sbTarget" class="sb-select">
+                    <option value="main">主站（根目录）</option>
+                    <option value="sandbox">沙盒站</option>
+                    <option value="download">下载站</option>
+                    <option value="admin">职员站</option>
+                    <option value="other">其他</option>
+                  </select>
+                  <div class="sb-field-hint">仅站长可指定。选好之后无法修改。</div>
+                </div>
+              </div>
+            </div>
+
+            <div id="sbThemeFields" hidden>
+              <div class="sb-form-row">
+                <label for="sbThemeImage">展示图片</label>
+                <div class="sb-input-wrap">
+                  <input type="text" id="sbThemeImage" autocomplete="off" spellcheck="false">
+                  <div class="sb-field-hint">只填文件名，不用写 /local--files/</div>
+                </div>
+              </div>
+              <div class="sb-form-row">
+                <label for="sbThemeCategory">板式分类</label>
+                <div class="sb-input-wrap">
+                  <input type="text" id="sbThemeCategory" autocomplete="off">
+                </div>
+              </div>
+              <div class="sb-form-row">
+                <label for="sbThemeDesc">板式描述</label>
+                <div class="sb-input-wrap">
+                  <input type="text" id="sbThemeDesc" autocomplete="off">
+                </div>
+              </div>
+              <div class="sb-form-row">
+                <label for="sbThemeTitle">板式主标题</label>
+                <div class="sb-input-wrap">
+                  <input type="text" id="sbThemeTitle" autocomplete="off">
+                </div>
+              </div>
+              <div class="sb-form-row">
+                <label for="sbThemeSubtitle">版式副标题</label>
+                <div class="sb-input-wrap">
+                  <input type="text" id="sbThemeSubtitle" autocomplete="off">
+                </div>
+              </div>
+            </div>
+
+            <div class="sb-form-actions">
+              <button type="button" id="sbCancel" class="sb-btn">清空</button>
+              <button type="button" id="sbSubmit" class="sb-btn primary">创建</button>
+            </div>
+            <div id="sbResult" class="sb-result" hidden></div>
+          </div>
+        </section>
+
+        <section class="sb-home-section" id="sbHomeMine" hidden>
+          <div class="sb-home-section-head">我的</div>
+          <div class="sb-home-stats" id="sbHomeStats">正在加载…</div>
+          <div class="sb-home-actions">
+            <a href="/search" class="sb-home-action">草稿列表</a>
+          </div>
+        </section>
+
+        <section class="sb-home-section" id="sbHomeRecentSection" hidden>
+          <div class="sb-home-section-head">最近更新</div>
+          <div class="sb-home-recent" id="sbHomeRecent">正在加载…</div>
+        </section>
+          <div id="fw-license-root"></div>
       </div>
-
-      <section class="sb-home-section" id="sbHomeNewSection" hidden>
-        <div class="sb-home-section-head">新建页面</div>
-        <div id="sbForm" class="sb-form">
-
-          <div class="sb-form-row">
-            <label>类型</label>
-            <div class="sb-input-wrap sb-type-toggle">
-              <label class="sb-radio"><input type="radio" name="sbType" value="page" checked> 页面</label>
-              <label class="sb-radio"><input type="radio" name="sbType" value="theme"> 板式</label>
-            </div>
-          </div>
-
-          <div class="sb-form-row">
-            <label for="sbFileName">文件名</label>
-            <div class="sb-input-wrap">
-              <input type="text" id="sbFileName" autocomplete="off" spellcheck="false">
-              <div class="sb-field-error" id="sbFileNameError" hidden></div>
-            </div>
-          </div>
-
-          <div id="sbPageFields">
-            <div class="sb-form-row">
-              <label for="sbTitle">标题</label>
-              <div class="sb-input-wrap">
-                <input type="text" id="sbTitle" autocomplete="off">
-              </div>
-            </div>
-            <div class="sb-form-row">
-              <label for="sbTags">标签</label>
-              <div class="sb-input-wrap">
-                <input type="text" id="sbTags" autocomplete="off">
-              </div>
-            </div>
-            <div class="sb-form-row">
-              <label for="sbTheme">板式</label>
-              <div class="sb-input-wrap">
-                <select id="sbTheme" class="sb-select">
-                  <option value="">默认板式</option>
-                </select>
-                <div class="sb-field-hint">选好之后无法从编辑器里修改，需谨慎选择。</div>
-              </div>
-            </div>
-            <div class="sb-form-row" id="sbTargetRow" hidden>
-              <label for="sbTarget">目标站</label>
-              <div class="sb-input-wrap">
-                <select id="sbTarget" class="sb-select">
-                  <option value="main">主站（根目录）</option>
-                  <option value="sandbox">沙盒站</option>
-                  <option value="download">下载站</option>
-                  <option value="admin">职员站</option>
-                  <option value="other">其他</option>
-                </select>
-                <div class="sb-field-hint">仅站长可指定。选好之后无法修改。</div>
-              </div>
-            </div>
-          </div>
-
-          <div id="sbThemeFields" hidden>
-            <div class="sb-form-row">
-              <label for="sbThemeImage">展示图片</label>
-              <div class="sb-input-wrap">
-                <input type="text" id="sbThemeImage" autocomplete="off" spellcheck="false">
-                <div class="sb-field-hint">只填文件名，不用写 /local--files/</div>
-              </div>
-            </div>
-            <div class="sb-form-row">
-              <label for="sbThemeCategory">板式分类</label>
-              <div class="sb-input-wrap">
-                <input type="text" id="sbThemeCategory" autocomplete="off">
-              </div>
-            </div>
-            <div class="sb-form-row">
-              <label for="sbThemeDesc">板式描述</label>
-              <div class="sb-input-wrap">
-                <input type="text" id="sbThemeDesc" autocomplete="off">
-              </div>
-            </div>
-            <div class="sb-form-row">
-              <label for="sbThemeTitle">板式主标题</label>
-              <div class="sb-input-wrap">
-                <input type="text" id="sbThemeTitle" autocomplete="off">
-              </div>
-            </div>
-            <div class="sb-form-row">
-              <label for="sbThemeSubtitle">版式副标题</label>
-              <div class="sb-input-wrap">
-                <input type="text" id="sbThemeSubtitle" autocomplete="off">
-              </div>
-            </div>
-          </div>
-
-          <div class="sb-form-actions">
-            <button type="button" id="sbCancel" class="sb-btn">清空</button>
-            <button type="button" id="sbSubmit" class="sb-btn primary">创建</button>
-          </div>
-          <div id="sbResult" class="sb-result" hidden></div>
-        </div>
-      </section>
-
-      <section class="sb-home-section" id="sbHomeMine" hidden>
-        <div class="sb-home-section-head">我的</div>
-        <div class="sb-home-stats" id="sbHomeStats">正在加载…</div>
-        <div class="sb-home-actions">
-          <a href="/search" class="sb-home-action">草稿列表</a>
-        </div>
-      </section>
-
-      <section class="sb-home-section" id="sbHomeRecentSection" hidden>
-        <div class="sb-home-section-head">最近更新</div>
-        <div class="sb-home-recent" id="sbHomeRecent">正在加载…</div>
-      </section>
-        <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>

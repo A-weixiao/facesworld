@@ -134,22 +134,24 @@
     <header class="site-header"></header>
 
     <main class="page-container">
-      <h1>🔍 页面搜索</h1>
-      <div class="search-boxes">
-        <div class="search-row">
-          <span class="label">关键词</span>
-          <div class="input-wrapper-keyword"><input type="text" id="keywordInput" placeholder="输入页面标题关键词" autocomplete="off"><button class="clear-btn" id="clearKeyword">✕</button></div>
+      <div class="region-content">
+        <h1>🔍 页面搜索</h1>
+        <div class="search-boxes">
+          <div class="search-row">
+            <span class="label">关键词</span>
+            <div class="input-wrapper-keyword"><input type="text" id="keywordInput" placeholder="输入页面标题关键词" autocomplete="off"><button class="clear-btn" id="clearKeyword">✕</button></div>
+          </div>
+          <div class="search-row">
+            <span class="label">标签</span>
+            <div class="input-wrapper-tag"><input type="text" id="tagInput" placeholder="用逗号分隔多个标签，not:前缀排除" autocomplete="off"><button class="clear-btn" id="clearTag">✕</button></div>
+            <div class="sort-select-wrapper"><select id="sortSelect"><option value="title-asc" selected>标题：A-Z</option><option value="title-desc">标题：Z-A</option><option value="date-desc">时间：从新到旧</option><option value="date-asc">时间：从旧到新</option></select></div>
+            <div class="search-actions"><button id="resetBtn">重置</button><button id="searchBtn">搜索</button></div>
+          </div>
         </div>
-        <div class="search-row">
-          <span class="label">标签</span>
-          <div class="input-wrapper-tag"><input type="text" id="tagInput" placeholder="用逗号分隔多个标签，not:前缀排除" autocomplete="off"><button class="clear-btn" id="clearTag">✕</button></div>
-          <div class="sort-select-wrapper"><select id="sortSelect"><option value="title-asc" selected>标题：A-Z</option><option value="title-desc">标题：Z-A</option><option value="date-desc">时间：从新到旧</option><option value="date-asc">时间：从旧到新</option></select></div>
-          <div class="search-actions"><button id="resetBtn">重置</button><button id="searchBtn">搜索</button></div>
-        </div>
-      </div>
-      <div class="stats" id="stats">正在加载...</div>
-      <div id="results"></div>
+        <div class="stats" id="stats">正在加载...</div>
+        <div id="results"></div>
         <div id="fw-license-root"></div>
+      </div>
     </main>
     <footer class="site-footer"></footer>
   </div>

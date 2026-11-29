@@ -332,77 +332,79 @@
     </nav>
 
     <main class="page-container">
-      <div class="page active" id="page-explore">
-        <div class="home-welcome">
-          <h2>欢迎来到 Face's World</h2>
-          <p>你好，我们非常欢迎你的到来，快来和我们玩吧！！！=）</p>
-          <p>虽然再也回不去了……</p>
-          <div class="home-stats" id="homeStats" hidden></div>
-        </div>
+      <div class="region-content">
+        <div class="page active" id="page-explore">
+          <div class="home-welcome">
+            <h2>欢迎来到 Face's World</h2>
+            <p>你好，我们非常欢迎你的到来，快来和我们玩吧！！！=）</p>
+            <p>虽然再也回不去了……</p>
+            <div class="home-stats" id="homeStats" hidden></div>
+          </div>
 
-        <div class="home-section">
-          <div class="section-head">公告</div>
-          <div class="notice-box">
-            <ul class="notice-list">
-              <li class="notice-item">本站正式成立！！！ — <strong>A_weixiao</strong></li>
-            </ul>
+          <div class="home-section">
+            <div class="section-head">公告</div>
+            <div class="notice-box">
+              <ul class="notice-list">
+                <li class="notice-item">本站正式成立！！！ — <strong>A_weixiao</strong></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="home-section">
+            <div class="section-head">新增</div>
+            <div class="sub-grid">
+              <div class="sub-category"><div class="sub-title">区域</div><ul id="new-region-list"></ul></div>
+              <div class="sub-category"><div class="sub-title">生物</div><ul id="new-entity-list"></ul></div>
+              <div class="sub-category"><div class="sub-title">物品</div><ul id="new-object-list"></ul></div>
+              <div class="sub-category"><div class="sub-title">故事</div><ul id="new-story-list"></ul></div>
+            </div>
+          </div>
+
+          <div class="home-section">
+            <div class="section-head">精品</div>
+            <div class="sub-grid">
+              <div class="sub-category"><div class="sub-title">区域</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
+              <div class="sub-category"><div class="sub-title">区域</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
+              <div class="sub-category"><div class="sub-title">生物</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
+              <div class="sub-category"><div class="sub-title">故事</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
+            </div>
           </div>
         </div>
 
-        <div class="home-section">
-          <div class="section-head">新增</div>
-          <div class="sub-grid">
-            <div class="sub-category"><div class="sub-title">区域</div><ul id="new-region-list"></ul></div>
-            <div class="sub-category"><div class="sub-title">生物</div><ul id="new-entity-list"></ul></div>
-            <div class="sub-category"><div class="sub-title">物品</div><ul id="new-object-list"></ul></div>
-            <div class="sub-category"><div class="sub-title">故事</div><ul id="new-story-list"></ul></div>
+        <div class="page" id="page-world">
+          <div class="full-width-card-list">
+            <a href="/regions" class="card-item">脸的世界</a>
+            <a href="/home" class="card-item">家</a>
+            <a href="#" class="card-item" id="randomCard">
+              <span class="layer layer1" id="randomCard1"></span>
+              <span class="layer layer2" id="randomCard2"></span>
+            </a>
           </div>
         </div>
 
-        <div class="home-section">
-          <div class="section-head">精品</div>
-          <div class="sub-grid">
-            <div class="sub-category"><div class="sub-title">区域</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
-            <div class="sub-category"><div class="sub-title">区域</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
-            <div class="sub-category"><div class="sub-title">生物</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
-            <div class="sub-category"><div class="sub-title">故事</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
+        <div class="page" id="page-things">
+          <div class="full-width-card-list">
+            <a href="/entities" class="card-item">生物</a>
+            <a href="/objects" class="card-item">物品</a>
           </div>
         </div>
-      </div>
 
-      <div class="page" id="page-world">
-        <div class="full-width-card-list">
-          <a href="/regions" class="card-item">脸的世界</a>
-          <a href="/home" class="card-item">家</a>
-          <a href="#" class="card-item" id="randomCard">
-            <span class="layer layer1" id="randomCard1"></span>
-            <span class="layer layer2" id="randomCard2"></span>
-          </a>
+        <div class="page" id="page-story">
+          <div class="full-width-card-list">
+            <a href="/legends" class="card-item">传说</a>
+            <a href="/documents" class="card-item">文档</a>
+            <a href="/timeline" class="card-item">时间线</a>
+          </div>
         </div>
-      </div>
 
-      <div class="page" id="page-things">
-        <div class="full-width-card-list">
-          <a href="/entities" class="card-item">生物</a>
-          <a href="/objects" class="card-item">物品</a>
+        <div class="page" id="page-archives">
+          <div class="full-width-card-list">
+            <a href="/old-hub" class="card-item">旧页面</a>
+            <a href="/trimmed-hub" class="card-item">保留页</a>
+          </div>
         </div>
+        <div id="fw-license-root"></div>
       </div>
-
-      <div class="page" id="page-story">
-        <div class="full-width-card-list">
-          <a href="/legends" class="card-item">传说</a>
-          <a href="/documents" class="card-item">文档</a>
-          <a href="/timeline" class="card-item">时间线</a>
-        </div>
-      </div>
-
-      <div class="page" id="page-archives">
-        <div class="full-width-card-list">
-          <a href="/old-hub" class="card-item">旧页面</a>
-          <a href="/trimmed-hub" class="card-item">保留页</a>
-        </div>
-      </div>
-      <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>

@@ -879,7 +879,8 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
  * 对应 <h2>。原来是 <div class="h3-title">：类名叫 h3 但页面里的 h1
  * 是 page-title、h3 从未真正用过，命名与实际层级脱节。
  * 现在直接用 h2，层级 = h1 页面标题 → h2 章节 → h3 子节。 */
-.region-content h2 {
+.region-content h2,
+.showcase-content h2 {
   font-size: 1.5rem;
   font-weight: bold;
   color: var(--text-primary);
@@ -889,7 +890,8 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   border-bottom: 1px solid var(--border-dashed);
   padding-bottom: 6px;
 }
-.region-content h2:first-of-type { margin-top: 0; }
+.region-content h2:first-of-type,
+.showcase-content h2:first-of-type { margin-top: 0; }
 
 .sub-head {
   font-size: 1.2rem;
@@ -996,9 +998,25 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
 }
 .simple-list li a:hover { color: var(--text-link-hover); }
 
-/* 页面内容通用排版 */
-.region-content { max-width: 100%; }
-.region-content p {
+/* 页面内容通用排版
+ *
+ * ⚠ 这里的 `:is(.region-content, .showcase-content)` 不是随手合并的：
+ *
+ *   绝大多数页面用 <div class="region-content"> 包正文。
+ *   但两个板式预览页（theme-faces-world / theme-moonlight）用的是
+ *   <div class="showcase-content"> —— 它们只被下面那组列表规则命中过，
+ *   p / h2 / a / code 的排版规则全部落空，正文于是用了浏览器默认样式
+ *   （字号偏大、行高偏松、链接是浏览器蓝、代码没有底色）。
+ *
+ *   只把列表写进 :is() 而漏掉其余，等于"半个页面有样式"。新增正文类页面
+ *   时若要换容器类名，必须同时加进这个列表 —— tests/unit/check-skeleton.mjs
+ *   会检查：任何承载正文的容器类，都必须出现在这条 :is() 里。
+ */
+.region-content,
+.showcase-content {
+  max-width: 100%;
+}
+:is(.region-content, .showcase-content) p {
   color: var(--text-secondary);
   font-size: 0.95rem;
   line-height: 1.8;
@@ -1022,24 +1040,24 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   color: var(--text-primary);
 }
 
-.region-content a {
+:is(.region-content, .showcase-content) a {
   color: var(--text-link);
   text-decoration: none;
 }
-.region-content a:hover { color: var(--text-link-hover); }
+:is(.region-content, .showcase-content) a:hover { color: var(--text-link-hover); }
 
-.region-content .notice-box {
+:is(.region-content, .showcase-content) .notice-box {
   background: var(--bg-card);
   border-left: 4px solid #f44336;
   border-radius: 0 4px 4px 0;
   padding: 14px 18px;
   margin: 16px 0;
 }
-.region-content .notice-box .text {
+:is(.region-content, .showcase-content) .notice-box .text {
   color: var(--text-secondary);
   font-size: 0.95rem;
 }
-.region-content .notice-box .text strong {
+:is(.region-content, .showcase-content) .notice-box .text strong {
   color: var(--text-primary);
 }
 
@@ -3842,7 +3860,8 @@ select.settings-select[hidden],
 
 .forum-content code,
 .msg-detail code,
-.region-content code {
+.region-content code,
+.showcase-content code {
   padding: 1px 6px;
   background: var(--bg-sidebar);
   border: 1px solid var(--border-light);

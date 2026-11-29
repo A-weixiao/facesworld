@@ -91,6 +91,9 @@
       background: transparent;
       border: 1px solid var(--border-light);
       border-radius: 2px;
+      /* 链接色必须显式写：这一页原本没有 .region-content 容器，
+         全站的 a 配色规则套不进来，链接一直是浏览器默认蓝。 */
+      color: var(--text-link);
       text-decoration: none;
       transition: border-color 0.4s ease, background 0.4s ease,
                   transform 0.4s ease, box-shadow 0.4s ease;
@@ -174,53 +177,55 @@
     <header class="site-header"></header>
 
     <main class="page-container">
-      <div class="earth-wrap">
+      <div class="region-content">
+        <div class="earth-wrap">
 
-        <h1>家</h1>
+          <h1>家</h1>
 
-        <p class="earth-line">
-          站在房间里的人，<br>
-          写不出这个房间的条目。
-        </p>
+          <p class="earth-line">
+            站在房间里的人，<br>
+            写不出这个房间的条目。
+          </p>
 
-        <p class="earth-line">
-          写条目需要距离。<br>
-          远到能看清墙的边界，远到能忍住不敲门。
-        </p>
+          <p class="earth-line">
+            写条目需要距离。<br>
+            远到能看清墙的边界，远到能忍住不敲门。
+          </p>
 
-        <p class="earth-line">
-          可家不给你这个距离。<br>
-          你生在它的地板缝里，长在它的灯光下，<br>
-          连沉默都带着它的口音。
-        </p>
+          <p class="earth-line">
+            可家不给你这个距离。<br>
+            你生在它的地板缝里，长在它的灯光下，<br>
+            连沉默都带着它的口音。
+          </p>
 
-        <p class="earth-line">
-          你试过给它分段：童年、出发、归来。<br>
-          可每一段都指向同一个未完成的句子。
-        </p>
+          <p class="earth-line">
+            你试过给它分段：童年、出发、归来。<br>
+            可每一段都指向同一个未完成的句子。
+          </p>
 
-        <p class="earth-line">
-          你试过给它配图：一张饭桌，几把椅子，<br>
-          其中一把空着——留给还没回来的人。
-        </p>
+          <p class="earth-line">
+            你试过给它配图：一张饭桌，几把椅子，<br>
+            其中一把空着——留给还没回来的人。
+          </p>
 
-        <p class="earth-line">
-          而所有这些家，都安放在同一个更大的家上——<br>
-          <em>你此刻正站在它上面。</em>
-        </p>
+          <p class="earth-line">
+            而所有这些家，都安放在同一个更大的家上——<br>
+            <em>你此刻正站在它上面。</em>
+          </p>
 
-        <a class="earth-link"
-          href="https://zh.wikipedia.org/wiki/地球"
-          target="_blank"
-          rel="noopener noreferrer">
-          <span class="earth-link-title">地球</span>
-          <span class="earth-link-sub">维基百科 ↗</span>
-        </a>
+          <a class="earth-link"
+            href="https://zh.wikipedia.org/wiki/地球"
+            target="_blank"
+            rel="noopener noreferrer">
+            <span class="earth-link-title">地球</span>
+            <span class="earth-link-sub">维基百科 ↗</span>
+          </a>
 
-        <p class="earth-sign">回来时，我们还在。</p>
+          <p class="earth-sign">回来时，我们还在。</p>
 
+        </div>
+        <div id="fw-license-root"></div>
       </div>
-      <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>
