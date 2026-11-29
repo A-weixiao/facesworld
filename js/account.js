@@ -412,13 +412,46 @@
     };
   })();
 
+  // 验证码倒计时的定时器句柄。
+  //
+  // 声明必须早于 closeAuth：closeAuth 要清掉它，而 closeAuth 在第 415 行
+  // 就定义了。函数声明会提升，`let` 不会 —— 依赖"运行时一定在声明之后
+  // 调用"太脆弱，干脆提到使用点之前。
+  let countdownTimer = null;
+
   function closeAuth() {
     authModal.hidden = true;
+    // 关掉时停掉验证码倒计时。
+    //
+    // 不停的话，关掉弹窗后 interval 还在跑：60 秒里一直占着一个定时器，
+    // 而且下次打开时 openAuth 会先清掉它 —— 但如果用户在倒计时中途关掉
+    // 再也没打开，这个 interval 就永远存活。属于慢性泄漏，一次页面生命
+    // 周期里最多漏一个，不值得为它加机制，顺手清掉即可。
+    if (countdownTimer) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
   }
 
   authCancel.addEventListener('click', closeAuth);
   authModal.addEventListener('click', function (e) {
     if (e.target === authModal) closeAuth();
+  });
+
+  // Esc 关闭弹窗。
+  //
+  // 挂在 document 上而不是 authModal 上：弹窗里的 focus 在 input 之间移动，
+  // 但事件冒泡到 document 才能保证任何位置的 Esc 都能关（含焦点在按钮上）。
+  //
+  // 只处理弹窗打开时的 Esc，且不 preventDefault 之外的动作 —— 页面上可能
+  // 还有别的组件监听 Esc（例如搜索框下拉），它们各自判断自己的状态。
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' && e.key !== 'Esc') return;
+    if (authModal.hidden) return;
+    // 输入法组合中按 Esc 是"取消输入"，不是"关弹窗"
+    if (e.isComposing) return;
+    e.preventDefault();
+    closeAuth();
   });
 
   function apiPost(path, body) {
@@ -433,8 +466,6 @@
       });
     });
   }
-
-  let countdownTimer = null;
 
   authSendCodeBtn.addEventListener('click', async function () {
     const email = authEmail.value.trim();
