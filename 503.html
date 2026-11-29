@@ -6,37 +6,210 @@
   <title>网站维护中 · Face's World维基</title>
   <meta name="description" content="Face's World维基 - 网站维护中">
   <script src="/js/theme-init.js"></script>
+  <script src="/js/color-luma.js"></script>
+  <script src="/js/custom-color-early.js"></script>
   <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/common.css">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <!-- STYLE_START -->
 
-  <!-- STYLE_END -->
+  <style>
+    .sorry-content {
+      text-align: center;
+      padding: 50px 20px 20px;
+    }
+    .sorry-code {
+      font-size: 6rem;
+      font-weight: bold;
+      letter-spacing: 12px;
+      color: var(--text-primary);
+      line-height: 1;
+      margin-bottom: 22px;
+      text-shadow: 0 0 40px rgba(200, 200, 200, 0.12);
+      user-select: none;
+    }
+
+    /* 错误页的语义标题。用 h1 是为了屏幕阅读器能读出"这页讲什么"，
+     视觉样式与原来的 .sorry-title 一致。 */
+  .sorry-content h1 {
+      font-size: 1.6rem;
+      color: var(--text-primary);
+      letter-spacing: 6px;
+      margin-bottom: 20px;
+      font-weight: normal;
+    }
+
+    .sorry-desc {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      line-height: 1.9;
+      max-width: 540px;
+      margin: 0 auto 28px;
+    }
+    .sorry-desc p { margin-bottom: 6px; }
+
+    .sorry-path {
+      display: inline-block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      padding: 3px 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-light);
+      margin-top: 14px;
+      max-width: 100%;
+      word-break: break-all;
+      line-height: 1.6;
+    }
+    .sorry-path:empty { display: none; }
+
+    /* 500 页额外显示一段可折叠的技术信息，方便回报问题 */
+    .sorry-detail {
+      max-width: 620px;
+      margin: 0 auto 24px;
+      text-align: left;
+    }
+    .sorry-detail summary {
+      cursor: pointer;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 6px 0;
+      user-select: none;
+    }
+    .sorry-detail summary:hover { color: var(--text-link); }
+    .sorry-detail pre {
+      margin-top: 10px;
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      word-break: break-all;
+      overflow: auto;
+      max-height: 240px;
+    }
+
+    .sorry-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 30px;
+    }
+
+    .sorry-btn {
+      display: inline-block;
+      padding: 10px 30px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-link);
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 0.92rem;
+      letter-spacing: 2px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .sorry-btn:hover {
+        background: var(--nav-hover-bg);
+        color: var(--text-link-hover);
+        border-color: var(--border-hover);
+        transform: translateY(-2px);
+      }
+    }
+    .sorry-btn.primary {
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+    }
+
+    .sorry-face {
+      font-family: serif;
+      font-size: 2rem;
+      color: var(--text-muted);
+      letter-spacing: 8px;
+      opacity: 0.45;
+      margin-top: 24px;
+      user-select: none;
+    }
+
+    @media (max-width: 768px) {
+      .sorry-content { padding: 30px 12px 10px; }
+      .sorry-code { font-size: 4rem; letter-spacing: 8px; }
+      .sorry-content h1 { font-size: 1.2rem; letter-spacing: 3px; }
+      .sorry-face { font-size: 1.5rem; }
+    }
+  </style>
 </head>
 <body>
 
   <aside class="left-sidebar" id="leftSidebar"></aside>
 
-  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
-  </button>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏"></button>
 
   <div class="wiki-wrapper">
     <header class="site-header"></header>
 
     <main class="page-container">
       <div class="region-content">
-        <h1>网站维护中</h1>
-        <!-- EDIT_START -->
+        <div class="sorry-content">
+          <div class="sorry-code">503</div>
+          <h1>网站维护中</h1>
+          <div class="sorry-desc">
+            <p>网站正在维护。</p>
+            <p>这可能需要几天时间。</p>
+            <div class="sorry-path" id="sorryPath"></div>
+          </div>
 
-        <!-- EDIT_END -->
+          <div class="sorry-face">=)</div>
+        </div>
       </div>
       <div id="fw-license-root"></div>
     </main>
     <footer class="site-footer"></footer>
   </div>
 
-  <script src="/js/boot.js" data-preset="page"></script>
+  <script src="/js/boot.js" data-preset="base"></script>
+  <script>
+    (function () {
+      var pathEl = document.getElementById('sorryPath');
+      var params = new URLSearchParams(location.search);
+      var fromPath = params.get('from');
+
+      if (pathEl) {
+        if (fromPath) {
+          pathEl.textContent = '尝试访问：' + decodeURIComponent(fromPath);
+        } else {
+          pathEl.textContent = location.host + location.pathname;
+        }
+      }
+
+      // 服务端可通过 ?error=<编码后的消息> 传入具体错误，便于回报。
+      // 不传也正常，技术信息区保持隐藏。
+      var msg = params.get('error');
+      if (msg) {
+        var box = document.getElementById('sorryDetail');
+        var pre = document.getElementById('sorryError');
+        if (box && pre) {
+          pre.textContent = decodeURIComponent(msg).slice(0, 2000);
+          box.hidden = false;
+        }
+      }
+
+      var retryBtn = document.getElementById('sorryRetry');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', function () {
+          location.reload();
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

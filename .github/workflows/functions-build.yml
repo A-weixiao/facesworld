@@ -1,0 +1,42 @@
+name: Functions Build
+
+# 存在的理由：Pages 构建失败时会保留上一个成功部署，站点看起来一切正常，
+# 只是所有新提交都不生效。这个失败模式没有面向用户的信号，只能在后台看日志。
+#
+# 2026-11-29 就撞上了一次：functions/api/downloads/enabled-css.js 里的
+# '../_lib/auth.js' 解析不到，之后四个提交全部没上线，排查花了四十多分钟。
+#
+# 这里在推送时跑一遍同样的 esbuild 打包，失败立刻标红。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'functions/**'
+      - 'tests/unit/check-function-imports.mjs'
+      - 'tests/unit/bundle-functions.mjs'
+  pull_request:
+    paths:
+      - 'functions/**'
+  workflow_dispatch:
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 检查相对 import 是否可解析
+        run: node tests/unit/check-function-imports.mjs
+
+      - name: 用 esbuild 逐个入口试打包（与 Pages 一致）
+        run: node tests/unit/bundle-functions.mjs

@@ -130,16 +130,50 @@ export function escapeHtml(s) {
 /**
  * 维护页 HTML。
  *
- * 几个刻意的选择：
+ * 优先用站点根目录的 503.html（如果有）：它和 500.html 同一套外壳，
+ * 视觉上与站点是一体的，比下面这段内联样式好看得多。
  *
- *   · 不用 JS。需要的只有"重新加载"，一个指向当前地址的 <a> 就够了。
- *     没有脚本就没有 CSP nonce 问题，也不会因为脚本报错而显示空白。
- *   · 深浅色用 prefers-color-scheme，不读站点的 data-theme ——
- *     主题是站点 JS 在 <html> 上设的，维护页没有那个 JS。
- *   · 色值取站点深色主题的近似值，视觉上还是同一个站。
- *   · 路径由服务端转义后写入：它是用户可控的，直接拼会是个 XSS。
+ * 但**必须保留**这段内联回退页，两个原因：
+ *
+ *   1. 503.html 引用了 /css/common.css 与 /js/boot.js。整改期间正在改的
+ *      恰恰可能是它们 —— 那时 503.html 会白屏或排版塌掉，而它偏偏是用户
+ *      最先看到的页面。内联版不依赖任何外部资源，怎么改都不会坏。
+ *   2. 静态文件读取失败（Pages 部署不完整、文件被删）时也要有东西可显示。
+ *
+ * 所以：能读到 503.html 就用，读不到或读出来是空壳就用内联版。
+ * 两条路都保证返回 503 状态码，不会因为选了哪一版而变成 200。
  */
 export function renderMaintenancePage(request) {
+  return renderInlinePage(request);
+}
+
+/**
+ * 从 Pages 静态资源里取 503.html。
+ *
+ * context.env.ASSETS 是 Pages 的静态资源绑定（wrangler 的 [assets] 或
+ * Pages 默认提供）。没有这个绑定时返回 null，调用方回退到内联页。
+ */
+async function tryStatic503(context) {
+  const { env, request } = context;
+  const assets = env && env.ASSETS;
+  if (!assets || typeof assets.fetch !== 'function') return null;
+
+  try {
+    const url = new URL('/503.html', new URL(request.url).origin);
+    const resp = await assets.fetch(new Request(url.toString(), { method: 'GET' }));
+    if (!resp || resp.status !== 200) return null;
+
+    const html = await resp.text();
+    // 空壳或明显的错误页就不要了，回退到内联版
+    if (!html || html.length < 200) return null;
+    return html;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** 内联维护页（无外部依赖，任何情况下都能显示）。 */
+function renderInlinePage(request) {
   const url = new URL(request.url);
   const where = url.pathname + url.search;
   const host = url.hostname;
@@ -292,11 +326,14 @@ function maintenanceHeaders(extra) {
 }
 
 /** 页面请求的 503。 */
-export function maintenanceResponse(request) {
-  return new Response(renderMaintenancePage(request), {
+export async function maintenanceResponse(context) {
+  const staticHtml = await tryStatic503(context);
+  const html = staticHtml || renderInlinePage(context.request);
+
+  return new Response(html, {
     status: 503,
     statusText: 'Service Unavailable',
-    headers: maintenanceHeaders(),
+    headers: maintenanceHeaders(staticHtml ? { 'X-FW-Maintenance-Page': 'static' } : null),
   });
 }
 
@@ -336,5 +373,5 @@ export function maintenanceGate(context, isApi) {
     return { bypassed: true };
   }
 
-  return { response: isApi ? maintenanceJson() : maintenanceResponse(request) };
+  return { response: isApi ? maintenanceJson() : maintenanceResponse(context) };
 }

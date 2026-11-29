@@ -99,7 +99,8 @@ export async function onRequest(context) {
   // 走 JSON 而不是 HTML：调用方都按 JSON 解析错误信息，给一段 HTML 过去
   // 只会显示"JSON 解析失败"，用户看不懂在维护。
   const gate = maintenanceGate(context, true);
-  if (gate && gate.response) return gate.response;
+  // API 走的是 maintenanceJson()，同步返回；await 一下对两者都成立
+  if (gate && gate.response) return await gate.response;
   if (gate && gate.bypassed) {
     const resp = await next();
     return withBypassCookie(resp, request, env);

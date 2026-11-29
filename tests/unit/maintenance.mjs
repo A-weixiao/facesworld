@@ -83,7 +83,7 @@ test('无法识别的值按常量处理，不是"任意非 off 即开"', functio
 
 test('页面响应是 503，且带 Retry-After 与 no-store', async function () {
   const ctx = makeContext('https://facesworld.gn0.cc/drafts/x.html');
-  const resp = maintenanceResponse(ctx.request);
+  const resp = await maintenanceResponse(ctx);
 
   assert.equal(resp.status, 503);
   assert.equal(resp.statusText, 'Service Unavailable');
@@ -93,6 +93,67 @@ test('页面响应是 503，且带 Retry-After 与 no-store', async function () 
   assert.match(resp.headers.get('X-Robots-Tag'), /noindex/);
   // 维护页不该被 CDN 缓存后继续显示
   assert.equal(resp.headers.get('Pragma'), 'no-cache');
+});
+
+test('有 ASSETS 时优先用站点的 503.html', async function () {
+  // 站点根目录有 503.html，和 500.html 同一套外壳，比内联版好看。
+  const STATIC = '<!DOCTYPE html><html><body>' + 'x'.repeat(300) + '站点维护</body></html>';
+  const ctx = makeContext('https://facesworld.gn0.cc/a', {
+    env: {
+      MAINTENANCE_MODE: 'on',
+      ASSETS: {
+        fetch: async function () {
+          return new Response(STATIC, { status: 200, headers: { 'Content-Type': 'text/html' } });
+        },
+      },
+    },
+  });
+
+  const resp = await maintenanceResponse(ctx);
+  assert.equal(resp.status, 503, '用了静态页也必须是 503，不能退化成 200');
+  assert.equal(await resp.text(), STATIC);
+  assert.equal(resp.headers.get('X-FW-Maintenance-Page'), 'static');
+});
+
+test('ASSETS 取不到时回退到内联页（不白屏）', async function () {
+  const cases = [
+    { name: '没有 ASSETS 绑定', env: { MAINTENANCE_MODE: 'on' } },
+    {
+      name: '静态文件 404',
+      env: {
+        MAINTENANCE_MODE: 'on',
+        ASSETS: { fetch: async function () { return new Response('nf', { status: 404 }); } },
+      },
+    },
+    {
+      name: '静态文件是空壳',
+      env: {
+        MAINTENANCE_MODE: 'on',
+        ASSETS: { fetch: async function () { return new Response('', { status: 200 }); } },
+      },
+    },
+    {
+      name: '读取抛异常',
+      env: {
+        MAINTENANCE_MODE: 'on',
+        ASSETS: {
+          fetch: async function () {
+            throw new Error('boom');
+          },
+        },
+      },
+    },
+  ];
+
+  for (const c of cases) {
+    const ctx = makeContext('https://facesworld.gn0.cc/a', { env: c.env });
+    const resp = await maintenanceResponse(ctx);
+    assert.equal(resp.status, 503, c.name + '：状态码不是 503');
+    const html = await resp.text();
+    assert.match(html, /503/, c.name + '：回退页里没有 503');
+    assert.match(html, /<style>/, c.name + '：回退页应当是内联样式');
+    assert.equal(resp.headers.get('X-FW-Maintenance-Page'), null, c.name + '：不该标成 static');
+  }
 });
 
 test('API 响应是 503 + JSON，而不是 HTML', async function () {
@@ -191,16 +252,19 @@ test('维护关：门闸不表态（调用方继续走正常逻辑）', function
   assert.equal(maintenanceGate(ctx, true), null);
 });
 
-test('维护开 + 无凭证：页面给 HTML 503，API 给 JSON 503', function () {
+test('维护开 + 无凭证：页面给 HTML 503，API 给 JSON 503', async function () {
   const pageCtx = makeContext('https://x.test/page.html', ON);
   const pageGate = maintenanceGate(pageCtx, false);
-  assert.equal(pageGate.response.status, 503);
-  assert.match(pageGate.response.headers.get('Content-Type'), /text\/html/);
+  // 页面分支要先试着读 503.html，所以 gate.response 是 Promise
+  const pageResp = await pageGate.response;
+  assert.equal(pageResp.status, 503);
+  assert.match(pageResp.headers.get('Content-Type'), /text\/html/);
 
   const apiCtx = makeContext('https://x.test/api/drafts', ON);
   const apiGate = maintenanceGate(apiCtx, true);
-  assert.equal(apiGate.response.status, 503);
-  assert.match(apiGate.response.headers.get('Content-Type'), /application\/json/);
+  const apiResp = await apiGate.response;
+  assert.equal(apiResp.status, 503);
+  assert.match(apiResp.headers.get('Content-Type'), /application\/json/);
 });
 
 test('维护开 + 有凭证：标记 bypassed，不给 503', function () {
@@ -217,7 +281,7 @@ test('维护开 + 有凭证：标记 bypassed，不给 503', function () {
 // 覆盖范围：整站都要挡，不能漏路径
 // ============================================================
 
-test('各类路径在维护期间都返回 503（不只是首页）', function () {
+test('各类路径在维护期间都返回 503（不只是首页）', async function () {
   const paths = [
     '/',
     '/home.html',
@@ -242,11 +306,12 @@ test('各类路径在维护期间都返回 503（不只是首页）', function (
     const ctx = makeContext('https://facesworld.gn0.cc' + p, ON);
     const gate = maintenanceGate(ctx, false);
     assert.ok(gate && gate.response, p + ' 没有被拦下');
-    assert.equal(gate.response.status, 503, p + ' 状态码不是 503');
+    const resp = await gate.response;
+    assert.equal(resp.status, 503, p + ' 状态码不是 503');
   }
 });
 
-test('子站域名同样被挡', function () {
+test('子站域名同样被挡', async function () {
   const hosts = [
     'https://sandbox.facesworld.gn0.cc/drafts/x',
     'https://download.facesworld.gn0.cc/',
@@ -256,6 +321,8 @@ test('子站域名同样被挡', function () {
   ];
   for (const h of hosts) {
     const gate = maintenanceGate(makeContext(h, ON), false);
-    assert.ok(gate && gate.response && gate.response.status === 503, h + ' 没有被拦下');
+    assert.ok(gate && gate.response, h + ' 没有被拦下');
+    const resp = await gate.response;
+    assert.equal(resp.status, 503, h + ' 状态码不是 503');
   }
 });

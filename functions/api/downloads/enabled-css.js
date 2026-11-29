@@ -14,7 +14,12 @@
 //
 // 权限：登录用户。未登录返回空列表（与 active 一致）。
 
-import { json, getUserFromRequest } from '../_lib/auth.js';
+// 本文件在 functions/api/downloads/ 下，_lib 在 functions/ 下，
+// 所以要上溯两级。写成 '../_lib/auth.js' 只到 functions/api/，
+// 解析失败会让 Pages 构建整体失败——而 Pages 构建失败时会保留上一个
+// 成功部署，表现为"站点正常但所有新提交都不生效"。见
+// tests/unit/check-function-imports.mjs。
+import { json, getUserFromRequest } from '../../_lib/auth.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;

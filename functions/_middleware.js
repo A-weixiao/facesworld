@@ -149,7 +149,8 @@ export async function onRequest(context) {
   // 会在维护期间被替换成维护页，状态码与正文就对不上了。
   if (!isInternalRenderPath(new URL(request.url).pathname)) {
     const gate = maintenanceGate(context, false);
-    if (gate && gate.response) return gate.response;
+    // gate.response 对页面请求是 Promise（要先试着读 503.html），要 await
+    if (gate && gate.response) return await gate.response;
     if (gate && gate.bypassed) {
       // 带了正确的绕过凭证：照常走后面全部逻辑，并顺手种 cookie，
       // 免得之后每次导航都要带查询参数。

@@ -81,6 +81,55 @@ https://facesworld.gn0.cc/?__fw_bypass=那串字符
 （`prefers-color-scheme`），因为站点的 `data-theme` 是站点 JS 设的，
 维护页没有那段 JS。
 
+## 排查记录：503 为什么一开始没生效
+
+第一版推上去后线上一直是 200。排查顺序与结论：
+
+1. 怀疑没推送 —— `git reflog show origin/main` 显示 `update by push`，已推送
+2. 怀疑 CDN 缓存 —— 加随机查询串绕过，仍是旧内容
+3. 怀疑部署排队 —— 等了 10 分钟、换 `pages.dev` 域名，都一样
+4. 对比线上 `css/common.css` 与各版本的字节数，**线上停在 `8c209b8`**
+   （昨天 19:07），之后 4 个提交全部没上线
+5. 从构建日志看到真正原因：
+
+```
+✘ [ERROR] Could not resolve "../_lib/auth.js"
+    api/downloads/enabled-css.js:17
+Failed building Pages Functions.
+```
+
+`functions/api/downloads/enabled-css.js` 里写的是 `'../_lib/auth.js'`，
+但该文件在 `functions/api/downloads/` 下，`../_lib/` 只上溯到 `functions/api/`。
+应该是 `'../../_lib/auth.js'`。
+
+**为什么一直没被发现**：Pages 构建失败时会**保留上一个成功部署**。
+站点看起来完全正常，只是所有新提交死活不生效。这个失败模式没有任何
+面向用户的信号，只能去后台看构建日志。
+
+本地也发现不了：这条 import 没有任何入口引用它，`node --check` 只看语法
+不解析模块，Playwright 只覆盖有 UI 的路径。
+
+### 防复发
+
+加了两道本地检查，`npm test` 的第一步就是它们（`test:build`）：
+
+```bash
+node tests/unit/check-function-imports.mjs   # 扫描全部相对 import 是否可解析
+node tests/unit/bundle-functions.mjs         # 用 esbuild 逐个入口试打包
+```
+
+第二个是真的跑一遍 Pages 用的那个打包器，能精确复现线上报错。
+验证过：把 import 改回 `'../_lib/auth.js'`，它立刻输出
+
+```
+FAIL  functions/api/downloads/enabled-css.js
+      functions/api/downloads/enabled-css.js:17  Could not resolve "../_lib/auth.js"
+1 / 112 个入口打包失败
+```
+
+**以后改完 functions/ 先跑 `npm run test:build` 再推。** 它两秒跑完 112 个
+入口，比事后从线上倒推便宜得多。
+
 ## 自测
 
 ```bash
