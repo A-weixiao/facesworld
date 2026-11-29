@@ -73,13 +73,35 @@ https://facesworld.gn0.cc/?__fw_bypass=那串字符
 ## 维护页为什么是自包含的
 
 站里已有的 `500.html` 引用了 `/css/common.css` 和 `/js/boot.js`，是完整外壳。
-维护页**不能**这么做：整改期间正在改的恰恰可能是 `common.css` / `boot.js`，
-那时维护页自己会白屏或排版塌掉，而它偏偏是用户最先看到的页面。
+我第一版也照这个思路走了——根目录的 `503.html` 做得更漂亮，优先用它，
+读不到再回退内联页。
 
-所以维护页不引用任何外部资源——样式内联、无脚本、无 web 字体。
-站里任何一部分坏掉，它都还能正常显示。浅色/深色跟随系统设置
-（`prefers-color-scheme`），因为站点的 `data-theme` 是站点 JS 设的，
-维护页没有那段 JS。
+**这个方案是错的，实测才发现。** 维护门挡的是整站，那些 css/js 同样返回 503：
+
+```
+Refused to apply style from '/css/common.css' because its MIME type
+('text/html') is not a supported stylesheet MIME type, and strict MIME
+checking is enabled.
+```
+
+结果是一张完全没有排版的裸 HTML——维护页自己先坏了，偏偏它是最先被看到
+的页面。用真浏览器跑一遍才看见（`tests/e2e/maintenance-page.mjs`）。
+
+两条看着能修的路都不该走：
+
+1. **给 css/js/字体开白名单** → 维护期间还要对外服务静态资源，整改到一半
+   换掉的样式会以半成品状态漏出去，「全站 503」就名不副实。
+2. **把 503.html 改成自包含** → 那它就退化成内联页了，只是多一次文件读取。
+
+所以现在**一律内联**：样式内联、无脚本、无 web 字体、不引用任何文件。
+深浅色跟随系统 `prefers-color-scheme`（站点的 `data-theme` 是站点 JS 设的，
+维护页没有那段 JS）。
+
+代价：不跟随用户的自定义主题，样式也比 `503.html` 朴素。维护页只需要说清
+一件事，这个代价可以接受。
+
+`503.html` 保留着——它会在恢复后作为普通的 503 页面存在，站点的
+`_headers` 与导航逻辑也可能引用它。只是维护门不再用它。
 
 ## 排查记录：503 为什么一开始没生效
 
@@ -136,7 +158,12 @@ FAIL  functions/api/downloads/enabled-css.js
 node --test tests/unit/maintenance.mjs              # 开关语义、响应头、转义、绕过
 node --test tests/unit/middleware-regression.mjs    # 关掉时原有路由行为没变 + admin 鉴权
 node --test tests/unit/admin-authz-logged-in.mjs    # 登录后管理员仍能进
+node tests/e2e/maintenance-page.mjs                 # 真浏览器：503 页面确实能正常渲染
 ```
+
+最后一条是这轮补的：静态分析看不出「引用了一个此刻也是 503 的样式表」，
+只有真浏览器跑一遍才暴露。它断言状态码是 503、排版真的生效（背景色、
+字号、字体都不是浏览器默认值）、控制台没有资源加载错误。
 
 `middleware-regression` 那套是为了防止「加开关把整站弄挂」：它断言关掉维护后
 主站页面仍是 200、敏感目录仍是 403、子站重写仍正常。中间件被拆成

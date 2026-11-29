@@ -130,49 +130,35 @@ export function escapeHtml(s) {
 /**
  * 维护页 HTML。
  *
- * 优先用站点根目录的 503.html（如果有）：它和 500.html 同一套外壳，
- * 视觉上与站点是一体的，比下面这段内联样式好看得多。
+ * **一律用内联页**，不用站点的 503.html。这不是偷懒，是被验证过的结论。
  *
- * 但**必须保留**这段内联回退页，两个原因：
+ * 站点根目录的 503.html 做得很漂亮（和 500.html 同一套外壳），但它是
+ * 完整外壳页：引用 /css/common.css、/js/theme-init.js、/js/boot.js。
+ * 而维护门挡的是**整站**——那些 css/js 同样返回 503，于是：
  *
- *   1. 503.html 引用了 /css/common.css 与 /js/boot.js。整改期间正在改的
- *      恰恰可能是它们 —— 那时 503.html 会白屏或排版塌掉，而它偏偏是用户
- *      最先看到的页面。内联版不依赖任何外部资源，怎么改都不会坏。
- *   2. 静态文件读取失败（Pages 部署不完整、文件被删）时也要有东西可显示。
+ *   Refused to apply style from '/css/common.css' because its MIME type
+ *   ('text/html') is not a supported stylesheet MIME type
  *
- * 所以：能读到 503.html 就用，读不到或读出来是空壳就用内联版。
- * 两条路都保证返回 503 状态码，不会因为选了哪一版而变成 200。
+ * 结果就是一张没有任何排版的裸 HTML。这还是在浏览器里实测出来的：
+ * 本地起了真实中间件、用 Edge 打开、看 console。
+ *
+ * 两个可以修但都不该走的方向：
+ *
+ *   1. 给 css/js/字体开白名单 → 维护期间还要对外服务静态资源，
+ *      整改到一半换掉的样式会以半成品状态漏出去，"全站 503"就名不副实了。
+ *   2. 让 503.html 内联成自包含 → 那它就退化成下面这个内联页了，
+ *      多一次静态文件读取而已。
+ *
+ * 所以：内联页是这里唯一自洽的方案。代价是它不跟随用户的自定义主题、
+ * 样式也比 503.html 朴素——维护页只需要说清一件事，这个代价可以接受。
  */
 export function renderMaintenancePage(request) {
   return renderInlinePage(request);
 }
 
 /**
- * 从 Pages 静态资源里取 503.html。
- *
- * context.env.ASSETS 是 Pages 的静态资源绑定（wrangler 的 [assets] 或
- * Pages 默认提供）。没有这个绑定时返回 null，调用方回退到内联页。
+ * 内联维护页（无外部依赖，任何情况下都能显示）。
  */
-async function tryStatic503(context) {
-  const { env, request } = context;
-  const assets = env && env.ASSETS;
-  if (!assets || typeof assets.fetch !== 'function') return null;
-
-  try {
-    const url = new URL('/503.html', new URL(request.url).origin);
-    const resp = await assets.fetch(new Request(url.toString(), { method: 'GET' }));
-    if (!resp || resp.status !== 200) return null;
-
-    const html = await resp.text();
-    // 空壳或明显的错误页就不要了，回退到内联版
-    if (!html || html.length < 200) return null;
-    return html;
-  } catch (e) {
-    return null;
-  }
-}
-
-/** 内联维护页（无外部依赖，任何情况下都能显示）。 */
 function renderInlinePage(request) {
   const url = new URL(request.url);
   const where = url.pathname + url.search;
@@ -302,6 +288,15 @@ function renderInlinePage(request) {
  * Cache-Control 必须是 no-store：维护页被 CDN 或浏览器缓存住，就会在
  * 整改结束后继续显示"维护中"，而且用户刷新也不一定生效 —— 这是这类
  * 开关最常见的事故。
+ *
+ * CSP 分两套：
+ *
+ *   内联回退页只用一段内联 <style>，可以收紧到 default-src 'none'。
+ *
+ *   站点自己的 503.html 引用了 /css/common.css、/js/boot.js 等，需要放行
+ *   这些自站资源。**不能两处共用最紧的那条**：套上 default-src 'none' 之后
+ *   所有样式与脚本都被拦，页面会变成裸 HTML —— 我第一版就是这么错的，
+ *   线上看到的是"有内容但完全没排版"。
  */
 function maintenanceHeaders(extra) {
   const h = new Headers({
@@ -313,8 +308,6 @@ function maintenanceHeaders(extra) {
     'Retry-After': '3600',
     'X-Robots-Tag': 'noindex, nofollow',
     'X-FW-Maintenance': 'on',
-    // 维护页不加载任何外部资源，这条 CSP 可以收得很紧
-    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'SAMEORIGIN',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -325,15 +318,15 @@ function maintenanceHeaders(extra) {
   return h;
 }
 
+/** 维护页的 CSP：不加载任何外部资源，只需放行内联样式。 */
+const CSP_INLINE = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+
 /** 页面请求的 503。 */
 export async function maintenanceResponse(context) {
-  const staticHtml = await tryStatic503(context);
-  const html = staticHtml || renderInlinePage(context.request);
-
-  return new Response(html, {
+  return new Response(renderInlinePage(context.request), {
     status: 503,
     statusText: 'Service Unavailable',
-    headers: maintenanceHeaders(staticHtml ? { 'X-FW-Maintenance-Page': 'static' } : null),
+    headers: maintenanceHeaders({ 'Content-Security-Policy': CSP_INLINE }),
   });
 }
 

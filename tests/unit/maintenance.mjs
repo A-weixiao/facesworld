@@ -95,66 +95,46 @@ test('页面响应是 503，且带 Retry-After 与 no-store', async function () 
   assert.equal(resp.headers.get('Pragma'), 'no-cache');
 });
 
-test('有 ASSETS 时优先用站点的 503.html', async function () {
-  // 站点根目录有 503.html，和 500.html 同一套外壳，比内联版好看。
-  const STATIC = '<!DOCTYPE html><html><body>' + 'x'.repeat(300) + '站点维护</body></html>';
+test('维护页一律内联，不依赖站点任何文件', async function () {
+  // 这是实测出来的结论，不是设计洁癖。
+  //
+  // 曾经优先用根目录的 503.html（它引用 common.css / boot.js，很好看），
+  // 但维护门挡的是整站，那些 css/js 同样返回 503，浏览器报
+  //
+  //   Refused to apply style from '/css/common.css' because its MIME type
+  //   ('text/html') is not a supported stylesheet MIME type
+  //
+  // 结果是一张完全没有排版的裸 HTML。所以即使 ASSETS 可用也必须走内联页。
+  const STATIC = '<!DOCTYPE html><html><body>' + 'x'.repeat(300) + '静态页</body></html>';
   const ctx = makeContext('https://facesworld.gn0.cc/a', {
     env: {
       MAINTENANCE_MODE: 'on',
-      ASSETS: {
-        fetch: async function () {
-          return new Response(STATIC, { status: 200, headers: { 'Content-Type': 'text/html' } });
-        },
-      },
+      ASSETS: { fetch: async function () { return new Response(STATIC, { status: 200 }); } },
     },
   });
 
   const resp = await maintenanceResponse(ctx);
-  assert.equal(resp.status, 503, '用了静态页也必须是 503，不能退化成 200');
-  assert.equal(await resp.text(), STATIC);
-  assert.equal(resp.headers.get('X-FW-Maintenance-Page'), 'static');
+  const html = await resp.text();
+
+  assert.equal(resp.status, 503);
+  assert.equal(html.indexOf('静态页'), -1, '不该使用 503.html');
+  assert.match(html, /<style>/, '应当自带内联样式');
+  // 不能引用任何外站/自站文件——它们此刻也是 503
+  assert.equal(/<link/i.test(html), false, '不该引用外部样式表');
+  assert.equal(/<script/i.test(html), false, '不该引用脚本');
 });
 
-test('ASSETS 取不到时回退到内联页（不白屏）', async function () {
-  const cases = [
-    { name: '没有 ASSETS 绑定', env: { MAINTENANCE_MODE: 'on' } },
-    {
-      name: '静态文件 404',
-      env: {
-        MAINTENANCE_MODE: 'on',
-        ASSETS: { fetch: async function () { return new Response('nf', { status: 404 }); } },
-      },
-    },
-    {
-      name: '静态文件是空壳',
-      env: {
-        MAINTENANCE_MODE: 'on',
-        ASSETS: { fetch: async function () { return new Response('', { status: 200 }); } },
-      },
-    },
-    {
-      name: '读取抛异常',
-      env: {
-        MAINTENANCE_MODE: 'on',
-        ASSETS: {
-          fetch: async function () {
-            throw new Error('boom');
-          },
-        },
-      },
-    },
-  ];
+test('内联页的 CSP 最紧（它确实不加载任何外部资源）', async function () {
+  const ctx = makeContext('https://facesworld.gn0.cc/a', ON);
+  const resp = await maintenanceResponse(ctx);
+  const csp = resp.headers.get('Content-Security-Policy');
 
-  for (const c of cases) {
-    const ctx = makeContext('https://facesworld.gn0.cc/a', { env: c.env });
-    const resp = await maintenanceResponse(ctx);
-    assert.equal(resp.status, 503, c.name + '：状态码不是 503');
-    const html = await resp.text();
-    assert.match(html, /503/, c.name + '：回退页里没有 503');
-    assert.match(html, /<style>/, c.name + '：回退页应当是内联样式');
-    assert.equal(resp.headers.get('X-FW-Maintenance-Page'), null, c.name + '：不该标成 static');
-  }
+  assert.match(csp, /default-src 'none'/);
+  assert.match(csp, /style-src 'unsafe-inline'/);
 });
+
+// （旧的「优先用 503.html」两条测试已删除：改成一律内联，
+//   原因见上面那条测试的注释。）
 
 test('API 响应是 503 + JSON，而不是 HTML', async function () {
   const resp = maintenanceJson();
