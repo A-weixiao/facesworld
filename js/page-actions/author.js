@@ -232,10 +232,9 @@
             e.stopPropagation();
             const name = this.getAttribute('data-name');
             const idStr = this.getAttribute('data-id');
-            const isExt = this.getAttribute('data-external') === '1';
             let uid = idStr ? parseInt(idStr, 10) : null;
             if (uid != null && !Number.isFinite(uid)) uid = null;
-            removeCoauthor(name, uid, this, isExt);
+            removeCoauthor(name, uid, this);
           });
         }
 
@@ -256,22 +255,11 @@
           });
         }
 
-        function removeCoauthor(name, uid, btn, isExternal) {
+        function removeCoauthor(name, uid, btn) {
           if (!name) return;
           btn.disabled = true;
           const oldText = btn.textContent;
           btn.textContent = '…';
-
-          // 外部协作者的移除仅更新本地记录，不调用接口。
-          // 实际数据需由站长在 GitHub 上修改 pages.json。
-          if (isExternal) {
-            record.coAuthors = (record.coAuthors || []).filter(function (ca) {
-              const n = typeof ca === 'string' ? ca : ca && ca.name;
-              return n !== name;
-            });
-            renderAuthorBlock();
-            return;
-          }
 
           fetch('/api/coauthor', {
             method: 'POST',
