@@ -7,7 +7,7 @@
     "test": "npm run test:unit && npm run test:authz && npm run test:links && npm run test:codes && npm run test:icons && npm run test:semantics && npm run test:hamburger && npm run test:settings && npm run test:style && npm run test:review && npm run test:maintenance",
     "test:all": "npm test",
     "test:unit": "node --test tests/unit/unit-fixes.mjs",
-    "test:maintenance": "node --test tests/unit/maintenance.mjs tests/unit/middleware-regression.mjs",
+    "test:maintenance": "node --test tests/unit/maintenance.mjs tests/unit/middleware-regression.mjs tests/unit/admin-authz-logged-in.mjs",
     "test:authz": "node tests/unit/admin-403.mjs",
     "test:links": "node tests/unit/page-links-migration.mjs",
     "test:codes": "node tests/unit/code-double-spend.mjs",

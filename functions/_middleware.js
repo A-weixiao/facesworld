@@ -194,18 +194,16 @@ async function handleRequest(context) {
   const host = url.hostname;
   const path = url.pathname;
 
-  // 2. 公共资源放行（必须放在路由重写前面）
-  // 这样不管在哪个子站，请求 /css/ 或 /js/ 都会正确指向根目录的资源
+  // 2. 识别当前请求属于主站还是子站
   //
-  // 这里也调用 injectMeta：它内部按 Content-Type 判断，非 HTML 直接原样
-  // 返回，所以静态资源不会有额外开销。
-  if (COMMON.test(path)) {
-    return await injectMeta(await next(), url);
-  }
-  // 3. 确定基础域名
+  // 这一步被提到 COMMON 放行**之前**。原因见下面的 admin 分支：
+  // COMMON 里有 `users(\/|$)`，本意是放行主站的用户主页 /users/<名字>，
+  // 但 admin 子站上的 /users 也会命中它 —— 于是请求在第 3 步就 next() 了，
+  // 根本走不到鉴权，未登录访客能拿到 admin/users.html。
+  //
+  // 代价只是把几个字符串比较挪前面，没有额外开销。
   const baseDomain = (env && env.BASE_DOMAIN) || 'facesworld.gn0.cc';
 
-  // 4. 识别当前请求属于主站还是子站
   let currentSite = null;
   let siteType = 'unknown';
 
@@ -219,6 +217,38 @@ async function handleRequest(context) {
     }
   } else if (host.endsWith('.pages.dev') || host === 'localhost' || host.startsWith('127.0.0.1')) {
     siteType = 'main';
+  }
+
+  // 3. 职员站终极防御
+  //
+  // 必须放在 COMMON 之前，否则 /users 这类同时出现在公共白名单里的路径会
+  // 绕过鉴权。这里自己按需放行静态资源与 API，不依赖 COMMON。
+  //
+  // 白名单刻意写得比 COMMON 窄：admin 站只需要样式、脚本、字体、图标，
+  // 不需要 /users/xxx、/forum、/editor.html 这些主站公共页。
+  if (siteType === 'sub' && currentSite.prefix === 'admin') {
+    const isAsset =
+      path.startsWith('/api/') ||
+      /\.(css|js|mjs|woff2?|png|jpe?g|gif|svg|ico|webmanifest)$/i.test(path) ||
+      path === '/site.webmanifest';
+
+    if (!isAsset) {
+      const user = await getUserFromRequest(request, env);
+      if (!user || (!user.is_admin && !user.is_owner)) {
+        return render403(context, request);
+      }
+    }
+
+    // 已放行：走原逻辑（子站目录判断 → 重写）
+  }
+
+  // 4. 公共资源放行（必须放在路由重写前面）
+  // 这样不管在哪个子站，请求 /css/ 或 /js/ 都会正确指向根目录的资源
+  //
+  // 这里也调用 injectMeta：它内部按 Content-Type 判断，非 HTML 直接原样
+  // 返回，所以静态资源不会有额外开销。
+  if (COMMON.test(path)) {
+    return await injectMeta(await next(), url);
   }
 
   // 5. 主站逻辑：拦截敏感目录
@@ -235,19 +265,8 @@ async function handleRequest(context) {
     const allowedDirs = currentSite.dirs;
     const primaryDir = allowedDirs[0];
 
-    // --- 职员站终极防御 ---
-    if (currentSite.prefix === 'admin') {
-      // 1. 放行静态资源和 API
-      if (path.startsWith('/api/') || path.match(/\.(css|js|woff2?|png|jpe?g|gif|svg|ico)$/i)) {
-        return await injectMeta(await next(), url);
-      }
-      // 2. 拦截页面请求，校验权限
-      const user = await getUserFromRequest(request, env);
-      if (!user || (!user.is_admin && !user.is_owner)) {
-        // 如果不是管理员，返回 403 页面
-        return render403(context, request);
-      }
-    }
+    // 职员站鉴权已在第 3 步完成（必须早于 COMMON 放行，否则 /users 会被漏掉）。
+    // 这里不要再判一次：重复判断容易出现两处规则不一致。
 
     // 请求的本身就是子站目录，直接放行
     for (const dir of allowedDirs) {
@@ -273,6 +292,6 @@ async function handleRequest(context) {
     return await injectMeta(await context.next(new Request(newUrl.toString(), request)), newUrl);
   }
 
-  // 7. 未知域名返回 404
+  // 6. 未知域名返回 404
   return render404(context, request);
 }

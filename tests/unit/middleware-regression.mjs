@@ -89,27 +89,70 @@ test('admin 子站：未登录访客 403', async function () {
   assert.equal(resp.status, 403);
 });
 
-test('admin 子站：/users（无后缀）目前会被放行 —— 已知缺陷', async function () {
-  // ⚠️ 这条**不是**在断言期望行为，而是把当前（错误的）行为固定下来，
-  // 免得日后有人在别的改动里"顺手"改掉它却没人注意到。
+test('admin 子站：所有页面路径对访客都是 403（含裸 /users）', async function () {
+  // 曾经的缺陷：COMMON 里的 `users(\/|$)` 本意是放行主站用户主页
+  // /users/<名字>，但 admin 子站的 /users 也命中它，于是在公共资源放行
+  // 那一步就 next() 了，走不到鉴权 —— 未登录能拿到 admin/users.html。
   //
-  // 根因：COMMON 里的 `users(\/|$)` 本意是放行主站的用户主页 /users/<名字>，
-  // 但 admin 子站上 /users 也命中它，于是在第 2 步就 next() 了，
-  // 根本走不到第 5 步的 admin 鉴权 —— 未登录访客能拿到 admin/users.html。
-  //
-  // 影响：泄露的是管理界面的外壳（页面本身是静态的，用户数据走 /api，
-  // 那些接口仍有鉴权），严重度中等。但"未登录能读到管理页"这件事本身
-  // 不该成立。
-  //
-  // 修法：把 admin 子站的鉴权判断提到 COMMON 之前。admin 分支内部已经
-  // 单独放行了静态资源（css/js/图片）与 /api/，所以提前不会打不开样式。
-  const ctx = makeContext('https://admin.facesworld.gn0.cc/users', { env: OFF });
-  const resp = await onRequest(ctx);
-  assert.equal(
-    resp.status,
-    200,
-    '行为变了：/users 现在返回 ' + resp.status + '。如果这是修好了，请把这条测试改成断言 403。',
-  );
+  // 修法是把子站识别与 admin 鉴权提到 COMMON 之前。这条测试把那批路径
+  // 逐一固定下来，任何一个漏放都算失败。
+  const paths = [
+    '/',
+    '/users',
+    '/users/',
+    '/users.html',
+    '/review',
+    '/review.html',
+    '/moderation',
+    '/system',
+    '/admin-guide',
+    '/stats',
+    '/forum',
+    '/forum.html',
+    '/editor.html',
+    '/rules.html',
+    '/sitemap.xml',
+    // 主站公共白名单里的其它路径，在 admin 站上也不该被放行
+    '/robots.txt',
+    '/404.html',
+    '/403.html',
+    '/drafts/x.html',
+  ];
+
+  for (const p of paths) {
+    const ctx = makeContext('https://admin.facesworld.gn0.cc' + p, { env: OFF });
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 403, 'admin 站 ' + p + ' 返回了 ' + resp.status + '，应为 403');
+  }
+});
+
+test('admin 子站：静态资源仍然放行（不然页面打不开样式）', async function () {
+  // 鉴权提前之后最容易出的错是把 CSS/JS 也挡了，管理界面会裸奔。
+  const assets = [
+    '/review.css',
+    '/app.js',
+    '/ban.js',
+    '/css/common.css',
+    '/js/boot.js',
+    '/fonts/InterVariable.woff2',
+    '/favicon.svg',
+    '/api/bootstrap',
+  ];
+
+  for (const p of assets) {
+    const ctx = makeContext('https://admin.facesworld.gn0.cc' + p, { env: OFF });
+    const resp = await onRequest(ctx);
+    assert.notEqual(resp.status, 403, p + ' 被 403 了，管理界面会缺资源');
+  }
+});
+
+test('主站 /users 与 /users/xxx 仍然公开（修复不能误伤主站）', async function () {
+  // 这是 COMMON 里 `users(\/|$)` 存在的**理由**，改动之后必须仍然成立。
+  for (const p of ['/users', '/users/', '/users/A_weixiao']) {
+    const ctx = makeContext(MAIN + p, { env: OFF });
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 200, '主站 ' + p + ' 返回 ' + resp.status + '，应为 200');
+  }
 });
 
 test('子站根路径重写到主目录（不 404）', async function () {

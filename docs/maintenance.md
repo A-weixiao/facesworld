@@ -84,8 +84,9 @@ https://facesworld.gn0.cc/?__fw_bypass=那串字符
 ## 自测
 
 ```bash
-node --test tests/unit/maintenance.mjs           # 开关语义、响应头、转义、绕过
-node --test tests/unit/middleware-regression.mjs # 关掉时原有路由行为没变
+node --test tests/unit/maintenance.mjs              # 开关语义、响应头、转义、绕过
+node --test tests/unit/middleware-regression.mjs    # 关掉时原有路由行为没变 + admin 鉴权
+node --test tests/unit/admin-authz-logged-in.mjs    # 登录后管理员仍能进
 ```
 
 `middleware-regression` 那套是为了防止「加开关把整站弄挂」：它断言关掉维护后
@@ -93,9 +94,9 @@ node --test tests/unit/middleware-regression.mjs # 关掉时原有路由行为�
 `onRequest` + `handleRequest` 两层，这类拆函数最容易出的错就是漏调一次
 `next()`，表现是整站 404。
 
-## 顺带发现的一个既有缺陷（未修）
+## 顺带修掉的一个既有缺陷
 
-admin 子站的 `/users`（无 `.html` 后缀）**未登录也能拿到 200**，
+admin 子站的 `/users`（无 `.html` 后缀）**曾经未登录也能拿到 200**，
 而 `/users.html`、`/review`、`/moderation` 等都正确返回 403。
 
 根因在 `functions/_middleware.js` 的 `COMMON` 正则：
@@ -105,14 +106,20 @@ users(\/|$)
 ```
 
 本意是放行主站的用户主页 `/users/<名字>`，但 admin 子站上的 `/users`
-也命中它，于是在第 2 步就 `next()` 了，走不到第 5 步的 admin 鉴权。
+也命中它，于是在「公共资源放行」那一步就 `next()` 了，走不到 admin 鉴权。
 
-影响有限：泄露的是管理界面的静态外壳，页面里的用户数据全走 `/api/*`，
-那些接口有独立鉴权。但「未登录能读到管理页」本身不该成立。
+修法：把**子站识别与 admin 鉴权提到 `COMMON` 放行之前**。admin 分支自己
+按需放行静态资源与 `/api/`，白名单刻意比 `COMMON` 窄——admin 站只需要
+样式、脚本、字体、图标，不需要 `/users/xxx`、`/forum`、`/editor.html`
+这些主站公共页。
 
-修法是把 admin 子站的鉴权判断提到 `COMMON` 之前——admin 分支内部已经
-单独放行了静态资源与 `/api/`，提前不会打不开样式。
+三套测试把这个行为钉住：
 
-这次没有顺手改：它和「全站 503」是两件事，混在一个提交里会让
-「为什么改这个」说不清。`tests/unit/middleware-regression.mjs` 里有一条
-测试把这个行为钉住了，改好之后那条测试会失败并提示改成断言 403。
+- `middleware-regression.mjs`：访客访问 20 条 admin 路径全部 403，
+  静态资源仍放行，且主站 `/users`、`/users/<名字>` **仍然公开**
+  （修复不能误伤 `COMMON` 那条规则存在的理由）
+- `admin-authz-logged-in.mjs`：用假 DB 模拟管理员 / 站长 / 普通用户，
+  确认管理员能进、普通用户进不去、管理员拿得到静态资源
+
+反向验证同样重要：鉴权提前最容易的翻车是把管理员自己挡在外面，
+或者把 CSS 一并挡掉让管理界面裸奔。
