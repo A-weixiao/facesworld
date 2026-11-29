@@ -90,7 +90,21 @@ export function hasBypass(request, env) {
 
   const cookie = request.headers.get('Cookie') || '';
   const m = cookie.match(new RegExp('(?:^|;\\s*)' + BYPASS_COOKIE + '=([^;]*)'));
-  return !!m && decodeURIComponent(m[1]) === secret;
+  if (!m) return false;
+
+  // decodeURIComponent 对非法百分号编码会抛 URIError（"%E0%A4%A"、"%zz"、"%"）。
+  // 不接住的话异常会一路冒到 Workers，变成 500 —— 而这段代码**只在配了
+  // MAINTENANCE_BYPASS 时才执行**，也就是"站长越急着进站越进不去"。
+  //
+  // 这是同类 bug 的复发：auth.js 的 getCookie 早就为此加了 try/catch，
+  // 维护模块重新引入了它。非法编码一律当作"没有有效凭证"。
+  let value;
+  try {
+    value = decodeURIComponent(m[1]);
+  } catch (e) {
+    return false;
+  }
+  return value === secret;
 }
 
 /**
@@ -111,6 +125,14 @@ export function withBypassCookie(response, request, env) {
     'Max-Age=86400',
   ];
   if (url.protocol === 'https:') parts.push('Secure');
+
+  // 304 / 204 不能带 body，用它们重建 Response 会抛
+  //   TypeError: Response constructor: Invalid response status code 304
+  //
+  // 这条路径很容易被忽略：维护期间 + 已拿到 bypass cookie + 浏览器发条件
+  // 请求，静态资源（css/js）就会走到这里，结果是随机 500，而且缓存热了才
+  // 出现。304 本来也不需要重新发 Set-Cookie（客户端已有），直接原样返回。
+  if (response.status === 304 || response.status === 204) return response;
 
   const out = new Response(response.body, response);
   out.headers.append('Set-Cookie', parts.join('; '));

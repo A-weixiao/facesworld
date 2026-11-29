@@ -33,7 +33,6 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /*
-  X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
@@ -51,3 +50,36 @@
     form-action 'self';
     object-src 'none';
     frame-ancestors 'self'
+
+# ---------------------------------------------------------------
+# 不要给 /* 加 X-Robots-Tag: noindex
+#
+# 这里曾经有一条 `/*` 的 `X-Robots-Tag: noindex`，与 robots.txt 直接打架：
+# robots.txt 明确写了「已改为允许抓取」并列出 Sitemap，而 X-Robots-Tag
+# 的优先级高于 robots.txt —— 结果 30 多个手写页面和所有资源都带 HTTP 级
+# noindex，sitemap 里邀请爬虫抓的地址抓到了也必然被丢弃。
+#
+# 尤其要紧的是它是**永久的**：维护期结束后 _headers 不会自动撤销这条，
+# 而维护期的 noindex 已经由维护模块自己发（见 functions/_lib/maintenance.js）。
+#
+# 需要屏蔽时按目录精确加，不要用 /*：
+# ---------------------------------------------------------------
+
+/drafts/*
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
+
+/api/*
+  X-Robots-Tag: noindex
+
+/admin/*
+  X-Robots-Tag: noindex
+
+/users/*
+  X-Robots-Tag: noindex
+
+/search
+  X-Robots-Tag: noindex
+
+/sandbox/*
+  X-Robots-Tag: noindex

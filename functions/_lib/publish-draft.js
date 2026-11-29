@@ -201,29 +201,12 @@ export async function publishDraft(env, token, draftPath, user, context) {
       date: record.date || formatBeijingDate(),
     });
 
-    if (!isEditCopy) {
-      try {
-        const trimmedPath = 'trimmed_' + targetPath;
-        const trimmedMeta = await getFileMeta(token, trimmedPath);
-
-        if (trimmedMeta) {
-          const oldPath = 'old_' + targetPath;
-          await cascadePushDown(token, env, oldPath);
-          await renameSinglePage(token, env, trimmedPath, oldPath);
-
-          if (context) {
-            context.waitUntil(
-              (async () => {
-                await new Promise((r) => setTimeout(r, 2000));
-                await syncBacklinksAfterMove(token, env, trimmedPath, oldPath, context);
-              })(),
-            );
-          }
-        }
-      } catch (e) {
-        console.warn('[publish-draft] 归档降级失败:', e.message);
-      }
-    }
+    // 归档降级统一在下面那段做（用连字符前缀）。
+    //
+    // 这里曾经还有一份用下划线的副本（'trimmed_' + path / 'old_' + path），
+    // 与仓库里真实的 trimmed-hub.html / old-hub.html 对不上，而且和下面
+    // 那段连字符版本**同一件事写了两遍** —— 两份都执行，第一次永远探测
+    // 不到文件、第二次才生效，等于每次发布都白跑一轮 GitHub 请求。
   }
 
   if (!isEditCopy) {
@@ -237,6 +220,26 @@ export async function publishDraft(env, token, draftPath, user, context) {
         const oldPath = getArchivedPath(targetPath, 'old-');
         await cascadePushDown(token, env, oldPath);
         await renameSinglePage(token, env, trimmedPath, oldPath);
+
+        // 归档也是一次"页面路径变了"，反链必须跟着改。
+        //
+        // 这段原先是连同下划线副本一起被删的 —— 那条同步调用只存在于
+        // 被删掉的副本里，差点把功能一起删掉。这里保留它，并延后 2 秒执行
+        // （GitHub 的 contents API 有延迟，立即读旧路径会读到未提交状态）。
+        if (context && typeof context.waitUntil === 'function') {
+          context.waitUntil(
+            (async () => {
+              try {
+                await new Promise(function (r) {
+                  setTimeout(r, 2000);
+                });
+                await syncBacklinksAfterMove(token, env, trimmedPath, oldPath, context);
+              } catch (e) {
+                console.warn('[publish-draft] 反链同步失败:', e.message);
+              }
+            })(),
+          );
+        }
       }
     } catch (e) {
       console.warn('[publish-draft] 归档降级失败:', e.message);

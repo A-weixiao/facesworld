@@ -142,6 +142,19 @@ export async function injectMeta(response, url) {
 
 // 用修改后的 HTML 构造新响应，保留原状态码与其余头
 function rebuild(html, original) {
+  // 304 / 204 不能带 body，用它们的状态码构造 Response 会抛
+  //   TypeError: Response constructor: Invalid response status code 304
+  //
+  // 这条路径**每个条件请求都会撞**：injectMeta 在根中间件的公共资源分支
+  // 上被调用（/css/*、/js/*、/fonts/* …），浏览器缓存热了之后就会发
+  // If-None-Match，静态服务回 304，这里随即炸成 500。
+  //
+  // 而且它先于维护开关的 withBypassCookie 执行 —— 排查时容易被误判成
+  // 维护模块的问题（我一开始就判断错了）。
+  //
+  // 304 本来就没有正文可注入 meta，原样返回是正确的。
+  if (original.status === 304 || original.status === 204) return original;
+
   const headers = new Headers(original.headers);
   // 内容变了，长度必须重算，否则浏览器会截断
   headers.delete('Content-Length');

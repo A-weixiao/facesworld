@@ -262,6 +262,23 @@ async function handleRequest(context) {
         return render403(context, request);
       }
     }
+
+    // 创作者教程实际存放在 sandbox/tutorial.html。
+    //
+    // 但它在主站有四个入口指向 /tutorial：
+    //   js/layout-sites.js（侧栏）  register.js:180（新用户欢迎消息）
+    //   functions/sitemap.xml.js    sandbox/index.html 的引导段落
+    // 主站不做子站重写，Pages 会去找 /tutorial.html —— 那个文件不存在，
+    // 于是"每个新用户点侧栏第一条链接就 404"。
+    //
+    // 与其把四个入口都改成 /sandbox/tutorial（用户看到的地址会暴露子站结构），
+    // 不如在主站把 /tutorial 重写到真实位置。这样无论谁再写 /tutorial 都是通的。
+    if (path === '/tutorial' || path === '/tutorial.html' || path === '/tutorial/') {
+      const sub = new URL(request.url);
+      sub.pathname = '/sandbox/tutorial.html';
+      return await injectMeta(await context.next(new Request(sub.toString(), request)), sub);
+    }
+
     return await injectMeta(await next(), url);
   }
 

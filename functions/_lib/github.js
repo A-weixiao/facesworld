@@ -23,6 +23,28 @@ export class ConflictError extends Error {
   }
 }
 
+/**
+ * 把上游响应体压成一句可对外展示的话。
+ *
+ * 为什么需要它：这些 Error 的 message 会经 api/* 的 catch 原样回给客户端
+ * （全仓 99 处 `error: e.message`）。而 GitHub 的 4xx/5xx 响应体是原样的
+ * JSON，里面带着仓库名、文件路径、ref、甚至 App 的权限提示 —— 等于把
+ * 内部结构交给任何能触发一次写失败的人。
+ *
+ * 所以 message 只保留"做什么失败了 + 状态码"，响应体截断后塞进
+ * `detail` 字段，由 logError 写日志而不下发。
+ *
+ * 注意：ConflictError 不走这里，它的文案本身就是给用户看的。
+ */
+function upstreamError(what, path, status, body) {
+  const detail = String(body || '').slice(0, 500);
+  const err = new Error(what + ' ' + path + ' 失败（HTTP ' + status + '）');
+  err.status = status;
+  err.detail = detail;
+  err.upstreamPath = path;
+  return err;
+}
+
 let _cachedToken = null;
 let _cachedExpiry = 0;
 
@@ -175,11 +197,11 @@ export async function putFile(token, path, content, message, sha) {
   if (res.status === 422) {
     const r422 = await read422Body(res);
     if (r422.conflict) throw new ConflictError(path);
-    throw new Error('写入 ' + path + ' 失败：422 ' + r422.body);
+    throw upstreamError('写入', path, 422, r422.body);
   }
   if (!res.ok) {
     const text = await res.text();
-    throw new Error('写入 ' + path + ' 失败：' + res.status + ' ' + text);
+    throw upstreamError('写入', path, res.status, text);
   }
   return res.json();
 }
@@ -205,11 +227,11 @@ export async function deleteFile(token, path, message, sha) {
   if (res.status === 422) {
     const r422 = await read422Body(res);
     if (r422.conflict) throw new ConflictError(path);
-    throw new Error('删除 ' + path + ' 失败：422 ' + r422.body);
+    throw upstreamError('删除', path, 422, r422.body);
   }
   if (!res.ok) {
     const text = await res.text();
-    throw new Error('删除 ' + path + ' 失败：' + res.status + ' ' + text);
+    throw upstreamError('删除', path, res.status, text);
   }
   return res.json();
 }
@@ -242,11 +264,11 @@ export async function putBinaryFile(token, path, base64Content, message, sha) {
   if (res.status === 422) {
     const r422 = await read422Body(res);
     if (r422.conflict) throw new ConflictError(path);
-    throw new Error('写入 ' + path + ' 失败：422 ' + r422.body);
+    throw upstreamError('写入', path, 422, r422.body);
   }
   if (!res.ok) {
     const text = await res.text();
-    throw new Error('写入 ' + path + ' 失败：' + res.status + ' ' + text);
+    throw upstreamError('写入', path, res.status, text);
   }
   return res.json();
 }
@@ -291,7 +313,7 @@ export async function safeUpdate(token, path, mutator, message, options) {
         try {
           current = JSON.parse(raw);
         } catch (e) {
-          throw new Error('解析 ' + path + ' 失败：' + e.message);
+          throw upstreamError('解析', path, 0, e.message);
         }
       }
     }

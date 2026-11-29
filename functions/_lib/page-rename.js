@@ -15,18 +15,32 @@ import { getFileMeta, getFileRaw, putFile, deleteFile } from './github.js';
 
 const MAX_CASCADE = 20;
 
+// 归档前缀用连字符。
+//
+// 曾经这里是 `old_`（下划线），而仓库里真实存在的归档是 `old-hub.html`、
+// `trimmed-hub.html`（连字符）。两种前缀同时存在意味着：
+//   · pushDownName('trimmed-hub.html') 会找 'trimmed_…'，永远不匹配
+//     真实的 trimmed-hub.html，于是退化成 "old_trimmed-hub.html"
+//   · 级联下推探测不到已有的 old-hub.html，每次都以为是空位
+//
+// docs 与历史文件都按连字符命名，所以这里统一到 `old-`。
+const ARCHIVE_PREFIX = 'old-';
+const RETIRED_PREFIX = 'trimmed-';
+
 // 返回下推一级后的路径。目录部分保持不变。
 export function pushDownName(path) {
   const slashIdx = path.lastIndexOf('/');
   const dir = slashIdx >= 0 ? path.slice(0, slashIdx + 1) : '';
   const name = slashIdx >= 0 ? path.slice(slashIdx + 1) : path;
 
-  const m = name.match(/^trimmed_(.+)\.(html?)$/i);
+  // trimmed-xxx.html → old-xxx.html
+  const m = name.match(new RegExp('^' + RETIRED_PREFIX + '(.+)\\.(html?)$', 'i'));
   if (m) {
-    return dir + 'old_' + m[1] + '.' + m[2];
+    return dir + ARCHIVE_PREFIX + m[1] + '.' + m[2];
   }
 
-  return dir + 'old_' + name;
+  // 其它（含已经带 old- 的）再下推一级：old-x → old-old-x
+  return dir + ARCHIVE_PREFIX + name;
 }
 
 // 探测级联链，返回 [{from, to}, ...]，从浅到深。
@@ -75,13 +89,35 @@ export async function renamePageInD1(env, from, to) {
   const fromFull = '/' + from;
   const toFull = '/' + to;
 
-  await env.DB.batch([
+  const stmts = [
     env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(toFull, fromFull),
     env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?').bind(toFull, fromFull),
     env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(toFull, fromFull),
     env.DB.prepare('UPDATE page_links SET source = ? WHERE source = ?').bind(toFull, fromFull),
     env.DB.prepare('UPDATE page_links SET target = ? WHERE target = ?').bind(toFull, fromFull),
-  ]);
+  ];
+
+  // 全文索引也要跟着改。
+  //
+  // pages_fts 存的就是 path，而 search.js 的查询是
+  //   JOIN pages p ON p.path = f.path
+  // 所以改名之后：pages 里有新路径、pages_fts 里还是旧路径 —— JOIN 不上，
+  // 这个页面从全文搜索里彻底消失，直到下次编辑保存重新 indexPage 才自愈。
+  //
+  // delete-page.js 早就做了 removePageIndex，改名/移动这两条路径漏了。
+  //
+  // 写法与 search-index.js 保持一致（先 DELETE 再 INSERT），不用 FTS5 的
+  // 'delete' 特别命令 —— 后者依赖 external content 表配置，而这里的
+  // pages_fts 是普通 FTS5 表，两种写法混用会留下删不掉的幽灵行。
+  stmts.push(
+    env.DB.prepare('DELETE FROM pages_fts WHERE path = ?').bind(fromFull),
+    // 直接用已经改好的 pages 行重建索引，避免把旧正文搬过来
+    env.DB.prepare(
+      'INSERT INTO pages_fts (path, title, body) SELECT path, title, ? FROM pages WHERE path = ?',
+    ).bind('', toFull),
+  );
+
+  await env.DB.batch(stmts);
 }
 
 // 高层封装：将 path 空出（级联下推），返回 { count }。

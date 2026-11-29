@@ -171,7 +171,14 @@ export async function onRequestPost(context) {
   if (!rawName) return json({ error: '缺少文件名' }, 400);
 
   // 去除所有特殊字符，只留中英文、数字、点、下划线、连字符（防止单引号/空格引发兼容问题）
-  rawName = rawName.replace(/[^a-z0-9_\-\u4e00-\u9fa5]/g, '_').trim();
+  //
+  // ⚠ 字符类里**必须**有 `.` 和 `A-Z`：
+  //   · 少了 `.` 会把 "photo.png" 洗成 "photo_png"，下面那条扩展名检查
+  //     于是永远不通过 —— POST 对任何文件都返回 400，而 GET 正常，
+  //     所以列表页看起来是好的，只有上传报"格式不支持"。
+  //   · 少了 `A-Z` 会把 "Photo.PNG" 洗成 "_hoto____"。
+  // 两者是同一个 bug 的两半，修一个不够。
+  rawName = rawName.replace(/[^a-zA-Z0-9_\-\u4e00-\u9fa5.]/g, '_').trim();
 
   const m = rawName.match(/\.(png|jpe?g|gif|webp|svg)$/i);
   if (!m) return json({ error: '只支持 png / jpg / gif / webp / svg' }, 400);
