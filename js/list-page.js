@@ -136,7 +136,16 @@
         if (!ul) return;
         const fh = faceHtml(g);
 
-        const lis = ul.querySelectorAll(':scope > li');
+        // 只取**直接子项**的 <li>。
+        //
+        // 原先用 ul.querySelectorAll(':scope > li')。:scope 在 Safari 14 以下
+        // 不支持，会抛 SyntaxError，整个 applyData 中断 —— 页面只剩 1–99 的
+        // 静态骨架与 [No Data]。目标浏览器是 Chromium，但这里没必要赌。
+        //
+        // 改成遍历 children 再按 tagName 过滤：行为等价，零兼容风险。
+        const lis = Array.prototype.filter.call(ul.children, function (child) {
+          return child.tagName === 'LI';
+        });
         lis.forEach(function (li) {
           const mainN = parseInt(li.getAttribute('data-num'), 10);
           const mainPath = g.prefix + '-' + mainN + '.html';

@@ -46,10 +46,13 @@
   })();
 
   function renderReadOnly(content) {
+    // 标题用 <h1>，与作者视角的「编辑板式 · xxx.css」保持同一层级。
+    //
+    // 这里曾经是 '<h2>' + … + '</div>' —— 开标签和闭标签对不上（h2 用
+    // div 闭）。浏览器会容错补齐，视觉上几乎看不出来，但 DOM 结构是错的，
+    // 读屏软件与后续 CSS 选择器都会受影响。
     contentEl.innerHTML =
-      '<h2>' +
-      fw.esc(themeId) +
-      '.css</div>' +
+      '<h1>' + fw.esc(themeId) + '.css</h1>' +
       '<pre class="theme-source-pre"></pre>';
     contentEl.querySelector('.theme-source-pre').textContent = content;
   }

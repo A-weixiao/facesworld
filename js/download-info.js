@@ -12,35 +12,29 @@
 
   let activePlugins = [];
 
-  // 获取当前用户启用的插件
+  // 并发拉两份数据，都到齐再渲染。
+  //
+  // 这里曾经有**两段完全相同的详情请求**：一段跟在 Promise.all 里，
+  // 另一段又单独发一次，两段各带一个 render 与 catch。表现上通常看不出，
+  // 但同一接口被请求两遍，慢的时候能撞上"先渲染一次、再被第二次覆盖"，
+  // 也会在控制台留一条重复请求。
+  //
+  // 插件状态要在渲染前就绪（按钮文案「启用」/「禁用」依赖它），
+  // 所以保留 Promise.all 的形式，只把重复的那段删掉。
   const fetchActive = fetch('/api/downloads/active')
     .then((r) => r.json())
     .then((d) => {
-      if (d.plugins) activePlugins = d.plugins;
+      if (d && d.plugins) activePlugins = d.plugins;
     })
     .catch(() => {});
 
-  // 获取详情
-  Promise.all([fetchActive, fetch('/api/downloads/info?id=' + id).then((r) => r.json())])
-    .then(([_, data]) => {
+  Promise.all([fetchActive, fetch('/api/downloads/info?id=' + encodeURIComponent(id)).then((r) => r.json())])
+    .then(([, data]) => {
       if (data.error) throw new Error(data.error);
       render(data.record);
     })
     .catch((e) => {
-      container.innerHTML =
-        '<h1>加载失败</h1><p>' + fw.esc(e.message) + '</p>';
-    });
-
-  // 获取详情
-  fetch('/api/downloads/info?id=' + id)
-    .then((r) => r.json())
-    .then((data) => {
-      if (data.error) throw new Error(data.error);
-      render(data.record);
-    })
-    .catch((e) => {
-      container.innerHTML =
-        '<h1>加载失败</h1><p>' + fw.esc(e.message) + '</p>';
+      container.innerHTML = '<h1>加载失败</h1><p>' + fw.esc(e.message) + '</p>';
     });
 
   function render(record) {
@@ -104,6 +98,13 @@
     let deleteBtnHtml = '';
     if (canDelete) {
       deleteBtnHtml = `<button type="button" class="ui-modal-btn danger" id="btnDeleteDl" style="margin-left:10px;">删除资源</button>`;
+    }
+
+    // 更新按钮（仅站长可见）。必须在这里算 —— 下面的 html 模板马上要用。
+    let updateBtnHtml = '';
+    if (cu && cu.is_owner) {
+      updateBtnHtml =
+        '<button type="button" class="acc-btn" id="btnUpdateDl" style="margin-left:10px;">更新资源</button>';
     }
 
     // 顶部结构
@@ -233,13 +234,19 @@
     const user = window.fw.getCurrentUser && window.fw.getCurrentUser();
     const isOwner = user && user.is_owner;
 
-    let updateBtnHtml = '';
-    if (isOwner) {
-      updateBtnHtml = `<button type="button" class="acc-btn" id="btnUpdateDl" style="margin-left:10px;">更新资源</button>`;
-    }
-
-    // 把它拼接到 btnHtml 后面
-    html = `... <div style="margin-top:15px; display:flex; gap:10px;">${btnHtml}${updateBtnHtml}</div> ...`;
+    // 「更新资源」按钮要在上面那段 html 里就用到，所以必须在那里之前算好。
+    //
+    // 这里原先是：
+    //   第 111 行就用了 ${updateBtnHtml}
+    //   第 230 行才 let updateBtnHtml = ''
+    // 这是 let 的暂时性死区 —— 渲染直接抛
+    //   ReferenceError: Cannot access 'updateBtnHtml' before initialization
+    // 整个详情页只剩「加载失败」。
+    //
+    // 更要紧的是紧接着第 236 行还有一句占位残留：
+    //   html = `... <div ...>${btnHtml}${updateBtnHtml}</div> ...`;
+    // 它把前面拼好的整个 html（标题、按钮、Tabs）覆盖成一个字面量 "..."。
+    // 两处叠在一起，详情页从来没有正常渲染过。
 
     // 绑定插件启用按钮
     const toggleBtn = document.getElementById('btnTogglePlugin');

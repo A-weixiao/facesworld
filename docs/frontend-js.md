@@ -52,9 +52,13 @@ config.js  →  core.js  →  layout-sites.js  →  layout.js
 
 完整。未知 preset 会回退到 `base` 并打 warning，不会白屏。
 
-### 发现的问题
+### 预设全部有使用者
 
-`user` 与 `theme-preview` 两个预设**声明了但没有任何页面使用**。
+九个 preset 都有页面在用。其中 `user` 与 `theme-preview` 的 HTML 由
+Functions 在运行时拼出来（`functions/users/[username].js` 与
+`functions/api/drafts.js`），仓库里没有对应的 `.html` 文件 —— 只扫静态页面
+会误判成"无人使用"。`check-skeleton.mjs` 现在两边都扫，并且反过来断言
+"每个已声明的 preset 至少有一个使用者"，防止留下死预设。
 
 ---
 
@@ -722,10 +726,12 @@ Region =) -2 - 另一个
 
 完整。
 
-### 发现的问题
+### 已修
 
-`applyData` 用 `ul.querySelectorAll(':scope > li')` 遍历，`:scope` 在
-Safari 14 以下不支持——但当前目标浏览器是 Chromium，不影响。
+`applyData` 原用 `ul.querySelectorAll(':scope > li')`。`:scope` 在 Safari 14
+以下不支持，会抛 `SyntaxError` 让整个 `applyData` 中断——页面只剩 1–99 的
+静态骨架与 `[No Data]`。改成遍历 `children` 再按 `tagName` 过滤，行为等价、
+零兼容风险。
 
 ---
 
@@ -1055,15 +1061,9 @@ CSS 先于 JS，包之间按清单顺序。同一文件只插一次。
 
 **非作者**：只读 `<pre>`。
 
-### 发现的问题
+### 已修
 
-第 52 行有个 HTML 标签错配：
-
-```js
-'<h2>' + fw.esc(themeId) + '.css</div>' +      // ← 开了 <h2>，用 </div> 闭
-```
-
-浏览器会容错补齐，视觉上可能看不出来，但 DOM 结构是错的。
+只读模式的标题原先是 `'<h2>' + … + '</div>'`——开标签和闭标签对不上。浏览器会容错补齐，视觉上几乎看不出来，但 DOM 结构是错的，读屏软件与后续选择器都会受影响。现在统一用 `<h1>`，与作者视角的标题同层级。
 
 ---
 
@@ -1181,17 +1181,15 @@ Tab 缩进偏好
 | `js/account.js` | 关闭弹窗时验证码倒计时不停 | 定时器泄漏 |
 | `js/page-actions/author.js` | `data-external` 从未写入 | 死分支 |
 | `sandbox/local--files.html` | 引用被 CSP 拦截的 unpkg 脚本 | 从未执行过，每次访问报错 |
+| **`js/page-actions/rating.js`** | 折叠块里 `0` 分显示成 `✕` | 0 是真实评分，不该和"清空"混为一谈 |
+| **`js/download-info.js`** | `updateBtnHtml` 在声明前使用（TDZ） | 详情页**从未渲染成功**，只显示「加载失败」 |
+| **`js/download-info.js`** | 同一接口请求两次 | 冗余请求 + 可能二次覆盖渲染 |
+| **`js/download-info.js`** | `html = \`...\`` 占位残留 | 把拼好的页面覆盖成字面量三个点 |
+| **`js/theme-editor.js`** | `<h2>` 用 `</div>` 闭合 | DOM 结构错误 |
+| **`js/list-page.js`** | `:scope >` 依赖 | Safari 14 以下抛错致整页无数据 |
+| **`js/boot.js`** | 文档误判 `user` / `theme-preview` 无人使用 | 它们由 Functions 动态生成，已加断言 |
 
-# 附：已知但未修的问题
-
-| 文件 | 问题 | 为什么不修 |
-|---|---|---|
-| `download-info.js:24–44` | 同一接口请求两次，两次都 render | 冗余但无功能影响，改动需重测下载流程 |
-| `theme-editor.js:52` | `<h2>` 用 `</div>` 闭合 | 浏览器容错，视觉无差 |
-| `boot.js` | `user` / `theme-preview` 预设无人使用 | 预留，删掉要同步改文档 |
-| `list-page.js` | `:scope >` 在旧 Safari 不支持 | 目标浏览器是 Chromium |
-
-# 附：扫到但不是 bug 的（避免重复排查）
+# 附：已核实的非缺陷
 
 | 位置 | 现象 | 为什么不是问题 |
 |---|---|---|
@@ -1202,6 +1200,7 @@ Tab 缩进偏好
 | `sandbox*.js` 的 `fetch` | 无 `.catch` | 只是包装函数，调用方有处理 |
 | 多处 `dup-listener` | 同名变量重复绑定 | 多是不同函数作用域里的同名局部变量 |
 | `page-actions.js` 等 | `fetch` 看似无 `.catch` | `.catch` 在 Promise 链尾部，静态扫描看不到 |
+| `list-page.js` | 看起来"标题没填充" | 路径必须匹配页面声明的 prefix（`region-smile-1.html`），不匹配才留 `[No Data]`——这是设计 |
 
 # 附：全站 JS 的静态健康度
 

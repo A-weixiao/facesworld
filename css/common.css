@@ -2976,6 +2976,9 @@ img.page-author-avatar {
 }
 .rate-rater-score.up { color: #50c878; }
 .rate-rater-score.down { color: #e05050; }
+/* 中立评分（0）用灰——三种评分摆在同一个列表里，用绿 / 灰 / 红区分，
+   比只给两端上色更容易扫读。 */
+.rate-rater-score.neutral { color: var(--text-muted); }
 
 .rate-raters-empty {
   padding: 10px 0 4px;

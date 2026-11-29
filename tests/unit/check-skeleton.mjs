@@ -147,6 +147,7 @@ const declared = [
 
 check('boot.js 能解析出 preset 列表', declared.length >= 5, declared.join(', '));
 
+// 静态页面的 preset 必须在声明里
 const unknownPreset = pages
   .filter((p) => p.preset && !declared.includes(p.preset))
   .map((p) => p.rel + '(' + p.preset + ')');
@@ -154,6 +155,52 @@ check('所有 data-preset 都是已声明的', unknownPreset.length === 0, unkno
 
 const noPreset = pages.filter((p) => !p.preset).map((p) => p.rel);
 check('每页都有 data-preset', noPreset.length === 0, noPreset.join(', '));
+
+// ---- 服务端动态生成的页面也要算进来 ----
+//
+// 用户主页与板式预览页的 HTML 由 Functions 在运行时拼出来，仓库里没有对应
+// 的 .html 文件。只扫静态页面的话，`user` 与 `theme-preview` 两个 preset
+// 看起来"无人使用"——但它们其实天天在用。
+//
+// 这条断言做两件事：
+//   1. Functions 里出现的 preset 也必须已声明
+//   2. 反过来，每个已声明的 preset 至少要有一个使用者（静态页或 Functions）
+//      否则说明它是死代码
+const FUNCTIONS_DIR = path.join(SITE, 'functions');
+
+function walkJs(dir, out) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walkJs(p, out);
+    else if (e.name.endsWith('.js')) out.push(p);
+  }
+  return out;
+}
+
+const dynamicPresets = new Set();
+for (const f of walkJs(FUNCTIONS_DIR, [])) {
+  const src = readUtf8(f);
+  const re = /data-preset="([^"]*)"/g;
+  let m;
+  while ((m = re.exec(src))) dynamicPresets.add(m[1]);
+}
+
+const staticPresets = new Set(pages.map((p) => p.preset).filter(Boolean));
+const usedPresets = new Set([...staticPresets, ...dynamicPresets]);
+
+const unknownDynamic = [...dynamicPresets].filter((x) => !declared.includes(x));
+check(
+  'Functions 里动态生成的 data-preset 也是已声明的',
+  unknownDynamic.length === 0,
+  unknownDynamic.join(', '),
+);
+
+const unusedPresets = declared.filter((x) => !usedPresets.has(x));
+check(
+  '每个已声明的 preset 都有使用者',
+  unusedPresets.length === 0,
+  unusedPresets.length ? '无人使用：' + unusedPresets.join(', ') : '',
+);
 
 // ============================================================
 // 6. 编码：不能有 BOM
