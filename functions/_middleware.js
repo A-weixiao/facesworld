@@ -138,17 +138,20 @@ export async function onRequest(context) {
   // 放在**最前面**，在一切鉴权、路径检查、子站路由之前。整改期间要挡的
   // 是整站，不是某条路径 —— 漏在某处放行等于整改期间还在对外服务。
   //
-  // 注意这里没有把 API 单独挑出来：本函数后面会把 /api/* 交给
-  // functions/api/_middleware.js，那个中间件会返回 JSON 版 503。
-  // 但用户直接访问 /api/xxx 时经过的也是本函数，所以这里先挡一次，
-  // 返回的是 HTML 版 —— 这里无法区分"用户在浏览器里打开了 API 地址"
-  // 和"脚本在调 API"，宁可给浏览器一条能读懂的说明。
-  // 真正的界面请求都由 API 中间件处理，那里返回 JSON。
+  // isApi 要按路径判断，不能一律传 false：
   //
+  //   /api/* 的响应必须是 JSON。调用方是编辑器和站内脚本，它们按 JSON
+  //   解析错误信息；给一段 HTML 过去，界面上只会显示"JSON 解析失败"。
+  //
+  //   这里必须自己判断，不能指望 functions/api/_middleware.js —— 根中间件
+  //   先跑，它一旦返回响应，API 中间件根本没机会执行。第一版就是这样，
+  //   结果 /api/bootstrap 返回了整张维护页 HTML。
+  const isApiPath = new URL(request.url).pathname.startsWith('/api/');
+
   // 例外：内部错误页派生的路径（见下）不进维护判断，否则 403/404 页
   // 会在维护期间被替换成维护页，状态码与正文就对不上了。
   if (!isInternalRenderPath(new URL(request.url).pathname)) {
-    const gate = maintenanceGate(context, false);
+    const gate = maintenanceGate(context, isApiPath);
     // gate.response 对页面请求是 Promise（要先试着读 503.html），要 await
     if (gate && gate.response) return await gate.response;
     if (gate && gate.bypassed) {

@@ -185,6 +185,37 @@ test('维护开：连敏感目录也统一 503（不泄露"这里有个受保护
   assert.equal(resp.status, 503);
 });
 
+test('维护开：/api/* 返回 JSON 而不是维护页 HTML', async function () {
+  // 回归：根中间件先跑，它一旦返回响应，functions/api/_middleware.js
+  // 就没机会执行。第一版给所有路径都传了 isApi=false，于是
+  // /api/bootstrap 返回了整张维护页 HTML——调用方按 JSON 解析失败，
+  // 用户看到的是"JSON 解析失败"而不是"站点在维护"。
+  const apiPaths = ['/api/bootstrap', '/api/drafts', '/api/page-content', '/api/forum'];
+
+  for (const p of apiPaths) {
+    const ctx = makeContext(MAIN + p, { env: { MAINTENANCE_MODE: 'on' } });
+    const resp = await onRequest(ctx);
+
+    assert.equal(resp.status, 503, p + ' 状态码不是 503');
+    assert.match(
+      resp.headers.get('Content-Type'),
+      /application\/json/,
+      p + ' 的 Content-Type 不是 JSON：' + resp.headers.get('Content-Type'),
+    );
+
+    const body = await resp.json();
+    assert.equal(body.maintenance, true, p + ' 的响应体不是维护 JSON');
+  }
+});
+
+test('维护开：普通页面仍是 HTML（不能把所有响应都变成 JSON）', async function () {
+  const ctx = makeContext(MAIN + '/home.html', { env: { MAINTENANCE_MODE: 'on' } });
+  const resp = await onRequest(ctx);
+
+  assert.equal(resp.status, 503);
+  assert.match(resp.headers.get('Content-Type'), /text\/html/);
+});
+
 test('维护开 + 凭证：正常返回 200，并种下 cookie', async function () {
   const secret = 'unit-test-secret';
   const ctx = makeContext(MAIN + '/home.html?__fw_bypass=' + secret, {
