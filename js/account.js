@@ -33,13 +33,13 @@
             <div class="auth-field-hint" id="authUsernameHint" hidden>3-20 位，只能包含字母、数字、下划线</div>
           </div>
           
-          <div class="auth-row" style="display: flex; gap: 8px;">
-            <input type="email" id="authEmail" placeholder="邮箱" autocomplete="email" style="flex:1;">
-            <button type="button" class="acc-btn" id="authSendCodeBtn" style="white-space: nowrap;">获取验证码</button>
-          </div>
-          
           <div class="auth-row">
-            <input type="text" id="authEmailCode" placeholder="邮箱验证码" autocomplete="one-time-code" maxlength="6">
+            <input type="email" id="authEmail" placeholder="邮箱地址" autocomplete="email">
+          </div>
+
+          <div class="auth-row auth-code-row">
+            <input type="text" id="authEmailCode" placeholder="输入验证码" autocomplete="one-time-code" maxlength="6">
+            <button type="button" class="acc-btn" id="authSendCodeBtn">获取验证码</button>
           </div>
 
           <div class="auth-row">
@@ -161,20 +161,18 @@
     const stage = Number(currentUser.emailPenaltyStage) || 0;
     if (stage <= 0) return; // 还在宽限期内，不打扰
 
-    // 免打扰：同一浏览器 24 小时内不再提示
+    // 24 小时内不重复提示。
     try {
       const last = Number(localStorage.getItem(EMAIL_REMIND_KEY)) || 0;
       if (Date.now() - last < EMAIL_REMIND_INTERVAL) return;
     } catch (e) {}
 
-    // 只在自己的用户页提示（那里有绑定入口），其他页面提示会打断阅读。
-    // 用户页路径形如 /users/<uid>。
-    const isUserPage = /^\/users\//.test(location.pathname);
-    if (!isUserPage) {
-      // 非用户页给一条可跳转的顶部提示条，不阻断操作
-      renderEmailBanner(stage);
-      return;
-    }
+    // 一律用底部横幅。
+    //
+    // 这里原先按"是不是用户页"分了两支，但两支都调用 renderEmailBanner，
+    // 完全等价 —— 注释写的是"只在用户页提示"，代码却处处都提示，读代码
+    // 的人会被误导。用户页本身有绑定表单是事实，但横幅不遮挡它，而且
+    // 横幅带着"去绑定"入口，在其它页面同样有用，所以保留现在的行为。
     renderEmailBanner(stage);
   }
 
@@ -296,6 +294,9 @@
     authSendCodeBtn.textContent = '获取验证码';
 
     // 获取新增行的父节点，用来控制显隐
+    //
+    // 两行都是 flex：邮箱一行单独占满，验证码与「获取验证码」各占一半。
+    // 不能用 'block' 恢复显示，那会让验证码行里的两个元素上下堆叠。
     const emailRow = authEmail.parentNode;
     const emailCodeRow = authEmailCode.parentNode;
 
@@ -321,7 +322,7 @@
     if (mode === 'register') {
       // 显示邮箱和验证码行
       emailRow.style.display = 'flex';
-      emailCodeRow.style.display = 'block';
+      emailCodeRow.style.display = 'flex';
 
       // Turnstile 脚本仅在注册模式下按需加载
       if (!document.getElementById('cf-turnstile-script')) {
@@ -357,9 +358,9 @@
     } else if (mode === 'email-login') {
       // 邮箱登录：显示邮箱 + 验证码，隐藏密码与用户名
       emailRow.style.display = 'flex';
-      emailCodeRow.style.display = 'block';
+      emailCodeRow.style.display = 'flex';
       authEmail.placeholder = '注册时绑定的邮箱';
-      authEmailCode.placeholder = '邮箱验证码';
+      authEmailCode.placeholder = '输入验证码';
 
       agreeRow.hidden = true;
       agreeCheck.checked = false;
@@ -368,8 +369,8 @@
       // 用户名密码登录：隐藏邮箱和验证码行
       emailRow.style.display = 'none';
       emailCodeRow.style.display = 'none';
-      authEmail.placeholder = '邮箱';
-      authEmailCode.placeholder = '邮箱验证码';
+      authEmail.placeholder = '邮箱地址';
+      authEmailCode.placeholder = '输入验证码';
 
       agreeRow.hidden = true;
       agreeCheck.checked = false;

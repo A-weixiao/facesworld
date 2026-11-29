@@ -149,13 +149,16 @@ const browser = await chromium.launch({ channel: 'msedge' });
   const s = await p.evaluate(() => {
     const b = document.getElementById('fwEmailBanner');
     if (!b) return { shown: false };
-    const r = b.getBoundingClientRect();
+    // 横幅本身是 .innerHTML 里那个 position:fixed 的 div，
+    // 不是外层 wrapper —— 外层没有尺寸，量它会得到 0×0。
+    const bar = b.firstElementChild || b;
+    const r = bar.getBoundingClientRect();
     return {
       shown: true,
       text: b.innerText.replace(/\s+/g, ' ').trim(),
-      linkHref: (b.querySelector('a') || {}).getAttribute ? b.querySelector('a').getAttribute('href') : null,
+      linkHref: b.querySelector('a') ? b.querySelector('a').getAttribute('href') : null,
       rect: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) },
-      bottom: Math.round(window.innerHeight - r.bottom),
+      bottomGap: Math.round(window.innerHeight - r.bottom),
     };
   });
   console.log('\n=== 未绑邮箱 stage 2 ===');
