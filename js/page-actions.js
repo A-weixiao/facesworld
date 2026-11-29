@@ -709,6 +709,33 @@
       });
     })
     .catch(function (e) {
+      // 这条 catch 兜住整条链：拿页面记录失败时（断网、接口 5xx、JSON 坏掉），
+      // 下面所有 .then 都不会执行，于是工具卡片区**一张卡片都不渲染**。
+      //
+      // 实测过：把 /api/pages 断掉，页面上既没有卡片也没有任何提示，
+      // 用户只知道"这里本来有别的东西"消失了。所以至少要留一句说明，
+      // 并把它做成可点击重试，而不是让区块凭空不见。
       console.error('[initPageActions] 失败:', e);
+
+      const host = document.querySelector('.page-container');
+      if (!host) return;
+      // 已经有卡片说明失败发生在后续交互里，别覆盖正常内容
+      if (host.querySelector('.page-action-cards')) return;
+
+      const box = document.createElement('div');
+      box.className = 'page-actions-error';
+      box.innerHTML =
+        '<span>工具卡片加载失败</span>' +
+        '<button type="button" class="acc-btn" id="paRetry">重试</button>';
+
+      const btn = box.querySelector('#paRetry');
+      btn.addEventListener('click', function () {
+        box.remove();
+        // 重新走一遍初始化；本文件是 IIFE，最省事的方式就是重载页面
+        location.reload();
+      });
+
+      const anchor = host.querySelector('.region-content') || host;
+      anchor.appendChild(box);
     });
 })();

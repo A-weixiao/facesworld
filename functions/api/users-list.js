@@ -13,7 +13,7 @@ export async function onRequestGet(context) {
 
   return cachedJson(context, '/api/users-list', CACHE_TTL, async () => {
     const res = await env.DB.prepare(
-      'SELECT id, username, bio, avatar_url, is_owner, is_admin, former_owner, created_at ' +
+      'SELECT id, username, bio, avatar_url, is_owner, is_admin, former_owner, created_at, trusted ' +
         'FROM users ORDER BY created_at DESC',
     ).all();
 
@@ -26,6 +26,9 @@ export async function onRequestGet(context) {
         is_owner: !!u.is_owner,
         is_admin: !!u.is_admin,
         former_owner: !!u.former_owner,
+        // 管理页的「设为信任」按钮要显示当前状态，缺这个字段就永远显示
+        // 「设为信任」——点一次成功之后看起来什么都没发生。
+        trusted: !!u.trusted,
         created_at: u.created_at || '',
       };
     });

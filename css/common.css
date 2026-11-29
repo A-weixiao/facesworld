@@ -1917,6 +1917,25 @@ img.acc-avatar {
   grid-template-columns: repeat(5, 1fr);
 }
 
+/* 工具卡片加载失败时的提示条。
+ *
+ * 为什么不干脆什么都不显示：这个区块在页面底部占着视觉位置，正常情况
+ * 有一排卡片。拿不到页面记录时直接不渲染，用户只会觉得"这里少了一截"，
+ * 既不知道是加载失败，也没有重试入口。给一句话 + 重试按钮更诚实。
+ *
+ * 位置与 .page-action-cards 对齐，替换掉它而不是叠加，避免出现两条分隔线。 */
+.page-actions-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-dashed);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
 .page-action-card[hidden] { display: none !important; }
 .page-action-card {
   display: flex;

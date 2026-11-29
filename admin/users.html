@@ -53,68 +53,195 @@
   </div>
   <script src="/js/boot.js" data-preset="page"></script>
   <script>
-    let targetUser = null;
-    
-    document.getElementById('usrSearchBtn').onclick = async function() {
-      const name = document.getElementById('usrSearch').value.trim();
-      if (!name) return;
-      
-      this.disabled = true; this.textContent = '搜索中...';
-      try {
-        const r = await fetch('/api/users-list').then(r=>r.json());
-        const user = (r.users || []).find(u => u.username === name);
-        if (!user) {
-          alert('未找到该用户');
-          document.getElementById('usrResult').style.display = 'none';
+    (function () {
+      'use strict';
+
+      // 站点统一的提示/确认组件。缺失时回退到原生，保证脚本不因依赖挂掉。
+      function uiAlert(msg, opts) {
+        if (window.fw && window.fw.ui && window.fw.ui.alert) return window.fw.ui.alert(msg, opts);
+        window.alert(msg);
+        return Promise.resolve();
+      }
+      function uiConfirm(msg) {
+        if (window.fw && window.fw.ui && window.fw.ui.confirm) return window.fw.ui.confirm(msg);
+        return Promise.resolve(window.confirm(msg));
+      }
+
+      // 把接口错误转成看得懂的一句话。
+      // 网络断了时 err.message 是 "Failed to fetch"，直接弹给用户没有意义。
+      function errText(e) {
+        if (e && e.name === 'TypeError') return '网络连接失败，请检查网络后重试';
+        return (e && e.message) || String(e);
+      }
+
+      let targetUser = null;
+
+      const searchInput = document.getElementById('usrSearch');
+      const searchBtn = document.getElementById('usrSearchBtn');
+      const resultBox = document.getElementById('usrResult');
+      const profileBox = document.getElementById('usrProfile');
+
+      function setBusy(btn, busy, labelWhenBusy, labelIdle) {
+        btn.disabled = busy;
+        btn.textContent = busy ? labelWhenBusy : labelIdle;
+      }
+
+      async function search() {
+        const name = searchInput.value.trim();
+        if (!name) {
+          await uiAlert('请输入用户名', { type: 'warn' });
           return;
         }
-        
-        targetUser = user;
-        renderProfile(user);
-        document.getElementById('usrResult').style.display = 'block';
-      } catch (e) {
-        alert(e.message);
-      } finally {
-        this.disabled = false; this.textContent = '搜索';
+
+        setBusy(searchBtn, true, '搜索中...', '搜索');
+        resultBox.style.display = 'none';
+
+        try {
+          const res = await fetch('/api/users-list', { credentials: 'same-origin' });
+          if (!res.ok) throw new Error('服务器返回 ' + res.status);
+          const data = await res.json();
+          const user = (data.users || []).find(function (u) {
+            return u.username === name;
+          });
+
+          if (!user) {
+            // 用弹窗而不是静默隐藏：之前只在下方留空白，用户不知道是"没搜到"
+            // 还是"按钮没生效"。
+            await uiAlert('未找到用户「' + name + '」', { type: 'warn' });
+            return;
+          }
+
+          targetUser = user;
+          renderProfile(user);
+          resultBox.style.display = 'block';
+        } catch (e) {
+          await uiAlert('搜索失败：' + errText(e), { type: 'error' });
+        } finally {
+          setBusy(searchBtn, false, '搜索中...', '搜索');
+        }
       }
-    };
 
-    function renderProfile(u) {
-      const role = u.is_owner ? '站长' : (u.is_admin ? '管理员' : '普通用户');
-      document.getElementById('usrProfile').innerHTML = `
-        <div style="display:flex; align-items:center; gap:15px;">
-          <div class="acc-avatar" style="width:50px;height:50px;font-size:1.5rem;background:#333;">${u.username[0].toUpperCase()}</div>
-          <div>
-            <div style="font-size:1.2rem; font-weight:bold;">${u.username} <span style="font-size:0.8rem; color:var(--text-muted);">(UID: ${u.id})</span></div>
-            <div style="font-size:0.9rem; color:var(--text-muted);">身份：${role}</div>
-          </div>
-        </div>
-      `;
-      
-      const btnAdmin = document.getElementById('btnToggleAdmin');
-      btnAdmin.textContent = u.is_admin ? '取消管理员' : '设为管理员';
-      btnAdmin.hidden = (u.is_owner);
+      function renderProfile(u) {
+        const role = u.is_owner ? '站长' : u.is_admin ? '管理员' : '普通用户';
 
-      const btnTrust = document.getElementById('btnToggleTrust');
-      btnTrust.hidden = u.is_owner;
-    }
+        // 用户名可能为空（历史数据），charAt(0) 对空串返回空，不会抛错
+        const initial = String(u.username || '?').charAt(0).toUpperCase() || '?';
 
-    document.getElementById('btnToggleAdmin').onclick = async function() {
-      const makeAdmin = targetUser.is_admin ? 0 : 1;
-      if (!confirm(`确定要${makeAdmin?'设为':'取消'}该用户的管理员吗？`)) return;
-      const r = await fetch('/api/set-admin', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: targetUser.username, admin: makeAdmin })
+        profileBox.innerHTML =
+          '<div style="display:flex; align-items:center; gap:15px;">' +
+          '<div class="acc-avatar" style="width:50px;height:50px;font-size:1.5rem;background:#333;">' +
+          window.fw.esc(initial) +
+          '</div>' +
+          '<div>' +
+          '<div style="font-size:1.2rem; font-weight:bold;">' +
+          window.fw.esc(u.username) +
+          ' <span style="font-size:0.8rem; color:var(--text-muted);">(UID: ' +
+          window.fw.esc(String(u.id)) +
+          ')</span></div>' +
+          '<div style="font-size:0.9rem; color:var(--text-muted);">身份：' +
+          window.fw.esc(role) +
+          '</div>' +
+          '</div>' +
+          '</div>';
+
+        const btnAdmin = document.getElementById('btnToggleAdmin');
+        btnAdmin.textContent = u.is_admin ? '取消管理员' : '设为管理员';
+        btnAdmin.hidden = !!u.is_owner;
+
+        const btnTrust = document.getElementById('btnToggleTrust');
+        // 回显当前信任状态，否则点完看不出变化
+        btnTrust.textContent = u.trusted ? '取消信任' : '设为信任';
+        btnTrust.hidden = !!u.is_owner;
+      }
+
+      async function patch(url, body) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          const data = await res.json().catch(function () {
+            return {};
+          });
+          if (!res.ok) throw new Error(data.error || '服务器返回 ' + res.status);
+          return data;
+        } catch (e) {
+          await uiAlert('操作失败：' + errText(e), { type: 'error' });
+          return null;
+        }
+      }
+
+      searchBtn.onclick = search;
+
+      // 回车即搜索：管理页最常做的动作，不该只靠鼠标
+      searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          search();
+        }
       });
-      if (r.ok) { alert('操作成功'); document.getElementById('usrSearchBtn').click(); }
-    };
 
-    document.getElementById('btnWarnHistory').onclick = async function() {
-      const r = await fetch('/api/warn-list?userId=' + targetUser.id, { credentials: 'same-origin' }).then(r=>r.json());
-      if (!r.warnings) return alert('暂无警告');
-      const list = r.warnings.map(w => `[${w.level}] ${w.reason || '无理由'} - ${window.fw.util.formatTime(w.issuedAt)}`).join('\n');
-      alert('警告记录：\n\n' + list);
-    };
+      document.getElementById('btnToggleAdmin').onclick = async function () {
+        if (!targetUser) return;
+        const makeAdmin = targetUser.is_admin ? 0 : 1;
+        const ok = await uiConfirm(
+          '确定要' + (makeAdmin ? '设为' : '取消') + '该用户的管理员吗？',
+        );
+        if (!ok) return;
+
+        const r = await patch('/api/set-admin', {
+          username: targetUser.username,
+          admin: makeAdmin,
+        });
+        if (!r) return;
+
+        // 重新搜索以刷新状态，比手工改本地对象可靠
+        await search();
+      };
+
+      // 「设为信任」此前完全没有绑定事件 —— 点了没有任何反应。
+      document.getElementById('btnToggleTrust').onclick = async function () {
+        if (!targetUser) return;
+        const makeTrusted = !targetUser.trusted;
+        const ok = await uiConfirm(
+          '确定要' + (makeTrusted ? '设为信任' : '取消信任') + '该用户吗？',
+        );
+        if (!ok) return;
+
+        const r = await patch('/api/set-trusted', {
+          targetId: targetUser.id,
+          trusted: makeTrusted,
+        });
+        if (!r) return;
+
+        await search();
+      };
+
+      document.getElementById('btnWarnHistory').onclick = async function () {
+        if (!targetUser) return;
+        try {
+          const res = await fetch('/api/warn-list?userId=' + encodeURIComponent(targetUser.id), {
+            credentials: 'same-origin',
+          });
+          const r = await res.json();
+          if (!r.warnings || !r.warnings.length) {
+            await uiAlert('暂无警告记录', { type: 'info' });
+            return;
+          }
+          const list = r.warnings
+            .map(function (w) {
+              const at = window.fw.util.formatTime(w.issuedAt);
+              return '[' + w.level + '] ' + (w.reason || '无理由') + ' - ' + at;
+            })
+            .join('\n');
+          await uiAlert('警告记录：\n\n' + list, { type: 'info' });
+        } catch (e) {
+          await uiAlert('读取失败：' + errText(e), { type: 'error' });
+        }
+      };
+    })();
   </script>
 </body>
 </html>
