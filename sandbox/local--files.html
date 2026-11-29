@@ -335,13 +335,7 @@
   <input type="file" id="lfUploadFile" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
 
   <script src="/js/boot.js" data-preset="page"></script>
-  <script src="https://unpkg.com/imagehash-web/dist/imagehash-web.min.js"></script>
   <script>
-    async function computeImageHash(img) {
-      const hash = await phash(img, 8);
-      return hash.toString();
-    }
-
     (function () {
       'use strict';
 
