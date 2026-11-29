@@ -3,6 +3,7 @@
 
 import { json, getUserFromRequest } from '../_lib/auth.js';
 import { emailPenaltyStage, isAllowedByStage } from '../_lib/email-penalty.js';
+import { maintenanceGate, withBypassCookie } from '../_lib/maintenance.js';
 
 // 禁言与封禁的边界
 //
@@ -89,6 +90,20 @@ function getAllowedOrigins(env) {
 
 export async function onRequest(context) {
   const { request, env, next } = context;
+
+  // 全站维护：API 一律回 JSON 503。
+  //
+  // 必须在读写判断之前 —— 维护期间连 GET 也不该从站点取数据，否则脚本
+  // 会看到"页面 503 但接口正常"这种自相矛盾的状态，编辑器也照样能保存。
+  //
+  // 走 JSON 而不是 HTML：调用方都按 JSON 解析错误信息，给一段 HTML 过去
+  // 只会显示"JSON 解析失败"，用户看不懂在维护。
+  const gate = maintenanceGate(context, true);
+  if (gate && gate.response) return gate.response;
+  if (gate && gate.bypassed) {
+    const resp = await next();
+    return withBypassCookie(resp, request, env);
+  }
 
   if (request.method === 'GET' || request.method === 'HEAD' || request.method === 'OPTIONS') {
     return next();

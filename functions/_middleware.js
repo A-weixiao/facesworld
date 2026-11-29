@@ -3,6 +3,7 @@
 
 import { getUserFromRequest } from './_lib/auth.js';
 import { injectMeta } from './_lib/meta.js';
+import { maintenanceGate, withBypassCookie } from './_lib/maintenance.js';
 
 // 子站通用资源。命中这里直接放行，不做子站路径重写。
 //
@@ -128,6 +129,45 @@ function render404(context, request) {
 }
 
 export async function onRequest(context) {
+  const { request, env } = context;
+
+  // ============================================================
+  // 0. 全站维护开关
+  // ============================================================
+  //
+  // 放在**最前面**，在一切鉴权、路径检查、子站路由之前。整改期间要挡的
+  // 是整站，不是某条路径 —— 漏在某处放行等于整改期间还在对外服务。
+  //
+  // 注意这里没有把 API 单独挑出来：本函数后面会把 /api/* 交给
+  // functions/api/_middleware.js，那个中间件会返回 JSON 版 503。
+  // 但用户直接访问 /api/xxx 时经过的也是本函数，所以这里先挡一次，
+  // 返回的是 HTML 版 —— 这里无法区分"用户在浏览器里打开了 API 地址"
+  // 和"脚本在调 API"，宁可给浏览器一条能读懂的说明。
+  // 真正的界面请求都由 API 中间件处理，那里返回 JSON。
+  //
+  // 例外：内部错误页派生的路径（见下）不进维护判断，否则 403/404 页
+  // 会在维护期间被替换成维护页，状态码与正文就对不上了。
+  if (!isInternalRenderPath(new URL(request.url).pathname)) {
+    const gate = maintenanceGate(context, false);
+    if (gate && gate.response) return gate.response;
+    if (gate && gate.bypassed) {
+      // 带了正确的绕过凭证：照常走后面全部逻辑，并顺手种 cookie，
+      // 免得之后每次导航都要带查询参数。
+      const resp = await handleRequest(context);
+      return withBypassCookie(resp, request, env);
+    }
+  }
+
+  return await handleRequest(context);
+}
+
+/**
+ * 原来的 onRequest 主体。
+ *
+ * 拆出来是为了让维护开关能在"最前面拦一次、放行后再补 cookie"，
+ * 而不用把那段逻辑复制两份。
+ */
+async function handleRequest(context) {
   const { request, env, next } = context;
 
   // 1. 防止内部错误页递归
