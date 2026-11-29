@@ -27,13 +27,6 @@
       "authorId": 1
     }
   ],
-  "/events.html": [
-    {
-      "path": "/index.html",
-      "title": "首页",
-      "authorId": 1
-    }
-  ],
   "/timeline.html": [
     {
       "path": "/index.html",
