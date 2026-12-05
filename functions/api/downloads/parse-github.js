@@ -1,6 +1,7 @@
 // POST /api/downloads/parse-github  { repo_url }
 // 检查仓库是否包含 README、LICENSE、CHANGELOG
 import { json, requireOwner, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequest(context) {
   const { request } = context;
@@ -56,7 +57,7 @@ export async function onRequest(context) {
     // 验证通过
     return json({ success: true, owner, repo });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

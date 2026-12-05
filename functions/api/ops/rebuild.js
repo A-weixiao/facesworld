@@ -7,6 +7,7 @@
 //   pages-mirror    将 D1 pages 表导出至 pages.json
 
 import { json, requireOwner, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { rebuildBacklinks } from '../../_lib/backlinks.js';
 import { dumpToGitHub as dumpDrafts } from '../../_lib/drafts.js';
@@ -43,7 +44,7 @@ export async function onRequest(context) {
 
     return json({ error: 'type 必须是 backlinks / drafts-mirror / pages-mirror' }, 400);
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

@@ -62,7 +62,18 @@ export async function onRequestGet(context) {
             roles.adminsById.push(u.id);
           }
         });
-      } catch (e) {}
+      } catch (e) {
+        // 读库失败必须抛出去，不能返回一个"空角色表"。
+        //
+        // 原实现是空 catch：DB 挂掉时这个端点照样 200，只是所有列表都是空的。
+        // 前端的 account.js 拿到它之后会认为"站内没有站长、没有管理员"，
+        // 于是角色标签消失、作者链接从 /users/<uid> 退化成用户名、
+        // 被封禁用户的"de-registered"判断也全部走偏。
+        //
+        // 报错让 cachedJson 返回 500，前端的 rolesLoadFailed 会被置上，
+        // 各处的降级分支这时才是对的（它们专门处理"角色加载失败"）。
+        throw e;
+      }
 
       return { roles };
     },

@@ -26,7 +26,15 @@ export async function onRequestGet(context) {
     if (!isValidPagePath(p)) {
       return json({ error: '路径不合法' }, 400);
     }
-    return cachedJson(context, '/api/page?path=' + p, CACHE_TTL, async () => {
+    // 缓存键要编码。
+    //
+    // isValidPagePath 目前已经拒绝了 ? / # / 空格 / ..，所以这里编码不是
+    // 为了挡住当下的攻击面 —— 而是不让"安全"依赖在校验规则的字面量上。
+    // 缓存键由 new URL(key, …) 生成，未编码的 ? 会开启新查询串、# 会变成
+    // fragment，两者都会让不同的 path 落到同一条缓存上。一旦将来放宽校验
+    // （比如允许子目录、允许空格），这里就会变成串号。
+    const cacheKey = '/api/page?path=' + encodeURIComponent(p);
+    return cachedJson(context, cacheKey, CACHE_TTL, async () => {
       const rec = await getPage(env, p);
       return { page: rec };
     });

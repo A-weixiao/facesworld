@@ -8,6 +8,7 @@
 // newPath 禁止以 trimmed- 或 old- 开头。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import {
   getInstallationToken,
   getFileMeta,
@@ -173,7 +174,7 @@ export async function onRequest(context) {
       titleChanged: newTitle !== null,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

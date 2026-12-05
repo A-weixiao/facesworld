@@ -9,6 +9,7 @@
 // 跳过过滤。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileMeta, putBinaryFile, deleteFile } from '../../_lib/github.js';
 
 const ALLOWED_EXT = { png: 'png', jpeg: 'jpg', jpg: 'jpg', gif: 'gif', webp: 'webp' };
@@ -322,7 +323,7 @@ export async function onRequest(context) {
 
     return json({ success: true, bio: newBio, bio_css: newCss, avatar_url: newAvatarUrl });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

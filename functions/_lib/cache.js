@@ -9,6 +9,7 @@
 // 不会因收到 HTML 而失败。
 
 import { json } from './auth.js';
+import { safeErrorText } from './util.js';
 
 export async function cachedJson(context, key, ttl, producer, options) {
   const { request, waitUntil } = context;
@@ -40,8 +41,10 @@ export async function cachedJson(context, key, ttl, producer, options) {
   try {
     bodyData = await producer();
   } catch (e) {
+    // 原始错误进日志，不回给客户端 —— producer 里通常是 D1 查询，
+    // 异常文本带着表名与列名（D1_ERROR: no such column: xxx）。
     console.error(`[cache] producer 失败 (${key}):`, e);
-    return json({ error: e.message || '服务器内部错误' }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 
   // 3. 构造响应

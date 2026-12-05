@@ -7,6 +7,7 @@
 // 验证码由 /api/account/send-email-code 且 purpose=bind 生成。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';
 import {
   listUserEmails,
@@ -36,7 +37,7 @@ export async function onRequestGet(context) {
       }),
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

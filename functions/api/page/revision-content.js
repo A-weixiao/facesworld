@@ -3,6 +3,7 @@
 // 用途：读取指定 commit 下的页面内容，供历史面板预览
 
 import { json, requireLogin } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileAtRef } from '../../_lib/github.js';
 import { getPage } from '../../_lib/pages.js';
 
@@ -46,6 +47,6 @@ export async function onRequestGet(context) {
       content: content,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

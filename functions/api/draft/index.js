@@ -3,6 +3,7 @@
 // 权限：GET 公开；POST 需登录（指定非 main 目标站时需站长）
 
 import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileMeta, putFile, deleteFile } from '../../_lib/github.js';
 import { listDrafts, upsertDraft, deleteDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';
 import { getPage } from '../../_lib/pages.js';
@@ -478,7 +479,7 @@ export async function onRequest(context) {
               console.error('[drafts] 回滚板式文件失败:', written[i], e2 && e2.message);
             }
           }
-          return json({ error: '创建板式失败，已回滚：' + ((e && e.message) || e) }, 500, cors);
+          return json({ error: '创建板式失败，已回滚：' + safeErrorText(e) }, 500, cors);
         }
 
         const now = formatDate(new Date());
@@ -536,7 +537,7 @@ export async function onRequest(context) {
               console.error('[drafts] 回滚板式文件失败:', written[i], e2 && e2.message);
             }
           }
-          return json({ error: '创建板式失败，已回滚：' + ((e && e.message) || e) }, 500, cors);
+          return json({ error: '创建板式失败，已回滚：' + safeErrorText(e) }, 500, cors);
         }
 
         scheduleDraftsMirror(token, env, context);
@@ -658,6 +659,6 @@ export async function onRequest(context) {
 
     return json({ error: 'Method not allowed' }, 405, cors);
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

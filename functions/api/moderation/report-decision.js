@@ -3,6 +3,7 @@
 // 用途：处理一条举报。delete 表示删除评论（含子树），ignore 表示忽略举报
 
 import { json, requireModerator, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { sendMessage } from '../../_lib/messages.js';
 import { logAction } from '../../_lib/admin-log.js';
 
@@ -120,7 +121,7 @@ export async function onRequest(context) {
 
     return json({ success: true, decision: decision });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

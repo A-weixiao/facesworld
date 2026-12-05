@@ -128,17 +128,19 @@ export async function onRequestGet(context) {
           former_owner: !!row.former_owner,
           created_at: row.created_at,
           tab_size: row.tab_size || 2,
-          // 邮箱：只回显掩码，完整地址不下发
-          email: primaryEmail,
+          // 邮箱只回显掩码。
+          //
+          // 这里原先写着"完整地址不下发"，但实际给了 email: primaryEmail ——
+          // 注释与代码相反。bootstrap 在每个页面加载时都会调用，把完整邮箱
+          // 塞进每一份响应里没有必要：前端判断"是否已绑定"只用到布尔与掩码，
+          // 需要完整地址时去 /api/account/user-emails 取。
+          //
+          // emails 数组同理：前端从不读它（user-page.js 读的是
+          // /api/account/user-emails 的 res.emails），它只是让每份 bootstrap
+          // 响应都多带一份完整邮箱列表。已删除。
           emailMasked: maskEmail(primaryEmail),
+          emailBound: emailList.length > 0,
           emailCount: emailList.length,
-          emails: emailList.map(function (x) {
-            return {
-              email: x.email,
-              masked: maskEmail(x.email),
-              isPrimary: x.isPrimary,
-            };
-          }),
           emailPenaltyStage: emailPenaltyStage({
             email: primaryEmail,
             is_owner: !!row.is_owner,

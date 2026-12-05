@@ -6,6 +6,7 @@
 // 本接口据以定位作者信息。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../../_lib/github.js';
 import { getDraft } from '../../_lib/drafts.js';
 
@@ -90,7 +91,7 @@ export async function onRequestGet(context) {
       canEdit: canEdit,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -229,6 +230,6 @@ export async function onRequestPost(context) {
 
     return json({ success: true, path: cssPath });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

@@ -10,6 +10,7 @@
 // 回滚失败时写入 meta 表供人工排查。
 
 import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { logAction } from '../../_lib/admin-log.js';
 import { syncBacklinksAfterMove } from '../../_lib/sync-backlinks.js';
 import {
@@ -235,7 +236,7 @@ export async function onRequest(context) {
         '已记录你的同意，还需 ' + (REQUIRED_VOTES - record.moveVotes.length) + ' 位管理员同意',
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -250,7 +251,7 @@ async function performMove(token, env, context, pagePath, target, user) {
   try {
     cascadeMoves = await findCascadeMoves(token, newPath);
   } catch (e) {
-    return json({ error: '探测目标路径失败：' + e.message }, 500);
+    return json({ error: '探测目标路径失败：' + safeErrorText(e) }, 500);
   }
 
   // 从最深端开始执行，保证每一步的目标位都为空
@@ -298,7 +299,7 @@ async function performMove(token, env, context, pagePath, target, user) {
                 operatorId: user.id,
                 pagePath: pagePath,
                 target: target,
-                failedAt: { from: mv.from, to: mv.to, error: e.message },
+                failedAt: { from: mv.from, to: mv.to, error: safeErrorText(e) },
                 completedMoves: completed,
                 rollbackFailed: rollbackFailed,
               }),

@@ -8,6 +8,7 @@
 // 从中解析编辑者与编辑摘要。
 
 import { json, requireLogin } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, listCommits } from '../../_lib/github.js';
 import { getPage } from '../../_lib/pages.js';
 import { getDraft } from '../../_lib/drafts.js';
@@ -85,6 +86,6 @@ export async function onRequestGet(context) {
       revisions: revisions,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

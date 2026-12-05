@@ -7,6 +7,7 @@
 // 可作为升级处置的依据。
 
 import { json, requireModerator } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -83,6 +84,6 @@ export async function onRequestGet(context) {
 
     return json({ stats: stats });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

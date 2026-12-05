@@ -3,6 +3,7 @@
 // 用途：作者直接发布草稿（旧接口）。新流程请使用 /api/review/submit。
 
 import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { getDraft } from '../../_lib/drafts.js';
 import { publishDraft } from '../../_lib/publish-draft.js';
@@ -38,7 +39,7 @@ export async function onRequest(context) {
     const result = await publishDraft(env, token, draftPath, user, context);
     return json(result);
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

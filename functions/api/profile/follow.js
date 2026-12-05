@@ -7,6 +7,7 @@
 // 未登录时 isFollowing 恒为 false，其他字段正常返回。
 
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -51,7 +52,7 @@ export async function onRequestGet(context) {
       followingCount: (followingCount && followingCount.c) || 0,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -108,6 +109,6 @@ export async function onRequestPost(context) {
       followerCount: (followerCount && followerCount.c) || 0,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

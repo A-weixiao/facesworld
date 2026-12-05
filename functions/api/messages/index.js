@@ -6,6 +6,7 @@
 // 无发送接口。发送由服务端 sendMessage() 内部调用完成。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { listMessages, unreadCount, markRead, markAllRead } from '../../_lib/messages.js';
 
 export async function onRequestGet(context) {
@@ -26,7 +27,7 @@ export async function onRequestGet(context) {
     const unread = await unreadCount(env, user.id);
     return json({ messages: list, unread: unread });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -51,6 +52,6 @@ export async function onRequestPost(context) {
     const unread = await unreadCount(env, user.id);
     return json({ success: true, unread: unread });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

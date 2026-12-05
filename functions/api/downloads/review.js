@@ -1,6 +1,7 @@
 // POST /api/downloads/review
 // { id, decision: 'approve' | 'reject' }
 import { json, requireModerator, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { logAction } from '../../_lib/admin-log.js';
 
 export async function onRequest(context) {
@@ -31,7 +32,7 @@ export async function onRequest(context) {
 
     return json({ success: true, status });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

@@ -3,6 +3,7 @@
 // 用途：任命或撤销管理员
 
 import { json, requireOwner, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { logAction } from '../../_lib/admin-log.js';
 
 export async function onRequest(context) {
@@ -43,7 +44,7 @@ export async function onRequest(context) {
       details: { admin: admin },
     });
   } catch (e) {
-    return json({ error: '更新失败：' + e.message }, 500);
+    return json({ error: '更新失败：' + safeErrorText(e) }, 500);
   }
 
   return json({ success: true, username: targetUsername, is_admin: admin });

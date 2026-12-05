@@ -7,6 +7,7 @@
 // 用户名，author 字段仅作历史快照。本接口用于历史数据清理与问题排查。
 
 import { json, requireOwner, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { listPages, upsertPage } from '../../_lib/pages.js';
 import { listDrafts, upsertDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';
@@ -58,7 +59,7 @@ export async function onRequest(context) {
       }
     }
   } catch (e) {
-    return json({ error: 'pages 同步失败：' + e.message, partial: true }, 500);
+    return json({ error: 'pages 同步失败：' + safeErrorText(e), partial: true }, 500);
   }
 
   // 同步 drafts 表。变更后异步镜像 drafts.json。

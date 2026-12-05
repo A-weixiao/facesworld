@@ -3,6 +3,7 @@
 // 用途：举报一条评论，并通知最近活跃的两位审核者
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { sendMessage } from '../../_lib/messages.js';
 
 const VALID_REASONS = ['垃圾广告', '骚扰辱骂', '违法违规', '色情低俗', '其他'];
@@ -126,7 +127,7 @@ export async function onRequest(context) {
 
     return json({ success: true, reportId: reportId, reviewers: reviewerIds.length });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

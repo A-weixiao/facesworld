@@ -7,6 +7,7 @@
 // former_owner 置 1、is_admin 置 1（旧站长权限等同管理员）。
 
 import { json, requireLogin, readJsonBody, hashPassword } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';
 import { logAction } from '../../_lib/admin-log.js';
 
@@ -73,7 +74,7 @@ export async function onRequest(context) {
       details: { formerOwner: user.username },
     });
   } catch (e) {
-    return json({ error: '接替失败：' + e.message }, 500);
+    return json({ error: '接替失败：' + safeErrorText(e) }, 500);
   }
 
   return json({

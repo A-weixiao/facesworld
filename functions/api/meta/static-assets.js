@@ -4,6 +4,7 @@
 //       文件清单
 
 import { json } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, listDir } from '../../_lib/github.js';
 
 export async function onRequestGet(context) {
@@ -41,6 +42,6 @@ export async function onRequestGet(context) {
       js: formatFiles(jsList, 'js'),
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

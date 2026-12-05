@@ -9,7 +9,7 @@
 import { json, requireModerator, readJsonBody } from '../../_lib/auth.js';
 import { sendMessage } from '../../_lib/messages.js';
 import { logAction } from '../../_lib/admin-log.js';
-import { formatBeijingDate, PERMANENT_BAN_UNTIL, isPermanentBan } from '../../_lib/util.js';
+import { formatBeijingDate, PERMANENT_BAN_UNTIL, isPermanentBan, safeErrorText } from '../../_lib/util.js';
 
 const MIN_DURATION_MS = 60 * 60 * 1000; // 1 小时
 const MAX_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 天
@@ -108,7 +108,7 @@ export async function onRequest(context) {
       .bind(targetId, action, user.id, now)
       .run();
   } catch (e) {
-    return json({ error: '记录投票失败：' + e.message }, 500);
+    return json({ error: '记录投票失败：' + safeErrorText(e) }, 500);
   }
 
   if (!inserted.meta || inserted.meta.changes === 0) {

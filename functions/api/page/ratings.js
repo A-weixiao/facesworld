@@ -9,7 +9,7 @@
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../../_lib/auth.js';
 import { sendMessage } from '../../_lib/messages.js';
 import { getPage } from '../../_lib/pages.js';
-import { isValidPagePath, canonicalPagePath } from '../../_lib/util.js';
+import { isValidPagePath, canonicalPagePath, safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit, getClientIP } from '../../_lib/ratelimit.js';
 
 async function loadRatings(env, fullPath) {
@@ -92,7 +92,7 @@ export async function onRequestGet(context) {
       raters: data.raters,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -199,6 +199,6 @@ export async function onRequestPost(context) {
       raters: data.raters,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

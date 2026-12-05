@@ -10,6 +10,7 @@
 //   4. 附带清理孤立 edit-copy 草稿与孤儿头像
 
 import { json } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileMeta, deleteFile, listDir } from '../../_lib/github.js';
 
 // 上传后 24 小时内不清理，避免"上传成功但用户尚未发表评论"时被误删
@@ -82,7 +83,7 @@ export async function onRequest(context) {
         lastId = pageRows[pageRows.length - 1].id;
       }
     } catch (e) {
-      return json({ error: '读取 forum_comments 失败：' + e.message }, 500);
+      return json({ error: '读取 forum_comments 失败：' + safeErrorText(e) }, 500);
     }
 
     // 步骤 2：读 upload_log
@@ -93,7 +94,7 @@ export async function onRequest(context) {
       ).all();
       rows = res.results || [];
     } catch (e) {
-      return json({ error: '读取 upload_log 失败：' + e.message }, 500);
+      return json({ error: '读取 upload_log 失败：' + safeErrorText(e) }, 500);
     }
 
     // 步骤 3：判断每条记录
@@ -161,7 +162,7 @@ export async function onRequest(context) {
         );
         draftsDeleted++;
       } catch (e) {
-        failed.push({ path: orphanDrafts[di].path, error: e.message });
+        failed.push({ path: orphanDrafts[di].path, error: safeErrorText(e) });
       }
     }
 
@@ -210,7 +211,7 @@ export async function onRequest(context) {
         );
         avatarsDeleted++;
       } catch (e) {
-        failed.push({ path: orphanAvatars[ai].path, error: e.message });
+        failed.push({ path: orphanAvatars[ai].path, error: safeErrorText(e) });
       }
     }
 
@@ -229,7 +230,7 @@ export async function onRequest(context) {
             await env.DB.prepare('DELETE FROM upload_log WHERE id = ?').bind(rec.id).run();
             return { ok: true };
           } catch (e) {
-            return { ok: false, path: rec.path, error: e.message };
+            return { ok: false, path: rec.path, error: safeErrorText(e) };
           }
         }),
       );
@@ -251,7 +252,7 @@ export async function onRequest(context) {
       avatarsDeleted: avatarsDeleted,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

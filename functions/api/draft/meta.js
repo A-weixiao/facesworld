@@ -3,6 +3,7 @@
 // 用途：读取草稿元数据，供 page-actions.js 在草稿页显示工具卡片
 
 import { json } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getDraft } from '../../_lib/drafts.js';
 
 export async function onRequestGet(context) {
@@ -33,6 +34,6 @@ export async function onRequestGet(context) {
       },
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

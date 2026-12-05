@@ -3,6 +3,7 @@
 // 用途：查询某位用户的警告记录，并统计未撤销的各类警告数量
 
 import { json, requireLogin } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -66,6 +67,6 @@ export async function onRequestGet(context) {
       },
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

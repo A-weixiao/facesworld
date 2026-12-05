@@ -2,6 +2,7 @@
 // 权限：仅管理员 / 站长
 
 import { json, requireModerator } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { listDrafts } from '../../_lib/drafts.js';
 
 export async function onRequestGet(context) {
@@ -148,6 +149,6 @@ export async function onRequestGet(context) {
         alts.length,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

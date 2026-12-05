@@ -3,6 +3,7 @@
 // 用途：查询单条标签审核的详情
 
 import { json, requireLogin } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -41,6 +42,6 @@ export async function onRequestGet(context) {
       canDecide: isModerator && row.status === 'pending',
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

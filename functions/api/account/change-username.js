@@ -7,6 +7,7 @@
 // 不参与显示判断。
 
 import { json, requireLogin, readJsonBody, hashPassword, validateUsername } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';
 
 export async function onRequest(context) {
@@ -73,7 +74,7 @@ export async function onRequest(context) {
       message: '改名成功。',
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

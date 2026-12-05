@@ -7,6 +7,7 @@
 //                   重命名备份
 
 import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { logAction } from '../../_lib/admin-log.js';
 import {
   getInstallationToken,
@@ -99,7 +100,7 @@ async function migrateDrafts(context) {
       d1Count: verify.length,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -176,7 +177,7 @@ async function migratePages(context) {
       d1Count: verify.length,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -275,7 +276,7 @@ async function migrateForums(context) {
       message: '已导入 ' + imported + ' 条，跳过 ' + skipped + ' 条',
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

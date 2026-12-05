@@ -6,6 +6,7 @@
 // 仅回填 status = 'approved' 的记录。已存在的记录跳过。
 
 import { json, requireOwner } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -52,7 +53,7 @@ export async function onRequest(context) {
       skipped: skipped,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

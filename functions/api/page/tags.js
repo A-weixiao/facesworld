@@ -21,7 +21,7 @@ import { getDraft, upsertDraft } from '../../_lib/drafts.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { sendMessage, getActiveReviewers } from '../../_lib/messages.js';
 import { syncGroupTags } from '../../_lib/tag-share.js';
-import { isValidPagePath } from '../../_lib/util.js';
+import { isValidPagePath, safeErrorText } from '../../_lib/util.js';
 
 const MAX_TAGS = 20;
 const MAX_TAG_LENGTH = 30;
@@ -254,7 +254,7 @@ export async function onRequest(context) {
       removed: removed,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -341,7 +341,7 @@ async function handleDraftTags(context, user, draftPath, body) {
       removed: removed,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

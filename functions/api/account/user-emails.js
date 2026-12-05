@@ -10,6 +10,7 @@
 // _lib/user-emails.js 的存储层，行为一致。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';
 import {
   listUserEmails,
@@ -41,7 +42,7 @@ export async function onRequestGet(context) {
     const list = await listUserEmails(env, r.user.id);
     return json({ emails: toWire(list) });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

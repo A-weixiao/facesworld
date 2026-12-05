@@ -6,6 +6,7 @@
 //   recent  全站最近更新的 10 条草稿
 
 import { json, getUserFromRequest } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -63,6 +64,6 @@ export async function onRequestGet(context) {
 
     return json({ my: my, recent: recent });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

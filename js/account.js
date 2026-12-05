@@ -155,7 +155,10 @@
 
   function maybeShowEmailReminder() {
     if (!currentUser) return;
-    if (currentUser.email) return; // 已绑定
+    // 已绑定就不提示。bootstrap 现在只给 emailBound 布尔值，不再下发完整
+    // 地址 —— 这里原本读 currentUser.email 会永远为 undefined，
+    // 结果是"已绑定的用户也会看到绑定提示"。
+    if (currentUser.emailBound) return;
     if (currentUser.is_owner) return; // 站长不提示
 
     const stage = Number(currentUser.emailPenaltyStage) || 0;

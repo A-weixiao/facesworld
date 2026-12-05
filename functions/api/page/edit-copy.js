@@ -10,7 +10,7 @@ import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
 import { getInstallationToken, getFileRaw, putFile } from '../../_lib/github.js';
 import { getPage } from '../../_lib/pages.js';
 import { upsertDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';
-import { formatBeijingDate, isValidRootPagePath, isSandboxPath } from '../../_lib/util.js';
+import { formatBeijingDate, isValidRootPagePath, isSandboxPath, safeErrorText } from '../../_lib/util.js';
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -109,7 +109,7 @@ export async function onRequest(context) {
       entry: entry,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

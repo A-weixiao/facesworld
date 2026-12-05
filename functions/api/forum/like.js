@@ -6,6 +6,7 @@
 // 写回 forum_comments，保证幂等。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { sendMessage } from '../../_lib/messages.js';
 
 function normalizePath(p) {
@@ -97,7 +98,7 @@ export async function onRequestPost(context) {
 
     return json({ success: true, liked: true, likeCount: likeCount });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -142,7 +143,7 @@ export async function onRequestDelete(context) {
 
     return json({ success: true, liked: false, likeCount: likeCount });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

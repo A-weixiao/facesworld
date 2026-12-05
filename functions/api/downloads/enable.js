@@ -2,6 +2,7 @@
 // 记录用户启用了哪个站内插件。如果是启用，记录当时的版本。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -43,7 +44,7 @@ export async function onRequest(context) {
 
     return json({ success: true });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

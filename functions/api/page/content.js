@@ -19,7 +19,7 @@ import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../../_l
 import { indexPage } from '../../_lib/search-index.js';
 import { getPage } from '../../_lib/pages.js';
 import { getDraft } from '../../_lib/drafts.js';
-import { isValidPagePath } from '../../_lib/util.js';
+import { isValidPagePath, safeErrorText } from '../../_lib/util.js';
 
 const MAX_CONTENT = 1024 * 1024;
 
@@ -127,7 +127,7 @@ export async function onRequestGet(context) {
       hasScriptBoundary: scriptInner !== null,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -387,6 +387,6 @@ export async function onRequestPost(context) {
     if (e.name === 'ConflictError') {
       return json({ error: '页面已被他人修改，请刷新页面获取最新版本后再编辑。' }, 409);
     }
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

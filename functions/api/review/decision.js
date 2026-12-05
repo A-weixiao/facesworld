@@ -4,6 +4,7 @@
 // 用途：通过或拒绝草稿审核与图片审核
 
 import { json, requireModerator } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import {
   getInstallationToken,
   getFileMeta,
@@ -183,7 +184,7 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
       return json({ error: '提交失败：' + err.message }, 500);
     }
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -259,7 +260,7 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
       try {
         b64 = await getFileBinary(token, pendingPath);
       } catch (e) {
-        return json({ error: '读取大文件失败：' + e.message }, 500);
+        return json({ error: '读取大文件失败：' + safeErrorText(e) }, 500);
       }
     }
 
@@ -334,7 +335,7 @@ async function handleFileDecision(context, user, pendingPath, decision, reason) 
 
     return json({ success: true, decision: 'approve', name: review.final_name });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

@@ -9,6 +9,7 @@
 // 反向顺序会在 D1 失败时留下"记录还在、文件已删"的孤儿状态。
 
 import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { logAction } from '../../_lib/admin-log.js';
 import { getInstallationToken, getFileMeta, deleteFile } from '../../_lib/github.js';
 import { getPage, scheduleMirror } from '../../_lib/pages.js';
@@ -194,7 +195,7 @@ export async function onRequest(context) {
 
     return json({ success: true, deleted: pagePath, type: 'page' });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

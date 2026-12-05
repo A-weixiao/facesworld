@@ -3,6 +3,7 @@
 // 用途：处理一条标签审核。通过后标签写入页面，拒绝时通知申请者
 
 import { json, requireModerator, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getPage, scheduleMirror } from '../../_lib/pages.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { sendMessage } from '../../_lib/messages.js';
@@ -122,7 +123,7 @@ export async function onRequest(context) {
 
     return json({ success: true, decision: 'approve', tag: row.tag });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

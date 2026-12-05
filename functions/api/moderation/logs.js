@@ -3,6 +3,7 @@
 // 用途：查询管理员操作日志
 
 import { json, requireModerator } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 const ACTION_LABELS = {
   review_approve: '审核通过',
@@ -83,6 +84,6 @@ export async function onRequestGet(context) {
 
     return json({ logs: logs });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

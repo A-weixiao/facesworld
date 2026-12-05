@@ -7,7 +7,7 @@
 import { getUserFromRequest, json } from '../../_lib/auth.js';
 import { getDraft } from '../../_lib/drafts.js';
 import { getInstallationToken, getFileRaw } from '../../_lib/github.js';
-import { isEditCopyPath } from '../../_lib/util.js';
+import { isEditCopyPath, safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -226,7 +226,7 @@ async function handleDraftInfo(context, user, draftPath) {
 
     return json({ forbidden: true, status: null, type: 'draft' });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -278,6 +278,6 @@ async function handleFileInfo(context, user, pendingPath) {
 
     return json({ forbidden: true, status: null, type: 'image' });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

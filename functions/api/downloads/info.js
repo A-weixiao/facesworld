@@ -1,6 +1,7 @@
 // GET /api/downloads/info?id=xxx —— 获取详情（兼容主包和扩展包）
 
 import { json } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -35,6 +36,6 @@ export async function onRequestGet(context) {
 
     return json({ record });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

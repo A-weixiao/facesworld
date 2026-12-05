@@ -5,6 +5,7 @@
 // 不改文件名。改名涉及 GitHub 文件移动，风险较大，暂不支持。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getDraft, upsertDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';
 import { getInstallationToken } from '../../_lib/github.js';
 
@@ -54,7 +55,7 @@ export async function onRequest(context) {
 
     return json({ success: true, title: title });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

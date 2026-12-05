@@ -4,6 +4,7 @@
 // Cache: 15 秒
 
 import { cachedJson } from '../../_lib/cache.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { json, requireLogin, readJsonBody, checkContentLength } from '../../_lib/auth.js';
 import {
   getInstallationToken,
@@ -328,6 +329,6 @@ export async function onRequestPost(context) {
       message: '已提交审核',
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

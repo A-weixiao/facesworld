@@ -10,6 +10,7 @@
 // （id 不同）。
 
 import { json, requireLogin, readJsonBody, hashPassword, makeClearCookie } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileMeta, deleteFile } from '../../_lib/github.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';
 
@@ -100,7 +101,7 @@ export async function onRequest(context) {
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId),
     ]);
   } catch (e) {
-    return json({ error: '注销失败：' + e.message }, 500);
+    return json({ error: '注销失败：' + safeErrorText(e) }, 500);
   }
 
   // 其余附属数据是"清理更好、留着也无害"的一类：它们只按 user_id 索引，

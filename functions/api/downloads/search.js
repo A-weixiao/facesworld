@@ -1,6 +1,7 @@
 // GET /api/downloads/search?q=关键词
 // 返回匹配的下载资源，用于依赖项关联
 import { json } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -16,6 +17,6 @@ export async function onRequestGet(context) {
 
     return json({ results: rows.results || [] });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

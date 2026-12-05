@@ -9,6 +9,7 @@
 // list-names.json。本接口保留以兼容旧链接与外部调用。
 
 import { json, requireLogin, readJsonBody, formatJsonArray } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, safeUpdate } from '../../_lib/github.js';
 import { getPage } from '../../_lib/pages.js';
 
@@ -102,7 +103,7 @@ export async function onRequest(context) {
 
     return json({ success: true, list: list, path: fullPath, name: name });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

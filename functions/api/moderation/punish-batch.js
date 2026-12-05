@@ -15,6 +15,7 @@
 //     这里对管理员目标复用 punishment_votes 的计票。
 
 import { json, requireModerator, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { sendMessage } from '../../_lib/messages.js';
 import { logAction } from '../../_lib/admin-log.js';
 
@@ -172,7 +173,7 @@ export async function onRequest(context) {
       required: REQUIRED_VOTES,
     });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

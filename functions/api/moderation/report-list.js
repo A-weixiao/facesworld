@@ -3,6 +3,7 @@
 // 用途：审核页展示待处理举报，附带被举报评论的内容快照
 
 import { json, requireModerator } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -61,6 +62,6 @@ export async function onRequestGet(context) {
 
     return json({ reports: list });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

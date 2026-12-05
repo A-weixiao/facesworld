@@ -5,12 +5,7 @@
 
 import { json, requireLogin, readJsonBody, getUserFromRequest } from '../../_lib/auth.js';
 import { sendMessage } from '../../_lib/messages.js';
-import {
-  formatBeijingDate,
-  isValidCommentPath,
-  isEditCopyPath,
-  canonicalPagePath,
-} from '../../_lib/util.js';
+import { formatBeijingDate, isValidCommentPath, isEditCopyPath, canonicalPagePath, safeErrorText } from '../../_lib/util.js';
 import { getPage } from '../../_lib/pages.js';
 
 const MAX_LENGTH = 2000;
@@ -238,7 +233,7 @@ export async function onRequestGet(context) {
       hasMore: page < totalPages,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -477,7 +472,7 @@ export async function onRequestPost(context) {
 
     return json({ success: true, comment: comment });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -577,6 +572,6 @@ export async function onRequestDelete(context) {
 
     return json({ success: true, deleted: toDelete.length });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

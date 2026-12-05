@@ -1,6 +1,7 @@
 // GET  /api/moderation/preferences
 // POST /api/moderation/preferences  { prefs: { draft: true, image: true... } }
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -17,7 +18,7 @@ export async function onRequestGet(context) {
         : { draft: true, image: true, tag: true, download: true };
     return json({ prefs });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -49,6 +50,6 @@ export async function onRequestPost(context) {
       .run();
     return json({ success: true, prefs: JSON.parse(prefsStr) });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

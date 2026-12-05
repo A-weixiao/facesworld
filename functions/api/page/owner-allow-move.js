@@ -4,6 +4,7 @@
 //       允许管理员在凑够票数后移动该页面
 
 import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { getPage, upsertPage, scheduleMirror } from '../../_lib/pages.js';
 
@@ -51,7 +52,7 @@ export async function onRequest(context) {
 
     return json({ success: true });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

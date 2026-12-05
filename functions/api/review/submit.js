@@ -6,6 +6,7 @@
 // 1-2 位管理员或站长，发送待审核通知。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { publishDraft } from '../../_lib/publish-draft.js';
 import { getDraft } from '../../_lib/drafts.js';
@@ -60,7 +61,7 @@ export async function onRequest(context) {
         );
         return json({ success: true, direct: true, path: result.path });
       } catch (e) {
-        return json({ error: '发布失败：' + e.message }, 500);
+        return json({ error: '发布失败：' + safeErrorText(e) }, 500);
       }
     }
 
@@ -125,7 +126,7 @@ export async function onRequest(context) {
       message: '已提交审核',
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

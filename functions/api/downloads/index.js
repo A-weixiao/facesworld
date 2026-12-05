@@ -2,6 +2,7 @@
 // POST /api/downloads —— 发布新资源
 // PUT /api/downloads  —— 更新已有资源（追加日志、替换文件）
 import { json, requireOwner, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, putBinaryFile } from '../../_lib/github.js';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -32,7 +33,7 @@ export async function onRequestGet(context) {
     ).all();
     return json({ downloads: res.results || [] });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -141,7 +142,7 @@ export async function onRequestPost(context) {
 
     return json({ success: true, id: id });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -189,7 +190,7 @@ export async function onRequestPut(context) {
 
     return json({ success: true });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -225,6 +226,6 @@ export async function onRequestDelete(context) {
 
     return json({ success: true });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

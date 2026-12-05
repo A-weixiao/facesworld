@@ -1,4 +1,5 @@
 import { json } from '../../../_lib/auth.js';
+import { safeErrorText } from '../../../_lib/util.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -37,6 +38,6 @@ export async function onRequestGet(context) {
 
     return json({ items });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

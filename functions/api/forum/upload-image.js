@@ -8,6 +8,7 @@
 // 经过 COUNT 检查，因 D1 写操作串行执行而不会突破限制。
 
 import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, putBinaryFile, getFileMeta, deleteFile } from '../../_lib/github.js';
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -138,7 +139,7 @@ export async function onRequest(context) {
         await env.DB.prepare('DELETE FROM upload_log WHERE id = ?').bind(rowId).run();
       } catch (e2) {}
     }
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

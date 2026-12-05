@@ -7,6 +7,7 @@
 // 仅更新请求体中出现的字段，未出现的字段保持不变。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 const VALID_TAB_SIZES = [1, 2, 3, 4, 5, 6, 8, 10, 12];
 
@@ -111,7 +112,7 @@ export async function onRequest(context) {
         500,
       );
     }
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

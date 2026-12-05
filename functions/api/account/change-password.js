@@ -11,6 +11,7 @@ import {
   validatePassword,
   getCookie,
 } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';
 
 export async function onRequest(context) {
@@ -91,7 +92,7 @@ export async function onRequest(context) {
 
     return json({ success: true, sessionsCleared: true });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

@@ -19,7 +19,7 @@
 import { json, requireOwner } from '../../_lib/auth.js';
 import { getInstallationToken, listDir, getFileRaw, listCommits } from '../../_lib/github.js';
 import { getPage, upsertPage } from '../../_lib/pages.js';
-import { formatBeijingDate } from '../../_lib/util.js';
+import { formatBeijingDate, safeErrorText } from '../../_lib/util.js';
 
 const SUB_SITE_DIRS = ['sandbox', 'download', 'admin', 'other'];
 
@@ -132,7 +132,7 @@ export async function onRequest(context) {
 
           imported.push({ path: fullPath, title: title, date: date });
         } catch (e) {
-          failed.push({ path: fullPath, error: e.message || String(e) });
+          failed.push({ path: fullPath, error: safeErrorText(e) });
         }
 
         await sleep(THROTTLE_MS);
@@ -150,7 +150,7 @@ export async function onRequest(context) {
       failed: failed,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

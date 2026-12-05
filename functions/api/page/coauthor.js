@@ -12,7 +12,7 @@
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { getPage, upsertPage, scheduleMirror } from '../../_lib/pages.js';
-import { isValidPagePath } from '../../_lib/util.js';
+import { isValidPagePath, safeErrorText } from '../../_lib/util.js';
 
 const DEFAULT_LABEL = '共同创作者';
 const MIN_LABEL = 2;
@@ -134,7 +134,7 @@ async function handleAdd(context, user, body) {
       coAuthors: normalized,
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
@@ -193,7 +193,7 @@ async function handleRemove(context, user, body) {
 
     return json({ success: true, coAuthors: record.coAuthors });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 

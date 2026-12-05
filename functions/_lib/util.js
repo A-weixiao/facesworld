@@ -36,6 +36,54 @@ export function stripHtml(html) {
   return String(html || '').replace(/<[^>]*>/g, '');
 }
 
+/**
+ * 把异常收敛成一句可以回给客户端的话。
+ *
+ * 为什么需要它：端点的 catch 里普遍写 `error: e.message`，而 e 可能是
+ * D1 抛出的原生错误，文本形如
+ *
+ *   D1_ERROR: no such column: style_plugin_id
+ *   D1_ERROR: UNIQUE constraint failed: users.username
+ *   D1_ERROR: no such table: user_plugins
+ *
+ * 这些直接把表名、列名、约束名交出去。攻击者只要构造一次触发失败的请求，
+ * 就能把 schema 摸清。JSON 解析失败还会带回半截响应体，可能是内部 HTML。
+ *
+ * 规则：
+ *   · 明确的业务错误（端点自己 throw new Error('…')）照常透传 —— 那些
+ *     文案本来就是写给用户看的
+ *   · 带 D1_ / SQLITE_ / no such / constraint 字样的，一律换成通用文案
+ *   · 其余非业务异常也换成通用文案
+ *
+ * 原始文本不进响应，但也不该丢 —— 调用方负责 logError 记下来。
+ */
+export function safeErrorText(e) {
+  const raw = String((e && e.message) || e || '');
+
+  // 数据库类：文本里一定带着 schema 信息
+  if (/D1_|SQLITE_|no such (table|column)|constraint failed|syntax error/i.test(raw)) {
+    return '服务器内部错误，请稍后重试';
+  }
+
+  // 解析类：可能带回半截响应体
+  if (/Unexpected token|is not valid JSON|JSON at position/i.test(raw)) {
+    return '服务器返回了无法解析的数据';
+  }
+
+  // 网络类
+  if (/fetch failed|network|ECONN|ETIMEDOUT|aborted/i.test(raw)) {
+    return '连接上游服务失败，请稍后重试';
+  }
+
+  // 中文文案视为业务错误，原样透传（端点自己写的提示都是中文）
+  if (/[\u4e00-\u9fa5]/.test(raw)) return raw;
+
+  // 纯英文且没命中上面规则的：多半是运行时异常，不直接给用户
+  if (/^[A-Za-z]/.test(raw)) return '服务器内部错误，请稍后重试';
+
+  return raw;
+}
+
 // JSON 数组序列化：每个元素独立一行，便于人工 diff
 export function formatJsonArray(arr) {
   if (!Array.isArray(arr) || arr.length === 0) return '[]\n';

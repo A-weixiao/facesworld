@@ -5,6 +5,7 @@
 // 回滚以新 commit 的形式写入，不覆盖历史。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileMeta, getFileAtRef, putFile } from '../../_lib/github.js';
 import { getPage } from '../../_lib/pages.js';
 
@@ -68,7 +69,7 @@ export async function onRequest(context) {
       revertedTo: sha.slice(0, 7),
     });
   } catch (e) {
-    return json({ error: e.message || String(e) }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }
 
