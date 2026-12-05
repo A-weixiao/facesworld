@@ -82,14 +82,14 @@ const server = http.createServer((req, res) => {
   };
 
   // mock API
-  if (p === '/api/bootstrap') return json({ user: USER });
-  if (p === '/api/roles') return json({ roles: { activeUserIds: [1], activeUsernames: ['A_weixiao'] } });
+  if (p === '/api/account/bootstrap') return json({ user: USER });
+  if (p === '/api/meta/roles') return json({ roles: { activeUserIds: [1], activeUsernames: ['A_weixiao'] } });
   if (p === '/api/downloads/active') return json({ plugins: ACTIVE });
   if (p === '/api/downloads/enabled-css') return json({ plugins: PLUGINS });
   if (p === '/api/downloads/info') return json({ record: DOWNLOAD_RECORD });
   if (p === '/api/downloads/enable') return json({ success: true });
-  if (p === '/api/update-preferences') return json({ success: true });
-  if (p === '/api/user-emails') return json({ emails: [] });
+  if (p === '/api/account/update-preferences') return json({ success: true });
+  if (p === '/api/account/user-emails') return json({ emails: [] });
   if (p === '/api/downloads/index' || p === '/api/downloads') return json({ downloads: [] });
   if (p.startsWith('/api/')) return json({});
 
@@ -146,7 +146,7 @@ function testUserPage() {
 <script>
   // 复刻 account.js 的行为：bootstrap 拿到用户后把 stylePluginId 挂到 fw 上。
   // 真实站点里这段在 account.js 的 bootstrap().then() 里，测试页要自己补。
-  fetch('/api/bootstrap', { credentials: 'same-origin' })
+  fetch('/api/account/bootstrap', { credentials: 'same-origin' })
     .then(function (r) { return r.json(); })
     .then(function (d) {
       window.fw.stylePluginId = (d && d.user && d.user.stylePluginId) || '';

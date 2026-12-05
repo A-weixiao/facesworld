@@ -261,7 +261,7 @@
           const oldText = btn.textContent;
           btn.textContent = '…';
 
-          fetch('/api/coauthor', {
+          fetch('/api/page/coauthor', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -442,7 +442,7 @@
       coauthorSubmit.textContent = '添加中…';
       coauthorError.textContent = '';
 
-      fetch('/api/coauthor', {
+      fetch('/api/page/coauthor', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },

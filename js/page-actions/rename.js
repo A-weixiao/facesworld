@@ -116,7 +116,7 @@
           errEl.textContent = '';
 
           try {
-            const r = await fetch('/api/rename-draft', {
+            const r = await fetch('/api/draft/rename', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
@@ -187,7 +187,7 @@
           if (titleChanged) payload.newTitle = newTitle;
           if (pathChanged) payload.newPath = newPath;
 
-          const r = await fetch('/api/rename-page', {
+          const r = await fetch('/api/page/rename', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },

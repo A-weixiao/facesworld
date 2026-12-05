@@ -145,7 +145,7 @@ export async function onRequest(context) {
   //
   //   这里必须自己判断，不能指望 functions/api/_middleware.js —— 根中间件
   //   先跑，它一旦返回响应，API 中间件根本没机会执行。第一版就是这样，
-  //   结果 /api/bootstrap 返回了整张维护页 HTML。
+  //   结果 /api/account/bootstrap 返回了整张维护页 HTML。
   const isApiPath = new URL(request.url).pathname.startsWith('/api/');
 
   // 例外：内部错误页派生的路径（见下）不进维护判断，否则 403/404 页

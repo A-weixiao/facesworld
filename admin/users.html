@@ -97,7 +97,7 @@
         resultBox.style.display = 'none';
 
         try {
-          const res = await fetch('/api/users-list', { credentials: 'same-origin' });
+          const res = await fetch('/api/profile/users-list', { credentials: 'same-origin' });
           if (!res.ok) throw new Error('服务器返回 ' + res.status);
           const data = await res.json();
           const user = (data.users || []).find(function (u) {
@@ -191,7 +191,7 @@
         );
         if (!ok) return;
 
-        const r = await patch('/api/set-admin', {
+        const r = await patch('/api/moderation/set-admin', {
           username: targetUser.username,
           admin: makeAdmin,
         });
@@ -210,7 +210,7 @@
         );
         if (!ok) return;
 
-        const r = await patch('/api/set-trusted', {
+        const r = await patch('/api/moderation/set-trusted', {
           targetId: targetUser.id,
           trusted: makeTrusted,
         });
@@ -222,7 +222,7 @@
       document.getElementById('btnWarnHistory').onclick = async function () {
         if (!targetUser) return;
         try {
-          const res = await fetch('/api/warn-list?userId=' + encodeURIComponent(targetUser.id), {
+          const res = await fetch('/api/moderation/warn-list?userId=' + encodeURIComponent(targetUser.id), {
             credentials: 'same-origin',
           });
           const r = await res.json();

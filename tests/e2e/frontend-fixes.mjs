@@ -48,8 +48,8 @@ function check(name, ok, detail) {
 
   await p.route('**/api/**', r => {
     const u = new URL(r.request().url()).pathname;
-    if (u === '/api/bootstrap') return r.fulfill({ json: { user: null } });
-    if (u === '/api/roles') return r.fulfill({ json: { roles: null } });
+    if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: null } });
+    if (u === '/api/meta/roles') return r.fulfill({ json: { roles: null } });
     if (u === '/api/downloads/active') return r.fulfill({ json: { plugins: [] } });
     if (u === '/api/downloads/info') {
       infoCalls.push(r.request().url());
@@ -88,9 +88,9 @@ function check(name, ok, detail) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await p.route('**/api/**', r => {
     const u = new URL(r.request().url()).pathname;
-    if (u === '/api/bootstrap') return r.fulfill({ json: { user: null } });
-    if (u === '/api/roles') return r.fulfill({ json: { roles: null } });
-    if (u === '/api/theme-content') {
+    if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: null } });
+    if (u === '/api/meta/roles') return r.fulfill({ json: { roles: null } });
+    if (u === '/api/meta/theme-content') {
       // canEdit: false → 走只读分支
       return r.fulfill({ json: { content: ':root {\n  --bg-body: #12141a;\n}', canEdit: false } });
     }
@@ -138,9 +138,9 @@ function check(name, ok, detail) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await p.route('**/api/**', r => {
     const u = new URL(r.request().url()).pathname;
-    if (u === '/api/bootstrap') return r.fulfill({ json: { user: null } });
-    if (u === '/api/roles') return r.fulfill({ json: { roles: null } });
-    if (u === '/api/pages') {
+    if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: null } });
+    if (u === '/api/meta/roles') return r.fulfill({ json: { roles: null } });
+    if (u === '/api/page') {
       // 路径必须匹配 regions.html 里声明的 prefix（region-smile 等），
       // 否则 applyData 找不到对应记录，标题会停在下发的 [No Data]。
       return r.fulfill({

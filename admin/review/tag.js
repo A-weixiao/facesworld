@@ -17,7 +17,7 @@
 
     function loadTagReview() {
       ctx.contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-      fetch('/api/tag-review-info?id=' + encodeURIComponent(ctx.tagReviewId), { credentials: 'same-origin' })
+      fetch('/api/review/tag-info?id=' + encodeURIComponent(ctx.tagReviewId), { credentials: 'same-origin' })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
         .then(function (res) {
           if (!res.ok) {
@@ -88,7 +88,7 @@
       for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = true;
 
       try {
-        const r = await fetch('/api/tag-review-decision', {
+        const r = await fetch('/api/review/tag-decision', {
           method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: ctx.tagReviewId, decision: decision, reason: reason })
         });

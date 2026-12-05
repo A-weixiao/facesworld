@@ -36,8 +36,8 @@
 
   const isDraft = isDraftPath;
   const fetchUrl = isDraft
-    ? '/api/draft-meta?path=' + encodeURIComponent(pagePath.replace(/^\//, ''))
-    : '/api/pages?path=' + encodeURIComponent(pagePath);
+    ? '/api/draft/meta?path=' + encodeURIComponent(pagePath.replace(/^\//, ''))
+    : '/api/page?path=' + encodeURIComponent(pagePath);
 
   // ============================================================
   // 黑名单
@@ -101,7 +101,7 @@
     if (siblingCache[base]) return Promise.resolve(siblingCache[base]);
 
     const isDraftGroup = base.indexOf('/drafts/') === 0;
-    const url = isDraftGroup ? '/api/drafts' : '/api/pages';
+    const url = isDraftGroup ? '/api/draft' : '/api/page';
 
     return fetch(url, { credentials: 'same-origin' })
       .then(function (r) {
@@ -412,7 +412,7 @@
           editInSandboxBtn.textContent = '创建副本中…';
 
           try {
-            const r = await fetch('/api/edit-copy', {
+            const r = await fetch('/api/page/edit-copy', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
@@ -469,7 +469,7 @@
         authorArchiveBtn.textContent = '处理中…';
 
         try {
-          const r = await fetch('/api/move-page', {
+          const r = await fetch('/api/page/move', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -571,7 +571,7 @@
           return;
 
         try {
-          const r = await fetch('/api/move-page', {
+          const r = await fetch('/api/page/move', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -641,7 +641,7 @@
         btn.textContent = '删除中…';
 
         try {
-          const r = await fetch('/api/delete-page', {
+          const r = await fetch('/api/page/delete', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -682,7 +682,7 @@
         btn.textContent = '授权中…';
 
         try {
-          const r = await fetch('/api/owner-allow-move', {
+          const r = await fetch('/api/page/owner-allow-move', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -712,7 +712,7 @@
       // 这条 catch 兜住整条链：拿页面记录失败时（断网、接口 5xx、JSON 坏掉），
       // 下面所有 .then 都不会执行，于是工具卡片区**一张卡片都不渲染**。
       //
-      // 实测过：把 /api/pages 断掉，页面上既没有卡片也没有任何提示，
+      // 实测过：把 /api/page 断掉，页面上既没有卡片也没有任何提示，
       // 用户只知道"这里本来有别的东西"消失了。所以至少要留一句说明，
       // 并把它做成可点击重试，而不是让区块凭空不见。
       console.error('[initPageActions] 失败:', e);

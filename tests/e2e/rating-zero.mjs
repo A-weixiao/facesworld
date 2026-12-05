@@ -44,18 +44,18 @@ function check(name, ok, detail) {
 // 一个页面上有 1 / 0 / -1 三种评分
 await page.route('**/api/**', r => {
   const u = new URL(r.request().url()).pathname;
-  if (u === '/api/bootstrap') return r.fulfill({ json: { user: { id: 1, username: 'tester' } } });
-  if (u === '/api/roles') {
+  if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: { id: 1, username: 'tester' } } });
+  if (u === '/api/meta/roles') {
     return r.fulfill({
       json: { roles: { activeUserIds: [1, 2, 3], usernamesById: { 1: 'tester', 2: 'alice', 3: 'bob' } } },
     });
   }
-  if (u === '/api/pages') {
+  if (u === '/api/page') {
     return r.fulfill({
       json: { page: { path: '/regions.html', title: '区域', author: 'tester', authorId: 1, coAuthors: [], tags: [] } },
     });
   }
-  if (u === '/api/page-ratings') {
+  if (u === '/api/page/ratings') {
     return r.fulfill({
       json: {
         score: 0,

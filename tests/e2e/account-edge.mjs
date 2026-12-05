@@ -40,8 +40,8 @@ function mkPage(routes) {
 console.log('=== 弹窗三种模式对比 ===');
 for (const mode of ['login', 'register', 'email-login']) {
   const p = await mkPage({
-    '/api/bootstrap': r => r.fulfill({ json: { user: null } }),
-    '/api/roles': r => r.fulfill({ json: { roles: null } }),
+    '/api/account/bootstrap': r => r.fulfill({ json: { user: null } }),
+    '/api/meta/roles': r => r.fulfill({ json: { roles: null } }),
   });
   await p.goto('http://127.0.0.1:' + port + '/regions.html', { waitUntil: 'load' });
   await p.waitForTimeout(800);
@@ -70,8 +70,8 @@ for (const mode of ['login', 'register', 'email-login']) {
 console.log('\n=== 注册表单校验 ===');
 {
   const p = await mkPage({
-    '/api/bootstrap': r => r.fulfill({ json: { user: null } }),
-    '/api/roles': r => r.fulfill({ json: { roles: null } }),
+    '/api/account/bootstrap': r => r.fulfill({ json: { user: null } }),
+    '/api/meta/roles': r => r.fulfill({ json: { roles: null } }),
   });
   await p.goto('http://127.0.0.1:' + port + '/regions.html', { waitUntil: 'load' });
   await p.waitForTimeout(800);
@@ -106,12 +106,12 @@ console.log('\n=== 注册表单校验 ===');
   await p.close();
 }
 
-// ---- 3. 未登录时 /api/roles 挂了，页面是否还能用 ----
+// ---- 3. 未登录时 /api/meta/roles 挂了，页面是否还能用 ----
 console.log('\n=== 角色接口失败 ===');
 {
   const p = await mkPage({
-    '/api/bootstrap': r => r.fulfill({ json: { user: null } }),
-    '/api/roles': r => r.fulfill({ status: 500, json: { error: 'boom' } }),
+    '/api/account/bootstrap': r => r.fulfill({ json: { user: null } }),
+    '/api/meta/roles': r => r.fulfill({ status: 500, json: { error: 'boom' } }),
   });
   const errs = [];
   p.on('pageerror', e => errs.push(String(e.message).slice(0, 100)));
@@ -134,8 +134,8 @@ console.log('\n=== 角色接口失败 ===');
 console.log('\n=== 已注销作者显示 ===');
 {
   const p = await mkPage({
-    '/api/bootstrap': r => r.fulfill({ json: { user: null } }),
-    '/api/roles': r => r.fulfill({ json: { roles: { activeUserIds: [1], usernamesById: { 1: 'alive' } } } }),
+    '/api/account/bootstrap': r => r.fulfill({ json: { user: null } }),
+    '/api/meta/roles': r => r.fulfill({ json: { roles: { activeUserIds: [1], usernamesById: { 1: 'alive' } } } }),
   });
   await p.goto('http://127.0.0.1:' + port + '/regions.html', { waitUntil: 'load' });
   await p.waitForTimeout(1200);

@@ -130,7 +130,7 @@ export async function removePageIndex(env, path) {
 }
 
 /**
- * 全量回填。供 /api/search-rebuild 调用。
+ * 全量回填。供 /api/search/rebuild 调用。
  * @returns {{total:number, indexed:number, skipped:number, caps:object}}
  */
 export async function rebuildAll(env, readContent) {

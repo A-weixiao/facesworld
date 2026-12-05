@@ -11,7 +11,7 @@
 //   }
 //
 // 触发时机：publish-draft / rename-page / move-page / delete-page
-// 完成后异步重建。也可由 /api/rebuild 手动触发。
+// 完成后异步重建。也可由 /api/ops/rebuild 手动触发。
 
 import { getFileRaw, safeUpdate } from './github.js';
 import { listPages } from './pages.js';
@@ -40,7 +40,7 @@ function makeLinkRegex() {
 // page_links 的维护：改名 / 移动 / 删除时同步这张表
 // ============================================================
 //
-// page_links 是 /api/backlinks 的数据源（source → target 的出链表），
+// page_links 是 /api/search/backlinks 的数据源（source → target 的出链表），
 // 由 api/page-content.js 在保存页面时全量重写。
 //
 // 但"全量重写"只覆盖了**内容变化**这一条路径。页面的路径本身变化时
@@ -223,7 +223,7 @@ export async function rebuildBacklinks(token, env) {
       incoming[target].push({
         path: '/' + src,
         title: rec.title || rec.path,
-        // 仅存 authorId。用户名由 /api/backlinks 每次查询 D1 获取，
+        // 仅存 authorId。用户名由 /api/search/backlinks 每次查询 D1 获取，
         // 用户改名后无需重建反链。
         authorId: rec.authorId != null ? rec.authorId : null,
       });

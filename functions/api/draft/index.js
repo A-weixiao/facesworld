@@ -1,0 +1,663 @@
+// GET  /api/draft  列出所有草稿（D1）
+// POST /api/draft  创建草稿（D1 + GitHub 文件）
+// 权限：GET 公开；POST 需登录（指定非 main 目标站时需站长）
+
+import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { getInstallationToken, getFileMeta, putFile, deleteFile } from '../../_lib/github.js';
+import { listDrafts, upsertDraft, deleteDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';
+import { getPage } from '../../_lib/pages.js';
+
+const DRAFTS_DIR = 'drafts';
+
+// 目标站白名单。main 写根目录，其余写对应前缀目录。
+// 子站页面仅站长可创建。
+const VALID_TARGETS = ['main', 'sandbox', 'download', 'admin', 'other'];
+
+// ============================================================
+// HTML 工具
+// ============================================================
+
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+// 把标题中的 =) =( =| =∫ 转为内联表情 HTML
+//
+// 仅用于 <h1> 内部。<title> 标签内不能放 HTML，因此 <title>
+// 使用纯文本转义后的标题。
+function renderFaceInTitle(escapedTitle) {
+  return escapedTitle.replace(/=(\)|\(|\||∫)/g, function (m, sym) {
+    if (sym === ')') {
+      return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">)</span></span>';
+    }
+    if (sym === '(') {
+      return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">(</span></span>';
+    }
+    if (sym === '|') {
+      return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">|</span></span>';
+    }
+    if (sym === '∫') {
+      return '<span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">∫</span></span>';
+    }
+    return m;
+  });
+}
+
+// ============================================================
+// 板式相关文件的生成
+// ============================================================
+
+// 生成板式 CSS 的初始内容：元数据注释头 + 空主题块
+function buildThemeCss(themeId, meta) {
+  return `/*
+ * @theme-image: ${meta.themeImage}
+ * @theme-category: ${meta.themeCategory}
+ * @theme-desc: ${meta.themeDesc || ''}
+ * @theme-title: ${meta.themeTitle}
+ * @theme-subtitle: ${meta.themeSubtitle || ''}
+ */
+
+[data-theme="${themeId}"] {
+  /* 请输入文本 */
+}
+`;
+}
+
+// 生成板式预览页（drafts/xxx.css.html）
+//
+// 预览页供作者编辑 CSS 时实时查看效果。作者访问时渲染编辑器，
+// 非作者访问时仅显示 CSS 源码。
+function buildThemePreviewHtml(themeId, meta) {
+  const titleEsc = escHtml(meta.themeTitle);
+  const subtitleEsc = escHtml(meta.themeSubtitle || '');
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN" data-theme="${themeId}"
+      data-header-title="${titleEsc}"
+      data-header-subtitle="${subtitleEsc}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>${titleEsc} · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - ${titleEsc}">
+  <script src="/js/theme-init.js"></script>
+  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/drafts/${themeId}.css">
+</head>
+<body>
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+  </button>
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+    <main class="page-container">
+      <div class="region-content" id="themeContent">
+        <h1>${titleEsc}</h1>
+        <p>正在加载…</p>
+      </div>
+      <div id="fw-license-root"></div>
+    </main>
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/js/boot.js" data-preset="theme-preview"></script>
+</body>
+</html>`;
+}
+
+// 生成板式展示页（drafts/theme-xxx.html）
+//
+// 展示页正文为固定模板，作者不可修改。上线后该页面被复制到根目录，
+// 作为板式总览中的预览页。
+function buildThemeShowcaseHtml(themeId, meta) {
+  const titleEsc = escHtml(meta.themeTitle);
+  const subtitleEsc = escHtml(meta.themeSubtitle || '');
+  const imageEsc = escHtml(meta.themeImage);
+
+  // 展示页正文为 100 余行纯静态 HTML，无变量插值。此处保留数组 join
+  // 而非模板字符串，以便逐行阅读与修改。
+  const bodyContent = [
+    '        <div class="scp-image-block block-right">',
+    '          <div class="image-wrap">',
+    '            <img src="/local--files/' + imageEsc + '" alt="' + titleEsc + '板式预览图">',
+    '          </div>',
+    '          <div class="scp-image-caption">',
+    '            鼠标悬浮在图片上方时可放大图片',
+    '          </div>',
+    '        </div>',
+    '        <p>',
+    '          <strong>Region <span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">)</span></span>-1</strong> 类似于一座典型的西方城市。<s>道路呈街区状排列，每条道路上都分布着各种建筑。</s>它们用途多样，<i>并通过次干道，小巷，广场和停车场相互连接。</i>除公园外，<strong>region <span class="face-icon face-smile"><span class="eq">=</span><span class="mouth">)</span></span>-1</strong> 中不存在任何野外地形，<span style="text-decoration: underline;">也不存在大片森林或是平原。</span>',
+    '        </p>',
+    '',
+    '        <div class="wiki-tabs">',
+    '          <ul class="wiki-tabs-nav">',
+    '            <li class="active"><a href="#" data-tab="tab-title">这是一个tab</a></li>',
+    '            <li><a href="#" data-tab="tab-quote-block">这是第二个tab</a></li>',
+    '            <li><a href="#" data-tab="tab-table-list">这是一个名字很长很长很长很长很长的tab</a></li>',
+    '            <li><a href="#" data-tab="tab-collapse-image">最后一个</a></li>',
+    '          </ul>',
+    '',
+    '          <div class="wiki-tabs-content">',
+    '',
+    '            <div class="wiki-tab-pane active" data-tab="tab-title">',
+    '              <h1>一级标题</h1>',
+    '              <h2>二级标题</h2>',
+    '              <h3>三级标题</h3>',
+    '            </div>',
+    '',
+    '            <div class="wiki-tab-pane" data-tab="tab-quote-block">',
+    '              <div class="styled-quote">',
+    '                <p>这是一个亮色引用块。<br>用于引用文字或突出显示内容。</p>',
+    '              </div>',
+    '              <div class="dark-styled-quote">',
+    '                <p>这是一个暗色引用块。<br>适用于深色背景下的引用。</p>',
+    '              </div>',
+    '',
+    '              <hr class="hr-divider">',
+    '',
+    '              <div class="lightblock">',
+    '                <p>这是一个亮色区块。<br>适用于需要轻度强调的内容。</p>',
+    '              </div>',
+    '              <div class="darkblock">',
+    '                <p>这是一个暗色区块。<br>适用于需要重度强调或深色背景的内容。</p>',
+    '              </div>',
+    '            </div>',
+    '',
+    '            <div class="wiki-tab-pane" data-tab="tab-table-list">',
+    '              <table class="wiki-content-table">',
+    '                <tr><th>表头 1</th><th>表头 2</th><th>表头 3</th></tr>',
+    '                <tr><td>单元格 1-1</td><td>单元格 1-2</td><td>单元格 1-3</td></tr>',
+    '                <tr><td>单元格 2-1</td><td>单元格 2-2</td><td>单元格 2-3</td></tr>',
+    '                <tr><td colspan="3">跨列单元格</td></tr>',
+    '              </table>',
+    '',
+    '              <hr class="hr-divider">',
+    '',
+    '              <p><strong>无序列表</strong></p>',
+    '              <ul>',
+    '                <li>列表项一</li>',
+    '                <li>列表项二',
+    '                  <ul>',
+    '                    <li>嵌套列表项 2.1</li>',
+    '                    <li>嵌套列表项 2.2</li>',
+    '                  </ul>',
+    '                </li>',
+    '                <li>列表项三</li>',
+    '              </ul>',
+    '',
+    '              <p><strong>有序列表</strong></p>',
+    '              <ol>',
+    '                <li>第一项</li>',
+    '                <li>第二项</li>',
+    '                <li>第三项</li>',
+    '              </ol>',
+    '            </div>',
+    '',
+    '            <div class="wiki-tab-pane" data-tab="tab-collapse-image">',
+    '',
+    '              <details class="collapsible-block">',
+    '                <summary>点击展开查看内容</summary>',
+    '                <div class="collapsible-content">',
+    '                  <p>折叠块的内容。</p>',
+    '                </div>',
+    '              </details>',
+    '',
+    '              <hr class="hr-divider">',
+    '',
+    '              <p>上方使用了分隔线（hr-divider）。</p>',
+    '            </div>',
+    '',
+    '          </div>',
+    '        </div>',
+  ].join('\n');
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN" data-theme="${themeId}"
+      data-header-title="${titleEsc}"
+      data-header-subtitle="${subtitleEsc}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>${titleEsc}板式 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - ${titleEsc}">
+  <script src="/js/theme-init.js"></script>
+  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/drafts/${themeId}.css">
+</head>
+<body>
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+  </button>
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+    <main class="page-container">
+      <div class="region-content">
+${bodyContent}
+      </div>
+      <div id="fw-license-root"></div>
+    </main>
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/js/boot.js" data-preset="page"></script>
+</body>
+</html>`;
+}
+
+// ============================================================
+// 普通草稿的生成
+// ============================================================
+
+// 生成草稿页 HTML。title 中的 HTML 标签先被剥离，再转义。
+// theme 为空时使用默认板式（data-theme="dark"，允许用户切换深浅）。
+// theme 非空时写入 data-theme 并加载对应 CSS。
+function buildDraftHtml(title, theme) {
+  const plainTitle = String(title || '').replace(/<[^>]*>/g, '');
+  const titleEsc = escHtml(plainTitle);
+
+  const themeId = theme ? String(theme).trim() : 'dark';
+  const themeLink = theme ? `  <link rel="stylesheet" href="/css/${themeId}.css">\n` : '';
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN" data-theme="${themeId}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>${titleEsc} · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - ${titleEsc}">
+  <script src="/js/theme-init.js"></script>
+  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+${themeLink}  <!-- STYLE_START -->
+
+  <!-- STYLE_END -->
+</head>
+<body>
+
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
+  </button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+
+    <main class="page-container">
+      <div class="region-content">
+        <h1>${renderFaceInTitle(titleEsc)}</h1>
+        <!-- EDIT_START -->
+
+        <!-- EDIT_END -->
+      </div>
+      <div id="fw-license-root"></div>
+    </main>
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/js/boot.js" data-preset="page"></script>
+</body>
+</html>`;
+}
+
+// ============================================================
+// 工具
+// ============================================================
+
+function formatDate(d) {
+  const pad = function (n) {
+    return String(n).padStart(2, '0');
+  };
+  return (
+    d.getFullYear() +
+    '-' +
+    pad(d.getMonth() + 1) +
+    '-' +
+    pad(d.getDate()) +
+    ' ' +
+    pad(d.getHours()) +
+    ':' +
+    pad(d.getMinutes())
+  );
+}
+
+function corsHeaders(env) {
+  return {
+    'Access-Control-Allow-Origin': env.SANDBOX_ORIGIN || '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  };
+}
+
+// ============================================================
+// 主流程
+// ============================================================
+
+export async function onRequest(context) {
+  const { request, env } = context;
+  const cors = corsHeaders(env);
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { headers: cors });
+  }
+
+  const user = await getUserFromRequest(request, env);
+  if (request.method !== 'GET' && !user) {
+    return json({ error: '请先登录' }, 401, cors);
+  }
+
+  try {
+    if (request.method === 'GET') {
+      // 草稿列表保持公开。
+      //
+      // 这里曾改成"未登录返回空、普通用户只看自己的" —— 已经回退。
+      // 理由：沙盒站的草稿列表是**公开作品展示区**，游客应该能看到
+      // 有哪些草稿、作者是谁、处于什么状态。要求登录才能看列表会让
+      // 沙盒站失去展示作用。
+      //
+      // 与之配套的是 sandbox 站 /drafts/xxx.html 的静态访问也放开：
+      // 能看到列表却打不开任何一篇，没有意义。
+      //
+      // 如果将来确实需要私密草稿，正确做法是加一个 status = 'private'
+      // 之类的字段按行过滤，而不是按身份整表拦截。
+      const drafts = await listDrafts(env);
+
+      return new Response(JSON.stringify(drafts), {
+        headers: Object.assign({}, cors, {
+          'Content-Type': 'application/json; charset=utf-8',
+        }),
+      });
+    }
+
+    if (request.method === 'POST') {
+      const body = await request.json();
+      const type = String(body.type || 'page').trim();
+      const fileName = (body.fileName || '').trim();
+      const tags = Array.isArray(body.tags) ? body.tags : [];
+
+      if (!fileName) return json({ error: '缺少文件名' }, 400, cors);
+
+      // ---------- 板式 ----------
+      if (type === 'theme') {
+        if (!/^[a-z0-9-]+\.css$/.test(fileName)) {
+          return json(
+            { error: '板式文件名必须以 .css 结尾，且只含小写字母、数字、连字符' },
+            400,
+            cors,
+          );
+        }
+
+        const themeId = fileName.replace(/\.css$/, '');
+        const themeImage = String(body.themeImage || '').trim();
+        const themeCategory = String(body.themeCategory || '').trim();
+        const themeDesc = String(body.themeDesc || '').trim();
+        const themeTitle = String(body.themeTitle || '').trim();
+        const themeSubtitle = String(body.themeSubtitle || '').trim();
+
+        if (!themeImage) return json({ error: '缺少展示图片' }, 400, cors);
+        if (!themeCategory) return json({ error: '缺少板式分类' }, 400, cors);
+        if (!themeTitle) return json({ error: '缺少板式主标题' }, 400, cors);
+
+        const token = await getInstallationToken(env);
+        const cssPath = DRAFTS_DIR + '/' + fileName;
+        const htmlPath = cssPath + '.html';
+        const showcasePath = DRAFTS_DIR + '/theme_' + themeId + '.html';
+
+        if (await getFileMeta(token, cssPath)) {
+          return json({ error: '同名板式已存在' }, 409, cors);
+        }
+        if (await getFileMeta(token, htmlPath)) {
+          return json({ error: '同名预览页已存在' }, 409, cors);
+        }
+        const existingDraft = await env.DB.prepare('SELECT path FROM drafts WHERE path = ?')
+          .bind(htmlPath)
+          .first();
+        if (existingDraft) {
+          return json({ error: '同名板式已在索引中' }, 409, cors);
+        }
+
+        const meta = { themeImage, themeCategory, themeDesc, themeTitle, themeSubtitle };
+
+        // 三次文件写入 + 两次 D1 写入必须整体成功，否则回滚已写的文件。
+        //
+        // 原先这里是一串裸 await，中间没有任何 try/catch。第 2 或第 3 次
+        // putFile 失败时（GitHub 限流、409、网络错误）：
+        //   · 前面写成功的 CSS / 预览页已落库
+        //   · D1 里没有 drafts 记录
+        // 用户重试会被上面的 getFileMeta(cssPath) 拦成 409「同名板式已存在」，
+        // 但草稿列表里根本看不到它 —— 用户无法自愈，只能站长手删 GitHub 文件。
+        //
+        // 现在记录每一步"写成功了什么"，失败时反向删除。
+        const written = [];
+        try {
+          await putFile(
+            token,
+            cssPath,
+            buildThemeCss(themeId, meta),
+            'Add theme css: ' + fileName + ' (by ' + user.username + ')',
+          );
+          written.push(cssPath);
+
+          await putFile(
+            token,
+            htmlPath,
+            buildThemePreviewHtml(themeId, meta),
+            'Add theme preview: ' + fileName + '.html (by ' + user.username + ')',
+          );
+          written.push(htmlPath);
+
+          await putFile(
+            token,
+            showcasePath,
+            buildThemeShowcaseHtml(themeId, meta),
+            'Add theme showcase: theme_' + themeId + '.html (by ' + user.username + ')',
+          );
+          written.push(showcasePath);
+        } catch (e) {
+          // 反向删除已写入的文件。删除本身失败只能记日志——原始错误更重要，
+          // 且这些文件在下次重试时会以"已存在"的形式暴露。
+          for (let i = written.length - 1; i >= 0; i--) {
+            try {
+              const m = await getFileMeta(token, written[i]);
+              if (m) {
+                await deleteFile(token, written[i], 'Rollback theme create: ' + written[i], m.sha);
+              }
+            } catch (e2) {
+              console.error('[drafts] 回滚板式文件失败:', written[i], e2 && e2.message);
+            }
+          }
+          return json({ error: '创建板式失败，已回滚：' + ((e && e.message) || e) }, 500, cors);
+        }
+
+        const now = formatDate(new Date());
+
+        // 预览页为临时物，不挂标签
+        const entry = {
+          id: 'draft-' + themeId,
+          path: htmlPath,
+          title: themeTitle,
+          tags: [],
+          date: now,
+          status: 'revision',
+          author: user.username,
+          authorId: user.id,
+        };
+
+        // 展示页为正式草稿，挂标签
+        const showcaseEntry = {
+          id: 'draft-theme-showcase-' + themeId,
+          path: showcasePath,
+          title: themeTitle + '（板式展示）',
+          tags: ['功能', '板式'],
+          date: now,
+          status: 'revision',
+          author: user.username,
+          authorId: user.id,
+        };
+
+        // 两次 D1 写入也要与文件写入同生共死。
+        //
+        // 只回滚文件写入是不够的：若 upsertDraft 抛错，三个 GitHub 文件已经
+        // 存在、D1 里没有相应记录，用户重试依然会被"同名板式已存在"挡住，
+        // 与上面描述的死局完全一样。所以第二次 upsertDraft 失败时，不但要
+        // 删文件，还要把第一条已写入的 drafts 记录撤掉。
+        try {
+          await upsertDraft(env, entry);
+          await upsertDraft(env, showcaseEntry);
+        } catch (e) {
+          // 先撤 D1（幂等：deleteDraft 删不存在的行不报错）
+          for (const p of [htmlPath, showcasePath]) {
+            try {
+              await deleteDraft(env, p);
+            } catch (e2) {
+              console.error('[drafts] 回滚板式索引失败:', p, e2 && e2.message);
+            }
+          }
+          // 再删已写入的文件
+          for (let i = written.length - 1; i >= 0; i--) {
+            try {
+              const m = await getFileMeta(token, written[i]);
+              if (m) {
+                await deleteFile(token, written[i], 'Rollback theme create: ' + written[i], m.sha);
+              }
+            } catch (e2) {
+              console.error('[drafts] 回滚板式文件失败:', written[i], e2 && e2.message);
+            }
+          }
+          return json({ error: '创建板式失败，已回滚：' + ((e && e.message) || e) }, 500, cors);
+        }
+
+        scheduleDraftsMirror(token, env, context);
+
+        return json(
+          {
+            success: true,
+            entry: entry,
+            showcaseEntry: showcaseEntry,
+            cssPath: cssPath,
+            previewPath: htmlPath,
+            showcasePath: showcasePath,
+          },
+          200,
+          cors,
+        );
+      }
+
+      // ---------- 页面 ----------
+      // 拦截用户手动输入下划线（下划线是系统保留字符，用于 old_/trimmed_/_edit_ 等）
+      if (fileName.includes('_')) {
+        return json({ error: '文件名不能包含下划线 _' }, 400, cors);
+      }
+      if (!/^[a-z0-9-]+(\.[a-z0-9]+)?$/.test(fileName)) {
+        return json({ error: '文件名不合法' }, 400, cors);
+      }
+
+      // 目标站。仅站长可指定子站，普通用户固定为 main。
+      const targetSite = String(body.target || 'main').trim();
+      if (VALID_TARGETS.indexOf(targetSite) === -1) {
+        return json({ error: '目标站不合法' }, 400, cors);
+      }
+      if (targetSite !== 'main' && !user.is_owner) {
+        return json({ error: '只有站长可以指定子站' }, 403, cors);
+      }
+
+      // 草稿统一使用 .html 后缀。
+      //
+      // 历史上曾允许 .md，但页面早已改为 HTML 标记体系（STYLE/EDIT 区段、
+      // 评级卡组件等），Markdown 无法表达。且所有校验都不认 .md：
+      // DRAFT_PATH_RE 只匹配 .html，建出 .md 草稿后后续编辑/发布会被拒绝。
+      // 这里统一补 .html，与校验规则对齐。
+      let finalName;
+      if (/\.html?$/i.test(fileName)) {
+        finalName = fileName;
+      } else if (/\.md$/i.test(fileName)) {
+        // 旧客户端可能仍传 .md，静默转换成 .html，避免建出无法编辑的草稿
+        finalName = fileName.replace(/\.md$/i, '.html');
+      } else {
+        finalName = fileName + '.html';
+      }
+
+      // -part 迭代页防伪造：验证主页面存在且原作者是当前用户
+      const partMatch = finalName.match(/^(.+)-part(\d+)\.html?$/i);
+      if (partMatch) {
+        const baseName = partMatch[1];
+        const originalPath = '/' + baseName + '.html';
+        const originalPage = await getPage(env, originalPath);
+        if (!originalPage) {
+          return json({ error: '创建迭代页前，必须先发布主页面：' + baseName }, 403, cors);
+        }
+        if (originalPage.authorId !== user.id) {
+          return json({ error: '迭代页只能由原页面作者创建' }, 403, cors);
+        }
+      }
+
+      const draftPath = DRAFTS_DIR + '/' + finalName;
+      const baseName = finalName.replace(/\.(md|html?)$/i, '');
+      const title = (body.title || '').trim();
+
+      // 板式名称仅允许小写字母、数字、连字符；空串表示默认板式
+      let theme = String(body.theme || '')
+        .trim()
+        .toLowerCase();
+      if (theme && !/^[a-z0-9-]+$/.test(theme)) {
+        return json({ error: '板式名称不合法' }, 400, cors);
+      }
+      if (theme === 'dark' || theme === 'light') theme = '';
+
+      const token = await getInstallationToken(env);
+
+      if (await getFileMeta(token, draftPath)) {
+        return json({ error: '同名草稿已存在' }, 409, cors);
+      }
+      const existingDraft = await env.DB.prepare('SELECT path FROM drafts WHERE path = ?')
+        .bind(draftPath)
+        .first();
+      if (existingDraft) {
+        return json({ error: '同名草稿已在索引中' }, 409, cors);
+      }
+
+      const htmlContent = buildDraftHtml(title || baseName, theme, user.username);
+
+      await putFile(
+        token,
+        draftPath,
+        htmlContent,
+        'Add draft: ' + finalName + ' (by ' + user.username + ')',
+      );
+
+      const entry = {
+        id: 'draft-' + baseName,
+        path: draftPath,
+        title: title || baseName,
+        tags: tags,
+        date: formatDate(new Date()),
+        status: 'revision',
+        author: user.username,
+        authorId: user.id,
+        theme: theme,
+        target: targetSite,
+      };
+
+      await upsertDraft(env, entry);
+      scheduleDraftsMirror(token, env, context);
+
+      return json({ success: true, entry: entry }, 200, cors);
+    }
+
+    return json({ error: 'Method not allowed' }, 405, cors);
+  } catch (e) {
+    return json({ error: e.message || String(e) }, 500);
+  }
+}

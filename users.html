@@ -277,7 +277,7 @@
         applyFilter();
       });
 
-      fetch('/api/users-list')
+      fetch('/api/profile/users-list')
         .then(function (r) {
           // 必须判 r.ok。接口 5xx 时若响应体是合法 JSON（本站 API 都是），
           // r.json() 会成功，data.users 为 undefined，于是渲染成"没有匹配

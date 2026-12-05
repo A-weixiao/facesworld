@@ -49,9 +49,9 @@ page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 120)));
 
 await page.route('**/api/**', (r) => {
   const u = new URL(r.request().url()).pathname;
-  if (u === '/api/bootstrap') return r.fulfill({ json: { user: null } });
-  if (u === '/api/roles') return r.fulfill({ json: { roles: null } });
-  if (u === '/api/pages') {
+  if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: null } });
+  if (u === '/api/meta/roles') return r.fulfill({ json: { roles: null } });
+  if (u === '/api/page') {
     return r.fulfill({
       json: {
         pages: [

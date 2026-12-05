@@ -37,9 +37,9 @@ const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
 await p.route('**/api/**', r => {
   const u = new URL(r.request().url()).pathname;
-  if (u === '/api/bootstrap') return r.fulfill({ json: { user: null } });
-  if (u === '/api/roles') return r.fulfill({ json: { roles: null } });
-  if (u === '/api/send-email-code') return r.fulfill({ json: { success: true } });
+  if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: null } });
+  if (u === '/api/meta/roles') return r.fulfill({ json: { roles: null } });
+  if (u === '/api/account/send-email-code') return r.fulfill({ json: { success: true } });
   return r.fulfill({ json: {} });
 });
 // Turnstile 脚本用空实现替代，避免真实外网依赖

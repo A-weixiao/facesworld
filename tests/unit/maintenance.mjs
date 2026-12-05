@@ -240,7 +240,7 @@ test('维护开 + 无凭证：页面给 HTML 503，API 给 JSON 503', async func
   assert.equal(pageResp.status, 503);
   assert.match(pageResp.headers.get('Content-Type'), /text\/html/);
 
-  const apiCtx = makeContext('https://x.test/api/drafts', ON);
+  const apiCtx = makeContext('https://x.test/api/draft', ON);
   const apiGate = maintenanceGate(apiCtx, true);
   const apiResp = await apiGate.response;
   assert.equal(apiResp.status, 503);
@@ -274,8 +274,8 @@ test('各类路径在维护期间都返回 503（不只是首页）', async func
     '/js/boot.js',
     '/fonts/InterVariable.woff2',
     '/local--files/a.png',
-    '/api/drafts',
-    '/api/bootstrap',
+    '/api/draft',
+    '/api/account/bootstrap',
     '/sitemap.xml',
     '/robots.txt',
     '/404.html',

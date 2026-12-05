@@ -23,7 +23,7 @@ function roleTag(user) {
   return '';
 }
 
-// 白名单必须与 functions/api/update-profile.js 的 ALLOWED_BIO_TAGS 完全一致
+// 白名单必须与 functions/api/account/update-profile.js 的 ALLOWED_BIO_TAGS 完全一致
 // 服务端职责：白名单标签原样保留 + 其余全部 HTML 转义
 // 前端职责：只判断"含白名单标签"或"纯文本"，不再做任何转义/解码
 const BIO_TAG_RE = /<\/?(p|br|b|i|u|s|strong|em)(\s|\/|>)/i;

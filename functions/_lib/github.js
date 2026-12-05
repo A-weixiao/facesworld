@@ -427,7 +427,7 @@ export async function getFileBinary(token, path) {
   return b64EncodeBytes(new Uint8Array(buf));
 }
 
-// 修订历史相关。用于 /api/page-history 与 /api/page-revert。
+// 修订历史相关。用于 /api/page/history 与 /api/page/revert。
 
 // 列出指定文件的 commit 历史
 //

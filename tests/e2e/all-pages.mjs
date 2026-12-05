@@ -75,7 +75,7 @@ const KNOWN = [
   {
     match: 'admin/index.html',
     error: "reading 'draft'",
-    why: '后台首页读 /api/drafts 的字段；本测试统一喂空对象 {}，它拿不到 drafts 数组。线上有真实数据，不影响。',
+    why: '后台首页读 /api/draft 的字段；本测试统一喂空对象 {}，它拿不到 drafts 数组。线上有真实数据，不影响。',
   },
   {
     match: 'admin/review.html',

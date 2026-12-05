@@ -1,5 +1,5 @@
 // 沙盒站主页的新建表单交互
-// 依赖：fw.ui / /api/themes-list / /api/drafts
+// 依赖：fw.ui / /api/meta/themes / /api/draft
 // 加载页面：沙盒站主页
 //
 // 职责：
@@ -82,7 +82,7 @@
   function loadThemes() {
     if (themesLoaded || !themeSelect) return;
     themesLoaded = true;
-    fetch('/api/themes-list')
+    fetch('/api/meta/themes')
       .then(function (r) {
         return r.json();
       })
@@ -223,7 +223,7 @@
     if (partLocked && partBaseTags !== null && partBaseTags.__base === info.base) return;
 
     const baseFile = info.base + '.html';
-    fetch('/api/pages?path=' + encodeURIComponent('/' + baseFile), {
+    fetch('/api/page?path=' + encodeURIComponent('/' + baseFile), {
       credentials: 'same-origin',
     })
       .then(function (r) {
@@ -394,7 +394,7 @@
       payload.target = targetSelect.value || 'main';
     }
 
-    api('/api/drafts', {
+    api('/api/draft', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

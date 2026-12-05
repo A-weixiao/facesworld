@@ -69,10 +69,10 @@ for (const c of CASES) {
 
   await page.route('**/api/**', async (r) => {
     const u = new URL(r.request().url()).pathname;
-    if (u === '/api/bootstrap') {
+    if (u === '/api/account/bootstrap') {
       return r.fulfill({ json: { user: { id: 1, username: 'owner', is_owner: true } } });
     }
-    if (u === '/api/roles') {
+    if (u === '/api/meta/roles') {
       return r.fulfill({ json: { roles: { activeUserIds: [1], owners: ['owner'], admins: [] } } });
     }
     // 其余接口返回 500 + 恶意错误体

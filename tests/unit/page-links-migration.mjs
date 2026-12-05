@@ -1,6 +1,6 @@
 // page_links 迁移的回归测试
 //
-// 背景：page_links 是 /api/backlinks 的数据源（source → target 出链表）。
+// 背景：page_links 是 /api/search/backlinks 的数据源（source → target 出链表）。
 // 它由 api/page-content.js 在保存页面时全量重写，但**路径本身变化**时
 // （改名 / 移动 / 删除 / 归档降级）原先没有任何入口维护它 —— 于是反链
 // 面板会在改名或删除后显示一条指向死路径的条目。
@@ -161,9 +161,9 @@ function describe(stmts) {
 
 {
   const cases = [
-    ['api/rename-page.js', '改名'],
-    ['api/move-page.js', '移动'],
-    ['api/delete-page.js', '删除'],
+    ['api/page/rename.js', '改名'],
+    ['api/page/move.js', '移动'],
+    ['api/page/delete.js', '删除'],
   ];
 
   for (const [rel, label] of cases) {
@@ -206,9 +206,9 @@ function describe(stmts) {
 
   // 会改变页面路径的地方
   const pathMutators = [
-    ['api/rename-page.js', '改名'],
-    ['api/move-page.js', '移动'],
-    ['api/delete-page.js', '删除'],
+    ['api/page/rename.js', '改名'],
+    ['api/page/move.js', '移动'],
+    ['api/page/delete.js', '删除'],
     ['_lib/page-rename.js', '级联下推'],
   ];
 

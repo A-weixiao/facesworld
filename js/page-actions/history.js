@@ -126,7 +126,7 @@
           b.textContent = '回滚中…';
 
           try {
-            const resp = await fetch('/api/page-revert', {
+            const resp = await fetch('/api/page/revert', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
@@ -194,7 +194,7 @@
         const box = document.getElementById('paHistoryViewContent');
         try {
           const resp = await fetch(
-            '/api/page-revision-content?path=' +
+            '/api/page/revision-content?path=' +
               encodeURIComponent(pagePath) +
               '&sha=' +
               encodeURIComponent(sha),
@@ -232,7 +232,7 @@
 
       (async function () {
         try {
-          const resp = await fetch('/api/page-history?path=' + encodeURIComponent(pagePath), {
+          const resp = await fetch('/api/page/history?path=' + encodeURIComponent(pagePath), {
             credentials: 'same-origin',
           });
           const data = await resp.json();

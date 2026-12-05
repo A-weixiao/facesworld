@@ -58,7 +58,7 @@
 
     async function callApi(type) {
       try {
-        const r = await fetch('/api/rebuild', {
+        const r = await fetch('/api/ops/rebuild', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ type })
         });
@@ -78,7 +78,7 @@
       const box = document.getElementById('errorLogs');
       box.innerHTML = '<div style="color:var(--text-muted);">加载中...</div>';
       try {
-        const r = await fetch('/api/error-logs?limit=50', { credentials: 'same-origin' });
+        const r = await fetch('/api/meta/logs?limit=50', { credentials: 'same-origin' });
         const data = await r.json();
         if (!r.ok) throw new Error(data.error);
         

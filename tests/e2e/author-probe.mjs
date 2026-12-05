@@ -69,19 +69,19 @@ async function openPage(opts) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await p.route('**/api/**', r => {
     const u = new URL(r.request().url()).pathname;
-    if (u === '/api/bootstrap') return r.fulfill({ json: { user: o.user || null } });
-    if (u === '/api/roles') return r.fulfill({ json: { roles: o.roles === null ? null : ROLES } });
-    // 页面索引：page-actions.js 用 /api/pages?path=... 取单页记录，
+    if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: o.user || null } });
+    if (u === '/api/meta/roles') return r.fulfill({ json: { roles: o.roles === null ? null : ROLES } });
+    // 页面索引：page-actions.js 用 /api/page?path=... 取单页记录，
     // 返回体形如 { page: {...} }（不是数组 —— 数组会让按钮停在"未收录"状态）
-    if (u === '/api/pages') {
+    if (u === '/api/page') {
       if (o.pages === null) return r.fulfill({ json: {} });
       return r.fulfill({ json: { page: o.pages !== undefined ? o.pages : RECORD } });
     }
-    if (u === '/api/drafts') return r.fulfill({ json: [] });
-    if (u === '/api/page-content') {
+    if (u === '/api/draft') return r.fulfill({ json: [] });
+    if (u === '/api/page/content') {
       return r.fulfill({ json: { path: '/regions.html', content: '<html><body></body></html>', style: '', editable: '', hasStyleBoundary: true, hasEditBoundary: true } });
     }
-    if (u === '/api/coauthor') return r.fulfill({ json: o.coauthorResp || { success: true, username: 'helper', label: '协助者' } });
+    if (u === '/api/page/coauthor') return r.fulfill({ json: o.coauthorResp || { success: true, username: 'helper', label: '协助者' } });
     return r.fulfill({ json: {} });
   });
   await p.goto('http://127.0.0.1:' + port + '/regions.html', { waitUntil: 'load' });

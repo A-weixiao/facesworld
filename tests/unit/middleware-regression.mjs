@@ -136,7 +136,7 @@ test('admin 子站：静态资源仍然放行（不然页面打不开样式）',
     '/js/boot.js',
     '/fonts/InterVariable.woff2',
     '/favicon.svg',
-    '/api/bootstrap',
+    '/api/account/bootstrap',
   ];
 
   for (const p of assets) {
@@ -188,9 +188,9 @@ test('维护开：连敏感目录也统一 503（不泄露"这里有个受保护
 test('维护开：/api/* 返回 JSON 而不是维护页 HTML', async function () {
   // 回归：根中间件先跑，它一旦返回响应，functions/api/_middleware.js
   // 就没机会执行。第一版给所有路径都传了 isApi=false，于是
-  // /api/bootstrap 返回了整张维护页 HTML——调用方按 JSON 解析失败，
+  // /api/account/bootstrap 返回了整张维护页 HTML——调用方按 JSON 解析失败，
   // 用户看到的是"JSON 解析失败"而不是"站点在维护"。
-  const apiPaths = ['/api/bootstrap', '/api/drafts', '/api/page-content', '/api/forum'];
+  const apiPaths = ['/api/account/bootstrap', '/api/draft', '/api/page/content', '/api/forum'];
 
   for (const p of apiPaths) {
     const ctx = makeContext(MAIN + p, { env: { MAINTENANCE_MODE: 'on' } });

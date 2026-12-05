@@ -155,7 +155,7 @@ Worker 回收 —— 缓存不命中会退化成每次都查库。当前调用�
 **谁在用**：`api/_middleware.js` 在每个写操作上调用；`api/bootstrap.js`
 把 `stage` 发给前端，`js/account.js` 据此显示提示条。
 
-**关键点**：`isAllowedByStage` 要区分同路径的读写。`/api/page-content` 与
+**关键点**：`isAllowedByStage` 要区分同路径的读写。`/api/page/content` 与
 `/api/forum` 的 GET 在任何阶段都放行 —— 否则第 3 阶段用户连网页都看不了。
 
 **代码里记着两次"许诺了但没实现"**：

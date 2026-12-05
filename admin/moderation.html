@@ -70,8 +70,8 @@
         };
 
         const [rRep, rAlt] = await Promise.all([
-          load('/api/review-list?type=report'),
-          load('/api/review-list?type=alt'),
+          load('/api/review/list?type=report'),
+          load('/api/review/list?type=alt'),
         ]);
 
         renderReports(rRep.reports || []);
@@ -125,7 +125,7 @@
 
     async function handleReport(id, decision) {
       if (!confirm(decision === 'delete' ? '确定要删除该评论吗？' : '确定忽略该举报吗？')) return;
-      const r = await fetch('/api/report-decision', {
+      const r = await fetch('/api/moderation/report-decision', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, decision })
       });
@@ -135,7 +135,7 @@
 
     async function banAlts(a, b, altId) {
       if (!confirm('确定对这两个账号实施 7 天双封吗？')) return;
-      const r = await fetch('/api/admin-punish-batch', {
+      const r = await fetch('/api/moderation/punish-batch', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ targetIds: [a, b], altId: altId })
       });
@@ -144,7 +144,7 @@
     }
 
     async function ignoreAlt(id) {
-      const r = await fetch('/api/admin-punish-batch', {
+      const r = await fetch('/api/moderation/punish-batch', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ targetIds: [], altId: id, ignore: true })
       });

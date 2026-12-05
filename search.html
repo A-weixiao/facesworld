@@ -344,7 +344,7 @@
         return;
       }
 
-      fetch('/api/pages')
+      fetch('/api/page')
         .then(r => r.json())
         .then(resp => {
           const data = resp && Array.isArray(resp.pages) ? resp.pages : [];

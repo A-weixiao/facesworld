@@ -107,7 +107,7 @@
     async function loadRateData() {
       rateScoreEl.textContent = '…';
       try {
-        const r = await fetch('/api/page-ratings?path=' + encodeURIComponent(pagePath), {
+        const r = await fetch('/api/page/ratings?path=' + encodeURIComponent(pagePath), {
           credentials: 'same-origin',
         });
         const d = await r.json();
@@ -148,7 +148,7 @@
 
       (async function () {
         try {
-          const r = await fetch('/api/page-ratings', {
+          const r = await fetch('/api/page/ratings', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -247,7 +247,7 @@
         (async function () {
           try {
             const res = await window.fw.fetchWithFallback(
-              '/api/backlinks?path=' + encodeURIComponent(pagePath),
+              '/api/search/backlinks?path=' + encodeURIComponent(pagePath),
               '/json/backlinks.json',
             );
             if (!res.ok) throw new Error('加载失败');

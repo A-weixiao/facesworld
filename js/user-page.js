@@ -30,7 +30,7 @@
   // 关注按钮
   // ============================================================
   //
-  // 初始状态由 GET /api/follow 获取。点击切换关注 / 取关，
+  // 初始状态由 GET /api/profile/follow 获取。点击切换关注 / 取关，
   // 成功后以返回的 followerCount 更新按钮文字。
   //
   // 未登录时点击引导登录，不发起请求。
@@ -51,10 +51,10 @@
 
     (async function init() {
       // 未登录或页面未注入 targetUserId 时不要去请求，
-      // 否则会发出 /api/follow?targetId=undefined 并拿到 400。
+      // 否则会发出 /api/profile/follow?targetId=undefined 并拿到 400。
       if (targetUserId == null || targetUserId === '' || targetUserId === 'undefined') return;
       try {
-        const r = await fetch('/api/follow?targetId=' + encodeURIComponent(targetUserId), {
+        const r = await fetch('/api/profile/follow?targetId=' + encodeURIComponent(targetUserId), {
           credentials: 'same-origin',
         });
         const d = await r.json();
@@ -78,7 +78,7 @@
       const next = !isFollowing;
 
       try {
-        const r = await fetch('/api/follow', {
+        const r = await fetch('/api/profile/follow', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
@@ -367,7 +367,7 @@
               avatarBtn.textContent = '上传中…';
 
               try {
-                const r = await fetch('/api/update-profile', {
+                const r = await fetch('/api/account/update-profile', {
                   method: 'POST',
                   credentials: 'same-origin',
                   headers: { 'Content-Type': 'application/json' },
@@ -521,7 +521,7 @@
         bioSave.textContent = '保存中…';
 
         try {
-          const r = await fetch('/api/update-profile', {
+          const r = await fetch('/api/account/update-profile', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -616,7 +616,7 @@
     //   1) 「查看」→ 列出该账号已绑定的全部邮箱，一行一个，左下角「添加邮箱」
     //   2) 「添加邮箱」→ 叠在上面，输入邮箱 + 验证码，底部只有「确认」
     //
-    // 数据来自 /api/user-emails（GET 列表、POST 绑定、DELETE 解绑）。
+    // 数据来自 /api/account/user-emails（GET 列表、POST 绑定、DELETE 解绑）。
 
     const emOpenBtn = el('usOpenEmails');
     const emListModal = el('usEmailsModal');
@@ -663,7 +663,7 @@
 
     async function loadEmails() {
       try {
-        const r = await fetch('/api/user-emails', { credentials: 'same-origin' });
+        const r = await fetch('/api/account/user-emails', { credentials: 'same-origin' });
         const res = await r.json();
         if (r.ok && res.emails) {
           renderEmailList(res.emails);
@@ -719,7 +719,7 @@
         emSendBtn.disabled = true;
         setEmMsg('发送中…');
         try {
-          const r = await fetch('/api/send-email-code', {
+          const r = await fetch('/api/account/send-email-code', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -767,7 +767,7 @@
         emSubmitBtn.disabled = true;
         setEmMsg('绑定中…');
         try {
-          const r = await fetch('/api/bind-email', {
+          const r = await fetch('/api/account/bind-email', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -983,7 +983,7 @@
     // 数据流：
     //   1. /api/downloads/enabled-css 拿列表（只含已启用 + 主文件是 .css）
     //   2. 填充 <select>，选中项来自当前用户的 stylePluginId
-    //   3. 用户改动 → POST /api/update-preferences { stylePluginId }
+    //   3. 用户改动 → POST /api/account/update-preferences { stylePluginId }
     //   4. 成功后立即把对应 <link> 换掉（不刷新页面）
 
     (function bindStylePlugin() {
@@ -1081,7 +1081,7 @@
             sel.disabled = true;
 
             try {
-              const r = await fetch('/api/update-preferences', {
+              const r = await fetch('/api/account/update-preferences', {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
@@ -1133,7 +1133,7 @@
         tabSizeSelect.disabled = true;
 
         try {
-          const r = await fetch('/api/update-preferences', {
+          const r = await fetch('/api/account/update-preferences', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -1185,7 +1185,7 @@
         payload[payloadKey] = newVal;
 
         try {
-          const r = await fetch('/api/update-preferences', {
+          const r = await fetch('/api/account/update-preferences', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -1232,7 +1232,7 @@
         rebuildBtn.textContent = '重建中…';
 
         try {
-          const r = await fetch('/api/rebuild', {
+          const r = await fetch('/api/ops/rebuild', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -1269,7 +1269,7 @@
       logoutBtn.addEventListener('click', async function () {
         if (!(await fw.ui.confirm('确定退出登录？', { type: 'warn' }))) return;
         try {
-          await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+          await fetch('/api/account/logout', { method: 'POST', credentials: 'same-origin' });
           location.href = '/';
         } catch (e) {
           fw.ui.alert('网络错误：' + e.message, { type: 'error' });
@@ -1319,7 +1319,7 @@
         deleteAccountBtn.textContent = '注销中…';
 
         try {
-          const r = await fetch('/api/delete-account', {
+          const r = await fetch('/api/account/delete-account', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -1472,7 +1472,7 @@
         },
         onSubmit: async function (v, { close, errEl }) {
           try {
-            const r = await fetch('/api/change-username', {
+            const r = await fetch('/api/account/change-username', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
@@ -1534,7 +1534,7 @@
         },
         onSubmit: async function (v, { close, errEl }) {
           try {
-            const r = await fetch('/api/change-password', {
+            const r = await fetch('/api/account/change-password', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
@@ -1652,7 +1652,7 @@
       warnError.textContent = '';
 
       try {
-        const r = await fetch('/api/warn-user', {
+        const r = await fetch('/api/moderation/warn-user', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
@@ -1762,7 +1762,7 @@
       btn.textContent = '处理中…';
 
       try {
-        const r = await fetch('/api/punish-user', {
+        const r = await fetch('/api/moderation/punish-user', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
@@ -1818,7 +1818,7 @@
       if (!box || !list) return;
 
       try {
-        const r = await fetch('/api/warn-list?userId=' + targetUserId, {
+        const r = await fetch('/api/moderation/warn-list?userId=' + targetUserId, {
           credentials: 'same-origin',
         });
         const data = await r.json();
@@ -1906,7 +1906,7 @@
             this.textContent = '撤销中…';
 
             try {
-              const resp = await fetch('/api/warn-user', {
+              const resp = await fetch('/api/moderation/warn-user', {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
@@ -1984,7 +1984,7 @@
         adminToggle.textContent = '处理中…';
 
         try {
-          const r = await fetch('/api/set-admin', {
+          const r = await fetch('/api/moderation/set-admin', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -2036,7 +2036,7 @@
         trustToggle.textContent = '处理中…';
 
         try {
-          const r = await fetch('/api/set-trusted', {
+          const r = await fetch('/api/moderation/set-trusted', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -2150,7 +2150,7 @@
         transferBtn.textContent = '接替中…';
 
         try {
-          const r = await fetch('/api/transfer-owner', {
+          const r = await fetch('/api/page/transfer-owner', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },

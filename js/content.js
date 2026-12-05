@@ -6,7 +6,7 @@
 //   折叠块（.collapsible-block）的展开与收起
 //   fw.randomRedirect(tag, statusEl, options) 随机跳转
 //   表格自动包裹（.table-wrap）
-//   页面更新轮询（/api/page-version）
+//   页面更新轮询（/api/page/version）
 //
 // 各功能均为独立 IIFE，互不依赖。
 
@@ -61,7 +61,7 @@
 // ============================================================
 // 全站版权声明自动注入
 // ============================================================
-// 依赖：/api/pages
+// 依赖：/api/page
 // 说明：每个页面都需要在底部显示「‡ 引用/授权」块。由于此逻辑是
 //       全站必须的，放在 content.js 中而不是 page-actions.js 中，
 //       以确保 404、搜索页等无工具栏页面也能正确显示。
@@ -69,7 +69,7 @@
 // 版本说明（2026-11 调整）：只渲染兜底声明，不再区分"有作者信息的完整
 // 版本"与"无作者信息的兜底版本"。原因是两套文案会让同一段引用在站内
 // 出现两种署名格式，读者复制出去后难以判断哪个才是权威表述；而
-// /api/pages 的失败或页面未收录又会随时让两种版本互相切换。统一为单一
+// /api/page 的失败或页面未收录又会随时让两种版本互相切换。统一为单一
 // 兜底文案后，任何页面、任何网络状况下引用格式完全一致。
 
 (function M6_8_licenseInjector() {
@@ -211,7 +211,7 @@
 
   if (!fileNames.length) return;
 
-  fetch('/api/local--files/meta?names=' + encodeURIComponent(fileNames.join(',')))
+  fetch('/api/page/local--files/meta?names=' + encodeURIComponent(fileNames.join(',')))
     .then((r) => r.json())
     .then((data) => {
       if (!data || !data.items || !data.items.length) return;
@@ -282,7 +282,7 @@
 //   statusEl 状态提示元素（DOM 元素或 id 字符串）
 //   options.excludeTags  排除的标签，默认 ['管理', '功能', '总览']
 //
-// 逻辑：拉取 /api/pages，过滤含 tag 且不含 excludeTags 的页面，
+// 逻辑：拉取 /api/page，过滤含 tag 且不含 excludeTags 的页面，
 // 从中随机跳转。候选列表在 sessionStorage 中缓存 60 秒。
 
 (function M6_5_random() {
@@ -351,7 +351,7 @@
     }
 
     window.fw
-      .fetchWithFallback('/api/pages', '/json/pages.json')
+      .fetchWithFallback('/api/page', '/json/pages.json')
       .then(function (res) {
         if (!res.ok) throw new Error('索引加载失败');
         const data = res.isFallback
@@ -427,7 +427,7 @@
 // 页面更新检测
 // ============================================================
 //
-// 轮询 /api/page-version，页面 sha 变化时提示刷新。
+// 轮询 /api/page/version，页面 sha 变化时提示刷新。
 //
 // 轮询间隔 60 秒，最多 120 次（2 小时）。用户取消刷新后延迟 5 分钟
 // 再检查。页面隐藏时暂停轮询。
@@ -451,7 +451,7 @@
   let timer = null;
 
   function fetchVersion() {
-    return fetch('/api/page-version?path=' + encodeURIComponent(pagePath), {
+    return fetch('/api/page/version?path=' + encodeURIComponent(pagePath), {
       credentials: 'same-origin',
     })
       .then(function (r) {

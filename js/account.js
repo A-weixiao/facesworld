@@ -483,7 +483,7 @@
       // purpose：邮箱登录发 login 验证码，注册发 register 验证码。
       // 后端分别存 KV（code:login:... / code:register:...），互不通用。
       const purpose = authMode === 'email-login' ? 'login' : 'register';
-      const res = await apiPost('/api/send-email-code', { email, purpose });
+      const res = await apiPost('/api/account/send-email-code', { email, purpose });
       if (res.ok && res.data.success) {
         authError.textContent = '验证码已发送，请查看邮件（可能被拦截在垃圾箱）';
         authError.style.color = '#50c878'; // 绿色提示
@@ -527,7 +527,7 @@
       authSubmit.textContent = '提交中…';
       authError.textContent = '';
 
-      apiPost('/api/login', { username: u, password: p })
+      apiPost('/api/account/login', { username: u, password: p })
         .then(function (res) {
           if (res.ok && res.data.user) {
             currentUser = res.data.user;
@@ -563,7 +563,7 @@
       authSubmit.textContent = '提交中…';
       authError.textContent = '';
 
-      apiPost('/api/login-email', { email: em, code: ec })
+      apiPost('/api/account/login-email', { email: em, code: ec })
         .then(function (res) {
           if (res.ok && res.data.user) {
             currentUser = res.data.user;
@@ -601,7 +601,7 @@
       return;
     }
 
-    // 邮箱与验证码：后端 /api/register 要求两者必填
+    // 邮箱与验证码：后端 /api/account/register 要求两者必填
     const email = (authEmail.value || '').trim();
     const emailCode = (authEmailCode.value || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -635,7 +635,7 @@
     authSubmit.textContent = '注册中…';
     authError.textContent = '';
 
-    apiPost('/api/register', {
+    apiPost('/api/account/register', {
       username: u,
       password: p,
       email: email,
@@ -714,14 +714,14 @@
   };
 
   window.fw.rolesReady = Promise.all([
-    fetch('/api/bootstrap', { credentials: 'same-origin' })
+    fetch('/api/account/bootstrap', { credentials: 'same-origin' })
       .then(function (r) {
         return r.json();
       })
       .catch(function () {
         return { user: null };
       }),
-    fetch('/api/roles', { credentials: 'same-origin' })
+    fetch('/api/meta/roles', { credentials: 'same-origin' })
       .then(function (r) {
         return r.json();
       })

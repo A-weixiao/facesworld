@@ -16,7 +16,7 @@
     function showList() {
       ctx.contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
 
-      const apiUrl = '/api/review-list' + (ctx.reviewType ? '?type=' + ctx.reviewType : '');
+      const apiUrl = '/api/review/list' + (ctx.reviewType ? '?type=' + ctx.reviewType : '');
 
       fetch(apiUrl, { credentials: 'same-origin' })
         .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })

@@ -56,17 +56,17 @@ async function openPage(opts) {
   await p.route('**/api/**', r => {
     const req = r.request();
     const u = new URL(req.url()).pathname;
-    if (u === '/api/bootstrap') return r.fulfill({ json: { user: { id: 1, username: 'A_weixiao', is_owner: true } } });
-    if (u === '/api/roles') return r.fulfill({ json: { roles: { activeUserIds: [1, 2, 3], usernamesById: { 1: 'A_weixiao' } } } });
-    if (u === '/api/users-list') {
+    if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: { id: 1, username: 'A_weixiao', is_owner: true } } });
+    if (u === '/api/meta/roles') return r.fulfill({ json: { roles: { activeUserIds: [1, 2, 3], usernamesById: { 1: 'A_weixiao' } } } });
+    if (u === '/api/profile/users-list') {
       if (o.fail) return r.fulfill({ status: 500, json: { error: 'boom' } });
       return r.fulfill({ json: { users: USERS } });
     }
-    if (u === '/api/set-trusted' || u === '/api/set-admin') {
+    if (u === '/api/moderation/set-trusted' || u === '/api/moderation/set-admin') {
       calls.push({ url: u, body: JSON.parse(req.postData() || '{}') });
       return r.fulfill({ json: { success: true } });
     }
-    if (u === '/api/warn-list') return r.fulfill({ json: { warnings: [] } });
+    if (u === '/api/moderation/warn-list') return r.fulfill({ json: { warnings: [] } });
     return r.fulfill({ json: {} });
   });
 
@@ -143,7 +143,7 @@ async function openPage(opts) {
 
   console.log('\n=== 点「设为信任」===');
   console.log('  请求: ' + JSON.stringify(calls));
-  const trustCall = calls.find(c => c.url === '/api/set-trusted');
+  const trustCall = calls.find(c => c.url === '/api/moderation/set-trusted');
   check('发出了 set-trusted 请求', !!trustCall, JSON.stringify(calls));
   check('传 targetId 与 trusted=true',
     trustCall && trustCall.body.targetId === 3 && trustCall.body.trusted === true,

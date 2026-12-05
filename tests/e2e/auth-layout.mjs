@@ -44,8 +44,8 @@ for (const width of [1280, 480, 360]) {
   const p = await browser.newPage({ viewport: { width, height: 900 } });
   await p.route('**/api/**', r => {
     const u = new URL(r.request().url()).pathname;
-    if (u === '/api/bootstrap') return r.fulfill({ json: { user: null } });
-    if (u === '/api/roles') return r.fulfill({ json: { roles: null } });
+    if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: null } });
+    if (u === '/api/meta/roles') return r.fulfill({ json: { roles: null } });
     return r.fulfill({ json: {} });
   });
   await p.route('https://challenges.cloudflare.com/**', r =>

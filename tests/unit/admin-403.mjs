@@ -111,28 +111,28 @@ function makeRequest(url, method, body, cookie) {
 
 const ENDPOINTS = [
   // —— 处罚与审核 ——
-  { file: 'admin-punish-batch.js', method: 'POST', body: { targetIds: [2] } },
-  { file: 'admin-logs.js', method: 'GET' },
-  { file: 'punish-user.js', method: 'POST', body: { targetId: 2, action: 'ban', durationMs: 3600000 } },
-  { file: 'warn-user.js', method: 'POST', body: { targetId: 2, reason: 'test' } },
-  { file: 'review-list.js', method: 'GET' },
-  { file: 'review-decision.js', method: 'POST', body: { path: '/drafts/x.html', decision: 'accept' } },
-  { file: 'report-list.js', method: 'GET' },
-  { file: 'report-stats.js', method: 'GET' },
-  { file: 'report-decision.js', method: 'POST', body: { id: 1, decision: 'accept' } },
-  { file: 'tag-review-decision.js', method: 'POST', body: { id: 1, decision: 'accept' } },
+  { file: 'moderation/punish-batch.js', method: 'POST', body: { targetIds: [2] } },
+  { file: 'moderation/logs.js', method: 'GET' },
+  { file: 'moderation/punish-user.js', method: 'POST', body: { targetId: 2, action: 'ban', durationMs: 3600000 } },
+  { file: 'moderation/warn-user.js', method: 'POST', body: { targetId: 2, reason: 'test' } },
+  { file: 'review/list.js', method: 'GET' },
+  { file: 'review/decision.js', method: 'POST', body: { path: '/drafts/x.html', decision: 'accept' } },
+  { file: 'moderation/report-list.js', method: 'GET' },
+  { file: 'moderation/report-stats.js', method: 'GET' },
+  { file: 'moderation/report-decision.js', method: 'POST', body: { id: 1, decision: 'accept' } },
+  { file: 'review/tag-decision.js', method: 'POST', body: { id: 1, decision: 'accept' } },
 
   // —— 用户管理 ——
-  { file: 'set-admin.js', method: 'POST', body: { username: 'someone', admin: true } },
-  { file: 'set-trusted.js', method: 'POST', body: { targetId: 2, trusted: true } },
-  { file: 'resync-username.js', method: 'POST', body: { userId: 2 } },
+  { file: 'moderation/set-admin.js', method: 'POST', body: { username: 'someone', admin: true } },
+  { file: 'moderation/set-trusted.js', method: 'POST', body: { targetId: 2, trusted: true } },
+  { file: 'account/resync-username.js', method: 'POST', body: { userId: 2 } },
 
   // —— 运维 ——
-  { file: 'rebuild.js', method: 'POST', body: { type: 'backlinks' } },
-  { file: 'search-rebuild.js', method: 'POST', body: {} },
-  { file: 'backfill-local-files.js', method: 'POST', body: {} },
-  { file: 'import-subsite-pages.js', method: 'POST', body: {} },
-  { file: 'error-logs.js', method: 'GET' },
+  { file: 'ops/rebuild.js', method: 'POST', body: { type: 'backlinks' } },
+  { file: 'search/rebuild.js', method: 'POST', body: {} },
+  { file: 'ops/backfill-files.js', method: 'POST', body: {} },
+  { file: 'ops/import-pages.js', method: 'POST', body: {} },
+  { file: 'meta/logs.js', method: 'GET' },
 ];
 
 // ============================================================
@@ -262,12 +262,12 @@ console.log('\n反向对照：站长不应被 403 拦住\n');
     is_admin: 1,
   });
 
-  const full = path.join(ROOT, 'functions', 'api', 'admin-logs.js');
+  const full = path.join(ROOT, 'functions', 'api', 'moderation', 'logs.js');
   const mod = await import('file:///' + full.replace(/\\/g, '/'));
   const handler = mod.onRequestGet || mod.onRequest;
 
   const resp = await handler({
-    request: makeRequest('https://facesworld.gn0.cc/api/admin-logs', 'GET', undefined, 'sid=owner-token'),
+    request: makeRequest('https://facesworld.gn0.cc/api/moderation/logs', 'GET', undefined, 'sid=owner-token'),
     env: makeEnv(ownerSession),
     params: {},
     next: async () => new Response('should not reach next'),
@@ -293,13 +293,13 @@ console.log('\n正向：管理员不应被权限门拦住\n');
     is_admin: 1,
   });
 
-  const full = path.join(ROOT, 'functions', 'api', 'review-decision.js');
+  const full = path.join(ROOT, 'functions', 'api', 'review/decision.js');
   const mod = await import('file:///' + full.replace(/\\/g, '/'));
   const handler = mod.onRequest || mod.onRequestPost;
 
   const resp = await handler({
     request: makeRequest(
-      'https://facesworld.gn0.cc/api/review-decision',
+      'https://facesworld.gn0.cc/api/review/decision',
       'POST',
       // 故意传非法 decision：若权限门放行，应该走到参数校验拿到 400
       { type: 'draft', path: 'drafts/x.html', decision: 'nonsense' },
@@ -325,7 +325,7 @@ console.log('\n正向：管理员不应被权限门拦住\n');
 console.log('\n信息泄露：非管理员的错误不应该因输入而变\n');
 
 {
-  const full = path.join(ROOT, 'functions', 'api', 'review-decision.js');
+  const full = path.join(ROOT, 'functions', 'api', 'review/decision.js');
   const mod = await import('file:///' + full.replace(/\\/g, '/'));
   const handler = mod.onRequest || mod.onRequestPost;
 
@@ -341,7 +341,7 @@ console.log('\n信息泄露：非管理员的错误不应该因输入而变\n');
   for (const p of payloads) {
     const resp = await handler({
       request: makeRequest(
-        'https://facesworld.gn0.cc/api/review-decision',
+        'https://facesworld.gn0.cc/api/review/decision',
         'POST',
         p,
         'sid=plain-user-token',

@@ -163,7 +163,7 @@
 
       statsEl.textContent = '正在加载…';
 
-      fetch('/api/pages')
+      fetch('/api/page')
         .then(function(r) {
           return r.json().then(function(d) {
             if (!r.ok) throw new Error((d && d.error) || 'HTTP ' + r.status);

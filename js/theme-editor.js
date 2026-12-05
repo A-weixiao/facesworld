@@ -21,7 +21,7 @@
 
   (async function init() {
     try {
-      const r = await fetch('/api/theme-content?path=' + encodeURIComponent(cssPath), {
+      const r = await fetch('/api/meta/theme-content?path=' + encodeURIComponent(cssPath), {
         credentials: 'same-origin',
       });
       const data = await r.json();
@@ -140,7 +140,7 @@
       statusEl.textContent = '';
 
       try {
-        const r = await fetch('/api/theme-content', {
+        const r = await fetch('/api/meta/theme-content', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },

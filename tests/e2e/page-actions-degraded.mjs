@@ -47,9 +47,9 @@ async function openWith(mode) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await p.route('**/api/**', r => {
     const u = new URL(r.request().url()).pathname;
-    if (u === '/api/bootstrap') return r.fulfill({ json: { user: null } });
-    if (u === '/api/roles') return r.fulfill({ json: { roles: null } });
-    if (u === '/api/pages') {
+    if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: null } });
+    if (u === '/api/meta/roles') return r.fulfill({ json: { roles: null } });
+    if (u === '/api/page') {
       if (mode === 'abort') return r.abort('failed');
       if (mode === '500') return r.fulfill({ status: 500, body: 'boom' });
       if (mode === 'badjson') return r.fulfill({ status: 200, contentType: 'application/json', body: 'not json' });
@@ -107,9 +107,9 @@ async function openWith(mode) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await p.route('**/api/**', r => {
     const u = new URL(r.request().url()).pathname;
-    if (u === '/api/bootstrap') return r.fulfill({ json: { user: null } });
-    if (u === '/api/roles') return r.fulfill({ json: { roles: null } });
-    if (u === '/api/pages') {
+    if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: null } });
+    if (u === '/api/meta/roles') return r.fulfill({ json: { roles: null } });
+    if (u === '/api/page') {
       return r.fulfill({ json: { page: { path: '/regions.html', title: '区域', author: 'A_weixiao', authorId: 1, coAuthors: [], tags: [] } } });
     }
     return r.fulfill({ json: {} });

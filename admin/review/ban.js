@@ -111,7 +111,7 @@
         if (isPerm) { payload.permanent = true; payload.durationMs = 0; }
         else { payload.durationMs = Number(durEl.value); }
 
-        const r = await fetch('/api/punish-user', {
+        const r = await fetch('/api/moderation/punish-user', {
           method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });

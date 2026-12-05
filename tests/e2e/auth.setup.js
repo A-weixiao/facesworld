@@ -42,7 +42,7 @@ setup('登录测试账号并保存状态', async ({ page }) => {
   // 如果已经登录（不太可能，但保险）→ 先登出
   if (await page.locator('.acc-user').count() > 0) {
     await page.evaluate(async () => {
-      await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+      await fetch('/api/account/logout', { method: 'POST', credentials: 'same-origin' });
     });
     await page.goto('/');
   }
@@ -73,7 +73,7 @@ setup('登录测试账号并保存状态', async ({ page }) => {
   await page.context().storageState({ path: authFile });
 
   // 验证：用 context.request 检查 storageState 里真的有有效 session
-  const me = await page.context().request.get('/api/bootstrap');
+  const me = await page.context().request.get('/api/account/bootstrap');
   const meData = await me.json();
   if (!meData || !meData.user || meData.user.username !== TEST_USER) {
     throw new Error('setup 后验证失败：storageState 里没有有效 session');

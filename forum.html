@@ -1179,7 +1179,7 @@
       reportError.textContent = '';
 
       try {
-        const r = await fetch('/api/report-comment', {
+        const r = await fetch('/api/moderation/report-comment', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
@@ -1259,7 +1259,7 @@
         if (c) { c.likedByMe = isLiked; c.likeCount = oldCount; }
       }
 
-      fetch('/api/forum-like', {
+      fetch('/api/forum/like', {
         method: isLiked ? 'DELETE' : 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
@@ -1384,7 +1384,7 @@
 
       const reader = new FileReader();
       reader.onload = function() {
-        fetch('/api/upload-forum-image', {
+        fetch('/api/forum/upload-image', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },

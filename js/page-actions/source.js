@@ -45,7 +45,7 @@
         sourcePre.textContent = '正在加载…';
 
         try {
-          const r = await fetch('/api/page-source?path=' + encodeURIComponent(pagePath));
+          const r = await fetch('/api/page/source?path=' + encodeURIComponent(pagePath));
           if (!r.ok) throw new Error('HTTP ' + r.status);
           const text = await r.text();
           sourcePre.textContent = text;

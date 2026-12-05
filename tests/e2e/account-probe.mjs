@@ -41,8 +41,8 @@ const browser = await chromium.launch({ channel: 'msedge' });
   const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await p.route('**/api/**', r => {
     const u = new URL(r.request().url()).pathname;
-    if (u === '/api/bootstrap') return r.fulfill({ json: { user: null } });
-    if (u === '/api/roles') return r.fulfill({ json: { roles: null } });
+    if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: null } });
+    if (u === '/api/meta/roles') return r.fulfill({ json: { roles: null } });
     return r.fulfill({ json: {} });
   });
   await p.goto('http://127.0.0.1:' + port + '/regions.html', { waitUntil: 'load' });
@@ -92,8 +92,8 @@ const browser = await chromium.launch({ channel: 'msedge' });
   const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await p.route('**/api/**', r => {
     const u = new URL(r.request().url()).pathname;
-    if (u === '/api/bootstrap') return r.fulfill({ json: { user } });
-    if (u === '/api/roles') return r.fulfill({
+    if (u === '/api/account/bootstrap') return r.fulfill({ json: { user } });
+    if (u === '/api/meta/roles') return r.fulfill({
       json: { roles: { activeUserIds: [1], activeUsernames: ['A_weixiao'], usernamesById: { 1: 'A_weixiao' }, idsByUsername: { A_weixiao: 1 }, avatars: {}, avatarsById: {}, owners: ['A_weixiao'], admins: [], formerOwners: [], ownersById: [1], adminsById: [], formerOwnersById: [] } },
     });
     if (u === '/api/messages') return r.fulfill({ json: { unread: 3, messages: [] } });
@@ -139,8 +139,8 @@ const browser = await chromium.launch({ channel: 'msedge' });
   const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await p.route('**/api/**', r => {
     const u = new URL(r.request().url()).pathname;
-    if (u === '/api/bootstrap') return r.fulfill({ json: { user } });
-    if (u === '/api/roles') return r.fulfill({ json: { roles: { activeUserIds: [2], usernamesById: { 2: 'someone' }, idsByUsername: { someone: 2 } } } });
+    if (u === '/api/account/bootstrap') return r.fulfill({ json: { user } });
+    if (u === '/api/meta/roles') return r.fulfill({ json: { roles: { activeUserIds: [2], usernamesById: { 2: 'someone' }, idsByUsername: { someone: 2 } } } });
     if (u === '/api/messages') return r.fulfill({ json: { unread: 0 } });
     return r.fulfill({ json: {} });
   });

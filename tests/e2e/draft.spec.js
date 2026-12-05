@@ -14,7 +14,7 @@ test.describe('草稿与发布生命周期', () => {
 
     try {
       // 1. 通过 API 创建草稿
-      const create = await apiPost(page, '/api/drafts', {
+      const create = await apiPost(page, '/api/draft', {
         type: 'page',
         fileName: draftBase,
         title: 'E2E 测试草稿 ' + suffix,
@@ -40,7 +40,7 @@ test.describe('草稿与发布生命周期', () => {
       await expect(modalMsg).toContainText(/已提交|已通过审核/); // 普通用户是已提交，站长是已通过
 
     } finally {
-      await cleanupPost(page, '/api/delete-page', { path: draftPath });
+      await cleanupPost(page, '/api/page/delete', { path: draftPath });
     }
   });
 

@@ -51,7 +51,7 @@ const ROLES = {
   ownersById: [1], adminsById: [], formerOwnersById: [],
 };
 
-/** 记录每次 /api/coauthor 的请求体，供断言。 */
+/** 记录每次 /api/page/coauthor 的请求体，供断言。 */
 const calls = [];
 
 async function openPage(opts) {
@@ -61,11 +61,11 @@ async function openPage(opts) {
   await p.route('**/api/**', r => {
     const req = r.request();
     const u = new URL(req.url()).pathname;
-    if (u === '/api/bootstrap') return r.fulfill({ json: { user: o.user || null } });
-    if (u === '/api/roles') return r.fulfill({ json: { roles: ROLES } });
-    if (u === '/api/pages') return r.fulfill({ json: { page: o.record || RECORD } });
-    if (u === '/api/drafts') return r.fulfill({ json: [] });
-    if (u === '/api/coauthor') {
+    if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: o.user || null } });
+    if (u === '/api/meta/roles') return r.fulfill({ json: { roles: ROLES } });
+    if (u === '/api/page') return r.fulfill({ json: { page: o.record || RECORD } });
+    if (u === '/api/draft') return r.fulfill({ json: [] });
+    if (u === '/api/page/coauthor') {
       calls.push(JSON.parse(req.postData() || '{}'));
       return r.fulfill({ json: o.coauthorResp || { success: true, username: 'newbie', label: '新人' } });
     }

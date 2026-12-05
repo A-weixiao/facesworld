@@ -77,7 +77,7 @@
 
     (async function() {
       try {
-        const res = await fetch('/api/review-list', { credentials: 'same-origin' });
+        const res = await fetch('/api/review/list', { credentials: 'same-origin' });
         const data = await res.json();
         
         if (!res.ok) throw new Error(data.error || '加载失败');
@@ -104,7 +104,7 @@
     })();
 
     (async function initPrefs() {
-      const res = await fetch('/api/admin-preferences', { credentials: 'same-origin' });
+      const res = await fetch('/api/moderation/preferences', { credentials: 'same-origin' });
       const data = await res.json();
       if (!res.ok) return;
 
@@ -129,7 +129,7 @@
           msgEl.textContent = '保存中...';
 
           try {
-            const r = await fetch('/api/admin-preferences', {
+            const r = await fetch('/api/moderation/preferences', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },

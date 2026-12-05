@@ -77,38 +77,38 @@ test('三级降级：FTS 0 命中时要继续走 body 与 title', () => {
 
 test('第 1 阶段（>7 天）真的禁发言', () => {
   assert.equal(isAllowedByStage('/api/forum', 1, 'POST'), false);
-  assert.equal(isAllowedByStage('/api/upload-forum-image', 1, 'POST'), false);
-  assert.equal(isAllowedByStage('/api/submit-review', 1, 'POST'), false);
+  assert.equal(isAllowedByStage('/api/forum/upload-image', 1, 'POST'), false);
+  assert.equal(isAllowedByStage('/api/review/submit', 1, 'POST'), false);
   // 编辑页面仍允许 —— 第 1 阶段只禁"发言"
-  assert.equal(isAllowedByStage('/api/page-content', 1, 'POST'), true);
-  assert.equal(isAllowedByStage('/api/drafts', 1, 'POST'), true);
+  assert.equal(isAllowedByStage('/api/page/content', 1, 'POST'), true);
+  assert.equal(isAllowedByStage('/api/draft', 1, 'POST'), true);
 });
 
 test('第 2 阶段（>30 天）连评论一起禁', () => {
   // 修复前 CONTENT_KEYS 里没有 /api/forum，第 2 阶段比第 1 阶段还宽松
   assert.equal(isAllowedByStage('/api/forum', 2, 'POST'), false);
   assert.equal(isAllowedByStage('/api/forum', 2, 'DELETE'), false);
-  assert.equal(isAllowedByStage('/api/page-content', 2, 'POST'), false);
-  assert.equal(isAllowedByStage('/api/drafts', 2, 'POST'), false);
+  assert.equal(isAllowedByStage('/api/page/content', 2, 'POST'), false);
+  assert.equal(isAllowedByStage('/api/draft', 2, 'POST'), false);
 });
 
 test('读操作在任何阶段都放行（避免惩罚把人锁成瞎子）', () => {
   for (const stage of [1, 2, 3]) {
     assert.equal(isAllowedByStage('/api/forum', stage, 'GET'), true, 'forum GET @' + stage);
-    assert.equal(isAllowedByStage('/api/page-content', stage, 'GET'), true, 'page GET @' + stage);
+    assert.equal(isAllowedByStage('/api/page/content', stage, 'GET'), true, 'page GET @' + stage);
   }
 });
 
 test('第 3 阶段等同封禁，但保留自救通道', () => {
   assert.equal(isAllowedByStage('/api/forum', 3, 'POST'), false);
-  assert.equal(isAllowedByStage('/api/drafts', 3, 'POST'), false);
+  assert.equal(isAllowedByStage('/api/draft', 3, 'POST'), false);
   for (const p of [
-    '/api/bind-email',
-    '/api/user-emails',
-    '/api/send-email-code',
-    '/api/delete-account',
-    '/api/change-password',
-    '/api/logout',
+    '/api/account/bind-email',
+    '/api/account/user-emails',
+    '/api/account/send-email-code',
+    '/api/account/delete-account',
+    '/api/account/change-password',
+    '/api/account/logout',
   ]) {
     assert.equal(isAllowedByStage(p, 3, 'POST'), true, p);
   }
@@ -382,10 +382,10 @@ function sessionHandler(row) {
   return { prefix: 'SELECT s.token', first: () => row };
 }
 
-const { onRequest: deleteAccount } = await import('../../functions/api/delete-account.js');
-const { onRequest: changePassword } = await import('../../functions/api/change-password.js');
-const { onRequest: punishBatch } = await import('../../functions/api/admin-punish-batch.js');
-const { onRequest: uploadImage } = await import('../../functions/api/upload-forum-image.js');
+const { onRequest: deleteAccount } = await import('../../functions/api/account/delete-account.js');
+const { onRequest: changePassword } = await import('../../functions/api/account/change-password.js');
+const { onRequest: punishBatch } = await import('../../functions/api/moderation/punish-batch.js');
+const { onRequest: uploadImage } = await import('../../functions/api/forum/upload-image.js');
 const { hashPassword } = await import('../../functions/_lib/auth.js');
 
 function postRequest(url, body, cookie) {
@@ -436,7 +436,7 @@ test('注销账号会删掉 user_emails（否则该邮箱被永久烧掉）', as
   ]);
 
   const resp = await deleteAccount({
-    request: postRequest('https://x/api/delete-account', { password: 'known-password' }, 'sid=tok'),
+    request: postRequest('https://x/api/account/delete-account', { password: 'known-password' }, 'sid=tok'),
     env: { DB: db },
   });
   const body = await resp.json();
@@ -472,7 +472,7 @@ test('改密码会让其它会话失效，但保留当前会话', async () => {
 
   const resp = await changePassword({
     request: postRequest(
-      'https://x/api/change-password',
+      'https://x/api/account/change-password',
       { oldPassword: 'known-password', newPassword: 'a-much-longer-secret' },
       'sid=current-token',
     ),
@@ -490,7 +490,7 @@ test('改密码会让其它会话失效，但保留当前会话', async () => {
 test('批量封禁：畸形 JSON 返回 400', async () => {
   const db = makeDB([sessionHandler(userRow({ id: 1, is_admin: 1 }))]);
   const resp = await punishBatch({
-    request: postRequest('https://x/api/admin-punish-batch', '{broken', 'sid=tok'),
+    request: postRequest('https://x/api/moderation/punish-batch', '{broken', 'sid=tok'),
     env: { DB: db },
     waitUntil: () => {},
   });
@@ -509,7 +509,7 @@ test('批量封禁：管理员封普通用户直接生效', async () => {
     },
   ]);
   const resp = await punishBatch({
-    request: postRequest('https://x/api/admin-punish-batch', { targetIds: [2, 3] }, 'sid=tok'),
+    request: postRequest('https://x/api/moderation/punish-batch', { targetIds: [2, 3] }, 'sid=tok'),
     env: { DB: db },
     waitUntil: () => {},
   });
@@ -529,7 +529,7 @@ test('批量封禁：管理员不能单方面封另一个管理员（需双票�
     { prefix: 'SELECT COUNT(*) AS c FROM punishment_votes', first: () => ({ c: 1 }) },
   ]);
   const resp = await punishBatch({
-    request: postRequest('https://x/api/admin-punish-batch', { targetIds: [5] }, 'sid=tok'),
+    request: postRequest('https://x/api/moderation/punish-batch', { targetIds: [5] }, 'sid=tok'),
     env: { DB: db },
     waitUntil: () => {},
   });
@@ -554,7 +554,7 @@ test('批量封禁：站长封管理员直接生效', async () => {
     },
   ]);
   const resp = await punishBatch({
-    request: postRequest('https://x/api/admin-punish-batch', { targetIds: [5] }, 'sid=tok'),
+    request: postRequest('https://x/api/moderation/punish-batch', { targetIds: [5] }, 'sid=tok'),
     env: { DB: db },
     waitUntil: () => {},
   });
@@ -571,7 +571,7 @@ test('批量封禁：不能封站长', async () => {
     },
   ]);
   const resp = await punishBatch({
-    request: postRequest('https://x/api/admin-punish-batch', { targetIds: [6] }, 'sid=tok'),
+    request: postRequest('https://x/api/moderation/punish-batch', { targetIds: [6] }, 'sid=tok'),
     env: { DB: db },
     waitUntil: () => {},
   });
@@ -592,7 +592,7 @@ test('上传失败必须回收配额占位行', async () => {
       { prefix: 'SELECT COUNT(*) as c FROM upload_log', first: () => ({ c: 1 }) },
     ]);
     const resp = await uploadImage({
-      request: postRequest('https://x/api/upload-forum-image', payload, 'sid=tok'),
+      request: postRequest('https://x/api/forum/upload-image', payload, 'sid=tok'),
       env: { DB: db },
     });
     assert.equal(resp.status, 400, name);
@@ -607,7 +607,7 @@ test('上传失败必须回收配额占位行', async () => {
 // 9. page-content：板式展示页不可编辑（含作者本人）
 // ---------------------------------------------------------------------------
 
-const { onRequestPost: pageContentPost } = await import('../../functions/api/page-content.js');
+const { onRequestPost: pageContentPost } = await import('../../functions/api/page/content.js');
 
 function installGithubStub(fileText) {
   const { privateKey } = generateKeyPairSync('rsa', {
@@ -656,7 +656,7 @@ async function callPageContent(pagePath, authorId) {
   const db = makePageEnv(pagePath, authorId);
   const resp = await pageContentPost({
     request: postRequest(
-      'https://x/api/page-content',
+      'https://x/api/page/content',
       { path: pagePath, editable: 'new body' },
       'sid=tok',
     ),
@@ -687,7 +687,7 @@ test('他人草稿仍然被拒绝', async () => {
 // 10. 板式创建三连写：中途失败必须回滚，否则主题 ID 被永久烧毁
 // ---------------------------------------------------------------------------
 
-const { onRequest: createDraft } = await import('../../functions/api/drafts.js');
+const { onRequest: createDraft } = await import('../../functions/api/draft/index.js');
 
 // 带"文件系统"的 GitHub 桩：记录 PUT/DELETE，可让第 N 次 PUT 失败
 function makeGithubFsStub({ failPutAt }) {
@@ -757,7 +757,7 @@ function makeDraftCreateDB({ failInsertAt }) {
 
 function themeCreateRequest() {
   return postRequest(
-    'https://x/api/drafts',
+    'https://x/api/draft',
     {
       type: 'theme',
       fileName: 'my-theme.css',

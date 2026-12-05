@@ -38,13 +38,13 @@ const MIME = {
 
 // 极简 mock：只让页面不报错，内容不重要
 const MOCK = {
-  '/api/bootstrap': { user: null },
-  '/api/pages': { pages: [] },
-  '/api/site-stats': { pages: 0, users: 0, comments: 0, themes: 0 },
-  '/api/roles': { activeUserIds: [], activeUsernames: [], avatars: {}, avatarsById: {} },
-  '/api/themes-list': { themes: [] },
+  '/api/account/bootstrap': { user: null },
+  '/api/page': { pages: [] },
+  '/api/meta/site-stats': { pages: 0, users: 0, comments: 0, themes: 0 },
+  '/api/meta/roles': { activeUserIds: [], activeUsernames: [], avatars: {}, avatarsById: {} },
+  '/api/meta/themes': { themes: [] },
   '/api/search': { results: [] },
-  '/api/local--files/meta': { items: [] },
+  '/api/page/local--files/meta': { items: [] },
 };
 
 const server = http.createServer((req, res) => {

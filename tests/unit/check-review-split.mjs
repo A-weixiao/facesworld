@@ -143,16 +143,27 @@ const server = http.createServer((req, res) => {
   }
 
   // 假 API
+  //
+  // 注意：这里的路径要**同时**覆盖新旧两套。
+  //   · 新版（工作区里的 admin/review/*.js）请求重组后的新路径
+  //   · 旧版（从 git 历史取出的内联 review.html）请求重组前的旧路径
+  // 只提供一套的话，另一版会拿到 {}，两边渲染出的文本自然对不上 ——
+  // 而这个测试要对比的是"拆分前后行为一致"，不是"新旧 URL 一致"。
   if (p.startsWith('/api/')) {
     let body = {};
-    if (p === '/api/review-info') body = REPORT_INFO;
-    else if (p === '/api/report-info') body = { id: 'r1', status: 'pending', target: '/x.html', reason: '测试', canReview: true };
-    else if (p === '/api/tag-review-info') body = TAG_INFO;
+    // 审核详情
+    if (p === '/api/review/info' || p === '/api/review-info') body = REPORT_INFO;
+    // 举报详情
+    else if (p === '/api/moderation/report-info' || p === '/api/report-info')
+      body = { id: 'r1', status: 'pending', target: '/x.html', reason: '测试', canReview: true };
+    // 标签审核
+    else if (p === '/api/review/tag-info' || p === '/api/tag-review-info') body = TAG_INFO;
     else if (p === '/api/downloads/info') body = DOWNLOAD_INFO;
-    else if (p === '/api/report-stats') body = { total: 3, pending: 1, resolved: 2 };
-    else if (p === '/api/admin-logs') body = { logs: [] };
-    else if (p === '/api/error-logs') body = { errors: [] };
-    else if (p === '/api/review-list') body = { drafts: [], images: [] };
+    else if (p === '/api/moderation/report-stats' || p === '/api/report-stats')
+      body = { total: 3, pending: 1, resolved: 2 };
+    else if (p === '/api/moderation/logs' || p === '/api/admin-logs') body = { logs: [] };
+    else if (p === '/api/meta/logs' || p === '/api/error-logs') body = { errors: [] };
+    else if (p === '/api/review/list' || p === '/api/review-list') body = { drafts: [], images: [] };
     else body = {};
 
     res.writeHead(200, { 'Content-Type': 'application/json' });

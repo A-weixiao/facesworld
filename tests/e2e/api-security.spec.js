@@ -13,7 +13,7 @@ test.describe('API 安全与路径校验', () => {
 
   test('路径校验: 支持子站路径', async ({ request }) => {
     // 未登录时 POST 会返回 401（证明路径校验通过，走进了 requireLogin）
-    const resp = await request.post('/api/page-ratings', {
+    const resp = await request.post('/api/page/ratings', {
       data: { path: '/download/test.html', rating: 1 }
     });
     // 如果路径校验没过会返回 400，通过了登录校验才会返回 401
@@ -21,7 +21,7 @@ test.describe('API 安全与路径校验', () => {
   });
 
   test('路径校验: 拒绝目录穿越', async ({ request }) => {
-    const resp = await request.post('/api/page-content', {
+    const resp = await request.post('/api/page/content', {
       data: { path: '../etc/passwd', content: 'hack' }
     });
     // 必须返回 400 或 401，绝不能让非法路径通过

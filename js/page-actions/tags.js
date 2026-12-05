@@ -145,7 +145,7 @@
           submit.textContent = '提交中…';
           errEl.textContent = '';
 
-          fetch('/api/set-tags', {
+          fetch('/api/page/tags', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
@@ -198,7 +198,7 @@
           if (!t) return;
           this.disabled = true;
 
-          fetch('/api/set-tags', {
+          fetch('/api/page/tags', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },

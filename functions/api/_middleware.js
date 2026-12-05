@@ -30,29 +30,29 @@ import { maintenanceGate, withBypassCookie } from '../_lib/maintenance.js';
 //   用户不公平，也容易被滥用为扣留账号。若未来需要更严格，可在
 //   delete-account 中检查 ban_until > now 后予以拒绝。
 const ACCOUNT_PATHS = {
-  '/api/login': 1,
-  '/api/login-email': 1,
-  '/api/register': 1,
-  '/api/logout': 1,
-  '/api/bootstrap': 1,
-  '/api/delete-account': 1,
-  '/api/change-password': 1,
-  '/api/change-username': 1,
-  '/api/update-preferences': 1,
+  '/api/account/login': 1,
+  '/api/account/login-email': 1,
+  '/api/account/register': 1,
+  '/api/account/logout': 1,
+  '/api/account/bootstrap': 1,
+  '/api/account/delete-account': 1,
+  '/api/account/change-password': 1,
+  '/api/account/change-username': 1,
+  '/api/account/update-preferences': 1,
   '/api/messages': 1,
   // 绑定邮箱 + 取验证码：未绑定邮箱的惩罚必须留出自救通道
-  '/api/bind-email': 1,
-  '/api/user-emails': 1,
-  '/api/send-email-code': 1,
-  // 注意：/api/update-profile 不在此列。
+  '/api/account/bind-email': 1,
+  '/api/account/user-emails': 1,
+  '/api/account/send-email-code': 1,
+  // 注意：/api/account/update-profile 不在此列。
   // 它同时承载「简介 / 简介 CSS」与「头像」两类修改，前者是公开内容。
   // 该端点内部按封禁状态细分处理：封禁时只允许改头像，拒绝改简介。
 };
 
 const MUTE_ONLY_PATHS = {
-  '/api/page-ratings': 1,
-  '/api/forum-like': 1,
-  '/api/report-comment': 1,
+  '/api/page/ratings': 1,
+  '/api/forum/like': 1,
+  '/api/moderation/report-comment': 1,
 };
 
 // 同源校验（仅对写操作生效）

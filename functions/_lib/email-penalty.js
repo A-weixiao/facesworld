@@ -25,25 +25,25 @@ export const EMAIL_BLOCK_MS = 90 * DAY;
 
 // 这些路径在任何阶段都放行：绑邮箱是自救通道，账号管理不能封死。
 const ALWAYS_ALLOWED = {
-  '/api/bind-email': 1,
-  '/api/user-emails': 1,
-  '/api/send-email-code': 1,
-  '/api/login': 1,
-  '/api/login-email': 1,
-  '/api/logout': 1,
-  '/api/register': 1,
-  '/api/bootstrap': 1,
-  '/api/delete-account': 1,
-  '/api/change-password': 1,
-  '/api/change-username': 1,
-  '/api/update-preferences': 1,
-  '/api/update-profile': 1,
+  '/api/account/bind-email': 1,
+  '/api/account/user-emails': 1,
+  '/api/account/send-email-code': 1,
+  '/api/account/login': 1,
+  '/api/account/login-email': 1,
+  '/api/account/logout': 1,
+  '/api/account/register': 1,
+  '/api/account/bootstrap': 1,
+  '/api/account/delete-account': 1,
+  '/api/account/change-password': 1,
+  '/api/account/change-username': 1,
+  '/api/account/update-preferences': 1,
+  '/api/account/update-profile': 1,
   '/api/messages': 1,
-  '/api/roles': 1,
-  '/api/users-list': 1,
-  '/api/themes-list': 1,
-  '/api/pages': 1,
-  '/api/page-content': 1, // 只读获取在 GET，POST 由 stage 判断
+  '/api/meta/roles': 1,
+  '/api/profile/users-list': 1,
+  '/api/meta/themes': 1,
+  '/api/page': 1,
+  '/api/page/content': 1, // 只读获取在 GET，POST 由 stage 判断
 };
 
 // 第 1 阶段（>7 天）拦截的"发言"类操作。
@@ -55,28 +55,28 @@ const ALWAYS_ALLOWED = {
 //
 // 现在显式列出"发言"这一类：
 //   · 发帖 / 评论 / 回复 / 删评论      /api/forum
-//   · 上传图片（附图属于发言的一部分）  /api/upload-forum-image
-//   · 提交审核（把作品推进发布流程）    /api/submit-review
+//   · 上传图片（附图属于发言的一部分）  /api/forum/upload-image
+//   · 提交审核（把作品推进发布流程）    /api/review/submit
 //
 // 注意 /api/forum 同时承载 GET（读评论）与 POST/DELETE（写评论）。
 // 该路径的读写区分在下面的 isAllowedByStage 里单独处理——与
-// /api/page-content 同理，第 3 阶段也不该让人连评论都看不到。
+// /api/page/content 同理，第 3 阶段也不该让人连评论都看不到。
 const SPEECH_KEYS = {
   '/api/forum': 1,
-  '/api/upload-forum-image': 1,
-  '/api/submit-review': 1,
+  '/api/forum/upload-image': 1,
+  '/api/review/submit': 1,
 };
 
 // 第 2 阶段（>30 天）额外拦截的内容操作
 const CONTENT_KEYS = {
-  '/api/page-content': 1,
-  '/api/edit-copy': 1,
-  '/api/drafts': 1,
-  '/api/draft-content': 1,
-  '/api/rename-draft': 1,
-  '/api/page-ratings': 1,
-  '/api/forum-like': 1,
-  '/api/report-comment': 1,
+  '/api/page/content': 1,
+  '/api/page/edit-copy': 1,
+  '/api/draft': 1,
+  '/api/draft/content': 1,
+  '/api/draft/rename': 1,
+  '/api/page/ratings': 1,
+  '/api/forum/like': 1,
+  '/api/moderation/report-comment': 1,
 };
 
 /**
@@ -133,7 +133,7 @@ export function emailPenaltyStage(user, now) {
  * @param {string} pathname 请求路径
  * @param {number} stage emailPenaltyStage 返回的 stage
  * @param {string} [method] HTTP 方法。用于区分同路径的读写（如
- *   /api/page-content 的 GET 只读、POST 写入）。
+ *   /api/page/content 的 GET 只读、POST 写入）。
  */
 export function isAllowedByStage(pathname, stage, method) {
   if (stage <= 0) return true;
@@ -142,7 +142,7 @@ export function isAllowedByStage(pathname, stage, method) {
 
   // page-content 的读写语义不同：GET 是读页面正文，任何阶段都该放行，
   // 否则第 3 阶段用户连网页都看不了（前端会用这个接口渲染内容）。
-  if (pathname === '/api/page-content') {
+  if (pathname === '/api/page/content') {
     if (upper === 'GET' || upper === 'HEAD') return true;
     return stage < 2;
   }

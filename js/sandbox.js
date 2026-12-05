@@ -76,7 +76,7 @@
   async function loadDrafts() {
     statsEl.textContent = '正在加载…';
     try {
-      const res = await window.fw.fetchWithFallback('/api/drafts', '/json/drafts.json');
+      const res = await window.fw.fetchWithFallback('/api/draft', '/json/drafts.json');
       if (!res.ok || !Array.isArray(res.data)) throw new Error('返回格式错误');
 
       window._sbAllDrafts = res.data;
@@ -110,7 +110,7 @@
     btn.textContent = '提交中…';
 
     try {
-      const r = await api('/api/submit-review', {
+      const r = await api('/api/review/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ path: path }),
@@ -161,7 +161,7 @@
     btn.textContent = '删除中…';
 
     try {
-      const r = await api('/api/delete-page', {
+      const r = await api('/api/page/delete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ path: path }),

@@ -56,7 +56,7 @@ config.js  →  core.js  →  layout-sites.js  →  layout.js
 
 九个 preset 都有页面在用。其中 `user` 与 `theme-preview` 的 HTML 由
 Functions 在运行时拼出来（`functions/users/[username].js` 与
-`functions/api/drafts.js`），仓库里没有对应的 `.html` 文件 —— 只扫静态页面
+`functions/api/draft.js`），仓库里没有对应的 `.html` 文件 —— 只扫静态页面
 会误判成"无人使用"。`check-skeleton.mjs` 现在两边都扫，并且反过来断言
 "每个已声明的 preset 至少有一个使用者"，防止留下死预设。
 
@@ -545,7 +545,7 @@ fw.customColor.vars                      // 可上色的变量名数组
 
 ### 作用
 
-页面底部的「历史版本」面板。拉 `/api/page-history`，列出版本，支持查看与回滚。
+页面底部的「历史版本」面板。拉 `/api/page/history`，列出版本，支持查看与回滚。
 
 ### 前端表现
 
@@ -708,7 +708,7 @@ CNAME → Pages 自定义域名 → 环境变量。
 
 ### 作用
 
-总览页的编号列表。先渲染 1–99 的静态骨架，再用 `/api/pages` 的数据填显示名。
+总览页的编号列表。先渲染 1–99 的静态骨架，再用 `/api/page` 的数据填显示名。
 
 ### 前端表现
 
@@ -739,7 +739,7 @@ Region =) -2 - 另一个
 
 ### 作用
 
-页面底部的工具卡片区。拉 `/api/pages?path=` 拿到页面记录，渲染九张卡片与
+页面底部的工具卡片区。拉 `/api/page?path=` 拿到页面记录，渲染九张卡片与
 六个面板，然后把各子模块注册进来。
 
 ### 前端表现
@@ -778,7 +778,7 @@ Region =) -2 - 另一个
 
 ### 加载失败的表现
 
-`/api/pages` 断网/500/JSON 损坏时，整条 Promise 链中断。现在会渲染：
+`/api/page` 断网/500/JSON 损坏时，整条 Promise 链中断。现在会渲染：
 
 ```
 工具卡片加载失败                    [ 重试 ]
@@ -960,7 +960,7 @@ CSS 先于 JS，包之间按清单顺序。同一文件只插一次。
 
 ### 作用
 
-页面源代码的只读展示。点「源代码」卡片展开，拉 `/api/page-source`，填进 `<pre>`。
+页面源代码的只读展示。点「源代码」卡片展开，拉 `/api/page/source`，填进 `<pre>`。
 
 ### 前端表现
 
@@ -1174,7 +1174,7 @@ Tab 缩进偏好
 | 同上 | 接口失败只 `alert(e.message)` | 用户看到 `Failed to fetch` 之类的英文 |
 | 同上 | `u.username[0]` 直接下标 | 用户名为空串时抛错 |
 | 同上 | 无回车搜索 | 只能点按钮 |
-| `functions/api/users-list.js` | 返回体缺 `trusted` 字段 | 与上面回显问题配套 |
+| `functions/api/profile/users-list.js` | 返回体缺 `trusted` 字段 | 与上面回显问题配套 |
 | `js/page-actions.js` | 整链只有 `console.error`，界面无提示 | 卡片区静默消失 |
 | `js/account.js` | `isUserPage` 两支等价 | 注释误导（行为不变） |
 | `js/account.js` | 登录弹窗无法用 Esc 关闭 | 只能点遮罩或取消 |

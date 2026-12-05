@@ -28,7 +28,7 @@
 //   如果希望按键盘只触发特定区域内的逻辑，给父容器加 data-fw-scope 并加上 tabindex="0"，系统会自动判断焦点是否在其中。
 //
 //   动作白名单：toggle / add / remove / scroll / copy / attr / style
-//   新增动作时同步更新 functions/api/review-info.js 的 FW_ALLOWED_ACTIONS
+//   新增动作时同步更新 functions/api/review/info.js 的 FW_ALLOWED_ACTIONS
 
 (function M_content_events() {
   'use strict';

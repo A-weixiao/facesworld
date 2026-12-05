@@ -1,7 +1,7 @@
 // 总览页面的编号列表
 // 依赖：fw.sanitizeHtml
 //
-// 数据源：/api/pages
+// 数据源：/api/page
 // 显示名：从页面 title 读取。title 含 " - " 时取最后一段。
 // 子区域：region-xxx-N-M.html 格式，仅支持一层。
 //
@@ -96,7 +96,7 @@
     // 拉取数据
     // ============================================================
 
-    window.fw.fetchWithFallback('/api/pages', '/json/pages.json').then(function (res) {
+    window.fw.fetchWithFallback('/api/page', '/json/pages.json').then(function (res) {
       if (!res.ok || !res.data) return;
       // API 返回 { pages: [...] }，镜像返回纯数组 [...]
       const pages = res.isFallback ? res.data : res.data.pages;

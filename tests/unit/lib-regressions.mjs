@@ -125,7 +125,7 @@ test('removePageLinks 至少有一个真实调用者', function () {
 });
 
 test('删草稿时会清 page_links（两个分支都要）', function () {
-  const src = read('functions/api/delete-page.js');
+  const src = read('functions/api/page/delete.js');
   // 正式页面分支：内联的两条 DELETE
   assert.match(src, /DELETE FROM page_links WHERE source = \?/, '正式页面分支缺 source 清理');
   assert.match(src, /DELETE FROM page_links WHERE target = \?/, '正式页面分支缺 target 清理');

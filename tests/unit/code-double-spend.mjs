@@ -1,6 +1,6 @@
 // 验证码"双花"的并发验证
 //
-// 背景：/api/login-email 用邮箱验证码登录。原实现是 KV get → 比对 → delete，
+// 背景：/api/account/login-email 用邮箱验证码登录。原实现是 KV get → 比对 → delete，
 // 但 KV 的 get/delete 不是原子的：两个并发请求可能都读到同一个码、都通过
 // 比对、都建出会话。
 //

@@ -1,6 +1,6 @@
 // 首页 SPA
 // 依赖：fw.esc / fw.sanitizeHtml / fw.escapeAttr / fw.showModal（core.js），
-//       /api/pages
+//       /api/page
 //
 // 职责：
 //   主导航的标签页切换
@@ -143,7 +143,7 @@
     const el = document.getElementById('homeStats');
     if (!el) return;
 
-    fetch('/api/site-stats')
+    fetch('/api/meta/site-stats')
       .then(function (r) {
         return r.ok ? r.json() : null;
       })
@@ -168,7 +168,7 @@
 
   function loadNew() {
     window.fw
-      .fetchWithFallback('/api/pages', '/json/pages.json')
+      .fetchWithFallback('/api/page', '/json/pages.json')
       .then(function (res) {
         if (!res.ok) return;
         const data = res.isFallback

@@ -17,7 +17,7 @@ export async function waitForFw(page) {
 // 登出：调 API 后回到首页
 export async function logout(page) {
   await page.evaluate(async () => {
-    await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+    await fetch('/api/account/logout', { method: 'POST', credentials: 'same-origin' });
   });
   await page.goto('/');
   await waitForFw(page);

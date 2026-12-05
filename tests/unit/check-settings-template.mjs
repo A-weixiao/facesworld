@@ -32,12 +32,12 @@ check('user-page.js 绑定 usStylePlugin', /el\('usStylePlugin'\)/.test(js));
 const enabledCss = fs.existsSync(path.join(__dirname, '../../functions/api/downloads/enabled-css.js'));
 check('enabled-css 端点存在', enabledCss);
 
-const upd = fs.readFileSync(path.join(__dirname, '../../functions/api/update-preferences.js'), 'utf8');
+const upd = fs.readFileSync(path.join(__dirname, '../../functions/api/account/update-preferences.js'), 'utf8');
 check('update-preferences 接收 stylePluginId', /body\.stylePluginId/.test(upd));
 check('update-preferences 校验插件归属', /user_plugins/.test(upd) && /该插件未启用/.test(upd));
 
 // ---- 4. bootstrap 下发字段 ----
-const boot = fs.readFileSync(path.join(__dirname, '../../functions/api/bootstrap.js'), 'utf8');
+const boot = fs.readFileSync(path.join(__dirname, '../../functions/api/account/bootstrap.js'), 'utf8');
 check('bootstrap 查询 style_plugin_id', /style_plugin_id/.test(boot));
 check('bootstrap 返回 stylePluginId', /stylePluginId:/.test(boot));
 check(

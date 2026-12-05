@@ -112,7 +112,7 @@ facesworld/
 这条约束是双向的，两端都守住才成立：
 
 - 编辑器（桌面端 / VS Code 插件）只发 `style` / `editable` / `script` 三个字段
-- `functions/api/page-content.js` 检测到标记就只做局部合并
+- `functions/api/page/content.js` 检测到标记就只做局部合并
 
 ### 正文容器
 

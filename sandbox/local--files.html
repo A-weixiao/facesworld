@@ -675,7 +675,7 @@
         const reader = new FileReader();
         reader.onload = async function () {
           try {
-            const r = await fetch('/api/local--files', {
+            const r = await fetch('/api/page/local--files', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
@@ -736,7 +736,7 @@
         const reader = new FileReader();
         reader.onload = async function () {
           try {
-            const r = await fetch('/api/local--files', {
+            const r = await fetch('/api/page/local--files', {
               method: 'POST',
               credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
@@ -766,7 +766,7 @@
 
       function loadFiles() {
         statsEl.textContent = '正在加载…';
-        fetch('/api/local--files?t=' + Date.now())
+        fetch('/api/page/local--files?t=' + Date.now())
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) throw new Error((res.data && res.data.error) || 'HTTP ' + res.status);

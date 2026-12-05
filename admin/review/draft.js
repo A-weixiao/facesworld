@@ -152,7 +152,7 @@
             let cssPath = ctx.targetPath;
             if (/\.css\.html?$/i.test(cssPath)) cssPath = cssPath.replace(/\.html?$/i, '');
             else if (/^drafts\/theme-/.test(cssPath)) cssPath = 'drafts/' + cssPath.replace(/^drafts\/theme-/, '').replace(/\.html?$/i, '') + '.css';
-            const r = await fetch('/api/theme-content?path=' + encodeURIComponent(cssPath), { credentials: 'same-origin' });
+            const r = await fetch('/api/meta/theme-content?path=' + encodeURIComponent(cssPath), { credentials: 'same-origin' });
             const data = await r.json();
             if (r.ok && typeof data.content === 'string') el.textContent = data.content;
             else el.textContent = '加载失败：' + ((data && data.error) || '未知错误');
@@ -161,7 +161,7 @@
       }
 
       if (info.originalContent && info.type === 'draft') {
-        fetch('/api/draft-content?path=' + encodeURIComponent(ctx.targetPath), { credentials: 'same-origin' })
+        fetch('/api/draft/content?path=' + encodeURIComponent(ctx.targetPath), { credentials: 'same-origin' })
           .then(r => r.json())
           .then(d => {
             if (!d.content) return;
@@ -226,7 +226,7 @@
         const isDraftNow = /^drafts\//.test(ctx.targetPath);
         const payload = { type: isDraftNow ? 'draft' : 'file', path: ctx.targetPath, decision, reason };
 
-        const resp = await fetch('/api/review-decision', {
+        const resp = await fetch('/api/review/decision', {
           method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });

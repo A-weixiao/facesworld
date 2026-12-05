@@ -3,7 +3,7 @@
 // 从 admin/review.html 拆出。
 //
 // 注意命名：loadReport / renderReport 里的 "Report" 指的是**举报**
-// （/api/report-info），不是"审核报告"。这是历史命名，拆模块时按实际
+// （/api/moderation/report-info），不是"审核报告"。这是历史命名，拆模块时按实际
 // 职责归到这里，而不是按名字放进草稿模块。
 
 (function () {
@@ -21,7 +21,7 @@
 
     function loadReport() {
       ctx.contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-      fetch('/api/report-info?id=' + encodeURIComponent(ctx.reportId), { credentials: 'same-origin' })
+      fetch('/api/moderation/report-info?id=' + encodeURIComponent(ctx.reportId), { credentials: 'same-origin' })
         .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
         .then(function(res) {
           if (!res.ok) {
@@ -111,7 +111,7 @@
       for (let i = 0; i < btns.length; i++) btns[i].disabled = true;
 
       try {
-        const r = await fetch('/api/report-decision', {
+        const r = await fetch('/api/moderation/report-decision', {
           method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: ctx.reportId, decision: decision })
         });

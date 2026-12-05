@@ -145,7 +145,7 @@
     ctx.isImage = /^local--files-pending\/[^/]+$/.test(ctx.targetPath);
 
     const infoUrl =
-      '/api/review-info?type=' +
+      '/api/review/info?type=' +
       (isDraft ? 'draft' : 'file') +
       '&path=' +
       encodeURIComponent(ctx.targetPath);
