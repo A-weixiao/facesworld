@@ -164,7 +164,12 @@
       statsEl.textContent = '正在加载…';
 
       fetch('/api/pages')
-        .then(function(r) { return r.json(); })
+        .then(function(r) {
+          return r.json().then(function(d) {
+            if (!r.ok) throw new Error((d && d.error) || 'HTTP ' + r.status);
+            return d;
+          });
+        })
         .then(function(resp) {
           const pages = resp && Array.isArray(resp.pages) ? resp.pages : [];
           if (!Array.isArray(pages)) throw new Error('格式错误');

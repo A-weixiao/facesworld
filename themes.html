@@ -186,7 +186,15 @@
       }
 
       fetch('/api/themes-list')
-        .then(function(r) { return r.json(); })
+        .then(function(r) {
+          // 判 r.ok：5xx 时 body 若为合法 JSON，r.json() 会成功，
+          // data.themes 为 undefined，页面会显示"暂无板式"——
+          // 看起来像"站点还没有板式"，而不是接口挂了。
+          return r.json().then(function(d) {
+            if (!r.ok) throw new Error((d && d.error) || 'HTTP ' + r.status);
+            return d;
+          });
+        })
         .then(function(data) {
           const themes = Array.isArray(data.themes) ? data.themes : [];
           render(themes);

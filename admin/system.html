@@ -46,6 +46,16 @@
   </div>
   <script src="/js/boot.js" data-preset="page"></script>
   <script>
+    // 内联脚本里的 HTML 转义：错误信息可能含尖括号，直接拼进 innerHTML
+    // 会被当成标签执行。
+    const esc =
+      (window.fw && window.fw.esc) ||
+      function (s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      };
+
     async function callApi(type) {
       try {
         const r = await fetch('/api/rebuild', {
@@ -88,7 +98,7 @@
           </div>
         `).join('');
       } catch (e) {
-        box.innerHTML = `<div style="color:#e05050;">加载失败: ${e.message}</div>`;
+        box.innerHTML = `<div style="color:#e05050;">加载失败: ${esc(e.message)}</div>`;
       }
     };
   </script>

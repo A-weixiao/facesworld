@@ -179,11 +179,18 @@
       });
 
       fetch('/api/pages')
-        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          return r.json().then(function (d) {
+            if (!r.ok) throw new Error((d && d.error) || 'HTTP ' + r.status);
+            return d;
+          });
+        })
         .then(function (resp) {
           ALL_PAGES = Array.isArray(resp.pages) ? resp.pages : [];
         })
         .catch(function (e) {
+          // 索引没了就查不到任何年份。必须在这里说清楚，否则用户点「前往」
+          // 会看到"未找到「X年」对应的页面"，误以为是年份输错了。
           showError('页面索引加载失败：' + e.message);
         });
     })();

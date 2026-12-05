@@ -49,15 +49,36 @@
 
     async function loadData() {
       try {
+        // 必须显式检查 r.ok。
+        //
+        // 之前是 fetch(...).then(r=>r.json()) —— 服务端返回 500 时，若响应体
+        // 恰好是合法 JSON（本站所有 API 都是），r.json() 会成功，于是异常
+        // 永远不进 catch。接着 rRep.reports 为 undefined，渲染成空列表。
+        //
+        // 表现就是"接口挂了，页面安静地显示'没有待审内容'"——审核员会以为
+        // 真的没人提交，而不是系统出问题。这与本项目其它地方反复强调的
+        // "不要静默失败"是同一个原则。
+        const load = async (url) => {
+          const r = await fetch(url, { credentials: 'same-origin' });
+          const data = await r.json().catch(function () {
+            return {};
+          });
+          if (!r.ok) {
+            throw new Error(data && data.error ? data.error : 'HTTP ' + r.status);
+          }
+          return data;
+        };
+
         const [rRep, rAlt] = await Promise.all([
-          fetch('/api/review-list?type=report', { credentials: 'same-origin' }).then(r=>r.json()),
-          fetch('/api/review-list?type=alt', { credentials: 'same-origin' }).then(r=>r.json())
+          load('/api/review-list?type=report'),
+          load('/api/review-list?type=alt'),
         ]);
-        
+
         renderReports(rRep.reports || []);
         renderAlts(rAlt.alts || []);
       } catch (e) {
-        document.getElementById('reportList').innerHTML = `<div style="color:#e05050;">加载失败: ${e.message}</div>`;
+        document.getElementById('reportList').innerHTML =
+          `<div style="color:#e05050;">加载失败: ${esc(e.message)}</div>`;
       }
     }
 

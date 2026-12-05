@@ -7,7 +7,7 @@
     "test": "npm run test:build && npm run test:unit && npm run test:authz && npm run test:links && npm run test:codes && npm run test:icons && npm run test:semantics && npm run test:hamburger && npm run test:settings && npm run test:style && npm run test:review && npm run test:maintenance && npm run test:audit && npm run test:skeleton",
     "test:all": "npm test",
     "test:build": "node tests/unit/check-function-imports.mjs && node tests/unit/bundle-functions.mjs",
-    "test:skeleton": "node tests/unit/check-skeleton.mjs",
+    "test:skeleton": "node tests/unit/check-skeleton.mjs && node tests/unit/inline-syntax.mjs",
     "test:pages": "node tests/e2e/all-pages.mjs",
     "test:degraded": "node tests/e2e/api-degraded.mjs && node tests/e2e/unhandled-rejections.mjs && node tests/e2e/page-actions-degraded.mjs && node tests/e2e/admin-users-probe.mjs",
     "test:unit": "node --test tests/unit/unit-fixes.mjs",

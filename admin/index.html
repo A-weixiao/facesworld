@@ -65,6 +65,16 @@
 
   <script src="/js/boot.js" data-preset="page"></script>
   <script>
+    // 内联脚本里的 HTML 转义：错误信息可能含尖括号，直接拼进 innerHTML
+    // 会被当成标签执行。
+    const esc =
+      (window.fw && window.fw.esc) ||
+      function (s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      };
+
     (async function() {
       try {
         const res = await fetch('/api/review-list', { credentials: 'same-origin' });
@@ -88,7 +98,8 @@
         `).join('');
         
       } catch (e) {
-        document.getElementById('dashboardGrid').innerHTML = `<div style="grid-column: 1/-1;">加载失败：${e.message}</div>`;
+        document.getElementById('dashboardGrid').innerHTML =
+          `<div style="grid-column: 1/-1;">加载失败：${esc(e.message)}</div>`;
       }
     })();
 

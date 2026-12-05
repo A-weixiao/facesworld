@@ -272,11 +272,28 @@
         clearTimeout(searchTimer);
         const q = this.value.trim();
         if (!q) { render([]); return; }
-        
+
         searchTimer = setTimeout(async () => {
-          const res = await fetch('/api/search?q=' + encodeURIComponent(q));
-          const data = await res.json();
-          render(data.results || []); // 使用现成的 render 函数
+          // 这条路径必须自带 try/catch。
+          //
+          // 它是 setTimeout 里的 async 函数：抛出的异常不会冒泡到任何
+          // 调用方，只会变成 unhandledrejection —— 控制台有，页面上没有。
+          // 接口挂掉或返回非 JSON 时，用户看到的是上一次的结果，会以为
+          // 搜索没生效。
+          try {
+            const res = await fetch('/api/search?q=' + encodeURIComponent(q));
+            // 先判 r.ok 再解析：接口 5xx 时响应体可能是 HTML，res.json()
+            // 会抛 "Unexpected token '<'"，那句话说给用户听毫无意义。
+            if (!res.ok) throw new Error('服务器返回 ' + res.status);
+            const data = await res.json();
+            render(data.results || []);
+          } catch (e) {
+            statsDiv.textContent = '搜索失败';
+            resultsDiv.innerHTML =
+              '<div class="no-result">搜索失败：' +
+              window.fw.esc(e && e.message ? e.message : String(e)) +
+              '</div>';
+          }
         }, 300);
       });
       tagInput.addEventListener('keydown', e => { if(e.key === 'Enter') search(); });

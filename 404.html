@@ -154,6 +154,18 @@
 
   <script src="/js/boot.js" data-preset="base"></script>
   <script>
+    function safeDecode(s) {
+      // decodeURIComponent 遇到畸形百分号编码会抛 URIError（"%", "%zz",
+      // "%E0%A4%A"）。浏览器地址栏、外部链接、手工构造的 URL 都能产生这种值。
+      // 不接住的话整个脚本挂掉 —— 错误页连"用户在访问哪个地址"都显示不出来。
+      // 解析失败时退回原串，至少还能看到它是从哪来的。
+      try {
+        return safeDecode(s);
+      } catch (e) {
+        return String(s);
+      }
+    }
+
     (function() {
       var el = document.getElementById('sorryPath');
       if (el) {
