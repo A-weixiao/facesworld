@@ -61,7 +61,8 @@ facesworld/
 │   └── e2e/                    20 个 Playwright（7 个规格 + 13 个脚本）
 │
 ├── docs/
-│   └── frontend-js.md          前端 JS 逐文件说明
+│   ├── frontend-js.md          前端 JS 逐文件说明
+│   └── backend-lib.md          后端 _lib 逐文件说明
 │
 ├── json/                       数据库镜像（pages.json、drafts.json 等）
 ├── local--files/               站内图片与附件

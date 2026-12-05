@@ -16,7 +16,7 @@ export async function onRequest(context) {
   if (r.error) return r.error;
   const user = r.user;
 
-  const rl = await checkRateLimit(env, 'chuname:' + user.id, 24 * 60 * 60 * 1000, 2);
+  const rl = await checkRateLimit(env, 'chuname:' + user.id, 24 * 60 * 60 * 1000, 2, context);
   if (!rl.ok) {
     return json({ error: '改用户名过于频繁，24 小时内最多 2 次' }, 429);
   }

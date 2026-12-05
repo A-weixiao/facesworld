@@ -72,7 +72,7 @@ async function handle(context) {
 
   // 2. IP 限流：防止脚本恶意刷邮件
   const ip = getClientIP(request);
-  const rlIp = await checkRateLimit(env, 'sendmail-ip:' + ip, 60 * 60 * 1000, 10);
+  const rlIp = await checkRateLimit(env, 'sendmail-ip:' + ip, 60 * 60 * 1000, 10, context);
   if (!rlIp.ok) {
     return json({ error: '操作过于频繁，请稍后再试' }, 429);
   }

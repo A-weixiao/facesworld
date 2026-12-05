@@ -23,10 +23,21 @@ const BACKLINKS_FILE = 'json/backlinks.json';
 const CONCURRENCY = 3;
 
 // 匹配 href="/xxx" / href='/xxx' / href="xxx.html"
-const LINK_RE = /href\s*=\s*["']\/?([a-z0-9_\-]+)(?:\.html?)?(?:[#?][^"']*)?["']/gi;
+//
+// 注意：这是**函数**而不是模块级正则。
+//
+// 原先是 `const LINK_RE = /.../gi`，带全局标志的 RegExp 有 lastIndex 状态，
+// 跨调用残留。旧代码在每个页面的循环开头手动 `LINK_RE.lastIndex = 0` 兜住，
+// 但那只覆盖了"正常跑完"的情形：循环里一旦 break 或抛错，lastIndex 会带
+// 到下一页，导致从中间位置开始匹配、漏掉链接。
+//
+// 每次扫描返回一个新正则，从根本上没有这个状态。
+function makeLinkRegex() {
+  return /href\s*=\s*["']\/?([a-z0-9_\-]+)(?:\.html?)?(?:[#?][^"']*)?["']/gi;
+}
 
 // ============================================================
-// page_links 的迁移：改名 / 移动 / 删除时维护这张表
+// page_links 的维护：改名 / 移动 / 删除时同步这张表
 // ============================================================
 //
 // page_links 是 /api/backlinks 的数据源（source → target 的出链表），
@@ -39,8 +50,20 @@ const LINK_RE = /href\s*=\s*["']\/?([a-z0-9_\-]+)(?:\.html?)?(?:[#?][^"']*)?["']
 //     而 pages 表里已经没有 A，反链面板对 A 显示一条指向死路径的条目
 //   · 页面被删除：同上，而且 target 侧也会留下指向它的行
 //
-// 这里补上迁移。三个入口分别调用对应函数，与 pages/forum_comments/
-// page_ratings 的更新放在同一个 batch 里，保证同生共死。
+// 下面两个函数由 renamePageInD1 / delete-page 调用，与 pages /
+// forum_comments / page_ratings 的更新放在同一个 batch 里，保证同生共死。
+//
+// 注意与 page-rename.js 的关系：renamePageInD1 里也有两条一模一样的
+// UPDATE page_links。那不是重复实现，而是**有意的内联** —— 那里必须和
+// 其它五张表的更新处在同一个 batch 里才算原子；调用本文件的两个函数会
+// 多一次往返，且中途失败会留下"pages 改了、page_links 没改"的半状态。
+//
+// 分工：
+//   renamePageInD1  页面改名/移动（需要与其它表同事务）→ 内联
+//   removePageLinks 删除页面（可以独立失败）           → 调用本函数
+//
+// 历史上 removePageLinks 在正式页面分支被内联过，但草稿分支漏了；
+// 现在草稿分支显式调用它。
 
 /**
  * 页面路径变了：把它作为 source 或被指向的 target 的行都改到新路径。
@@ -53,8 +76,8 @@ const LINK_RE = /href\s*=\s*["']\/?([a-z0-9_\-]+)(?:\.html?)?(?:[#?][^"']*)?["']
  * syncBacklinksAfterMove() 去改文件内容，两者配合才完整。
  */
 export async function renamePageLinks(env, fromPath, toPath) {
-  const fromFull = '/' + String(fromPath).replace(/^\//, '');
-  const toFull = '/' + String(toPath).replace(/^\//, '');
+  const fromFull = fullPath(fromPath);
+  const toFull = fullPath(toPath);
 
   await env.DB.batch([
     env.DB.prepare('UPDATE page_links SET source = ? WHERE source = ?').bind(toFull, fromFull),
@@ -69,7 +92,7 @@ export async function renamePageLinks(env, fromPath, toPath) {
  * 反链面板会一直显示"某人链到了这个已经不存在的页面"。
  */
 export async function removePageLinks(env, pagePath) {
-  const full = '/' + String(pagePath).replace(/^\//, '');
+  const full = fullPath(pagePath);
 
   await env.DB.batch([
     env.DB.prepare('DELETE FROM page_links WHERE source = ?').bind(full),
@@ -181,9 +204,11 @@ export async function rebuildBacklinks(token, env) {
     const stripped = stripComments(html);
     const seen = {};
 
-    LINK_RE.lastIndex = 0;
+    // 每个页面用一个新的正则实例：没有跨页残留的 lastIndex，
+    // 也就不需要手动重置（reset 只能覆盖正常跑完的情形）。
+    const linkRe = makeLinkRegex();
     let m;
-    while ((m = LINK_RE.exec(stripped)) !== null) {
+    while ((m = linkRe.exec(stripped)) !== null) {
       let target = m[1];
       // 正则同时匹配带与不带 .html 的链接，统一补全为 D1 中的格式
       if (!/\.html?$/i.test(target)) target += '.html';

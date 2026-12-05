@@ -49,7 +49,7 @@ async function handleBind(context) {
   if (r.error) return r.error;
   const user = r.user;
 
-  const rl = await checkRateLimit(env, 'bindemail:' + user.id, 60 * 60 * 1000, 10);
+  const rl = await checkRateLimit(env, 'bindemail:' + user.id, 60 * 60 * 1000, 10, context);
   if (!rl.ok) {
     return json({ error: '操作过于频繁，请稍后再试' }, 429);
   }

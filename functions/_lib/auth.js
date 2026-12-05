@@ -85,7 +85,17 @@ export function randomHex(byteCount) {
 // 输出 64 位十六进制字符串，与 users.password_hash 比对。
 export async function hashPassword(password, saltHex) {
   const enc = new TextEncoder();
-  const pairs = saltHex.match(/.{2}/g);
+
+  // 盐必须是偶数长度的十六进制。奇数长度时 match 会返回 null（末尾单个
+  // 字符不匹配 .{2}），接着 null.map 抛 "Cannot read properties of null"。
+  // 当前所有盐都由 randomHex() 生成（偶数长度），但本函数是公开导出的，
+  // 直接抛 TypeError 对调用方毫无帮助。
+  const saltStr = String(saltHex == null ? '' : saltHex);
+  if (!/^[0-9a-f]+$/i.test(saltStr) || saltStr.length % 2 !== 0) {
+    throw new Error('密码盐格式不正确（需偶数长度的十六进制）');
+  }
+
+  const pairs = saltStr.match(/.{2}/g);
   const salt = new Uint8Array(
     pairs.map(function (h) {
       return parseInt(h, 16);

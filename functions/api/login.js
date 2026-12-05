@@ -40,12 +40,12 @@ export async function onRequest(context) {
   // 两层限流：
   //   按 IP 防止换用户名遍历，NAT 后多人共享出口 IP，阈值放宽至 30。
   //   按 IP + 用户名防止单账号爆破。
-  const rlIp = await checkRateLimit(env, 'login-ip:' + ip, 60 * 1000, 30);
+  const rlIp = await checkRateLimit(env, 'login-ip:' + ip, 60 * 1000, 30, context);
   if (!rlIp.ok) {
     return json({ error: '尝试次数过多，请 1 分钟后再试' }, 429);
   }
 
-  const rlUser = await checkRateLimit(env, 'login:' + ip + ':' + username, 60 * 1000, 3);
+  const rlUser = await checkRateLimit(env, 'login:' + ip + ':' + username, 60 * 1000, 3, context);
   if (!rlUser.ok) {
     return json({ error: '尝试次数过多，请 1 分钟后再试' }, 429);
   }

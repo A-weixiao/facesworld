@@ -67,10 +67,36 @@ export async function upsertPage(env, page) {
     last_moved_at: p.lastMovedAt || 0,
   };
 
+  // 用 ON CONFLICT DO UPDATE，不能用 INSERT OR REPLACE。
+  //
+  // REPLACE 的语义是 DELETE + INSERT：**没有出现在 INSERT 列清单里的列会被
+  // 重置为默认值**。pages 表有一列 body_text 不在这份清单里 —— 它是搜索
+  // 索引的纯文本正文（search-index.js 写入，search.js 的第二级降级查询
+  // 读它）。于是每次保存页面都等于把该页的正文索引清空：
+  //
+  //   保存页面 → upsertPage → body_text = NULL
+  //   → 搜索退化到第三级（只匹配 title / tags）
+  //   → 正文里的词再也搜不到，直到下一次 rebuild 或 indexPage
+  //
+  // 而 indexPage 又是在内容保存**之后**调用的，顺序上确实会补回来——但
+  // 只要那一句失败（search-index.js 全程 try/catch 且不抛），索引就永久缺失。
+  //
+  // ON CONFLICT DO UPDATE 只更新列出的列，body_text 原样保留。
   await env.DB.prepare(
-    'INSERT OR REPLACE INTO pages ' +
+    'INSERT INTO pages ' +
       '(path, title, tags, author, author_id, date, co_authors, move_votes, move_vote_target, allow_move_by_admin, last_moved_at) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+      'ON CONFLICT(path) DO UPDATE SET ' +
+      'title = excluded.title, ' +
+      'tags = excluded.tags, ' +
+      'author = excluded.author, ' +
+      'author_id = excluded.author_id, ' +
+      'date = excluded.date, ' +
+      'co_authors = excluded.co_authors, ' +
+      'move_votes = excluded.move_votes, ' +
+      'move_vote_target = excluded.move_vote_target, ' +
+      'allow_move_by_admin = excluded.allow_move_by_admin, ' +
+      'last_moved_at = excluded.last_moved_at',
   )
     .bind(
       row.path,

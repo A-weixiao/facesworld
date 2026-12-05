@@ -20,7 +20,7 @@ export async function onRequest(context) {
   if (r.error) return r.error;
   const user = r.user;
 
-  const rl = await checkRateLimit(env, 'chpwd:' + user.id, 60 * 60 * 1000, 5);
+  const rl = await checkRateLimit(env, 'chpwd:' + user.id, 60 * 60 * 1000, 5, context);
   if (!rl.ok) {
     return json({ error: '操作过于频繁，请 1 小时后再试' }, 429);
   }

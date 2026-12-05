@@ -29,7 +29,7 @@ export async function onRequest(context) {
 
   // 限流置于 Turnstile 之前，避免攻击者反复消耗 Turnstile 配额
   const ip = getClientIP(request);
-  const rl = await checkRateLimit(env, 'register:' + ip, 60 * 60 * 1000, 5);
+  const rl = await checkRateLimit(env, 'register:' + ip, 60 * 60 * 1000, 5, context);
   if (!rl.ok) {
     return json({ error: '注册过于频繁，请稍后再试' }, 429);
   }

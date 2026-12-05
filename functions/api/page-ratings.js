@@ -118,7 +118,7 @@ export async function onRequestPost(context) {
 
   // 防刷：同一 IP 1 小时内给同一页面最多评 5 次（正常只有 1 次）
   const ip = getClientIP(request);
-  const rl = await checkRateLimit(env, `rate-ip:${ip}:${path}`, 60 * 60 * 1000, 5);
+  const rl = await checkRateLimit(env, `rate-ip:${ip}:${path}`, 60 * 60 * 1000, 5, context);
   if (!rl.ok) {
     return json({ error: '操作过于频繁，请稍后再试' }, 429);
   }

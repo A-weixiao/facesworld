@@ -41,12 +41,12 @@ export async function onRequest(context) {
 
   const ip = getClientIP(request);
 
-  const rlIp = await checkRateLimit(env, 'loginemail-ip:' + ip, 60 * 1000, 10);
+  const rlIp = await checkRateLimit(env, 'loginemail-ip:' + ip, 60 * 1000, 10, context);
   if (!rlIp.ok) {
     return json({ error: '尝试次数过多，请 1 分钟后再试' }, 429);
   }
 
-  const rlEmail = await checkRateLimit(env, 'loginemail:' + email, 60 * 1000, 3);
+  const rlEmail = await checkRateLimit(env, 'loginemail:' + email, 60 * 1000, 3, context);
   if (!rlEmail.ok) {
     return json({ error: '尝试次数过多，请 1 分钟后再试' }, 429);
   }
@@ -82,7 +82,7 @@ export async function onRequest(context) {
   // 但在这里"漏拦"等于允许双花。count === 0 只可能来自那条降级分支，
   // 所以一并拒绝。紧随其后的用户查询同样依赖 D1，D1 真挂了这次登录
   // 本来也走不下去。
-  const consumed = await checkRateLimit(env, 'emailcode:' + email + ':' + code, 5 * 60 * 1000, 1);
+  const consumed = await checkRateLimit(env, 'emailcode:' + email + ':' + code, 5 * 60 * 1000, 1, context);
   if (!consumed.ok || consumed.count === 0) {
     return json({ error: '验证码已被使用或服务暂时不可用，请重新获取' }, 401);
   }

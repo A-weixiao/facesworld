@@ -20,8 +20,14 @@ const MAX_BODY = 20000;
 const CAP_CACHE = new WeakMap();
 
 async function detectCapabilities(env) {
+  if (!env || !env.DB) return { hasFts: false, hasBodyText: false };
   if (CAP_CACHE.has(env.DB)) return CAP_CACHE.get(env.DB);
 
+  // 探测本身每一步都有 try/catch，理论上不会 reject；但缓存的是 promise，
+  // 一旦它 reject，WeakMap 会把同一个 rejected promise 还给这个 DB 对象的
+  // 所有后续调用 —— 索引功能永久失效且无从发现。
+  //
+  // 所以：把失败折叠成"没有能力"的正常返回值，保证缓存里永远是 resolved。
   const promise = (async function () {
     let hasFts = false;
     let hasBodyText = false;
@@ -41,7 +47,10 @@ async function detectCapabilities(env) {
     }
 
     return { hasFts: hasFts, hasBodyText: hasBodyText };
-  })();
+  })().catch(function (e) {
+    console.warn('[search-index] 能力探测失败，按无索引处理:', e && e.message);
+    return { hasFts: false, hasBodyText: false };
+  });
 
   CAP_CACHE.set(env.DB, promise);
   return promise;

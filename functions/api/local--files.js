@@ -125,7 +125,7 @@ export async function onRequestPost(context) {
   if (r.error) return r.error;
   const user = r.user;
 
-  const rl = await checkRateLimit(env, 'lfup:' + user.id, 24 * 60 * 60 * 1000, 20);
+  const rl = await checkRateLimit(env, 'lfup:' + user.id, 24 * 60 * 60 * 1000, 20, context);
   if (!rl.ok) return json({ error: '今日上传已达上限（20 张/天）' }, 429);
 
   const clErr = checkContentLength(request, 8 * 1024 * 1024);

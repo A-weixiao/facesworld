@@ -45,6 +45,17 @@ function upstreamError(what, path, status, body) {
   return err;
 }
 
+/**
+ * 给错误附加 HTTP 状态码。
+ *
+ * 调用方需要按状态区分处理：404 是"文件不存在"（正常分支），403 是权限
+ * 问题，5xx 是上游故障。而 message 里带状态码只能给人看，代码没法用。
+ */
+function withStatus(err, status) {
+  err.status = status;
+  return err;
+}
+
 let _cachedToken = null;
 let _cachedExpiry = 0;
 
@@ -113,7 +124,7 @@ export async function getFileRaw(token, path) {
     },
   );
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error('读取 ' + path + ' 失败：' + res.status);
+  if (!res.ok) throw withStatus(new Error('读取 ' + path + ' 失败'), res.status);
   return res.text();
 }
 
@@ -129,7 +140,7 @@ export async function getFileMeta(token, path) {
     },
   );
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error('读取 ' + path + ' 元数据失败：' + res.status);
+  if (!res.ok) throw withStatus(new Error('读取 ' + path + ' 元数据失败'), res.status);
   return res.json();
 }
 
@@ -147,7 +158,7 @@ export async function listDir(token, path) {
   );
 
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error('列出 ' + path + ' 失败：' + res.status);
+  if (!res.ok) throw withStatus(new Error('列出 ' + path + ' 失败'), res.status);
 
   const data = await res.json();
   if (!Array.isArray(data)) return null;
@@ -411,7 +422,7 @@ export async function getFileBinary(token, path) {
     },
   );
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error('读取二进制 ' + path + ' 失败：' + res.status);
+  if (!res.ok) throw withStatus(new Error('读取二进制 ' + path + ' 失败'), res.status);
   const buf = await res.arrayBuffer();
   return b64EncodeBytes(new Uint8Array(buf));
 }
@@ -444,7 +455,7 @@ export async function listCommits(token, path, limit) {
   });
 
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error('列出 ' + path + ' 的历史失败：' + res.status);
+  if (!res.ok) throw withStatus(new Error('列出 ' + path + ' 的历史失败'), res.status);
 
   const data = await res.json();
   if (!Array.isArray(data)) return null;
@@ -476,7 +487,7 @@ export async function getFileAtRef(token, path, ref) {
     },
   );
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error('读取 ' + path + '@' + ref + ' 失败：' + res.status);
+  if (!res.ok) throw withStatus(new Error('读取 ' + path + '@' + ref + ' 失败'), res.status);
   return res.text();
 }
 
@@ -529,7 +540,7 @@ export async function commitMultipleFiles(token, files, message) {
   );
   const refData = await readGithubJson(refRes, '读取分支 ref');
   const latestCommitSha = refData && refData.object && refData.object.sha;
-  if (!latestCommitSha) throw new Error('读取分支 ref 失败：响应里没有 commit SHA');
+  if (!latestCommitSha) throw withStatus(new Error('读取分支 ref 失败：响应里没有 commit SHA'), 502);
 
   // 2. 获取该 commit 对应的 tree SHA
   const commitRes = await fetch(
@@ -538,7 +549,7 @@ export async function commitMultipleFiles(token, files, message) {
   );
   const commitData = await readGithubJson(commitRes, '读取基础 commit');
   const baseTreeSha = commitData && commitData.tree && commitData.tree.sha;
-  if (!baseTreeSha) throw new Error('读取基础 commit 失败：响应里没有 tree SHA');
+  if (!baseTreeSha) throw withStatus(new Error('读取基础 commit 失败：响应里没有 tree SHA'), 502);
 
   // 3. 为每个文件创建 blob
   //

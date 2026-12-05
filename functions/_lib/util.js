@@ -24,11 +24,13 @@ export function esc(s) {
   });
 }
 
-export function escapeAttr(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-  });
-}
+// 这里曾有 escapeAttr()，函数体与 esc() 逐字相同。
+//
+// 前端（js/core.js）早就把两者合并成一个实现，后端没跟上：functions/ 下
+// 除定义外 0 处调用 escapeAttr。两个名字做同一件事，容易让人以为"属性转义"
+// 与"文本转义"有语义差别 —— 其实这里都是把 5 个 HTML 元字符换掉。
+//
+// 已删除。需要转义时用 esc()。
 
 export function stripHtml(html) {
   return String(html || '').replace(/<[^>]*>/g, '');

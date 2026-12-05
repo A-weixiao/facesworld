@@ -5,7 +5,7 @@
 //   try {
 //     await doSomething();
 //   } catch (e) {
-//     await logError(env, 'putFile', e, { path: 'xxx.html' });
+//     await logError(env, 'putFile', e, { path: 'xxx.html' }, context);
 //     throw e;
 //   }
 //
@@ -13,9 +13,17 @@
 //   写入失败不抛异常，不影响主流程。
 //   仅保留最近 7 天，由 bootstrap 的惰性清理负责。
 //   5 分钟内相同的 source + message 不重复写入。
+//
+// context 可选。传入时会把告警 webhook 挂到 waitUntil 上——否则那个
+// fire-and-forget 的 fetch 可能随 Worker 返回被取消，而告警恰恰是最需要
+// 送达的一类请求。
 
-export async function logError(env, source, error, context) {
+export async function logError(env, source, error, context, ctx) {
   if (!env || !env.DB) return;
+
+  // 第四个参数历史上是"错误上下文对象"，第五个才是 Worker context。
+  // 调用方可能只传四个（不带 waitUntil），此时 ctx 为 undefined。
+  const workerContext = ctx && typeof ctx.waitUntil === 'function' ? ctx : null;
 
   const message =
     error && error.message
@@ -52,11 +60,15 @@ export async function logError(env, source, error, context) {
         msgtype: 'text',
         text: { content: `🚨 网站异常\n来源: ${source}\n错误: ${message}` },
       };
-      fetch(env.WEBHOOK_URL, {
+      const push = fetch(env.WEBHOOK_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       }).catch(() => {});
+
+      // 有 waitUntil 就交出去，让运行时保证它跑完；
+      // 没有则什么都不做——裸 promise 在 Worker 返回后不保证送达。
+      if (workerContext) workerContext.waitUntil(push);
     }
 
     await env.DB.prepare(

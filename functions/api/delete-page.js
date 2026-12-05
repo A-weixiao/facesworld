@@ -13,6 +13,7 @@ import { logAction } from '../_lib/admin-log.js';
 import { getInstallationToken, getFileMeta, deleteFile } from '../_lib/github.js';
 import { getPage, scheduleMirror } from '../_lib/pages.js';
 import { removePageIndex } from '../_lib/search-index.js';
+import { removePageLinks } from '../_lib/backlinks.js';
 import { getDraft, deleteDraft, scheduleDraftsMirror } from '../_lib/drafts.js';
 
 export async function onRequest(context) {
@@ -63,7 +64,14 @@ export async function onRequest(context) {
       // 点进去就是 404，而且用户没有第二次机会把它删掉。
       await deleteDraft(env, rawPath);
 
-      // 清理草稿关联数据：审核记录、评论与点赞
+      // 清理草稿关联数据：审核记录、评论与点赞、以及反链表
+      //
+      // page_links 此前漏了：草稿同样能被别的页面链接（沙盒站的草稿列表、
+      // 审核讨论里贴的地址），删除后那些 source/target 行会留下死链，
+      // 反链面板一直显示"某人链到了一个已经不存在的草稿"。
+      //
+      // 用 removePageLinks 而不是内联两条 DELETE：它与上面的正式页面分支
+      // 共用同一份实现，将来加列（比如软删除标记）只改一处。
       const fullDraftPath = '/' + rawPath;
       try {
         await env.DB.batch([
@@ -77,6 +85,14 @@ export async function onRequest(context) {
         ]);
       } catch (e) {
         console.warn('[delete-page] 批量清理草稿关联数据失败:', e.message);
+      }
+
+      // 反链表单独清：它失败不该连带回滚上面的评论清理，
+      // 所以放在独立的 try 里（removePageLinks 内部是一个 batch）。
+      try {
+        await removePageLinks(env, rawPath);
+      } catch (e) {
+        console.warn('[delete-page] 清理草稿反链失败:', e.message);
       }
 
       // D1 已清干净，再删 GitHub 文件。失败只留下一个孤儿 HTML，

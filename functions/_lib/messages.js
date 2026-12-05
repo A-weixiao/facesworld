@@ -4,8 +4,23 @@
 // 消息由 user_messages 表存储。silent 字段表示"静音"：仍然写入消息
 // 列表，但未读计数不计入该条。用于用户关闭对应类型的红点提示。
 
+// 消息 id。
+//
+// 原先只有 Date.now() 毫秒前缀 + 6 位 base36 随机段（≈2.2e9 空间）。
+// 一次审核给多个人群发时，这些写入落在同一毫秒里，随机段成为唯一区分，
+// 而表上没有 UNIQUE 约束兜底 —— 撞了就是静默覆盖/插入失败。
+//
+// 现在用 12 位随机段（36^12 ≈ 4.7e18），并把 crypto 的随机源放在前面；
+// 毫秒前缀只用于"按 id 排序时大致有序"，不再承担唯一性。
 function genId() {
-  return 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+  let rand = '';
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  for (let i = 0; i < bytes.length; i++) {
+    // 每字节转 2 位 base36，8 字节 → 16 位，足够且不依赖 Math.random
+    rand += bytes[i].toString(36).padStart(2, '0');
+  }
+  return 'm-' + Date.now() + '-' + rand;
 }
 
 // from 传入 { id, username } 表示用户消息，传入 null 表示系统消息。
