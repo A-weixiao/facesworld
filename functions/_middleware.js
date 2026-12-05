@@ -3,7 +3,12 @@
 
 import { getUserFromRequest } from './_lib/auth.js';
 import { injectMeta } from './_lib/meta.js';
-import { maintenanceGate, withBypassCookie } from './_lib/maintenance.js';
+import {
+  maintenanceGate,
+  withBypassCookie,
+  isReadOnlyBecauseSubsMaintenance,
+  readOnlyResponse,
+} from './_lib/maintenance.js';
 
 // 子站通用资源。命中这里直接放行，不做子站路径重写。
 //
@@ -22,8 +27,13 @@ import { maintenanceGate, withBypassCookie } from './_lib/maintenance.js';
 //
 // svg 单独写一条而不是并进 favicon 的字符类，是因为 MIME 与缓存策略不同
 // （见 _headers），且它现在是唯一真正生效的 favicon。
+//
+// ⚠️ 四个错误页必须**全都**在列（403 / 404 / 500 / 503）。
+// 曾经只有 403 与 404 —— 于是子站上的 /500.html、/503.html 会被重写成
+// /sandbox/500.html 而 404。这两个页面恰恰是"出事了给你看"的那两张，
+// 在错误路径上再叠一层错误，用户看到的就是一个找不到的 404。
 const COMMON =
-  /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|editor(\.html)?$|favicon[^\/]*\.(ico|png|svg)$|apple-touch-icon\.png$|android-chrome-[^\/]*\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|404\.html$|403\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\.html$|policy-license\.html$|policy-account\.html$|policy-rating\.html$)/;
+  /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|editor(\.html)?$|favicon[^\/]*\.(ico|png|svg)$|apple-touch-icon\.png$|android-chrome-[^\/]*\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|(?:403|404|500|503)\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\.html$|policy-license\.html$|policy-account\.html$|policy-rating\.html$)/;
 
 const SUB_SITES = {
   sandbox: { dirs: ['sandbox', 'drafts'] },
@@ -128,15 +138,54 @@ function render404(context, request) {
   });
 }
 
+/**
+ * 判定请求所属站点。
+ *
+ * 维护门要在最前面按站点分档，而原来的站点判定写在 handleRequest 里、
+ * 位置靠后 —— 所以把这段提成独立函数，两处共用同一份规则，避免"门用一套
+ * 判定、路由用另一套"。
+ *
+ * 与 handleRequest 里的逻辑必须保持一致：主站 / 已登记子站 / 其它
+ * （其它包括 *.pages.dev、localhost、127.0.0.1 —— 一律按主站处理，
+ * 因为它们是同一份部署的预览入口）。
+ */
+function detectSite(context) {
+  const url = new URL(context.request.url);
+  const env = context.env;
+  const host = url.hostname;
+  const baseDomain = (env && env.BASE_DOMAIN) || 'facesworld.gn0.cc';
+
+  if (host === baseDomain) return { siteType: 'main', site: null };
+
+  if (host.endsWith('.' + baseDomain)) {
+    const prefix = host.replace('.' + baseDomain, '');
+    if (SUB_SITES[prefix]) {
+      return { siteType: 'sub', site: { prefix, ...SUB_SITES[prefix] } };
+    }
+    // 认识 baseDomain 但前缀没有登记：按"未知域名"处理，最终会 404。
+    return { siteType: 'unknown', site: null };
+  }
+
+  if (host.endsWith('.pages.dev') || host === 'localhost' || host.startsWith('127.0.0.1')) {
+    return { siteType: 'main', site: null };
+  }
+
+  return { siteType: 'unknown', site: null };
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
 
   // ============================================================
-  // 0. 全站维护开关
+  // 0. 维护开关（按站点分档）
   // ============================================================
   //
   // 放在**最前面**，在一切鉴权、路径检查、子站路由之前。整改期间要挡的
-  // 是整站，不是某条路径 —— 漏在某处放行等于整改期间还在对外服务。
+  // 是一整个站点，不是某条路径 —— 漏在某处放行等于整改期间还在对外服务。
+  //
+  // 2026-12-05 起不再是全站一刀切：主站可以单独解除，子站继续挡。
+  // 所以这里必须先算出站点类型再进门；detectSite 与 handleRequest
+  // 用的是同一份规则（提取成了函数，避免两套判定漂移）。
   //
   // isApi 要按路径判断，不能一律传 false：
   //
@@ -147,11 +196,12 @@ export async function onRequest(context) {
   //   先跑，它一旦返回响应，API 中间件根本没机会执行。第一版就是这样，
   //   结果 /api/account/bootstrap 返回了整张维护页 HTML。
   const isApiPath = new URL(request.url).pathname.startsWith('/api/');
+  const { siteType } = detectSite(context);
 
   // 例外：内部错误页派生的路径（见下）不进维护判断，否则 403/404 页
   // 会在维护期间被替换成维护页，状态码与正文就对不上了。
   if (!isInternalRenderPath(new URL(request.url).pathname)) {
-    const gate = maintenanceGate(context, isApiPath);
+    const gate = maintenanceGate(context, isApiPath, siteType);
     // gate.response 对页面请求是 Promise（要先试着读 503.html），要 await
     if (gate && gate.response) return await gate.response;
     if (gate && gate.bypassed) {
@@ -159,6 +209,28 @@ export async function onRequest(context) {
       // 免得之后每次导航都要带查询参数。
       const resp = await handleRequest(context);
       return withBypassCookie(resp, request, env);
+    }
+
+    // ==========================================================
+    // 0.5 主站只读态
+    // ==========================================================
+    //
+    // 子站还在整改、主站已解除时，主站**可以浏览但不能写**。
+    //
+    // 判定放在维护门之后：带了 bypass 凭证的请求在上面已经 return，
+    // 不会走到这里，站长仍然可以正常写入（整改期间要靠他改东西）。
+    //
+    // 只挡非 GET/HEAD/OPTIONS。/api/* 的写操作与页面上的表单提交
+    // （POST 到 /api/*）都走这条；静态页面本身是 GET，不受影响。
+    //
+    // 为什么不连页面里的 POST 一起考虑：本站没有"POST 到 HTML 页面"
+    // 的路由，所有写操作都打 /api/*，所以这里按方法 + 路径前缀判断
+    // 已经覆盖全部写入口。isApiPath 只用来决定回 JSON 还是回说明页。
+    if (isReadOnlyBecauseSubsMaintenance(env, siteType)) {
+      const m = request.method;
+      if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') {
+        return readOnlyResponse(context, isApiPath);
+      }
     }
   }
 
@@ -195,7 +267,6 @@ async function handleRequest(context) {
   }
 
   const url = new URL(request.url);
-  const host = url.hostname;
   const path = url.pathname;
 
   // 2. 识别当前请求属于主站还是子站
@@ -206,22 +277,13 @@ async function handleRequest(context) {
   // 根本走不到鉴权，未登录访客能拿到 admin/users.html。
   //
   // 代价只是把几个字符串比较挪前面，没有额外开销。
-  const baseDomain = (env && env.BASE_DOMAIN) || 'facesworld.gn0.cc';
-
-  let currentSite = null;
-  let siteType = 'unknown';
-
-  if (host === baseDomain) {
-    siteType = 'main';
-  } else if (host.endsWith('.' + baseDomain)) {
-    const prefix = host.replace('.' + baseDomain, '');
-    if (SUB_SITES[prefix]) {
-      siteType = 'sub';
-      currentSite = { prefix, ...SUB_SITES[prefix] };
-    }
-  } else if (host.endsWith('.pages.dev') || host === 'localhost' || host.startsWith('127.0.0.1')) {
-    siteType = 'main';
-  }
+  //
+  // 判定逻辑已提到模块级的 detectSite()，与维护门共用同一份。
+  // 两处各写一份的后果是"门按主站放行、路由按子站处理"，那种漂移
+  // 极难在测试里暴露出来。
+  const detected = detectSite(context);
+  const siteType = detected.siteType;
+  const currentSite = detected.site;
 
   // 3. 职员站终极防御
   //
@@ -276,7 +338,15 @@ async function handleRequest(context) {
     if (path === '/tutorial' || path === '/tutorial.html' || path === '/tutorial/') {
       const sub = new URL(request.url);
       sub.pathname = '/sandbox/tutorial.html';
-      return await injectMeta(await context.next(new Request(sub.toString(), request)), sub);
+      // canonical 用**用户请求的原路径**，不是重写后的 /sandbox/tutorial。
+      // 后者被 robots.txt 的 `Disallow: /sandbox/` 挡住，指过去等于没有
+      // canonical（详见 _lib/meta.js 里 injectMeta 的注释）。
+      const canonicalPath = '/tutorial';
+      return await injectMeta(
+        await context.next(new Request(sub.toString(), request)),
+        sub,
+        canonicalPath,
+      );
     }
 
     return await injectMeta(await next(), url);

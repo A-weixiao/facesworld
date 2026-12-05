@@ -118,10 +118,121 @@ test('生产代码里的 renamePageInD1 包含 FTS 同步', function () {
   );
   assert.match(src, /DELETE FROM pages_fts WHERE path = \?/, '缺少 FTS 删除');
   assert.match(src, /INSERT INTO pages_fts/, '缺少 FTS 重建');
-  // 这段必须在 renamePageInD1 里（而不是别的地方）
-  const fnStart = src.indexOf('export async function renamePageInD1');
-  assert.ok(fnStart !== -1, '找不到 renamePageInD1');
-  const fnEnd = src.indexOf('\n}', fnStart);
+  // 这段必须在 pathRenameStatements 里 —— renamePageInD1 现在是它的薄包装
+  const fnStart = src.indexOf('export function pathRenameStatements');
+  assert.ok(fnStart !== -1, '找不到 pathRenameStatements');
+  const fnEnd = src.indexOf('\nexport async function renamePageInD1', fnStart);
   const fnBody = src.slice(fnStart, fnEnd);
-  assert.match(fnBody, /pages_fts/, 'FTS 同步不在 renamePageInD1 里');
+  assert.match(fnBody, /pages_fts/, 'FTS 同步不在 pathRenameStatements 里');
+});
+
+test('真的调用 pathRenameStatements 的是那两个端点，不是无人调用的副本', function () {
+  // ⚠️ 这条是本文件里最重要的一条。
+  //
+  // 上一轮给 renamePageInD1 补 FTS 时，真正被调用的两个端点是：
+  //   api/page/rename.js    —— 改名
+  //   api/page/move.js      —— 移动
+  // 它们各自手写了一份 batch、都只更新五张表，于是修复只存在于一个
+  // 几乎没人走的级联路径里，"改名后页面从搜索消失"照样发生。
+  //
+  // 所以这里断言的不是"某个函数有 pages_fts"，而是"这两个端点用的是
+  // 共享语句构造器"。
+  for (const rel of ['functions/api/page/rename.js', 'functions/api/page/move.js']) {
+    const src = fs.readFileSync(path.join(SITE, rel), 'utf8');
+
+    assert.match(
+      src,
+      /pathRenameStatements\s*\(/,
+      rel + ' 没有调用 pathRenameStatements() —— 它可能又手写了一份漏表的 batch',
+    );
+
+    // 手写 UPDATE ... SET path = ? 的痕迹：出现即说明可能绕开了共享实现
+    const handwritten = src
+      .split('\n')
+      .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+      .filter((l) => /UPDATE\s+(pages|forum_comments|page_ratings|page_links)\s+SET\s+path\s*=/.test(l));
+
+    assert.equal(
+      handwritten.length,
+      0,
+      rel + ' 里仍有手写的 UPDATE ... SET path = ?：\n  ' + handwritten.join('\n  '),
+    );
+  }
+});
+
+test('共享构造器给两处端点产出的语句完全一致', { skip: SKIP }, async function () {
+  // 行为层验证：把生产代码的 pathRenameStatements 跑进真 SQLite，
+  // 确认六张表都跟着改。不复制实现 —— 复制的话生产改错了测试还是绿的。
+  const { pathRenameStatements } = await import('../../functions/_lib/page-rename.js');
+
+  const db = new DatabaseSync(':memory:');
+  db.exec(`
+    CREATE TABLE pages (path TEXT PRIMARY KEY, title TEXT);
+    CREATE TABLE forum_comments (path TEXT);
+    CREATE TABLE page_ratings (path TEXT);
+    CREATE TABLE page_links (source TEXT, target TEXT);
+    CREATE VIRTUAL TABLE pages_fts USING fts5(path, title, body);
+  `);
+  db.prepare('INSERT INTO pages (path, title) VALUES (?, ?)').run('/old.html', 'Old');
+  db.prepare('INSERT INTO forum_comments (path) VALUES (?)').run('/old.html');
+  db.prepare('INSERT INTO page_ratings (path) VALUES (?)').run('/old.html');
+  db.prepare('INSERT INTO page_links (source, target) VALUES (?, ?)').run('/old.html', '/other.html');
+  db.prepare('INSERT INTO page_links (source, target) VALUES (?, ?)').run('/other.html', '/old.html');
+  db.prepare('INSERT INTO pages_fts (path, title, body) VALUES (?, ?, ?)').run('/old.html', 'Old', 'alpha');
+
+  // 用假 env.DB 收集语句，再一条条跑进真库
+  const collected = [];
+  const fakeEnv = {
+    DB: {
+      prepare(sql) {
+        return {
+          bind(...args) {
+            const stmt = { sql, args };
+            collected.push(stmt);
+            return stmt;
+          },
+        };
+      },
+    },
+  };
+  const stmts = pathRenameStatements(fakeEnv, 'old.html', 'new.html');
+  assert.equal(stmts.length, 7, '应当有 5 条 UPDATE + 2 条 FTS，实际 ' + stmts.length);
+
+  for (const s of stmts) db.prepare(s.sql).run(...s.args);
+
+  const count = (sql, ...args) => db.prepare(sql).get(...args).n;
+
+  assert.equal(count('SELECT COUNT(*) AS n FROM pages WHERE path = ?', '/new.html'), 1, 'pages 没跟上');
+  assert.equal(
+    count('SELECT COUNT(*) AS n FROM forum_comments WHERE path = ?', '/new.html'),
+    1,
+    '评论没跟上',
+  );
+  assert.equal(
+    count('SELECT COUNT(*) AS n FROM page_ratings WHERE path = ?', '/new.html'),
+    1,
+    '评分没跟上',
+  );
+  assert.equal(
+    count('SELECT COUNT(*) AS n FROM page_links WHERE source = ?', '/new.html'),
+    1,
+    'page_links.source 没跟上',
+  );
+  assert.equal(
+    count('SELECT COUNT(*) AS n FROM page_links WHERE target = ?', '/new.html'),
+    1,
+    'page_links.target 没跟上',
+  );
+  assert.equal(
+    count('SELECT COUNT(*) AS n FROM pages_fts WHERE path = ?', '/old.html'),
+    0,
+    'FTS 里还留着旧路径',
+  );
+  assert.equal(
+    count('SELECT COUNT(*) AS n FROM pages_fts WHERE path = ?', '/new.html'),
+    1,
+    'FTS 里没有新路径',
+  );
+
+  db.close();
 });

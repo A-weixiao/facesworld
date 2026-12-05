@@ -71,8 +71,8 @@ _lib/     ← 只依赖平台能力（D1 / fetch / crypto）
    `json/backlinks.json`（`{目标路径: [{path, title, authorId}]}`）
 2. **`page_links` 表维护**：改名 / 删除时同步反链表
 
-**谁在用**：`api/rebuild.js`（手动重建）、`publish-draft` / `rename-page` /
-`move-page` / `delete-page`（触发重建与表维护）。
+**谁在用**：`api/ops/rebuild.js`（手动重建）、`publish-draft` /
+`page-rename` / `api/page/move` / `api/page/delete`（触发重建与表维护）。
 
 **几个刻意的设计**：
 
@@ -117,7 +117,8 @@ _lib/     ← 只依赖平台能力（D1 / fetch / crypto）
 
 **职责**：`cachedJson(context, key, ttl, producer)`，包一层 `caches.default`。
 
-**谁在用**：`api/users-list.js`、`api/roles.js` 等只读列表接口。
+**谁在用**：`api/profile/users-list.js`、`api/meta/roles.js`、
+`api/meta/themes.js`、`api/meta/site-stats.js`、`api/search/*` 等只读接口。
 
 **失败行为**：缓存 match 失败 → 继续走生产逻辑；producer 抛错 → 返回
 标准 JSON 500（保证前端 `r.json()` 不会因收到 HTML 而失败）；put 失败 →
@@ -132,7 +133,8 @@ Worker 回收 —— 缓存不命中会退化成每次都查库。当前调用�
 
 **职责**：`drafts` 表的 D1 封装，与 `pages.js` 同构。
 
-**谁在用**：`api/drafts.js`、`api/draft-content.js`、`api/publish.js` 等。
+**谁在用**：`api/draft/index.js`、`api/draft/content.js`、
+`api/page/publish.js`、`api/review/decision.js` 等。
 
 **注意**：`getDraft` 的 path **不带**前导斜杠（与 `pages` 相反）。
 `upsertDraft` 会自动去掉前导斜杠。
@@ -152,8 +154,13 @@ Worker 回收 —— 缓存不命中会退化成每次都查库。当前调用�
 | 2 | > 30 天 | 再加禁内容操作（编辑、起草、评分、举报） |
 | 3 | > 90 天 | 等同封禁，只留账号管理与绑邮箱 |
 
-**谁在用**：`api/_middleware.js` 在每个写操作上调用；`api/bootstrap.js`
+**谁在用**：`api/_middleware.js` 在每个写操作上调用；`api/account/bootstrap.js`
 把 `stage` 发给前端，`js/account.js` 据此显示提示条。
+
+> ⚠️ **当前实现不生效**：`api/account/register.js:112` 把 `created_at` 写成
+> ISO 字符串，而 `email-penalty.js:95` 用 `Number(...) || 0` 读，得到 `0`，
+> 第 96 行直接 `return { stage: 0 }`。下面三个阶段对当前注册的账号全都
+> 不触发。详见 [backend-api.md](./backend-api.md) 第二节。
 
 **关键点**：`isAllowedByStage` 要区分同路径的读写。`/api/page/content` 与
 `/api/forum` 的 GET 在任何阶段都放行 —— 否则第 3 阶段用户连网页都看不了。
@@ -210,23 +217,62 @@ webhook 原先是 fire-and-forget 的 `fetch().catch()`，Worker 返回后可能
 
 ---
 
-## maintenance.js — 约 400 行
+## maintenance.js — 约 555 行
 
-**职责**：全站维护开关。页面请求回 503 HTML，API 回 503 JSON。
+**职责**：维护开关。页面请求回 503 HTML，API 回 503 JSON。
+**2026-12-05 起分站**：主站与子站可以分开开关。
 
-**谁在用**：根中间件与 `api/_middleware.js` 各调一次。
+**谁在用**：根中间件与 `api/_middleware.js` 各调一次；根中间件还额外调
+`isReadOnlyBecauseSubsMaintenance` 与 `readOnlyResponse`。
 
-**开关**：`MAINTENANCE` 常量或 `env.MAINTENANCE_MODE`（后者优先）。
+**三档开关**（`MAINTENANCE_SITES` 常量，或 `env.MAINTENANCE_MODE` 覆盖）：
+
+| 档 | 含义 |
+|---|---|
+| `all` | 全站（主站 + 四个子站） |
+| `main` | 只主站 |
+| `subs` | 只子站 —— **当前状态** |
+
+env 取值 `on`/`true`/`1` 等同 `all`，`off`/`false`/`0` 全关，
+`all`/`main`/`subs` 指定单档。未识别的值回落到常量（不是「非 off 即开」）。
+
+**导出**：
+
+```
+maintenanceSites(env)                     → { all, main, subs }
+isMaintenanceOn(env)                      → 粗粒度：任一站开着就 true
+isSiteInMaintenance(env, siteType)        → 逐站点判定
+isReadOnlyBecauseSubsMaintenance(env, t)  → 子站维护时主站是否只读
+maintenanceGate(context, isApi, siteType) → { response } | { bypassed } | null
+maintenanceResponse / maintenanceJson     → 503
+readOnlyResponse(context, isApi)          → 403（只读态）
+```
+
+**只读态**：子站维护、主站可浏览时，主站上的写操作（非 GET/HEAD/OPTIONS）
+被挡成 **403 + `readonly: true`**，读操作全部放行。用 403 而不是 503 是因为
+此刻主站页面完全是好的，503 会让爬虫以为整站挂了；且 403 与
+`api/_middleware.js` 里禁言/封禁的临时拒绝语义一致。只读态**不发
+`Retry-After`**（那是整站不可用时才发的），`X-FW-Maintenance` 发 `readonly`。
+
+**为什么主站要只读**：审核台与沙盒都关着，主站若还能写就会产生
+「已提交但没人能审」的内容 —— 草稿卡队列、改名改到正在整改的沙盒文件、
+评论进 D1 却没有后台可处理。
+
+**`siteType` 的判定**：`_middleware.js` 的 `detectSite()` 是唯一实现，
+`api/_middleware.js` 的 `siteTypeOf()` 复刻同一份规则（`_lib` 里没导出
+`SUB_SITES`）。`*.pages.dev`、`localhost`、`127.0.0.1` 一律按 `main` 处理 ——
+它们是同一份部署的入口。这不构成泄漏：主站的 `MAIN_EXCLUDES` 仍然生效。
 
 **为什么是 503**：搜索引擎把 503 当临时状态，保留索引；404/410 会让页面
 直接掉出索引。配套 `Retry-After` 与 `Cache-Control: no-store`（后者必须，
 否则维护页被缓存后，站点恢复了用户还在看"维护中"）。
 
 **绕过**：`env.MAINTENANCE_BYPASS` + `?__fw_bypass=<值>`，种一天期 cookie。
-不配就完全无法绕过。
+不配就完全无法绕过。带凭证的请求在只读判定之前就 return，站长仍然可写。
 
 **维护页是自包含的**：不引用任何外部文件。原因是维护门挡的是整站，
 `common.css` / `boot.js` 同样返回 503 —— 依赖它们会让维护页变成裸 HTML。
+只读态的说明页沿用同一个模板，只换文案包与那个大字。
 
 **两处 304/204 修复**（见文末缺陷表）。
 
@@ -348,8 +394,14 @@ webhook 原先是 fire-and-forget 的 `fetch().catch()`，Worker 返回后可能
 
 **职责**：搜索索引的写入 / 删除 / 回填。
 
-**谁在用**：`api/page-content.js`（保存后索引）、`api/delete-page.js`
-（删除后清索引）、`api/search-rebuild.js`（全量回填）。
+**谁在用**：`api/page/content.js`（保存后索引）、`api/page/delete.js`
+（删除后清索引）、`api/search/rebuild.js`（全量回填）、
+`_lib/page-rename.js`（改名时同步 `pages_fts`）。
+
+> ⚠️ **两个主写入点没接上**：`api/page/rename.js:123` 与
+> `api/page/move.js:407` 各自手写了一份 D1 batch，两份都**没有**同步
+> `pages_fts`，改名/移动后该页从全文检索里消失（`search/index.js:83-85`
+> 的 `JOIN pages` 匹配不上）。详见 [backend-api.md](./backend-api.md) 第一节。
 
 **容错设计**：所有函数都不抛异常。三个可能的缺失（`pages_fts` 表不存在、
 `body_text` 列不存在、索引未回填）都只让搜索降级，不影响页面保存。
@@ -396,8 +448,9 @@ Contents API 有读延迟，立即读旧路径可能读到未提交状态。
 
 **职责**：`user_emails` 表的封装（一个账号可绑多个邮箱）。
 
-**谁在用**：`api/bind-email.js`、`api/user-emails.js`、`api/bootstrap.js`、
-`api/login-email.js`。
+**谁在用**：`api/account/bind-email.js`、`api/account/user-emails.js`、
+`api/account/bootstrap.js`、`api/account/login-email.js`、
+`api/account/register.js`。
 
 **规则**：
 

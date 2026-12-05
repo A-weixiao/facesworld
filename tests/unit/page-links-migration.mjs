@@ -166,12 +166,27 @@ function describe(stmts) {
     ['api/page/delete.js', '删除'],
   ];
 
+  const fs = await import('node:fs');
+
+  // 改名与移动现在都从 _lib/page-rename.js 的 pathRenameStatements() 取语句，
+  // 所以 "UPDATE page_links SET source/target" 这两个字面量不在端点文件里了。
+  //
+  // 这里改成两层判断：
+  //   1. 端点要么自己写了 page_links，要么调用了共享构造器
+  //   2. 若是后者，去共享构造器里验证两侧都在、且与其它表同批
+  //
+  // 直接 grep 端点文件会误判成"没管 page_links"，而上一版正是这么写的 ——
+  // 于是我把语句搬走之后这四条断言全红，反而说明它们确实在检查字面量，
+  // 没在检查行为。
+  const libSrc = fs.readFileSync(path.join(ROOT, 'functions/_lib/page-rename.js'), 'utf8');
+
   for (const [rel, label] of cases) {
     const full = path.join(ROOT, 'functions', rel);
-    const src = (await import('node:fs')).readFileSync(full, 'utf8');
+    const src = fs.readFileSync(full, 'utf8');
 
-    const touchesLinks = /page_links/.test(src);
-    check(`${label}端点维护 page_links`, touchesLinks, rel);
+    const usesShared = /pathRenameStatements\s*\(/.test(src);
+    const touchesLinks = /page_links/.test(src) || usesShared;
+    check(`${label}端点维护 page_links`, touchesLinks, rel + (usesShared ? '（经共享构造器）' : ''));
 
     if (label === '删除') {
       // 删除要清两侧
@@ -179,8 +194,12 @@ function describe(stmts) {
         /DELETE FROM page_links WHERE source/.test(src) &&
         /DELETE FROM page_links WHERE target/.test(src);
       check('删除端点两侧都清', both, rel);
+    } else if (usesShared) {
+      // 改名 / 移动：两侧都由共享构造器负责，去那里验
+      const both =
+        /UPDATE page_links SET source/.test(libSrc) && /UPDATE page_links SET target/.test(libSrc);
+      check(`${label}端点两侧都改（经共享构造器）`, both, '_lib/page-rename.js');
     } else {
-      // 改名 / 移动要改两侧
       const both =
         /UPDATE page_links SET source/.test(src) && /UPDATE page_links SET target/.test(src);
       check(`${label}端点两侧都改`, both, rel);
@@ -188,9 +207,12 @@ function describe(stmts) {
 
     // 关键：必须和 pages 表在同一个 batch 里，否则会出现
     // "pages 改了、page_links 没改" 的不一致窗口
-    const inBatch =
-      /env\.DB\.batch\(\[[\s\S]{0,2000}page_links[\s\S]{0,500}\]\)/.test(src) ||
-      /await env\.DB\.batch\(updates\)/.test(src);
+    const inBatch = usesShared
+      ? // 共享构造器返回语句数组，端点把它整个交给 batch
+        /env\.DB\.batch\((stmts|updates)\)/.test(src) ||
+        /await env\.DB\.batch\(pathRenameStatements/.test(src)
+      : /env\.DB\.batch\(\[[\s\S]{0,2000}page_links[\s\S]{0,500}\]\)/.test(src) ||
+        /await env\.DB\.batch\(updates\)/.test(src);
     check(`${label}端点的 page_links 写入与其它表同批`, inBatch, rel);
   }
 }
@@ -214,7 +236,10 @@ function describe(stmts) {
 
   for (const [rel, label] of pathMutators) {
     const src = fs.readFileSync(path.join(ROOT, 'functions', rel), 'utf8');
-    check(`${label}：page_links 引用不为零`, (src.match(/page_links/g) || []).length > 0, rel);
+    // 端点可以直接写 page_links，也可以经共享构造器（改名/移动现在走后者）
+    const touches =
+      (src.match(/page_links/g) || []).length > 0 || /pathRenameStatements\s*\(/.test(src);
+    check(`${label}：page_links 引用不为零`, touches, rel);
   }
 
   void apiDir;

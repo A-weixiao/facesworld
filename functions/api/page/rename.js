@@ -18,6 +18,7 @@ import {
 } from '../../_lib/github.js';
 import { getPage, upsertPage, scheduleMirror } from '../../_lib/pages.js';
 import { syncBacklinksAfterMove } from '../../_lib/sync-backlinks.js';
+import { pathRenameStatements } from '../../_lib/page-rename.js';
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -91,7 +92,6 @@ export async function onRequest(context) {
     }
 
     // 情况二：修改文件名（可能同时修改标题）
-    const oldFull = '/' + oldPath;
     const newFull = '/' + newPath;
 
     const existRec = await getPage(env, newPath);
@@ -120,13 +120,13 @@ export async function onRequest(context) {
     //    是 /api/search/backlinks 的数据源。不改的话，改名后表里仍留着旧路径，
     //    反链面板会显示一条指向已不存在页面的死链。
     //    两侧都要改 —— 这个页面既能链出（source），也能被链（target）。
-    const updates = [
-      env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(newFull, oldFull),
-      env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?').bind(newFull, oldFull),
-      env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(newFull, oldFull),
-      env.DB.prepare('UPDATE page_links SET source = ? WHERE source = ?').bind(newFull, oldFull),
-      env.DB.prepare('UPDATE page_links SET target = ? WHERE target = ?').bind(newFull, oldFull),
-    ];
+    //
+    //    ⚠️ 语句一律从 _lib/page-rename.js 的 pathRenameStatements() 取，
+    //    不要在这里手写。这里曾经手写过一份五张表的版本，而上一轮给
+    //    renamePageInD1 补 pages_fts 时没跟上 —— 结果"改名后页面从全文搜索
+    //    里永久消失"这个 bug 只在一个无人调用的副本里修好了。
+    const updates = pathRenameStatements(env, oldPath, newPath);
+
     if (newTitle !== null) {
       updates.push(
         env.DB.prepare('UPDATE pages SET title = ? WHERE path = ?').bind(newTitle, newFull),

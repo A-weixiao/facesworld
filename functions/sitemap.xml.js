@@ -45,19 +45,76 @@ export async function onRequestGet(context) {
     console.warn('[sitemap] 读取页面列表失败:', e && e.message);
   }
 
-  // 站内固定入口：这些未必在 pages 表里，但对搜索引擎有价值
-  const STATIC_PATHS = [
-    '/',
-    '/regions.html',
-    '/entities.html',
-    '/objects.html',
-    '/legends.html',
-    '/documents.html',
-    '/themes.html',
-    '/timeline.html',
-    '/tutorial.html',
-  ];
+  const xml = buildSitemap(origin, rows);
 
+  const resp = new Response(xml, {
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': `public, max-age=${CACHE_SECONDS}`,
+    },
+  });
+
+  // 异步写缓存，不阻塞响应
+  if (context.waitUntil) {
+    context.waitUntil(cache.put(cacheKey, resp.clone()).catch(function () {}));
+  }
+
+  return resp;
+}
+
+// 站内固定入口：这些未必在 pages 表里，但对搜索引擎有价值
+const STATIC_PATHS = [
+  '/',
+  '/regions.html',
+  '/entities.html',
+  '/objects.html',
+  '/legends.html',
+  '/documents.html',
+  '/themes.html',
+  '/timeline.html',
+  '/tutorial.html',
+];
+
+// 不该出现在 sitemap 里的路径前缀。与 robots.txt 的 Disallow 列表一致。
+//
+// 为什么必须在这里过滤：pages 表是"所有被索引过的页面"，
+// 里面既有主站内容页，也有 admin / sandbox 子站页面和搜索结果页。
+// 不过滤的话 sitemap 会主动邀请爬虫抓一批「robots 禁止 + HTTP noindex」
+// 的地址，后果是：
+//   · Search Console 里大量「已提交但被 robots.txt 屏蔽」的警告
+//   · 抓取预算被这 11 条无效地址稀释，真正的内容页排在后面
+//
+// ⚠️ 按**输出路径**判断，不是按源文件路径。`/tutorial` 的源文件在
+// sandbox/tutorial.html，但对外地址是主站的 /tutorial，它该被收录 ——
+// 所以它不在 sitemap 的 STATIC_PATHS 里手写着，而 pages 表里的
+// `/sandbox/tutorial.html` 会被过滤掉。两者互不影响。
+const BLOCKED_PREFIXES = [
+  '/admin/',
+  '/sandbox/',
+  '/drafts/',
+  '/api/',
+  '/users/',
+  '/download/',
+  '/other/',
+];
+
+// 前缀之外还要按词首匹配的两条：/search 与 /review 是页面级精确路径
+const BLOCKED_EXACT_PREFIXES = ['/search', '/review'];
+
+function isBlocked(canonical) {
+  for (const pre of BLOCKED_PREFIXES) {
+    if (canonical.indexOf(pre) === 0) return true;
+  }
+  for (const pre of BLOCKED_EXACT_PREFIXES) {
+    // /search 与 /search.html 都挡，但 /search-page 之类不挡
+    if (canonical === pre || canonical === pre + '.html' || canonical.indexOf(pre + '/') === 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function buildSitemap(origin, rows) {
   const seen = new Set();
   const urls = [];
 
@@ -68,6 +125,10 @@ export async function onRequestGet(context) {
     // 项目用 _redirects 把 .html 收敛到无后缀地址，
     // sitemap 里应给出最终可访问的那个形式。
     const canonical = raw === '/' ? '/' : raw.replace(/\.html?$/i, '');
+
+    // robots.txt 禁止抓取的路径不进 sitemap —— 三处配置必须一致
+    if (isBlocked(canonical)) return;
+
     if (seen.has(canonical)) return;
     seen.add(canonical);
 
@@ -90,25 +151,12 @@ export async function onRequestGet(context) {
   for (const s of STATIC_PATHS) add(s, null);
   for (const r of rows) add(r.path, r.date);
 
-  const xml =
+  return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.join('\n') +
-    '\n</urlset>\n';
-
-  const resp = new Response(xml, {
-    headers: {
-      'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': `public, max-age=${CACHE_SECONDS}`,
-    },
-  });
-
-  // 异步写缓存，不阻塞响应
-  if (context.waitUntil) {
-    context.waitUntil(cache.put(cacheKey, resp.clone()).catch(function () {}));
-  }
-
-  return resp;
+    '\n</urlset>\n'
+  );
 }
 
 function xmlEscape(s) {

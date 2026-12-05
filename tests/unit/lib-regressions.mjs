@@ -134,12 +134,22 @@ test('删草稿时会清 page_links（两个分支都要）', function () {
 });
 
 test('page_links 的维护确实也在 page-rename.js 里（改名需要同事务）', function () {
+  // 语句现在住在 pathRenameStatements() 里，renamePageInD1 只是它的薄包装，
+  // 两个端点（rename / move）也从同一处取语句。所以这里查构造器本身。
   const src = read('functions/_lib/page-rename.js');
-  const fnStart = src.indexOf('export async function renamePageInD1');
-  assert.ok(fnStart !== -1);
-  const body = src.slice(fnStart);
+  const fnStart = src.indexOf('export function pathRenameStatements');
+  assert.ok(fnStart !== -1, '找不到 pathRenameStatements');
+
+  const fnEnd = src.indexOf('export async function renamePageInD1', fnStart);
+  assert.ok(fnEnd !== -1, '找不到 renamePageInD1');
+
+  const body = src.slice(fnStart, fnEnd);
   assert.match(body, /UPDATE page_links SET source = \?/, '缺少 source 迁移');
   assert.match(body, /UPDATE page_links SET target = \?/, '缺少 target 迁移');
+
+  // renamePageInD1 必须真的用这个构造器，不能又变成一份独立实现
+  const d1Body = src.slice(fnEnd);
+  assert.match(d1Body, /pathRenameStatements\(/, 'renamePageInD1 没有复用共享构造器');
 });
 
 // ============================================================

@@ -1,0 +1,135 @@
+// sitemap 与 robots.txt 的范围必须一致
+//
+// ── 为什么要有这个测试 ─────────────────────────────────────────
+//
+// pages 表是"所有被索引过的页面"，里面既有主站内容页，也有 admin /
+// sandbox / download 子站页面和搜索结果页。sitemap 原来无条件把整张表
+// 写出去，于是主动邀请爬虫抓 15 条「robots 禁止 + HTTP noindex」的地址：
+//
+//   · Search Console 里大量「已提交但被 robots.txt 屏蔽」的警告
+//   · 抓取预算被稀释，真正的内容页排在后面
+//
+// 这个测试从生产代码里抽出 isBlocked，用真实 pages.json 复核，
+// 不复制实现。
+//
+// 用法：node --test tests/unit/sitemap-scope.mjs
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SITE = path.resolve(__dirname, '..', '..');
+
+const sitemapSrc = fs.readFileSync(path.join(SITE, 'functions/sitemap.xml.js'), 'utf8');
+
+/** 从生产源码抽出 isBlocked（连同它的两个常量），原样执行。 */
+function loadIsBlocked() {
+  const start = sitemapSrc.indexOf('const BLOCKED_PREFIXES');
+  assert.notEqual(start, -1, 'sitemap.xml.js 里找不到 BLOCKED_PREFIXES');
+
+  const end = sitemapSrc.indexOf('function buildSitemap');
+  assert.notEqual(end, -1, 'sitemap.xml.js 里找不到 buildSitemap');
+
+  const helpers = sitemapSrc.slice(start, end);
+  // eslint-disable-next-line no-new-func
+  return new Function(helpers + '\nreturn isBlocked;')();
+}
+
+const isBlocked = loadIsBlocked();
+
+test('子站与非页面路径被挡在 sitemap 之外', function () {
+  const mustBlock = [
+    '/admin/system',
+    '/admin/users',
+    '/admin/moderation',
+    '/admin/index',
+    '/admin/admin-guide',
+    '/admin/review',
+    '/sandbox/index',
+    '/sandbox/search',
+    '/sandbox/tutorial',
+    '/sandbox/local--files',
+    '/search',
+    '/search.html',
+    '/drafts/x',
+    '/api/page',
+    '/users/alice',
+    '/download/index',
+    '/other/x',
+    '/review',
+  ];
+  for (const p of mustBlock) {
+    assert.equal(isBlocked(p), true, p + ' 应当被挡住，否则会进 sitemap');
+  }
+});
+
+test('主站内容页全部放行（不能误伤）', function () {
+  const mustAllow = [
+    '/',
+    '/regions',
+    '/entities',
+    '/objects',
+    '/legends',
+    '/documents',
+    '/themes',
+    '/timeline',
+    '/tutorial',
+    '/rules',
+    '/privacy',
+    '/terms',
+    '/forum',
+    '/home',
+    '/old-hub',
+    '/trimmed-hub',
+    // 前缀相近但不该被误挡
+    '/searchable-notes',
+  ];
+  for (const p of mustAllow) {
+    assert.equal(isBlocked(p), false, p + ' 被误挡了');
+  }
+});
+
+test('/tutorial 按输出路径判断，不看源文件在哪个子站', function () {
+  // 源文件是 sandbox/tutorial.html，但对外地址是主站的 /tutorial。
+  // 前者该挡、后者该放 —— 这正是"按输出路径判断"的含义。
+  assert.equal(isBlocked('/tutorial'), false);
+  assert.equal(isBlocked('/sandbox/tutorial'), true);
+});
+
+test('真实 pages.json：子站条目被挡，主站内容页保留', function () {
+  const pages = JSON.parse(fs.readFileSync(path.join(SITE, 'json/pages.json'), 'utf8'));
+
+  let blocked = 0;
+  let kept = 0;
+  for (const p of pages) {
+    const canonical = p.path === '/' ? '/' : p.path.replace(/\.html?$/i, '');
+    if (isBlocked(canonical)) blocked++;
+    else kept++;
+  }
+
+  // pages 表 35 条：admin 6 + sandbox 4 + download 4 + search 1 = 15 条该挡
+  assert.equal(blocked, 15, '挡掉的条数不对，实际 ' + blocked);
+  assert.equal(kept, 20, '保留的条数不对，实际 ' + kept);
+});
+
+test('sitemap 的过滤与 robots.txt 的 Disallow 覆盖同一批路径', function () {
+  // 三处配置（robots.txt / _headers 的 noindex / sitemap 过滤）必须对齐，
+  // 否则会出现"邀请抓取但被禁止"或"禁止索引却进 sitemap"。
+  const robots = fs.readFileSync(path.join(SITE, 'robots.txt'), 'utf8');
+  const disallow = [];
+  for (const line of robots.split('\n')) {
+    const m = line.match(/^\s*Disallow:\s*(\S+)/i);
+    if (m) disallow.push(m[1]);
+  }
+
+  // robots 里每一条 Disallow 的前缀，都应当被 isBlocked 覆盖
+  for (const pre of disallow) {
+    if (pre === '/') continue; // 全站禁止是另一回事
+    // Disallow: /search 与 /search.html 都是"这个页面"，按词首判断
+    const probe = pre.endsWith('/') ? pre + 'test' : pre;
+    assert.equal(isBlocked(probe), true, 'robots 禁止 ' + pre + '，但 sitemap 没挡');
+  }
+});

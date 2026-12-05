@@ -181,7 +181,7 @@ async function handleDraftDecision(context, user, draftPath, decision, reason) {
         reviewerId: user.id,
       });
 
-      return json({ error: '提交失败：' + err.message }, 500);
+      return json({ error: '提交失败：' + safeErrorText(err) }, 500);
     }
   } catch (e) {
     return json({ error: safeErrorText(e) }, 500);

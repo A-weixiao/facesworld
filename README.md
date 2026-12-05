@@ -33,7 +33,7 @@ facesworld/
 │   ├── _lib/                   服务端公共库（21 个）
 │   │   ├── auth.js             会话、鉴权、Cookie
 │   │   ├── github.js           GitHub App 认证 + Contents API
-│   │   ├── maintenance.js      全站维护开关
+│   │   ├── maintenance.js      维护开关（分站：主站 / 子站）
 │   │   ├── meta.js             og / canonical 注入
 │   │   ├── page-rename.js      归档降级的级联下推
 │   │   ├── search-index.js     pages_fts 全文索引
@@ -63,7 +63,9 @@ facesworld/
 ├── docs/
 │   ├── frontend-js.md          前端 JS 逐文件说明
 │   ├── backend-lib.md          后端 _lib 逐文件说明
-│   └── backend-inline.md       Functions（api 之外）+ 页面内联脚本说明
+│   ├── backend-api.md          87 个 /api 端点逐域审查记录
+│   ├── backend-inline.md       Functions（api 之外）+ 页面内联脚本说明
+│   └── site-shell.md           入口层、静态配置、错误页、CSS 审查记录
 │
 ├── json/                       数据库镜像（pages.json、drafts.json 等）
 ├── local--files/               站内图片与附件
@@ -144,6 +146,13 @@ npx wrangler pages dev . --d1 DB --kv EMAIL_KV
 npx wrangler d1 execute facesworld --local --file=sql/schema.sql
 ```
 
+> ⚠️ **`sql/schema.sql` 目前不在仓库里**。`sql/` 下只有 `style-plugin.sql`
+> 一个增量迁移文件，全部建表语句都在仓库外（第 219 行的「表结构在 `sql/`
+> 下」同样不成立）。这意味着 `tests/unit/` 里凡是依赖真实 schema 的断言都
+> 只能用 mock，且 `_middleware`/端点里「缺列时怎么办」的容错分支无法被
+> 验证。补一份完整的 `schema.sql` 进仓库是待办项 ——
+> 详见 [docs/backend-api.md](docs/backend-api.md) 文末。
+
 ### 环境变量
 
 生产环境在 Cloudflare Pages 的项目设置里配。本地用 `.dev.vars`（已忽略）：
@@ -212,35 +221,70 @@ wrangler 打包 functions/（112 个入口）
 
 ### 数据库
 
-`wrangler.toml` 绑定了一个 D1 库。表结构在 `sql/` 下。
+`wrangler.toml` 绑定了一个 D1 库。`sql/` 下目前只有 `style-plugin.sql`
+一个增量迁移，**建表语句不在仓库里**（见上文「本地开发」的说明）。
 数据每天自动备份到 `backups/`（见 `.github/workflows/`）。
 
 ---
 
 ## 维护模式
 
-站点可以整体切到 503。实现在 `functions/_lib/maintenance.js`，由根中间件与
-API 中间件各调一次。
+站点可以整体切到 503，也可以**分站开关**。实现在
+`functions/_lib/maintenance.js`，由根中间件与 API 中间件各调一次。
 
-### 开关
+### 三档开关
 
 ```js
 // functions/_lib/maintenance.js
-const MAINTENANCE = true;   // 改这里，或
+const MAINTENANCE_SITES = {
+  all: false,    // 全站（主站 + 四个子站）都挡。终极大闸。
+  main: false,   // 只挡主站
+  subs: true,    // 挡子站（sandbox / download / admin / other）
+};
 ```
 
+**当前状态（2026-12-05）**：`subs: true` —— 主站已解除，四个子站仍在整改。
+
+环境变量可以覆盖，按档位指定：
+
 ```
-MAINTENANCE_MODE = on       # Cloudflare 环境变量（优先）
+MAINTENANCE_MODE = subs     # 只挡子站（＝当前状态）
+MAINTENANCE_MODE = main     # 只挡主站
+MAINTENANCE_MODE = all      # 全站
+MAINTENANCE_MODE = on       # 等同 all（旧写法，仍然有效）
+MAINTENANCE_MODE = off      # 全关，忽略剩下的档位
 ```
 
-两者都需要重新部署才生效。
+无法识别的值（`yes`、`开`）一律回落到上面的常量，而不是「非 off 即开」——
+写成 `yes` 不该把全站挂掉。改常量或环境变量都需要重新部署才生效。
+
+### 子站维护期间，主站是只读的
+
+这一点不看 `MAINTENANCE_SITES.main`，由 gate 逻辑单独判定
+（`isReadOnlyBecauseSubsMaintenance`）：
+
+| 请求 | 结果 |
+|---|---|
+| 主站 `GET` 页面 / 静态资源 / 读接口 | **200**，一切正常 |
+| 主站 `/api/*` 的写操作（POST/PUT/DELETE/PATCH） | **403 + `readonly: true`** |
+| 子站任意请求 | **503** |
+| 带 `MAINTENANCE_BYPASS` 的请求 | 全部放行（站长要能改东西） |
+
+为什么要有这条：主站此刻公开可读，而审核台（admin）与沙盒（sandbox）都关着。
+如果主站还能写入，就会产生一批**已提交但没人能审**的内容 —— 草稿卡在队列里
+作者看不到进度，改名/删除会去改正在整改的沙盒文件，评论写进 D1 却没有后台
+可处理。降级成只读，语义正好是「已经在那里、没坏的东西可以看」。
+
+只读态用 **403** 而不是 503：503 会让爬虫以为整站挂了，而此刻页面完全是好的；
+403 与 `api/_middleware.js` 里禁言/封禁的临时拒绝语义一致，前端已有统一处理路径。
+只读态的响应**不发 `Retry-After`** —— 那是因为整站不可用才发的。
 
 ### 为什么是 503
 
 | 状态码 | 搜索引擎怎么理解 |
 |---|---|
 | 200 + 「维护中」页面 | 这是首页的真实内容，把维护页收进索引 |
-| 403 | 永久禁止抓取 |
+| 403 | 永久禁止抓取（单条路径适用；`readonly` 只用在写操作上，爬虫不抓 POST） |
 | 404 / 410 | 页面已永久删除，**直接掉出索引** |
 | **503 + Retry-After** | 临时不可用，保留索引，稍后重试 |
 
@@ -261,6 +305,14 @@ MAINTENANCE_BYPASS = 一串只有你知道的字符
 不引用任何外部文件：样式内联、无脚本、无 web 字体。原因是维护门挡的是
 整站，`common.css`、`boot.js` 同样返回 503 —— 如果维护页依赖它们，页面会
 变成裸 HTML。这条是实测出来的，不是设计洁癖。
+
+### `*.pages.dev` 跟着主站走
+
+预览域名（`facesworld.pages.dev`、`<branch>.facesworld.pages.dev`）在
+`detectSite` 里被归为**主站** —— 它们是同一份部署的入口。所以主站解除后
+预览域名也恢复访问。这不构成泄漏：主站的 `MAIN_EXCLUDES`
+（`/drafts`、`/admin`、`/sandbox`、`/download`、`/other`）仍然生效，
+子站目录一律 403。`tests/unit/middleware-regression.mjs` 有断言守着这条。
 
 ---
 

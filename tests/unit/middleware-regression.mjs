@@ -167,6 +167,37 @@ test('子站根路径重写到主目录（不 404）', async function () {
   assert.equal(rwResp.status, 200);
 });
 
+test('四个错误页在子站上都能直接访问（不被重写成 /sub/500.html）', async function () {
+  // 回归：COMMON 原先只有 403 与 404。
+  // 于是子站上的 /500.html、/503.html 会被重写成 /sandbox/500.html → 404，
+  // 而那两张恰是"出事了给你看"的页面 —— 在错误路径上再叠一层错误。
+  const subs = [
+    'https://sandbox.facesworld.gn0.cc',
+    'https://download.facesworld.gn0.cc',
+    'https://other.facesworld.gn0.cc',
+  ];
+  const errorPages = ['/403.html', '/404.html', '/500.html', '/503.html'];
+
+  for (const host of subs) {
+    for (const p of errorPages) {
+      const ctx = makeContext(host + p, { env: OFF });
+      const resp = await onRequest(ctx);
+      assert.equal(
+        resp.status,
+        200,
+        host.replace('https://', '') + p + ' 返回 ' + resp.status + '，应为 200（COMMON 放行）',
+      );
+    }
+  }
+
+  // 主站同样要能访问
+  for (const p of errorPages) {
+    const ctx = makeContext(MAIN + p, { env: OFF });
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 200, '主站 ' + p + ' 返回 ' + resp.status);
+  }
+});
+
 // ============================================================
 // 打开状态下：整站 503，且不调用 next()
 // ============================================================
@@ -238,4 +269,115 @@ test('维护开 + 错凭证：仍然 503', async function () {
   const resp = await onRequest(ctx);
   assert.equal(resp.status, 503);
   assert.equal(resp.headers.get('Set-Cookie'), null, '错凭证不该种 cookie');
+});
+
+// ============================================================
+// 分档：主站解除、子站仍维护（2026-12-05 起的实际状态）
+// ============================================================
+//
+// 这一组是新增的。'on' 档验的是"全站维护"这条最坏路径；下面验的是
+// 上线时真正在跑的那一档 —— 主站必须 200，子站必须 503，主站写操作
+// 必须被挡成只读 403。
+
+const SUBS_ONLY = { MAINTENANCE_MODE: 'subs' };
+
+test('子站维护档：主站普通页面 200（已解除）', async function () {
+  for (const p of ['/', '/home.html', '/regions', '/rules.html', '/forum.html']) {
+    const ctx = makeContext(MAIN + p, { env: SUBS_ONLY });
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 200, p + ' 应当是 200，实际 ' + resp.status);
+  }
+});
+
+test('子站维护档：主站静态资源 200', async function () {
+  for (const p of ['/css/common.css', '/js/boot.js', '/favicon.svg', '/sitemap.xml']) {
+    const ctx = makeContext(MAIN + p, { env: SUBS_ONLY });
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 200, p + ' 应当是 200，实际 ' + resp.status);
+  }
+});
+
+test('子站维护档：子站仍然 503', async function () {
+  const hosts = [
+    'https://sandbox.facesworld.gn0.cc/',
+    'https://sandbox.facesworld.gn0.cc/drafts/x',
+    'https://download.facesworld.gn0.cc/',
+    'https://admin.facesworld.gn0.cc/',
+    'https://other.facesworld.gn0.cc/x',
+  ];
+  for (const h of hosts) {
+    const ctx = makeContext(h, { env: SUBS_ONLY });
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 503, h + ' 应当是 503，实际 ' + resp.status);
+  }
+});
+
+test('子站维护档：主站写操作被挡成 403 只读，读操作放行', async function () {
+  // 写：非 GET/HEAD/OPTIONS
+  for (const m of ['POST', 'PUT', 'DELETE', 'PATCH']) {
+    const ctx = {
+      request: new Request(MAIN + '/api/page/content', { method: m }),
+      env: Object.assign({ BASE_DOMAIN: 'facesworld.gn0.cc' }, SUBS_ONLY),
+      waitUntil: function () {},
+      next: async function () {
+        return new Response('{"ok":true}', {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      },
+    };
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 403, m + ' 应当是 403，实际 ' + resp.status);
+    const body = await resp.json();
+    assert.equal(body.readonly, true, m + ' 的响应体没有 readonly 标记');
+  }
+
+  // 读：GET / HEAD / OPTIONS 必须放行
+  for (const m of ['GET', 'HEAD', 'OPTIONS']) {
+    const ctx = {
+      request: new Request(MAIN + '/api/page', { method: m }),
+      env: Object.assign({ BASE_DOMAIN: 'facesworld.gn0.cc' }, SUBS_ONLY),
+      waitUntil: function () {},
+      next: async function () {
+        return new Response(m === 'HEAD' ? null : '{"ok":true}', {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      },
+    };
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 200, m + ' 不该被挡，实际 ' + resp.status);
+  }
+});
+
+test('子站维护档：带 bypass 凭证时站长仍可写入', async function () {
+  // 整改期间站长要靠自己改东西；只读态不能把他一起锁死。
+  const secret = 'owner-secret';
+  const ctx = {
+    request: new Request(MAIN + '/api/page/content?__fw_bypass=' + secret, {
+      method: 'POST',
+      headers: { Cookie: 'fw_maint_bypass=' + secret },
+    }),
+    env: Object.assign({ BASE_DOMAIN: 'facesworld.gn0.cc' }, SUBS_ONLY, {
+      MAINTENANCE_BYPASS: secret,
+    }),
+    waitUntil: function () {},
+    next: async function () {
+      return new Response('{"ok":true}', {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+  };
+  const resp = await onRequest(ctx);
+  assert.equal(resp.status, 200, '带凭证的写操作应当放行，实际 ' + resp.status);
+});
+
+test('子站维护档：主站敏感目录仍然是 403，不是 200', async function () {
+  // 主站解除维护不等于打开子站目录 —— MAIN_EXCLUDES 独立生效。
+  for (const p of ['/drafts/x.html', '/admin/', '/sandbox/', '/download/']) {
+    const ctx = makeContext(MAIN + p, { env: SUBS_ONLY });
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 403, p + ' 应当是 403，实际 ' + resp.status);
+  }
 });

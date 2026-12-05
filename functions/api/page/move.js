@@ -20,7 +20,14 @@ import {
   putFile,
   deleteFile,
 } from '../../_lib/github.js';
-import { findCascadeMoves, renamePageFile, renamePageInD1 } from '../../_lib/page-rename.js';
+import {
+  findCascadeMoves,
+  renamePageFile,
+  renamePageInD1,
+  pathRenameStatements,
+  ARCHIVE_PREFIX,
+  RETIRED_PREFIX,
+} from '../../_lib/page-rename.js';
 import { getPage, upsertPage, scheduleMirror } from '../../_lib/pages.js';
 
 const REQUIRED_VOTES = 2;
@@ -28,6 +35,19 @@ const MOVE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 // 计算目标路径。去掉现有前缀后加上目标前缀。
 // 已在目标状态时返回 null。
+//
+// ⚠️ 前缀一律用 _lib/page-rename.js 导出的常量，不要在这里写字面量。
+//
+// 这里曾经手写了一套**下划线**版本（old_ / trimmed_），而 page-rename.js
+// 同一时间已经统一到连字符（old- / trimmed-）。两种规范并存的后果：
+//
+//   移动 hub.html 到"旧页面"  → 写出 old_hub.html
+//   而仓库里真实的归档是      → old-hub.html
+//
+// 于是：每次移动都在 git 里新建一个下划线体系的孤儿文件；级联下推
+// （pushDownName / findCascadeMoves）与侧栏链接（/old-hub）都看不见它；
+// 幂等判断也失效 —— old-hub.html 再移到 trimmed 会被算成
+// trimmed_old-hub.html，而不是被 return null 拦下。
 function computeNewPath(srcPath, target) {
   if (srcPath.indexOf('drafts/') === 0) return null;
 
@@ -40,14 +60,21 @@ function computeNewPath(srcPath, target) {
   let base = m[1];
   const ext = '.' + m[2];
 
-  let currentPrefix = '';
-  if (/^old_/.test(base)) currentPrefix = 'old_';
-  else if (/^trimmed_/.test(base)) currentPrefix = 'trimmed_';
+  const wantedPrefix = target === 'trimmed' ? RETIRED_PREFIX : ARCHIVE_PREFIX;
 
-  const wantedPrefix = target === 'trimmed' ? 'trimmed_' : 'old_';
-  if (currentPrefix === wantedPrefix) return null;
+  // 已经处于目标状态：不再移动
+  if (base.indexOf(wantedPrefix) === 0) return null;
 
-  base = base.replace(/^(old_|trimmed_)+/, '');
+  // 剥掉可能叠了多层的旧前缀（old-old-x → x），再挂目标前缀。
+  //
+  // 同时剥**下划线**形态：仓库里可能还留着历史文件
+  // （`old_hub.html`），那是统一前缀之前写的。不剥的话
+  // `old_hub.html → old` 会变成 `old-old_hub.html`，一个永远没人访问的
+  // 双层文件。README 的「已知限制」里记着这条例外，这里把它收敛掉。
+  const prefixRe = new RegExp(
+    '^(?:(?:' + ARCHIVE_PREFIX + '|' + RETIRED_PREFIX + ')|(?:old_|trimmed_))+',
+  );
+  base = base.replace(prefixRe, '');
 
   return dir + wantedPrefix + base + ext;
 }
@@ -401,11 +428,14 @@ async function performMove(token, env, context, pagePath, target, user) {
 
   // 使用两条 UPDATE 而非 upsertPage。upsertPage 采用 INSERT OR REPLACE，
   // 在 path 已变更后会留下旧行。
-  const oldFull = '/' + pagePath;
   const newFull = '/' + newPath;
 
-  await env.DB.batch([
-    env.DB.prepare('UPDATE pages SET path = ? WHERE path = ?').bind(newFull, oldFull),
+  // 所有"跟着 path 走的表"都从 pathRenameStatements() 取，不手写。
+  // 这里曾手写过一份五张表的版本、漏了 pages_fts —— 移动之后该页从全文
+  // 检索里永久消失（search/index.js 的 JOIN pages 匹配不上）。
+  const stmts = pathRenameStatements(env, pagePath, newPath);
+
+  stmts.push(
     env.DB.prepare(
       'UPDATE pages SET title = ?, tags = ?, co_authors = ?, ' +
         'move_votes = ?, move_vote_target = ?, allow_move_by_admin = ?, ' +
@@ -420,14 +450,9 @@ async function performMove(token, env, context, pagePath, target, user) {
       rec.lastMovedAt || 0,
       newFull,
     ),
-    env.DB.prepare('UPDATE forum_comments SET path = ? WHERE path = ?').bind(newFull, oldFull),
-    env.DB.prepare('UPDATE page_ratings SET path = ? WHERE path = ?').bind(newFull, oldFull),
-    // page_links 与上面几张表同理：它是 /api/search/backlinks 的数据源，
-    // 路径变了就得跟着改，否则反链面板会留着指向旧路径的死链。
-    // 两侧都改 —— 页面既能链出（source），也能被链（target）。
-    env.DB.prepare('UPDATE page_links SET source = ? WHERE source = ?').bind(newFull, oldFull),
-    env.DB.prepare('UPDATE page_links SET target = ? WHERE target = ?').bind(newFull, oldFull),
-  ]);
+  );
+
+  await env.DB.batch(stmts);
 
   // 3. 删除旧文件。失败时仅留下一个内容相同的孤儿 HTML，不影响功能。
   try {

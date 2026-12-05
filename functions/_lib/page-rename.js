@@ -24,8 +24,12 @@ const MAX_CASCADE = 20;
 //   · 级联下推探测不到已有的 old-hub.html，每次都以为是空位
 //
 // docs 与历史文件都按连字符命名，所以这里统一到 `old-`。
-const ARCHIVE_PREFIX = 'old-';
-const RETIRED_PREFIX = 'trimmed-';
+//
+// **导出**：`api/page/move.js` 的 computeNewPath 曾经手写了一套下划线版本，
+// 与这里完全相反 —— 于是"移动页面"写出 old_hub.html，而级联链与侧栏
+// （/old-hub）都看不见它。两处共用一个常量，才不会有第三套规范再长出来。
+export const ARCHIVE_PREFIX = 'old-';
+export const RETIRED_PREFIX = 'trimmed-';
 
 // 返回下推一级后的路径。目录部分保持不变。
 export function pushDownName(path) {
@@ -80,12 +84,23 @@ export async function renamePageFile(token, from, to) {
 }
 
 // 同步更新 D1 中与路径相关的表：
-//   pages / forum_comments / page_ratings / page_links
+//   pages / forum_comments / page_ratings / page_links / pages_fts
 //
 // page_links 是 /api/search/backlinks 的数据源。级联下推（trimmed- → old- →
 // old-old-…）同样是"页面路径变了"，不改的话每次归档降级都会在反链
 // 面板里留下一层死链。
-export async function renamePageInD1(env, from, to) {
+//
+// ── 为什么把它拆成"构造语句"和"提交"两步 ─────────────────────
+//
+// `api/page/rename.js` 与 `api/page/move.js` 各自手写过一份 batch，
+// 两份都只更新五张表、漏了 pages_fts。上一轮给这里补 FTS 时，
+// 那两个真正的调用点没跟上 —— 于是"改名后页面从搜索里消失"这个 bug
+// 只在一个无人调用的副本里被修好了。
+//
+// 现在两个端点都从 pathRenameStatements() 取语句，与级联下推共用同一份
+// 定义。**任何新增的"跟着路径走的表"只需要往这一个数组里加一行**，
+// 不可能再出现"某个调用点漏了一张表"。
+export function pathRenameStatements(env, from, to) {
   const fromFull = '/' + from;
   const toFull = '/' + to;
 
@@ -117,7 +132,11 @@ export async function renamePageInD1(env, from, to) {
     ).bind('', toFull),
   );
 
-  await env.DB.batch(stmts);
+  return stmts;
+}
+
+export async function renamePageInD1(env, from, to) {
+  await env.DB.batch(pathRenameStatements(env, from, to));
 }
 
 // 高层封装：将 path 空出（级联下推），返回 { count }。

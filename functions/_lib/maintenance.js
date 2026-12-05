@@ -26,13 +26,27 @@
 //
 // ── 怎么开关 ─────────────────────────────────────────────────
 //
-// 三种方式，优先级从高到低：
+// 维护状态按**站点**分档，不再是全站一刀切。三档开关在
+// MAINTENANCE_SITES 里：
 //
-//   1. env.MAINTENANCE_MODE = 'on' | 'off'
-//      在 Cloudflare Pages 后台设环境变量。改这个同样要重新部署才生效
-//      （Pages 的环境变量在构建/部署时注入），好处是不用改代码。
+//   all    全站（主站 + 四个子站）都挡。终极大闸，平时是 false。
+//   main   只挡主站。
+//   subs   挡四个子站（sandbox / download / admin / other）。
 //
-//   2. 下面的 MAINTENANCE 常量。改完提交即生效，最直接。
+// 除此之外还有一条**动作闸**：只要 `subs` 是 true，主站上的写操作
+// （/api/* 的非 GET 请求）同样被挡。理由见 canWriteDuringSubsMaintenance
+// 的注释 —— 主站页面此刻是公开可读的，不该再往里写尚未定稿的内容。
+//
+// env 覆盖优先级从高到低：
+//
+//   1. env.MAINTENANCE_MODE
+//        'on' / 'true' / '1'    → 全站维护（等同 all）
+//        'off' / 'false' / '0'  → 全站关闭（忽略下面两个分档开关）
+//        'all' / 'main' / 'subs'→ 只把对应那一档打开
+//        其它任意值            → 不予识别，回落到 MAINTENANCE_SITES
+//      在 Cloudflare Pages 后台设环境变量，改这个要重新部署才生效。
+//
+//   2. MAINTENANCE_SITES（下面的常量）。改完提交即生效，最直接。
 //
 //   3. env.MAINTENANCE_BYPASS
 //      设置一个只有你知道的字符串，然后带 ?__fw_bypass=<它> 访问一次，
@@ -42,7 +56,20 @@
 // 为什么不做"改 KV 即时开关"：那要在每个请求上多一次 KV 读取，而整改
 // 是一次性的短期状态。等真的需要"随时开关且不部署"时再说。
 
-const MAINTENANCE = true;
+/**
+ * 分站维护开关。
+ *
+ * 当前状态（2026-12-05）：主站已解除，四个子站仍在整改。
+ *
+ * ⚠️ 改这里之后**必须**把 `_lib/maintenance.js` 里 canWriteDuringSubsMaintenance
+ * 的注释一起读一遍 —— 子站维护期间主站是「只读」的，这条约束不在开关上，
+ * 在 gate 逻辑里。
+ */
+const MAINTENANCE_SITES = {
+  all: false,
+  main: false,
+  subs: true,
+};
 
 /**
  * 编译期常量，供自测读取。
@@ -50,7 +77,7 @@ const MAINTENANCE = true;
  * 自测不能把"关"写死 —— 开关本身就是要随时改的，写死等于每次开关都要改测试。
  * 导出真实值，让测试断言"回落到了它"而不是"它等于 false"。
  */
-export const MAINTENANCE_CONSTANT = MAINTENANCE;
+export const MAINTENANCE_CONSTANT = MAINTENANCE_SITES;
 
 /** 503 页面里展示的说明。改文案只改这里。 */
 const MESSAGE = {
@@ -61,19 +88,95 @@ const MESSAGE = {
   home: '返回首页',
 };
 
+/** 主站可读、子站维护时，主站上的写操作被挡时给的说明。 */
+const MESSAGE_READONLY = {
+  title: '暂时只读',
+  lead: '主站已恢复浏览，但其他站点还在整改。',
+  detail:
+    '在这期间主站暂时不能修改内容（保存页面、发评论、评分等）。' +
+    '浏览不受影响，整改结束后会自动恢复。',
+  retry: '重新加载',
+  home: '返回首页',
+};
+
 const BYPASS_PARAM = '__fw_bypass';
 const BYPASS_COOKIE = 'fw_maint_bypass';
 
 /**
- * 当前是否处于维护状态。
+ * 当前的维护分档。
  *
- * env 优先于常量：临时开关不用改代码。
+ * 返回 `{ all, main, subs }` 三个布尔值。env 优先于常量：
+ * 临时开关不用改代码。
+ *
+ * 注意 env 的 `off` 会把两档都关掉 —— 否则「关掉全站维护」在子站还开着
+ * 的情况下会变成「只关了主站」，与操作者意图相反。
+ */
+export function maintenanceSites(env) {
+  const flag = env && env.MAINTENANCE_MODE;
+
+  if (flag === 'off' || flag === 'false' || flag === '0') {
+    return { all: false, main: false, subs: false };
+  }
+  if (flag === 'all') return { all: true, main: false, subs: false };
+  if (flag === 'main') return { all: false, main: true, subs: false };
+  if (flag === 'subs') return { all: false, main: false, subs: true };
+  if (flag === 'on' || flag === 'true' || flag === '1') {
+    return { all: true, main: false, subs: false };
+  }
+
+  // 未识别（含未配置）→ 回落到常量
+  return {
+    all: !!MAINTENANCE_SITES.all,
+    main: !!MAINTENANCE_SITES.main,
+    subs: !!MAINTENANCE_SITES.subs,
+  };
+}
+
+/**
+ * 是否**有任何一档**处于维护状态。
+ *
+ * 这是兼容旧接口的粗粒度判断：`maintenanceGate` 需要它来提前短路。
+ * 真正的逐请求判定用 `isSiteInMaintenance(env, siteType)`。
  */
 export function isMaintenanceOn(env) {
-  const flag = env && env.MAINTENANCE_MODE;
-  if (flag === 'on' || flag === 'true' || flag === '1') return true;
-  if (flag === 'off' || flag === 'false' || flag === '0') return false;
-  return MAINTENANCE;
+  const s = maintenanceSites(env);
+  return s.all || s.main || s.subs;
+}
+
+/**
+ * 某个站点类型当前是否返回 503。
+ *
+ * @param {object} env
+ * @param {'main'|'sub'|'unknown'} siteType  与 `_middleware.js` 的判定一致
+ *
+ * `unknown`（既不是主站也不是已登记子站的域名）按主站处理 —— 它最终会
+ * 落到 404，此时跟着主站的开关走最直观。
+ */
+export function isSiteInMaintenance(env, siteType) {
+  const s = maintenanceSites(env);
+  if (s.all) return true;
+  return siteType === 'sub' ? s.subs : s.main;
+}
+
+/**
+ * 子站维护期间，主站上的写操作是否被挡。
+ *
+ * 这**不是**「主站也维护」—— 主站页面照常 200。
+ *
+ * 为什么要有这条：主站此刻公开可读，而审核台（admin）与沙盒（sandbox）
+ * 都关着。如果主站还能写入，就会产生一批「已提交但没人能审」的内容：
+ *   · 草稿提交审核后卡在队列里，作者看不到进度（admin 是 503）
+ *   · 页面改名 / 删除会去改沙盒站的草稿与归档，而那边正在整改
+ *   · 评论、评分会写进 D1，但发现问题时没有后台可处理
+ * 把它降级成只读，语义正好是「已经在那里、没坏的东西可以看」。
+ *
+ * 只挡写操作，GET / HEAD / OPTIONS 一律放行 —— 读页面、读评论、读状态
+ * 全部正常。
+ */
+export function isReadOnlyBecauseSubsMaintenance(env, siteType) {
+  const s = maintenanceSites(env);
+  if (s.all || s.main) return false;
+  return s.subs && siteType !== 'sub';
 }
 
 /**
@@ -174,14 +277,23 @@ export function escapeHtml(s) {
  * 所以：内联页是这里唯一自洽的方案。代价是它不跟随用户的自定义主题、
  * 样式也比 503.html 朴素——维护页只需要说清一件事，这个代价可以接受。
  */
-export function renderMaintenancePage(request) {
-  return renderInlinePage(request);
+export function renderMaintenancePage(request, msg) {
+  return renderInlinePage(request, msg);
 }
 
 /**
  * 内联维护页（无外部依赖，任何情况下都能显示）。
+ *
+ * @param {Request} request
+ * @param {object} [msg]  文案包，默认 MESSAGE；只读态传 MESSAGE_READONLY。
+ *                        两个包的结构必须一致（title / lead / detail /
+ *                        retry / home），否则模板会渲染出 undefined。
+ * @param {number} [status] 状态码，默认 503
+ * @param {string} [code]   页面上那个大字，默认 '503'
  */
-function renderInlinePage(request) {
+function renderInlinePage(request, msg, code) {
+  const M = msg || MESSAGE;
+  const CODE = code || '503';
   const url = new URL(request.url);
   const where = url.pathname + url.search;
   const host = url.hostname;
@@ -192,7 +304,7 @@ function renderInlinePage(request) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>${escapeHtml(MESSAGE.title)} · ${escapeHtml(host)}</title>
+<title>${escapeHtml(M.title)} · ${escapeHtml(host)}</title>
 <style>
   :root {
     --bg: #0b0b0b;
@@ -287,16 +399,16 @@ function renderInlinePage(request) {
 </head>
 <body>
 <div class="box">
-  <div class="code">503</div>
-  <h1 class="title">${escapeHtml(MESSAGE.title)}</h1>
+  <div class="code">${escapeHtml(CODE)}</div>
+  <h1 class="title">${escapeHtml(M.title)}</h1>
   <div class="desc">
-    <p>${escapeHtml(MESSAGE.lead)}</p>
-    <p>${escapeHtml(MESSAGE.detail)}</p>
+    <p>${escapeHtml(M.lead)}</p>
+    <p>${escapeHtml(M.detail)}</p>
     <div class="path">${escapeHtml(where)}</div>
   </div>
   <div class="actions">
-    <a class="btn" href="${escapeHtml(where)}">${escapeHtml(MESSAGE.retry)}</a>
-    <a class="btn" href="/">${escapeHtml(MESSAGE.home)}</a>
+    <a class="btn" href="${escapeHtml(where)}">${escapeHtml(M.retry)}</a>
+    <a class="btn" href="/">${escapeHtml(M.home)}</a>
   </div>
   <div class="face">=)</div>
 </div>
@@ -320,20 +432,26 @@ function renderInlinePage(request) {
  *   所有样式与脚本都被拦，页面会变成裸 HTML —— 我第一版就是这么错的，
  *   线上看到的是"有内容但完全没排版"。
  */
-function maintenanceHeaders(extra) {
+function maintenanceHeaders(extra, readOnly) {
   const h = new Headers({
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store, no-cache, must-revalidate',
     'Pragma': 'no-cache',
-    // 告诉爬虫与客户端大约多久后再来。1 小时是保守值：整改通常以小时计，
-    // 太短会招来大量重试，太长会让恢复后一段时间内仍被当作不可用。
-    'Retry-After': '3600',
     'X-Robots-Tag': 'noindex, nofollow',
-    'X-FW-Maintenance': 'on',
+    'X-FW-Maintenance': readOnly ? 'readonly' : 'on',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'SAMEORIGIN',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
   });
+
+  // Retry-After 的语义是"整站稍后回来"。只读态下页面本来就是 200，
+  // 只有写接口被拒 —— 别让爬虫以为这里 1 小时不可用。
+  if (!readOnly) {
+    // 告诉爬虫与客户端大约多久后再来。1 小时是保守值：整改通常以小时计，
+    // 太短会招来大量重试，太长会让恢复后一段时间内仍被当作不可用。
+    h.set('Retry-After', '3600');
+  }
+
   if (extra) {
     for (const k of Object.keys(extra)) h.set(k, extra[k]);
   }
@@ -349,6 +467,44 @@ export async function maintenanceResponse(context) {
     status: 503,
     statusText: 'Service Unavailable',
     headers: maintenanceHeaders({ 'Content-Security-Policy': CSP_INLINE }),
+  });
+}
+
+/**
+ * 主站只读态：子站维护中、主站可浏览，但主站上的写操作被挡。
+ *
+ * 状态码用 **403** 而不是 503，也不是 405：
+ *   · 503 会让浏览器/爬虫以为整站挂了，而此刻页面完全是好的
+ *   · 405 的语义是"这个资源不支持这个方法"，而方法本身支持，
+ *     只是当前时间段被临时关掉
+ *   · 403 表达"你的身份没问题、但此刻不允许"，与维护期的临时性最接近。
+ *     而且 `api/_middleware.js` 里禁言/封禁/邮箱惩罚也一律用 403，
+ *     前端已有统一的错误处理路径，不用新增分支。
+ *
+ * 页面请求（用户直接打开 /api/... 或提交表单后跳转）给说明页，
+ * 接口请求给 JSON —— 与维护门的 isApi 判定一致。
+ */
+export function readOnlyResponse(context, isApi) {
+  if (isApi) {
+    return new Response(
+      JSON.stringify({
+        error: '主站已恢复浏览，但其他站点还在整改中，暂时不能修改内容。',
+        readonly: true,
+        maintenance: true,
+        subsMaintenance: true,
+      }),
+      {
+        status: 403,
+        statusText: 'Forbidden',
+        headers: maintenanceHeaders({ 'Content-Type': 'application/json; charset=utf-8' }, true),
+      },
+    );
+  }
+
+  return new Response(renderInlinePage(context.request, MESSAGE_READONLY, '403'), {
+    status: 403,
+    statusText: 'Forbidden',
+    headers: maintenanceHeaders({ 'Content-Security-Policy': CSP_INLINE }, true),
   });
 }
 
@@ -374,19 +530,25 @@ export function maintenanceJson() {
 }
 
 /**
- * 统一入口：处于维护状态且无有效绕过凭证时，返回该给的 503；
- * 否则返回 null，调用方继续走正常逻辑。
+ * 统一入口：当前请求所属站点处于维护状态、且无有效绕过凭证时，返回该给的
+ * 503；否则返回 null，调用方继续走正常逻辑。
  *
- * isApi 由调用方传：两个中间件对"什么算 API"的判断不同
- * （根中间件按路径前缀，API 中间件本身就在 /api/ 下）。
+ * @param {object} context
+ * @param {boolean} isApi  由调用方传：两个中间件对"什么算 API"的判断不同
+ *                         （根中间件按路径前缀，API 中间件本身就在 /api/ 下）
+ * @param {'main'|'sub'|'unknown'} [siteType]
+ *   当前请求所属站点。**应当传**；省略时按 'main' 处理 —— 把子站误判成
+ *   主站的后果是该子站在维护期间仍然可访问，所以这个默认值是保守的那一侧。
  */
-export function maintenanceGate(context, isApi) {
+export function maintenanceGate(context, isApi, siteType) {
   const { request, env } = context;
   if (!isMaintenanceOn(env)) return null;
 
   if (hasBypass(request, env)) {
     return { bypassed: true };
   }
+
+  if (!isSiteInMaintenance(env, siteType || 'main')) return null;
 
   return { response: isApi ? maintenanceJson() : maintenanceResponse(context) };
 }

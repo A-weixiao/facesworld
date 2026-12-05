@@ -15,6 +15,7 @@
 import { json, requireOwner } from '../../_lib/auth.js';
 import { getInstallationToken, getFileRaw } from '../../_lib/github.js';
 import { rebuildAll } from '../../_lib/search-index.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -47,6 +48,9 @@ export async function onRequest(context) {
       hints: hints,
     });
   } catch (e) {
-    return json({ error: (e && e.message) || String(e) }, 500);
+    // 与同域其它端点一致：上游/D1 原文只进日志，不回给客户端。
+    // 这个端点只有站长能调，但站长恰恰最不该被 schema 明文淹没。
+    console.error('[search-rebuild]', e && e.message);
+    return json({ error: safeErrorText(e) }, 500);
   }
 }

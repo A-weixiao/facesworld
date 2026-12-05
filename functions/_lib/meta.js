@@ -39,9 +39,13 @@ function shouldInject(response, url) {
  * 给 HTML 响应注入 meta 标签。
  * @param {Response} response
  * @param {URL} url  当前请求地址（用于生成 canonical）
+ * @param {string} [canonicalOverride]
+ *   显式的 canonical 路径（不带 origin），省略时按 url.pathname 推导。
+ *   用途见下面 canonical 一段的注释 —— 内部重写的页面必须传它，
+ *   否则 canonical 会指向重写后的地址。
  * @returns {Response}
  */
-export async function injectMeta(response, url) {
+export async function injectMeta(response, url, canonicalOverride) {
   if (!shouldInject(response, url)) return response;
 
   let html;
@@ -58,9 +62,27 @@ export async function injectMeta(response, url) {
   }
 
   // 规范化地址：去掉 .html 后缀，与 _redirects 的收敛规则一致
-  let canonicalPath = url.pathname;
-  if (canonicalPath === '/index.html') canonicalPath = '/';
-  canonicalPath = canonicalPath.replace(/\.html?$/i, '');
+  //
+  // ⚠️ canonical 必须是**用户看到的那个地址**，不是内部重写后的地址。
+  //
+  // 反例（修之前的行为）：主站 /tutorial 重写到 /sandbox/tutorial.html
+  // 之后才调 injectMeta，且传的是重写后的 URL，于是生成
+  //   <link rel="canonical" href="https://…/sandbox/tutorial">
+  // 而 robots.txt 写着 `Disallow: /sandbox/` —— canonical 指向一个被禁止
+  // 抓取的地址。Google 的规则是"canonical 指向 disallow 的 URL 时忽略它"，
+  // 结果这个页面没有任何有效 canonical，与 /sandbox/tutorial 构成重复内容。
+  //
+  // 而 /tutorial 是 sitemap 里的入口、也是创作者教程的唯一主站地址，
+  // 这条对整个新手引导的收录都有影响。所以重写时显式传 canonicalOverride，
+  // 让它等于用户请求的原路径。
+  let canonicalPath;
+  if (canonicalOverride) {
+    canonicalPath = canonicalOverride;
+  } else {
+    canonicalPath = url.pathname;
+    if (canonicalPath === '/index.html') canonicalPath = '/';
+    canonicalPath = canonicalPath.replace(/\.html?$/i, '');
+  }
   const canonical = url.origin + canonicalPath;
 
   // 提取标题

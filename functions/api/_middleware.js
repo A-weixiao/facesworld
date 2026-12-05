@@ -3,7 +3,12 @@
 
 import { json, getUserFromRequest } from '../_lib/auth.js';
 import { emailPenaltyStage, isAllowedByStage } from '../_lib/email-penalty.js';
-import { maintenanceGate, withBypassCookie } from '../_lib/maintenance.js';
+import {
+  maintenanceGate,
+  withBypassCookie,
+  isReadOnlyBecauseSubsMaintenance,
+  readOnlyResponse,
+} from '../_lib/maintenance.js';
 
 // 禁言与封禁的边界
 //
@@ -88,6 +93,36 @@ function getAllowedOrigins(env) {
   return list;
 }
 
+// 子站清单。与 functions/_middleware.js 的 SUB_SITES 必须一致 ——
+// 这里是"只读一份常量"的最小重复，因为 _lib 里没有导出它。
+// 两者漂移的后果：子站上的 /api/* 会被当成主站而放行。
+const SUB_SITES = ['sandbox', 'download', 'admin', 'other'];
+
+/**
+ * 当前请求所属站点。与根中间件 detectSite 的判定规则一致。
+ *
+ * 'unknown'（认识 baseDomain 但前缀没登记）按主站处理 —— 它最终会 404，
+ * 此时跟着主站开关走最直观。
+ */
+function siteTypeOf(context) {
+  const env = context.env;
+  const host = new URL(context.request.url).hostname;
+  const baseDomain = (env && env.BASE_DOMAIN) || 'facesworld.gn0.cc';
+
+  if (host === baseDomain) return 'main';
+
+  if (host.endsWith('.' + baseDomain)) {
+    const prefix = host.replace('.' + baseDomain, '');
+    return SUB_SITES.indexOf(prefix) !== -1 ? 'sub' : 'unknown';
+  }
+
+  if (host.endsWith('.pages.dev') || host === 'localhost' || host.startsWith('127.0.0.1')) {
+    return 'main';
+  }
+
+  return 'unknown';
+}
+
 export async function onRequest(context) {
   const { request, env, next } = context;
 
@@ -98,7 +133,17 @@ export async function onRequest(context) {
   //
   // 走 JSON 而不是 HTML：调用方都按 JSON 解析错误信息，给一段 HTML 过去
   // 只会显示"JSON 解析失败"，用户看不懂在维护。
-  const gate = maintenanceGate(context, true);
+  //
+  // 按站点分档后这里要传 siteType。根中间件已经在最前面挡过一次；能走到
+  // 本文件的 /api/* 请求，说明根中间件认为该站点可以服务（主站已解除或
+  // 带了 bypass）。这里再判一次是为了保住"API 中间件自身也安全"这条：
+  // 将来若有人改动根中间件的顺序，这一层不会跟着漏。
+  //
+  // siteType 的算法必须与根中间件 detectSite 一致（主站 / 已登记子站 /
+  // 其它按主站）。这里只关心"是不是子站"，所以用同一份 SUB_SITES 判断。
+  const siteType = siteTypeOf(context);
+
+  const gate = maintenanceGate(context, true, siteType);
   // API 走的是 maintenanceJson()，同步返回；await 一下对两者都成立
   if (gate && gate.response) return await gate.response;
   if (gate && gate.bypassed) {
@@ -108,6 +153,23 @@ export async function onRequest(context) {
 
   if (request.method === 'GET' || request.method === 'HEAD' || request.method === 'OPTIONS') {
     return next();
+  }
+
+  // ==========================================================
+  // 主站只读态（子站维护中、主站已解除）
+  // ==========================================================
+  //
+  // 与根中间件里 0.5 那一段是同一条件，这里再判一次的理由同上面维护门：
+  // 让 API 中间件自身就是安全的，不依赖根中间件的顺序。
+  //
+  // 位置很关键：必须在 GET/HEAD 早退**之后** —— 只挡写操作，读接口
+  // （bootstrap、/api/page、/api/forum、搜索）要照常工作，否则主站页面
+  // 会退化成空壳，比维护还糟。
+  //
+  // 也必须在 Origin 校验之前：此刻整站写操作都关了，先报"只读"比先报
+  // "跨站请求被拒绝"更贴近真相。
+  if (isReadOnlyBecauseSubsMaintenance(env, siteType)) {
+    return readOnlyResponse(context, true);
   }
 
   // 写操作校验 Origin。无 Origin 头的请求（curl、服务端到服务端）放行，

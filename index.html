@@ -214,35 +214,69 @@
     }
     .featured-item .placeholder-empty.hidden { display: none; }
 
-    .notice-box {
+    /* 首页公告板
+     *
+     * 类名带 home- 前缀是有原因的：这些样式原先叫 .notice-box / .notice-item，
+     * 而 common.css 里 .region-content .notice-box 指的是**正文里的红色提示框**
+     * （border-left: 4px solid #f44336）。
+     *
+     * 两条规则同名不同义，靠优先级决胜负：
+     *   :is(.region-content, …) .notice-box = 0,2,0
+     *   .notice-box                        = 0,1,0
+     * 首页正文包在 .region-content 里之后，红色左边线就盖到了公告板上。
+     *
+     * 改成独立命名后两者互不影响 —— 一个是"页面内的警告条"，
+     * 一个是"首页的公告板"，本来就不该共用类名。
+     */
+    .home-notice-box {
       background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: 4px;
       padding: 16px 18px;
     }
-    .notice-box:hover { border-color: var(--border-hover); }
-    .notice-list {
+    .home-notice-box:hover { border-color: var(--border-hover); }
+    .home-notice-list {
       list-style: none;
       padding: 0;
       margin: 0;
     }
-    .notice-item {
+    .home-notice-item {
       padding: 4px 0;
       font-size: 0.95rem;
       color: var(--text-secondary);
       border-bottom: 1px dotted var(--border-dotted);
+      /* 时间右对齐到同一行：公告正文可能折行，但日期始终贴着右边缘，
+         多条公告扫下来日期成一列，比跟在正文后面好读。 */
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .notice-item:last-child { border-bottom: none; }
-    .notice-item strong { color: var(--text-primary); }
+    .home-notice-item:last-child { border-bottom: none; }
+    .home-notice-item strong { color: var(--text-primary); }
 
-    .notice-box img {
+    /* 公告正文：占满剩余宽度，长文本正常折行 */
+    .home-notice-text { flex: 1 1 auto; min-width: 0; }
+
+    /* 公告时间：小一号、更淡，且不折行 */
+    .home-notice-time {
+      flex: 0 0 auto;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 公告里贴的图：撑满宽度、底部留白 */
+    .home-notice-box img {
       display: block;
       width: 100%;
       height: auto;
       margin: 0 0 14px;
       border-radius: 3px;
     }
-    .notice-box img:last-child { margin-bottom: 0; }
+    .home-notice-box img:last-child { margin-bottom: 0; }
 
     .full-width-card-list {
       display: flex;
@@ -343,9 +377,16 @@
 
           <div class="home-section">
             <div class="section-head">公告</div>
-            <div class="notice-box">
-              <ul class="notice-list">
-                <li class="notice-item">本站正式成立！！！ — <strong>A_weixiao</strong></li>
+            <div class="home-notice-box">
+              <ul class="home-notice-list">
+                <li class="home-notice-item">
+                  <span class="home-notice-text">主站503已解除，但是其他站点还在维护中 — <strong>A_weixiao</strong></span>
+                  <time class="home-notice-time" datetime="2026-12-05">2026-12-05</time>
+                </li>
+                <li class="home-notice-item">
+                  <span class="home-notice-text">本站正式成立！！！ — <strong>A_weixiao</strong></span>
+                  <time class="home-notice-time" datetime="2026-09-22">2026-09-22</time>
+                </li>
               </ul>
             </div>
           </div>
