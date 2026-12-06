@@ -4,7 +4,7 @@
   "description": "Face's World Wiki",
   "type": "module",
   "scripts": {
-    "test": "npm run test:build && npm run test:unit && npm run test:authz && npm run test:links && npm run test:codes && npm run test:icons && npm run test:semantics && npm run test:hamburger && npm run test:settings && npm run test:style && npm run test:review && npm run test:maintenance && npm run test:audit && npm run test:skeleton",
+    "test": "npm run test:build && npm run test:unit && npm run test:authz && npm run test:links && npm run test:codes && npm run test:icons && npm run test:semantics && npm run test:hamburger && npm run test:settings && npm run test:style && npm run test:review && npm run test:maintenance && npm run test:audit && npm run test:docs && npm run test:skeleton",
     "test:all": "npm test",
     "test:build": "node tests/unit/check-function-imports.mjs && node tests/unit/bundle-functions.mjs",
     "test:skeleton": "node tests/unit/check-skeleton.mjs && node tests/unit/inline-syntax.mjs",
@@ -22,7 +22,8 @@
     "test:settings": "node tests/unit/check-settings-template.mjs",
     "test:style": "node tests/unit/check-style-plugin.mjs",
     "test:review": "node tests/unit/check-review-split.mjs",
-    "lint": "eslint js/ functions/ tests/"
+    "lint": "eslint js/ functions/ tests/",
+    "test:docs": "node --test tests/unit/sandbox-ui-doc.mjs"
   },
   "repository": {
     "type": "git",
