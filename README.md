@@ -65,7 +65,9 @@ facesworld/
 │   ├── backend-lib.md          后端 _lib 逐文件说明
 │   ├── backend-api.md          87 个 /api 端点逐域审查记录
 │   ├── backend-inline.md       Functions（api 之外）+ 页面内联脚本说明
-│   └── site-shell.md           入口层、静态配置、错误页、CSS 审查记录
+│   ├── site-shell.md           入口层、静态配置、错误页、CSS 审查记录
+│   ├── sandbox-ui.md           沙盒站现状：像素与文案级说明
+│   └── sandbox-functions.md    沙盒站功能说明（生命周期、契约、边界）
 │
 ├── json/                       数据库镜像（pages.json、drafts.json 等）
 ├── local--files/               站内图片与附件
