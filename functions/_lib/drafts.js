@@ -79,10 +79,24 @@ export async function upsertDraft(env, draft) {
     target_site: d.target || 'main',
   };
 
+  // 用 UPSERT 而不是 INSERT OR REPLACE。
+  //
+  // REPLACE 的语义是 DELETE + INSERT：没有出现在列清单里的列会被重置成默认值。
+  // 这里列清单只有 10 列，而 drafts 表可能有其它列（created_at / review_note /
+  // 未来新增的字段）。pages.js 正是因为同样的写法把 body_text 清空过 ——
+  // 那一轮的修复只改了 pages，drafts 原样留着。
+  //
+  // 虽然当前 SQL 只列出这 10 列、翻转后行为等价，但下次有人给 drafts 加列时，
+  // REPLACE 会静默地把新列清掉，而且这种问题很难在生产上定位。
   await env.DB.prepare(
-    'INSERT OR REPLACE INTO drafts ' +
+    'INSERT INTO drafts ' +
       '(path, id, title, tags, date, status, author, author_id, theme, target_site) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+      'ON CONFLICT(path) DO UPDATE SET ' +
+      'id = excluded.id, title = excluded.title, tags = excluded.tags, ' +
+      'date = excluded.date, status = excluded.status, author = excluded.author, ' +
+      'author_id = excluded.author_id, theme = excluded.theme, ' +
+      'target_site = excluded.target_site',
   )
     .bind(
       row.path,

@@ -75,7 +75,7 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
     '主站（根目录）',
     '只填文件名，不用写 /local--files/',
     '板式主标题',
-    '版式副标题',
+    '板式副标题',
     '我的草稿',
     '修改中',
     '待审',
@@ -87,7 +87,7 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   ]) {
     check('主页含「' + s.slice(0, 20) + '」', t.includes(s));
   }
-  check('「版式副标题」确为"版式"而非"板式"', t.includes('版式副标题') && !t.includes('板式副标题'));
+  check('「版式副标题」已统一成「板式副标题」', t.includes('板式副标题') && !t.includes('版式副标题'));
 }
 
 // ---- 6. 搜索页字样（卡片与空态由 sandbox.js 生成，两处都要搜）----
@@ -108,11 +108,11 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
     '+ 上传',
     '暂无图片',
     '没有匹配的图片',
-    '无法读取文件列表',
+    '无法读取图片列表',
   ]) {
     check('图片页含「' + s.slice(0, 18) + '」', t.includes(s));
   }
-  check('图片页 <h1> 是「图片」', /<h1>图片<\/h1>/.test(t));
+  check('图片页 <h1> 已统一成「站内图片」', /<h1>站内图片<\/h1>/.test(t));
   check('图片页瀑布流用绝对定位', t.includes('position: absolute') && t.includes('layoutMasonry'));
 }
 
@@ -133,10 +133,13 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   check('状态徽章 ready→可上线', t.includes("ready: '可上线'"));
 }
 
-// ---- 10. 统计接口失败永久加载 ----
+// ---- 10. 统计接口失败要有可见反馈（原先静默 return，永久加载）----
 {
   const t = read('sandbox/index.html');
-  check('失败时直接 return（不更新 UI）', /if \(!res\.ok \|\| !res\.data\) return;/.test(t));
+  check('失败时不再静默 return', !/if \(!res\.ok \|\| !res\.data\) return;/.test(t));
+  check('失败时有 renderStatsFailed', t.includes('renderStatsFailed'));
+  check('失败文案含"加载失败"', t.includes('加载失败'));
+  check('给了刷新重试入口', t.includes('刷新重试'));
 }
 
 // ---- 11. 维护态文案 ----

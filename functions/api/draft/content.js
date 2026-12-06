@@ -93,6 +93,18 @@ export async function onRequestPost(context) {
     const auth = await checkDraftAuth(env, draftPath, user);
     if (!auth.ok) return json({ error: auth.reason }, 403);
 
+    // 先确认文件真的存在，再动审核记录。
+    //
+    // 原先这里弄反了：先删 draft_reviews 的 pending 行，再 getFileMeta 验证
+    // 文件存在。文件已经被删/被移走时（站长手删、并发发布、cleanup 误删），
+    // 作者收到「草稿文件不存在」，但**审核记录已经没了** —— 审核员队列里
+    // 那条静默消失，作者重新上传后得再提交一次才能回到队列。
+    //
+    // 顺序改成"能写才撤审"，语义也更直白。
+    const token = await getInstallationToken(env);
+    const meta = await getFileMeta(token, draftPath);
+    if (!meta) return json({ error: '草稿文件不存在' }, 404);
+
     // 草稿处于审核中时自动撤回审核，允许作者继续修改。
     // 撤回后审核员点击"通过"时将找不到记录而返回 404，不会误发布。
     let withdrawn = false;
@@ -114,10 +126,6 @@ export async function onRequestPost(context) {
       console.warn('[draft-content] 撤回审核失败:', e.message);
     }
 
-    const token = await getInstallationToken(env);
-    const meta = await getFileMeta(token, draftPath);
-    if (!meta) return json({ error: '草稿文件不存在' }, 404);
-
     await putFile(
       token,
       draftPath,
@@ -137,6 +145,16 @@ export async function onRequestPost(context) {
       withdrawnReview: withdrawn,
     });
   } catch (e) {
+    // 乐观锁冲突要给 409，不能报 500。
+    //
+    // putFile 带 meta.sha 做条件更新，两个标签页同时编辑时后保存的一方会拿到
+    // ConflictError。原先这里统一 500 + safeErrorText，而 ConflictError 的
+    // message 是中文（「文件已被他人修改：drafts/x.html」），safeErrorText
+    // 对中文原样透传 —— 用户看到的是 500，无法分辨"我撞车了"还是"服务器坏了"，
+    // 前端也没有对应分支。page/content.js 早就把这条映射成 409，这里跟上。
+    if (e && e.name === 'ConflictError') {
+      return json({ error: '草稿已被他人修改，请刷新页面获取最新版本后再编辑。' }, 409);
+    }
     return json({ error: safeErrorText(e) }, 500);
   }
 }

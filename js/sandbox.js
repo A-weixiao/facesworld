@@ -38,11 +38,24 @@
   }
   window.addEventListener('authchange', initTargetSelect);
 
+  // 状态 → 文案。这是**唯一**一份映射，主页的「最近更新」也用它。
+  //
+  // 之前这里只有 pending / revision / ready，而实际数据里 status 是
+  // 'revision'，于是 `STATUS_LABEL[sk] || sk` 落到兜底分支，把英文原样的
+  // revision 显示了出来。现在把 draft 也映射上、并给一个统一兜底，
+  // 保证任何未知状态都不会把英文标识符漏到界面上。
   const STATUS_LABEL = {
-    pending: '待审',
     revision: '修改中',
+    draft: '修改中',
+    pending: '待审',
     ready: '可上线',
   };
+
+  /** 状态码 → 中文。未知状态一律显示「未知」，不显示原始标识符。 */
+  function statusLabel(s) {
+    return STATUS_LABEL[s] || '未知';
+  }
+  window.fwStatusLabel = statusLabel;
 
   function api(path, opts) {
     opts = opts || {};
@@ -225,12 +238,12 @@
 
     listEl.innerHTML = filtered
       .map(function (d) {
-        const sk = d.status || 'pending';
+        const sk = d.status || 'revision';
         const metaLines = [
           '<div class="sb-meta-line"><span class="sb-badge ' +
             esc(sk) +
             '">' +
-            esc(STATUS_LABEL[sk] || sk) +
+            esc(statusLabel(sk)) +
             '</span></div>',
         ];
         if (d.author) {

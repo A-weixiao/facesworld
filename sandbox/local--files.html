@@ -256,7 +256,7 @@
 
     <main class="page-container">
       <div class="region-content">
-        <h1>图片</h1>
+        <h1>站内图片</h1>
         <p>本网站的所有图片。点击查看大图，右上角可复制引用。</p>
 
         <div class="lf-bar">
@@ -268,7 +268,7 @@
           </div>
         </div>
 
-        <div class="lf-grid" id="lfGrid"></div>
+        <div class="lf-grid" id="lfGrid" data-no-lightbox></div>
         <div class="lf-load-more-wrap">
           <button type="button" class="lf-load-more" id="lfLoadMore" hidden>继续加载</button>
         </div>
@@ -441,7 +441,7 @@
             card.style.left = (minCol * (colWidth + GAP)) + 'px';
             card.style.top = colHeights[minCol] + 'px';
 
-            colHeights[minCol] += card.offsetHeight + GAP;
+            colHeights[minCol] += cardHeight(card, colWidth) + GAP;
           });
 
           let maxH = 0;
@@ -449,6 +449,25 @@
             if (colHeights[j] > maxH) maxH = colHeights[j];
           }
           gridEl.style.height = (maxH - GAP) + 'px';
+        }
+
+        // 卡片高度。图片还没加载完时 offsetHeight 是偏小的（预览区高度为 0），
+        // 直接用它累加会让容器高度定得偏小，图片撑开后就溢出正文区 ——
+        // 390px 窄屏只有 2 列，误差累积得更明显（实测溢出 95px）。
+        //
+        // 这里有图片原始尺寸就按宽高比算一个准确值，没有就退回 offsetHeight。
+        function cardHeight(card, colWidth) {
+          const img = card.querySelector('.lf-preview img');
+          const foot = card.querySelector('.lf-footer');
+          const footH = foot ? foot.offsetHeight : 0;
+
+          if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+            // 卡片有 1px 边框，内容宽度是 colWidth - 2
+            const inner = Math.max(1, colWidth - 2);
+            const imgH = Math.round((inner * img.naturalHeight) / img.naturalWidth);
+            return imgH + footH + 2;
+          }
+          return card.offsetHeight;
         }
 
         let resizeTimer = null;
@@ -775,7 +794,7 @@
           })
           .catch(function (e) {
             statsEl.textContent = '⚠️ ' + e.message;
-            gridEl.innerHTML = '<div class="lf-empty">无法读取文件列表</div>';
+            gridEl.innerHTML = '<div class="lf-empty">无法读取图片列表</div>';
           });
       }
 

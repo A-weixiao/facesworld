@@ -742,6 +742,18 @@ function makeDraftCreateDB({ failInsertAt }) {
   const base = makeDB([
     sessionHandler(userRow()),
     { prefix: 'SELECT path FROM drafts', first: () => null },
+    // 注意前缀要与 _lib/drafts.js 的实际写法一致。
+    // 那边已从 INSERT OR REPLACE 改成 INSERT ... ON CONFLICT DO UPDATE
+    // （REPLACE 会重置未列出的列），所以这里匹配 INSERT INTO drafts。
+    {
+      prefix: 'INSERT INTO drafts',
+      run: () => {
+        inserts++;
+        if (failInsertAt && inserts === failInsertAt) throw new Error('D1 写入失败');
+        return { changes: 1 };
+      },
+    },
+    // 兼容旧写法，避免其它用例用 REPLACE 时漏接
     {
       prefix: 'INSERT OR REPLACE INTO drafts',
       run: () => {
@@ -811,4 +823,125 @@ test('板式创建：全部成功时三个文件都落盘', async () => {
   assert.ok(files.has('drafts/my-theme.css'), '缺 CSS');
   assert.ok(files.has('drafts/my-theme.css.html'), '缺预览页');
   assert.ok(files.has('drafts/theme_my-theme.html'), '缺展示页');
+});
+
+// ============================================================
+// 页面创建：D1 失败必须回滚已写的文件
+// ============================================================
+//
+// 板式分支一直有这套回滚，页面分支漏着。后果是"文件已进 GitHub、D1 没记录"：
+// 草稿列表看不到它，用户重试被 409 同名拦住，非站长连打开都被拒 ——
+// 完全无法自愈，只能找站长手删。
+
+async function runPageCreate({ failInsertAt }) {
+  const privateKey = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+  }).privateKey;
+  const files = makeGithubFsStub({});
+  const db = makeDraftCreateDB({ failInsertAt });
+  const resp = await createDraft({
+    request: postRequest(
+      'https://x/api/draft',
+      { type: 'page', fileName: 'my-page.html', title: '页面', tags: [] },
+      'sid=tok',
+    ),
+    env: { DB: db, GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey },
+    waitUntil: () => {},
+  });
+  return { status: resp.status, body: await resp.json(), files, db };
+}
+
+test('页面创建：D1 写入失败时回滚已写的草稿文件', async () => {
+  const { status, files } = await runPageCreate({ failInsertAt: 1 });
+  assert.equal(status, 500);
+  assert.equal(files.size, 0, '残留文件: ' + [...files].join(','));
+});
+
+test('页面创建：成功时文件落盘', async () => {
+  const { body, files } = await runPageCreate({});
+  assert.equal(body.success, true, JSON.stringify(body));
+  assert.ok(files.has('drafts/my-page.html'), '缺草稿文件');
+});
+
+test('页面创建：.htm 会被归一成 .html（否则之后所有端点都不认）', async () => {
+  const privateKey = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+  }).privateKey;
+  const files = makeGithubFsStub({});
+  const db = makeDraftCreateDB({});
+  const resp = await createDraft({
+    request: postRequest(
+      'https://x/api/draft',
+      { type: 'page', fileName: 'legacy.htm', title: '旧后缀', tags: [] },
+      'sid=tok',
+    ),
+    env: { DB: db, GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey },
+    waitUntil: () => {},
+  });
+
+  const body = await resp.json();
+  assert.equal(resp.status, 200, JSON.stringify(body));
+  assert.ok(files.has('drafts/legacy.html'), '应归一为 drafts/legacy.html，实际: ' + [...files].join(','));
+  assert.equal(files.has('drafts/legacy.htm'), false, '不该保留 .htm');
+});
+
+test('板式元数据里的注释结束符被中和，无法注入 CSS', async () => {
+  const privateKey = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+  }).privateKey;
+
+  // 让 putFile 记录内容
+  const written = {};
+  globalThis.fetch = async (url, opts) => {
+    const u = String(url);
+    const method = (opts && opts.method) || 'GET';
+    if (u.includes('/access_tokens'))
+      return { ok: true, status: 200, json: async () => ({ token: 'ghs' }) };
+    if (u.endsWith('/app/installations'))
+      return { ok: true, status: 200, json: async () => [{ id: 1 }] };
+    const m = u.match(/\/contents\/(.+?)(\?|$)/);
+    const p = m ? decodeURIComponent(m[1]) : null;
+    if (method === 'PUT') {
+      written[p] = JSON.parse(opts.body).content
+        ? Buffer.from(JSON.parse(opts.body).content, 'base64').toString('utf8')
+        : '';
+      return { ok: true, status: 200, json: async () => ({ content: { sha: 's' } }) };
+    }
+    if (method === 'DELETE') return { ok: true, status: 200, json: async () => ({}) };
+    if (p && written[p]) return { ok: true, status: 200, json: async () => ({ sha: 's' }) };
+    return { ok: false, status: 404, json: async () => ({ message: 'Not Found' }), text: async () => '' };
+  };
+
+  const db = makeDraftCreateDB({});
+  const evil = '*/ html,body{display:none!important} /*';
+  const resp = await createDraft({
+    request: postRequest(
+      'https://x/api/draft',
+      {
+        type: 'theme',
+        fileName: 'evil.css',
+        themeImage: 'img.jpg',
+        themeCategory: '分类',
+        themeTitle: evil,
+      },
+      'sid=tok',
+    ),
+    env: { DB: db, GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey },
+    waitUntil: () => {},
+  });
+
+  assert.equal(resp.status, 200);
+  const css = written['drafts/evil.css'] || '';
+  assert.ok(css, '没有写出 CSS');
+
+  // 剥掉注释块后不能残留可执行规则
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.equal(/html\s*,\s*body/.test(stripped), false, '注入出了裸规则:\n' + stripped);
+  assert.equal(/\*\//.test(stripped), false, '剥掉注释后仍残留注释结束符');
 });

@@ -13,7 +13,10 @@ export async function onRequestGet(context) {
 
   const url = new URL(request.url);
   const sourceFilter = (url.searchParams.get('source') || '').trim();
-  const limit = Math.min(Number(url.searchParams.get('limit')) || 100, 500);
+  // 上下界都要夹。SQLite 里负数 LIMIT 表示「无限制」，只夹上界会让
+  // ?limit=-1 一次返回整张 error_logs 表（每行还带 message/stack/context）。
+  const limitRaw = Number(url.searchParams.get('limit'));
+  const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(Math.floor(limitRaw), 500) : 100;
 
   try {
     let sql = 'SELECT * FROM error_logs WHERE 1 = 1';

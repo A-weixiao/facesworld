@@ -85,10 +85,11 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   const delIdx = body.indexOf('DELETE FROM draft_reviews');
   const metaIdx = body.indexOf('getFileMeta');
   check('保存时会删 draft_reviews', delIdx !== -1);
+  // 修复后顺序是"先验证文件能写、再撤审"，所以 meta 应当**早于** del。
   check(
-    '删审核记录早于验证文件存在（缺陷 D-8）',
-    delIdx !== -1 && metaIdx !== -1 && delIdx < metaIdx,
-    'del@' + delIdx + ' meta@' + metaIdx,
+    '先验证文件存在、再撤审（D-8 已修）',
+    delIdx !== -1 && metaIdx !== -1 && metaIdx < delIdx,
+    'meta@' + metaIdx + ' del@' + delIdx,
   );
   check('文档记录了 D-8', doc.includes('D-8'));
 }

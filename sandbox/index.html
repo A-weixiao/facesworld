@@ -167,7 +167,15 @@
       flex-wrap: wrap;
     }
     .sb-form-row label {
-      flex: 0 0 70px;
+      /* 「展示图片」「板式分类」「板式主标题」都是 4-5 个字，原先 70px 的
+         固定列宽会把它们折成两行（"展示图 / 片"），看起来像排版坏了。
+
+         这里给足 5 个字 + 字距的宽度并禁止换行。用固定宽度而不是 auto，
+         是为了让页面表单（文件名/标题/标签）与板式表单（展示图片/板式分类…）
+         的标签左边缘对齐在同一条竖线上 —— auto 会让两组宽度不同，切换类型时
+         输入框起点会跳。 */
+      flex: 0 0 96px;
+      white-space: nowrap;
       font-size: 0.85rem;
       color: var(--text-muted);
       letter-spacing: 1px;
@@ -396,7 +404,7 @@
                 </div>
               </div>
               <div class="sb-form-row">
-                <label for="sbThemeSubtitle">版式副标题</label>
+                <label for="sbThemeSubtitle">板式副标题</label>
                 <div class="sb-input-wrap">
                   <input type="text" id="sbThemeSubtitle" autocomplete="off">
                 </div>
@@ -442,7 +450,10 @@
     });
 
     function statusLabel(s) {
-      return { revision: '修改中', pending: '待审', ready: '可上线' }[s] || s;
+      // 与 js/sandbox.js 共用同一份映射（那边把 statusLabel 挂在 window 上）。
+      // 拿不到就退回本地表，保证任何情况下都不把英文标识符显示给用户。
+      if (typeof window.fwStatusLabel === 'function') return window.fwStatusLabel(s);
+      return { revision: '修改中', draft: '修改中', pending: '待审', ready: '可上线' }[s] || '未知';
     }
     function esc(s) { return fw.esc(s); }
 
@@ -501,14 +512,42 @@
       fetch('/api/meta/sandbox-stats', { credentials: 'same-origin' })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
         .then(function (res) {
-          if (!res.ok || !res.data) return;
+          if (!res.ok || !res.data) {
+            // 失败必须让用户看见。
+            //
+            // 原先这里直接 `return`，于是"我的"与"最近更新"永久停在
+            // 「正在加载…」—— 用户分不清是慢还是坏了，也没有重试入口。
+            // 这跟主站 docs/backend-inline.md 里记的"静默降级"是同一类问题。
+            renderStatsFailed();
+            return;
+          }
           if (res.data.my) renderStats(res.data.my);
           if (res.data.recent) {
             recentSection.hidden = false;
             renderRecent(res.data.recent);
           }
         })
-        .catch(function () {});
+        .catch(function () {
+          renderStatsFailed();
+        });
+    }
+
+    /** 统计接口失败时的可见反馈。 */
+    function renderStatsFailed() {
+      var statsEl = document.getElementById('sbHomeStats');
+      var recentSection = document.getElementById('sbHomeRecentSection');
+      if (statsEl) {
+        statsEl.innerHTML =
+          '<div class="sb-home-empty">⚠️ 统计数据加载失败，<a href="javascript:location.reload()">刷新重试</a></div>';
+      }
+      // 最近更新是另一条数据，失败了也别让它假装还在加载
+      if (recentSection) {
+        recentSection.hidden = false;
+        var box = document.getElementById('sbHomeRecent');
+        if (box) {
+          box.innerHTML = '<div class="sb-home-empty">⚠️ 加载失败，请刷新重试</div>';
+        }
+      }
     }
 
     const ready = fw.rolesReady || Promise.resolve();

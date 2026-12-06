@@ -3,7 +3,7 @@
 // 权限：GET 公开；POST 需登录（指定非 main 目标站时需站长）
 
 import { getUserFromRequest, json } from '../../_lib/auth.js';
-import { safeErrorText } from '../../_lib/util.js';
+import { safeErrorText, formatBeijingDate } from '../../_lib/util.js';
 import { getInstallationToken, getFileMeta, putFile, deleteFile } from '../../_lib/github.js';
 import { listDrafts, upsertDraft, deleteDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';
 import { getPage } from '../../_lib/pages.js';
@@ -51,13 +51,33 @@ function renderFaceInTitle(escapedTitle) {
 // ============================================================
 
 // 生成板式 CSS 的初始内容：元数据注释头 + 空主题块
+/**
+ * 把一段用户文本压成"放进 CSS 注释里也逃不出去"的形式。
+ *
+ * 为什么必须做：下面 buildThemeCss 把 themeTitle 等字段直接拼进注释块。
+ * 只要其中一个值含注释结束符（星号加斜杠），注释就提前闭合，
+ * 后面的内容变成**真正的 CSS 规则**，随板式发布进入 /css/<id>.css 并在
+ * 全站生效 —— 绕过 /api/meta/theme-content 的全部安全检测
+ * （@import、外部 url()、display:none + 核心类名、AI 扫描）。
+ *
+ * 所以这里：
+ *   1. 把注释结束符打散，使其无法闭合注释
+ *   2. 换行压成空格，避免值把注释结构撑歪
+ */
+function cssCommentSafe(v) {
+  return String(v == null ? '' : v)
+    .replace(/\*\//g, '*\\/')
+    .replace(/[\r\n]+/g, ' ')
+    .trim();
+}
+
 function buildThemeCss(themeId, meta) {
   return `/*
- * @theme-image: ${meta.themeImage}
- * @theme-category: ${meta.themeCategory}
- * @theme-desc: ${meta.themeDesc || ''}
- * @theme-title: ${meta.themeTitle}
- * @theme-subtitle: ${meta.themeSubtitle || ''}
+ * @theme-image: ${cssCommentSafe(meta.themeImage)}
+ * @theme-category: ${cssCommentSafe(meta.themeCategory)}
+ * @theme-desc: ${cssCommentSafe(meta.themeDesc)}
+ * @theme-title: ${cssCommentSafe(meta.themeTitle)}
+ * @theme-subtitle: ${cssCommentSafe(meta.themeSubtitle)}
  */
 
 [data-theme="${themeId}"] {
@@ -317,21 +337,16 @@ ${themeLink}  <!-- STYLE_START -->
 // 工具
 // ============================================================
 
+// 草稿日期统一用北京时间。
+//
+// 原先用 d.getFullYear()/getHours() 这类"本地时间"方法，而 Workers 运行时
+// 的时区是 UTC —— 于是 drafts.date 比 pages.date 整整早 8 小时（后者走
+// _lib/util.js 的 formatBeijingDate）。同一次发布，草稿列表与主站列表的
+// 日期对不上，排序基准也不一致。
+//
+// 这里直接复用 _lib 里那份实现（固定 +8，不依赖运行时时区）。
 function formatDate(d) {
-  const pad = function (n) {
-    return String(n).padStart(2, '0');
-  };
-  return (
-    d.getFullYear() +
-    '-' +
-    pad(d.getMonth() + 1) +
-    '-' +
-    pad(d.getDate()) +
-    ' ' +
-    pad(d.getHours()) +
-    ':' +
-    pad(d.getMinutes())
-  );
+  return formatBeijingDate(d instanceof Date ? d.getTime() : d);
 }
 
 function corsHeaders(env) {
@@ -422,11 +437,32 @@ export async function onRequest(context) {
         if (await getFileMeta(token, htmlPath)) {
           return json({ error: '同名预览页已存在' }, 409, cors);
         }
+        // 展示页也要查。
+        //
+        // 之前漏了这一条：前两个文件都不存在、但 drafts/theme_<id>.html 已存在
+        // （上次创建在第三步之前失败且回滚不彻底，或站长手放）时，会一路走到
+        // 第三次 putFile 才因缺 sha 报 422，被识别成 ConflictError → 返回
+        // 500「创建板式失败，已回滚」。语义上应当是 409「换个 id」。
+        if (await getFileMeta(token, showcasePath)) {
+          return json({ error: '同名板式展示页已存在' }, 409, cors);
+        }
         const existingDraft = await env.DB.prepare('SELECT path FROM drafts WHERE path = ?')
           .bind(htmlPath)
           .first();
         if (existingDraft) {
           return json({ error: '同名板式已在索引中' }, 409, cors);
+        }
+        // 已发布的板式也要查。
+        //
+        // 板式发布后落在 css/<id>.css 与根目录 theme_<id>.html，不在 drafts 下，
+        // 所以上面三条都查不到。不查的话，任意登录用户都能用同名的 id 建一份
+        // 新板式，审核通过后 publishTheme 会**直接覆盖**线上那份 —— 普通页面有
+        // 「目标目录已存在同名文件且内容不同」的保护，板式没有。
+        if (await getFileMeta(token, 'css/' + fileName)) {
+          return json({ error: '已有同名正式板式，请换一个名称' }, 409, cors);
+        }
+        if (await getFileMeta(token, 'theme_' + themeId + '.html')) {
+          return json({ error: '已有同名正式板式展示页，请换一个名称' }, 409, cors);
         }
 
         const meta = { themeImage, themeCategory, themeDesc, themeTitle, themeSubtitle };
@@ -580,9 +616,18 @@ export async function onRequest(context) {
       // 评级卡组件等），Markdown 无法表达。且所有校验都不认 .md：
       // DRAFT_PATH_RE 只匹配 .html，建出 .md 草稿后后续编辑/发布会被拒绝。
       // 这里统一补 .html，与校验规则对齐。
+      //
+      // ⚠️ `.html?` 会同时匹配 `.htm` 与 `.html`。原先用 `.html?` 判断，
+      // 于是 `x.htm` 被原样放行，而后续所有校验（DRAFT_PATH_RE、content.js、
+      // rename.js、page/delete.js、page/publish.js）只认 `.html` ——
+      // 建出来之后保存 400、改标题 400、提交审核 400、删除落到正式页面分支
+      // （普通作者拿 403），**删不掉也改不了**。所以这里把 .htm 也归一成 .html。
       let finalName;
-      if (/\.html?$/i.test(fileName)) {
-        finalName = fileName;
+      if (/\.html$/i.test(fileName)) {
+        finalName = fileName.replace(/\.html$/i, '.html');
+      } else if (/\.html?$/i.test(fileName)) {
+        // .htm / .HTML → .html，与后续校验对齐
+        finalName = fileName.replace(/\.htm$/i, '.html');
       } else if (/\.md$/i.test(fileName)) {
         // 旧客户端可能仍传 .md，静默转换成 .html，避免建出无法编辑的草稿
         finalName = fileName.replace(/\.md$/i, '.html');
@@ -651,7 +696,35 @@ export async function onRequest(context) {
         target: targetSite,
       };
 
-      await upsertDraft(env, entry);
+      // D1 写入失败要把刚写的文件删掉。
+      //
+      // 原先这里是裸 `await upsertDraft(...)`：文件已进 GitHub、D1 没记录，
+      // 于是草稿列表看不到它；用户重试被上面第 663 行的 409 拦下；
+      // 而非站长连打开都被拒（content.js 只允许站长读未索引草稿）——
+      // **用户完全无法自愈，只能找站长手删 GitHub 文件**。
+      //
+      // 板式分支早就做了这套回滚，页面分支一直漏着。
+      try {
+        await upsertDraft(env, entry);
+      } catch (e) {
+        try {
+          const meta = await getFileMeta(token, draftPath);
+          if (meta) {
+            await deleteFile(
+              token,
+              draftPath,
+              'Rollback draft: ' + finalName + ' (D1 write failed)',
+              meta.sha,
+            );
+          }
+        } catch (e2) {
+          // 回滚失败只能留日志：文件留在仓库里但至少 D1 干净，
+          // 下次同名创建会被 409 挡住，站长可按日志手删。
+          console.error('[drafts] 回滚草稿文件失败:', draftPath, e2 && e2.message);
+        }
+        throw e;
+      }
+
       scheduleDraftsMirror(token, env, context);
 
       return json({ success: true, entry: entry }, 200, cors);

@@ -590,15 +590,36 @@
   modal.style.display = 'none';
   document.body.appendChild(modal);
 
+  function close() {
+    modal.style.display = 'none';
+  }
+
   document.addEventListener('click', function (e) {
-    if (e.target.tagName === 'IMG' && e.target.closest('.region-content')) {
+    // data-no-lightbox：图片自己已经有查看器（例如沙盒站站内图片页的
+    // .lf-lightbox）。没有这个豁免时，同一张图会被两套监听同时捕获，
+    // 结果两盏灯箱一起打开、互相遮挡，关掉一盏还剩一盏。
+    if (
+      e.target.tagName === 'IMG' &&
+      e.target.closest('.region-content') &&
+      !e.target.closest('[data-no-lightbox]')
+    ) {
       modal.querySelector('img').src = e.target.src;
       modal.style.display = 'flex';
     } else if (
       e.target === modal ||
       (e.target.tagName === 'IMG' && e.target.closest('.fw-lightbox'))
     ) {
-      modal.style.display = 'none';
+      close();
+    }
+  });
+
+  // Esc 关闭。
+  //
+  // 之前只有 click 监听，键盘用户打开灯箱后无法关闭（WCAG 2.1.2
+  // No Keyboard Trap）。灯箱是全站的，所以这条对主站同样生效。
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && modal.style.display === 'flex') {
+      close();
     }
   });
 })();

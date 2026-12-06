@@ -339,13 +339,16 @@ async function performMove(token, env, context, pagePath, target, user) {
 
       return json(
         {
+          // e.message 来自 github.js 的 upstreamError / ConflictError，
+          // 可能带 GitHub 响应体片段（仓库名、路径、权限提示）。
+          // 原始文本进日志，对外只给安全版本 —— 与同文件其它分支一致。
           error:
             '级联重命名失败（' +
             mv.from +
             ' → ' +
             mv.to +
             '）：' +
-            e.message +
+            safeErrorText(e) +
             '\n\n' +
             rollbackMsg,
           rolledBack: completed.length - rollbackFailed,
