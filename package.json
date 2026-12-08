@@ -23,7 +23,8 @@
     "test:style": "node tests/unit/check-style-plugin.mjs",
     "test:review": "node tests/unit/check-review-split.mjs",
     "lint": "eslint js/ functions/ tests/",
-    "test:docs": "node --test tests/unit/sandbox-ui-doc.mjs tests/unit/sandbox-functions-doc.mjs"
+    "test:docs": "node --test tests/unit/sandbox-ui-doc.mjs tests/unit/sandbox-functions-doc.mjs",
+    "test:auth": "node --test tests/unit/register-atomic.mjs tests/unit/bootstrap-email.mjs"
   },
   "repository": {
     "type": "git",

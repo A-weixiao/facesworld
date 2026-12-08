@@ -115,7 +115,25 @@ async function handle(context) {
   }
 
   // 5. 生成 6 位验证码
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  //
+  // 用 crypto.getRandomValues 而不是 Math.random。
+  //
+  // Math.random 是 xorshift128+，状态可从少量输出反推 —— 攻击者拿到自己
+  // 收到的几个验证码，就能推算同一 Worker 实例后续生成的码，从而猜中
+  // 别人的注册/登录码。验证码是唯一的账号凭证（登录码可绕过密码），
+  // 这里必须是密码学随机源。
+  //
+  // 拒绝采样去掉取模偏差：0xFFFFFFFF 不是 900000 的整数倍，直接 % 会让
+  // 前 194967 个值概率略高。取值范围 0..899999 里最大整数倍是 899100，
+  // 超过它的样本重抽。
+  const CODE_SPAN = 900000;
+  const LIMIT = Math.floor(0x100000000 / CODE_SPAN) * CODE_SPAN;
+  let code;
+  do {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    if (buf[0] < LIMIT) code = String(100000 + (buf[0] % CODE_SPAN));
+  } while (!code);
 
   // 6. 存入 KV：5 分钟过期。键里带 purpose，三种用途的验证码互不通用。
   //

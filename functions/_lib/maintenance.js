@@ -59,16 +59,16 @@
 /**
  * 分站维护开关。
  *
- * 当前状态（2026-12-05）：主站已解除，四个子站仍在整改。
+ * 当前状态（2026-12-08）：**全部解除**。主站与四个子站均已开放，
+ * 主站读写也恢复（只读态由 subs 决定，subs 关掉就自动失效）。
  *
- * ⚠️ 改这里之后**必须**把 `_lib/maintenance.js` 里 canWriteDuringSubsMaintenance
- * 的注释一起读一遍 —— 子站维护期间主站是「只读」的，这条约束不在开关上，
- * 在 gate 逻辑里。
+ * 改回维护时注意：`main: true` 只影响主站页面；`subs: true` 除挡住子站外，
+ * 还会让主站进入**只读**（见 isReadOnlyBecauseSubsMaintenance）。
  */
 const MAINTENANCE_SITES = {
   all: false,
   main: false,
-  subs: true,
+  subs: false,
 };
 
 /**

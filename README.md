@@ -241,11 +241,13 @@ wrangler 打包 functions/（112 个入口）
 const MAINTENANCE_SITES = {
   all: false,    // 全站（主站 + 四个子站）都挡。终极大闸。
   main: false,   // 只挡主站
-  subs: true,    // 挡子站（sandbox / download / admin / other）
+  subs: false,   // 挡子站（sandbox / download / admin / other）
 };
 ```
 
-**当前状态（2026-12-05）**：`subs: true` —— 主站已解除，四个子站仍在整改。
+**当前状态（2026-12-08）**：`all: false / main: false / subs: false` —— **全部开放**。
+主站与四个子站均可访问，主站的写操作也恢复（只读态由 `subs` 驱动，
+`subs` 关掉就自动失效）。
 
 环境变量可以覆盖，按档位指定：
 

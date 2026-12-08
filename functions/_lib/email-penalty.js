@@ -80,6 +80,33 @@ const CONTENT_KEYS = {
 };
 
 /**
+ * 把 users.created_at 解析成毫秒时间戳。
+ *
+ * 历史数据里两种格式并存：
+ *   · 数字（毫秒）—— 当前 register.js 与 user_emails/sessions 的写法
+ *   · ISO 字符串   —— 早期 register.js 存的 new Date().toISOString()
+ *
+ * 解析不出来返回 0，调用方据此判定"不知道注册时间"而跳过惩罚。
+ */
+export function parseCreatedAt(v) {
+  if (v == null || v === '') return 0;
+
+  if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? v : 0;
+
+  const s = String(v).trim();
+  if (!s) return 0;
+
+  // 纯数字字符串按毫秒处理（D1 有时会把 INTEGER 读成字符串）
+  if (/^\d+$/.test(s)) {
+    const n = Number(s);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  const t = Date.parse(s);
+  return Number.isFinite(t) && t > 0 ? t : 0;
+}
+
+/**
  * 计算当前用户因未绑定邮箱受到的惩罚级别。
  * @returns {{stage: number, blocked: boolean, message: string|null}}
  *   stage 0 = 无限制，1 = 禁发言，2 = 禁内容操作，3 = 等同封禁
@@ -92,7 +119,14 @@ export function emailPenaltyStage(user, now) {
   if (user.is_owner) return { stage: 0, blocked: false, message: null };
   if (user.banned || user.muted) return { stage: 0, blocked: false, message: null };
 
-  const created = Number(user.created_at) || 0;
+  // created_at 可能是毫秒数，也可能是 ISO 字符串。
+  //
+  // 历史数据两种都有：早期 register.js 存的是 new Date().toISOString()，
+  // 现已改成 Date.now()。如果这里只认 Number()，ISO 那批会得到 NaN → 0 →
+  // 直接判 stage 0，梯度惩罚对它们永远不生效。
+  //
+  // 两种都兼容：数字直接用，字符串走 Date.parse。
+  const created = parseCreatedAt(user.created_at);
   if (!created) return { stage: 0, blocked: false, message: null };
 
   const age = ts - created;

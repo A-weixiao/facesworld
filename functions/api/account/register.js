@@ -18,6 +18,7 @@ import {
 } from '../../_lib/auth.js';
 import { checkRateLimit, getClientIP } from '../../_lib/ratelimit.js';
 import { sendMessage } from '../../_lib/messages.js';
+import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -109,39 +110,58 @@ export async function onRequest(context) {
 
   const salt = randomHex(16);
   const hash = await hashPassword(password, salt);
-  const now = new Date().toISOString();
+  // created_at 必须存毫秒数，不能存 ISO 字符串。
+  //
+  // 读取侧（_lib/auth.js:217 与 _lib/email-penalty.js:95）统一写的是
+  //   Number(row.created_at) || 0
+  // 而 Number('2026-12-08T11:11:42.000Z') 是 NaN，`|| 0` 归零，于是
+  // emailPenaltyStage() 第一行 `if (!created) return { stage: 0 }` 直接返回 ——
+  // **未绑邮箱的梯度惩罚对所有新注册账号永远不生效**。
+  //
+  // 同表其它时间字段（user_emails.created_at、sessions.created_at）本来就是
+  // 毫秒数，这里跟它们对齐。
+  const now = Date.now();
 
   let userId;
+  // 两条 INSERT 必须在同一个 batch 里（D1 的 batch 是事务性的）。
+  //
+  // 原先 users 与 user_emails 是两次独立写入：第一条成功、第二条因
+  // UNIQUE(email) 失败时直接 return 409，**users 那行原样留下** ——
+  // 密码哈希是完整的，于是产生一个「没有邮箱、但能正常登录」的账号
+  // （login.js 不校验邮箱绑定）。叠加验证码在删除前被并发复用，一枚码
+  // 能产出多个这样的马甲账号。
+  //
+  // 第二条用 last_insert_rowid() 取刚插入的 users.id：不能用
+  // `WHERE username = ?`，因为 username 没有唯一约束（唯一性靠业务校验
+  // 与可选的 lower 索引），并发窗口里可能取到别人的行。
   try {
-    const result = await env.DB.prepare(
-      'INSERT INTO users (username, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?)',
-    )
-      .bind(username, hash, salt, now)
-      .run();
-    userId = result.meta.last_row_id;
+    const results = await env.DB.batch([
+      env.DB.prepare(
+        'INSERT INTO users (username, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?)',
+      ).bind(username, hash, salt, now),
+      env.DB.prepare(
+        'INSERT INTO user_emails (user_id, email, is_primary, created_at) ' +
+          'VALUES (last_insert_rowid(), ?, 1, ?)',
+      ).bind(email, now),
+    ]);
+
+    const first = results && results[0];
+    userId = first && first.meta ? first.meta.last_row_id : null;
+    if (!userId) throw new Error('注册失败：未能取得用户 ID');
   } catch (e) {
     // 并发注册同名用户会命中 UNIQUE 约束。前置 SELECT 已做检查，
     // 但两次请求之间存在时间差（TOCTOU）。识别 UNIQUE 冲突后返回 409。
+    //
+    // 错误文本要过 safeErrorText：这是公开端点，不能让
+    // `D1_ERROR: no such table: user_emails` 这类 schema 明文回给匿名请求者。
     const msg = String((e && e.message) || e);
-    if (/UNIQUE constraint failed/i.test(msg)) {
+    if (/UNIQUE constraint failed.*users/i.test(msg)) {
       return json({ error: '用户名已被占用' }, 409);
     }
-    return json({ error: '注册失败：' + msg }, 500);
-  }
-
-  // 邮箱写入 user_emails（支持多邮箱；注册时的这个是第一个，标为主邮箱）
-  try {
-    await env.DB.prepare(
-      'INSERT INTO user_emails (user_id, email, is_primary, created_at) VALUES (?, ?, 1, ?)',
-    )
-      .bind(userId, email, Date.now())
-      .run();
-  } catch (e) {
-    const msg = String((e && e.message) || e);
     if (/UNIQUE constraint/i.test(msg)) {
       return json({ error: '该邮箱已被注册' }, 409);
     }
-    return json({ error: '邮箱写入失败：' + msg }, 500);
+    return json({ error: safeErrorText(e) }, 500);
   }
 
   await env.EMAIL_KV.delete(`code:register:${email}`);
