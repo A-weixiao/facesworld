@@ -856,9 +856,16 @@
             ? window.fw.displayName(liveName, c.authorId)
             : esc(liveName));
 
+      // 链接用 UID：/users/<uid> 是规范地址。用用户名会多一跳 301，
+      // 且用户名可变 —— 原号主注销后若被他人注册同名账号，链接会指错人。
+      const authorHref =
+        c.authorId != null
+          ? '/users/' + encodeURIComponent(String(c.authorId))
+          : '/users/' + encodeURIComponent(liveName);
+
       const authorHtml = isDeleted
         ? '<span class="deleted-user">' + nameHtml + '</span>'
-        : '<a href="/users/' + encodeURIComponent(liveName) + '">' + nameHtml + '</a>';
+        : '<a href="' + authorHref + '">' + nameHtml + '</a>';
 
       const likedClass = c.likedByMe ? ' liked' : '';
       const likeCountText = String(c.likeCount || 0);

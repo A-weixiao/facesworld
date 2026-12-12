@@ -55,7 +55,7 @@ config.js  →  core.js  →  layout-sites.js  →  layout.js
 ### 预设全部有使用者
 
 九个 preset 都有页面在用。其中 `user` 与 `theme-preview` 的 HTML 由
-Functions 在运行时拼出来（`functions/users/[username].js` 与
+Functions 在运行时拼出来（`functions/users/[uid].js` 与
 `functions/api/draft.js`），仓库里没有对应的 `.html` 文件 —— 只扫静态页面
 会误判成"无人使用"。`check-skeleton.mjs` 现在两边都扫，并且反过来断言
 "每个已声明的 preset 至少有一个使用者"，防止留下死预设。

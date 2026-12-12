@@ -1,4 +1,17 @@
-// 用户主页：/users/{username}
+// 用户主页：/users/{uid}
+//
+// 文件名里的 [uid] 是**动态路由占位符**（Cloudflare Pages 语义），
+// 形如 /users/任意一段/ 的请求都会进到这里，值通过 context.params.uid 取。
+//
+// 取名 uid 而不是 username 是因为**规范地址就是 UID**：
+//   · 用户名可变，且原号主注销后可能被他人重新注册沿用，链接会指向错人
+//   · UID 永不变，所以下面 onRequestGet 会对用户名形态做 301 跳到 /users/<uid>
+//   · 前端拼链接也优先用 uid（见 js/account.js 的 userLink）
+//
+// 但占位符名字不影响路由匹配 —— [uid] 与 [username] 匹配的 URL 集合完全相同。
+// 下面仍保留"纯数字按 ID、其余按用户名"的分支，是为了让老链接
+// /users/A_weixiao 能 301 到规范地址，而不是 404。
+//
 // 左侧三栏：个人简介 / 创建的页面 / 设置（仅自己可见）
 // 站长看别人页面时多一个"管理"栏
 
@@ -623,7 +636,9 @@ function renderServerError(message) {
 
 export async function onRequestGet(context) {
   const { params, env, request } = context;
-  const rawParam = (params.username || '').trim();
+  // 占位符已更名为 [uid]，参数名必须同步改 —— 取错会拿到 undefined，
+  // 每个用户主页都会变成 404。
+  const rawParam = (params.uid || '').trim();
 
   if (!rawParam) {
     return new Response(renderNotFound(''), {

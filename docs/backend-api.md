@@ -4,7 +4,7 @@
 >
 > 上一轮的三份文档（[frontend-js.md](./frontend-js.md)、
 > [backend-lib.md](./backend-lib.md)、[backend-inline.md](./backend-inline.md)）
-> 覆盖的是 `_lib/`、两个中间件、`sitemap.xml.js`、`users/[username].js`
+> 覆盖的是 `_lib/`、两个中间件、`sitemap.xml.js`、`users/[uid].js`
 > 与页面内联脚本 —— **`api/` 下的端点从未被逐文件审过**。
 > 本文补上这一块。
 >
@@ -182,7 +182,7 @@ api/draft/index.js:386               api/downloads/review.js:17
 ### [中] `trusted` 用户的 `bio_css` 零过滤直出 `<style>` —— 存储型 XSS
 
 - 写入：`api/account/update-profile.js:185`（`trusted` 判定）、`:236`（`if (!trusted) newCss = sanitizeBioCss(newCss)`）
-- 落点：`functions/users/[username].js:427`
+- 落点：`functions/users/[uid].js:441`
   ```js
   ${user.bio_css ? '<style>' + user.bio_css + '</style>' : ''}
   ```
@@ -223,7 +223,7 @@ api/draft/index.js:386               api/downloads/review.js:17
 文件头写「权限：公开」，无分页、无鉴权。`trusted` 是审核侧内部标记，注释
 说它是给「管理页的『设为信任』按钮」用的 —— 但全仓 `grep "profile/users-list"`
 在 `js/` 与 `functions/` 下只有该文件自己命中，管理页实际走的是
-`users/[username].js` 的服务端渲染。
+`users/[uid].js` 的服务端渲染。
 
 后果：匿名可枚举全站账号并读出谁是管理员/旧站长/被信任者。`trusted` 直接
 指示「该账号简介可注入 HTML/CSS」，是攻击面选择信息。

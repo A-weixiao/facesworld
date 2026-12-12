@@ -241,7 +241,13 @@
         statsEl.textContent = '共 ' + users.length + ' 位用户';
 
         listEl.innerHTML = users.map(function (u) {
-          return '<a class="usr-card" href="/users/' + encodeURIComponent(u.username) + '">' +
+          // 链接用 UID：/users/<uid> 是规范地址，用用户名会多一跳 301，
+          // 而且用户名可变（原号主注销后可能被他人沿用，链接就指错人）。
+          const userHref =
+            u.id != null
+              ? '/users/' + encodeURIComponent(String(u.id))
+              : '/users/' + encodeURIComponent(u.username);
+          return '<a class="usr-card" href="' + userHref + '">' +
             avatarHtml(u) +
             '<div class="usr-info">' +
               '<div class="usr-name-row">' +

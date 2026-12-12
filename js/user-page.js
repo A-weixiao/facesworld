@@ -1,7 +1,7 @@
 // 用户页面交互
 // 依赖：fw.esc / fw.ui / fw.util / fw.getCurrentUser / fw.openAuth /
 //       fw.displayName / fw.displayNameById / fw.rolesReady
-// 数据源：window.fw.userPageData（由 [username].js 服务端渲染注入）
+// 数据源：window.fw.userPageData（由 functions/users/[uid].js 服务端渲染注入）
 //
 // 职责：
 //   Tab 切换（所有访客）

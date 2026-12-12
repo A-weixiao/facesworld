@@ -4,7 +4,7 @@
 >
 > 1. **页面内联脚本** —— 30 个 HTML 里的 34 段 `<script>`（约 2100 行）
 > 2. **`functions/` 下非 `api/` 的文件** —— 根中间件、API 中间件、
->    `sitemap.xml.js`、`users/[username].js`
+>    `sitemap.xml.js`、`users/[uid].js`
 >
 > `_lib/` 见 [backend-lib.md](./backend-lib.md)；`js/` 见
 > [frontend-js.md](./frontend-js.md)。
@@ -76,7 +76,11 @@
 2. **`/tutorial.html` 在根目录不存在**。它靠 `_middleware.js` 的重写
    才可达。把这种“靠重写兜底”的地址放进 sitemap 不够干净，但现在能通。
 
-## `users/[username].js` — 749 行
+## `users/[uid].js` — 763 行
+
+> 文件名里的 `[uid]` 是动态路由占位符，`[uid]` 与 `[username]` 匹配的 URL
+> 集合完全相同 —— 改名不影响路由，只是让占位符名与**规范地址**（`/users/<数字>`）
+> 一致。取参数处必须同步为 `context.params.uid`，取错会让所有用户主页 404。
 
 **职责**：服务端渲染用户主页。
 

@@ -15,7 +15,7 @@ function check(name, cond, detail) {
   console.log((cond ? 'PASS' : 'FAIL').padEnd(5), name, detail || '');
 }
 
-const tpl = fs.readFileSync(path.join(__dirname, '../../functions/users/[username].js'), 'utf8');
+const tpl = fs.readFileSync(path.join(__dirname, '../../functions/users/[uid].js'), 'utf8');
 const js = fs.readFileSync(path.join(__dirname, '../../js/user-page.js'), 'utf8');
 
 // ---- 1. 模板里有那个 select ----

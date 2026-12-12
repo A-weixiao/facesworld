@@ -39,7 +39,7 @@ facesworld/
 │   │   ├── search-index.js     pages_fts 全文索引
 │   │   └── …
 │   ├── api/                    88 个 API 端点
-│   ├── users/[username].js     用户主页（服务端渲染）
+│   ├── users/[uid].js          用户主页（服务端渲染）
 │   └── sitemap.xml.js          站点地图
 │
 ├── js/                         前端脚本（33 个，见 docs/frontend-js.md）
