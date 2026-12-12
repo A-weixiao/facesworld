@@ -166,10 +166,22 @@ export async function onRequest(context) {
   // （bootstrap、/api/page、/api/forum、搜索）要照常工作，否则主站页面
   // 会退化成空壳，比维护还糟。
   //
-  // 也必须在 Origin 校验之前：此刻整站写操作都关了，先报"只读"比先报
+  // 也必须在 Origin 校验之前：此刻其它写操作都关了，先报"只读"比先报
   // "跨站请求被拒绝"更贴近真相。
+  //
+  // ⚠️ 账号管理路径（ACCOUNT_PATHS）必须放行。
+  //
+  // 登录、注册、改密码、绑邮箱、注销这些操作不改动任何公开内容，
+  // 只是用户管理自己的账号。把它们一起挡掉会让整站变成"只能看不能进" ——
+  // 而且主站一旦开放但登录不通，用户连评论、评分、个人主页都进不去。
+  //
+  // 这条判定放在这里而不是复用下面 ACCOUNT_PATHS 的整段逻辑，是因为
+  // 下面的分支还带有"禁言/封禁放行"的语义，两者目的不同，混在一起
+  // 以后改一处会误伤另一处。
   if (isReadOnlyBecauseSubsMaintenance(env, siteType)) {
-    return readOnlyResponse(context, true);
+    if (!ACCOUNT_PATHS[new URL(request.url).pathname]) {
+      return readOnlyResponse(context, true);
+    }
   }
 
   // 写操作校验 Origin。无 Origin 头的请求（curl、服务端到服务端）放行，

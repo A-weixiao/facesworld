@@ -59,16 +59,22 @@
 /**
  * 分站维护开关。
  *
- * 当前状态（2026-12-08）：**全部解除**。主站与四个子站均已开放，
- * 主站读写也恢复（只读态由 subs 决定，subs 关掉就自动失效）。
+ * 当前状态（2026-12-12）：
+ *   主站     开放（可浏览）
+ *   登录/注册 可用（走 ACCOUNT_PATHS 白名单，不受主站只读影响）
+ *   四个子站  仍在维护，503
+ *   主站其它写操作（保存页面、评论、评分等）仍为只读
+ *
+ * 也就是说，这一档配出来的是「能在主站看、能登录注册、但还不能写内容」。
  *
  * 改回维护时注意：`main: true` 只影响主站页面；`subs: true` 除挡住子站外，
- * 还会让主站进入**只读**（见 isReadOnlyBecauseSubsMaintenance）。
+ * 还会让主站的写操作进入**只读**（见 isReadOnlyBecauseSubsMaintenance），
+ * 账号管理类路径由 api/_middleware.js 的 ACCOUNT_PATHS 单独放行。
  */
 const MAINTENANCE_SITES = {
   all: false,
   main: false,
-  subs: false,
+  subs: true,
 };
 
 /**

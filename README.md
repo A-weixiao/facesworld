@@ -241,13 +241,19 @@ wrangler 打包 functions/（112 个入口）
 const MAINTENANCE_SITES = {
   all: false,    // 全站（主站 + 四个子站）都挡。终极大闸。
   main: false,   // 只挡主站
-  subs: false,   // 挡子站（sandbox / download / admin / other）
+  subs: true,    // 挡子站（sandbox / download / admin / other）
 };
 ```
 
-**当前状态（2026-12-08）**：`all: false / main: false / subs: false` —— **全部开放**。
-主站与四个子站均可访问，主站的写操作也恢复（只读态由 `subs` 驱动，
-`subs` 关掉就自动失效）。
+**当前状态（2026-12-12）**：`all: false / main: false / subs: true`。
+
+- 主站可浏览，**登录与注册可用**
+- 四个子站仍 503
+- 主站其它写操作（保存页面、评论、评分、草稿）仍为只读
+
+账号管理类路径在只读态下单独放行：`api/_middleware.js` 的只读守卫会先看
+`ACCOUNT_PATHS`，命中则继续走后面的逻辑。所以「登录注册能进、内容不能改」
+这一组合是成立的。
 
 环境变量可以覆盖，按档位指定：
 
