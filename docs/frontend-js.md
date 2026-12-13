@@ -28,7 +28,7 @@ config.js  →  core.js  →  layout-sites.js  →  layout.js
 模块加载入口。页面上只写一行 `<script src="/js/boot.js" data-preset="xxx">`，
 它按预设把一串模块用 `document.write` 插进文档。
 
-### 九个预设
+### 八个预设
 
 | preset | 额外加载 | 使用页面 |
 |---|---|---|
@@ -40,7 +40,6 @@ config.js  →  core.js  →  layout-sites.js  →  layout.js
 | `sandbox-home` | sandbox-home.js + marked + purify | sandbox/index.html |
 | `sandbox` | sandbox.js | sandbox/search.html |
 | `user` | user-page.js | （当前无页面使用） |
-| `theme-preview` | theme-editor.js | （当前无页面使用） |
 
 ### 为什么用 `document.write`
 
@@ -54,10 +53,9 @@ config.js  →  core.js  →  layout-sites.js  →  layout.js
 
 ### 预设全部有使用者
 
-九个 preset 都有页面在用。其中 `user` 与 `theme-preview` 的 HTML 由
-Functions 在运行时拼出来（`functions/users/[uid].js` 与
-`functions/api/draft.js`），仓库里没有对应的 `.html` 文件 —— 只扫静态页面
-会误判成"无人使用"。`check-skeleton.mjs` 现在两边都扫，并且反过来断言
+八个 preset 都有页面在用。其中 `user` 的 HTML 由 Functions 在运行时拼出来
+（`functions/users/[uid].js`），仓库里没有对应的 `.html` 文件 —— 只扫静态
+页面会误判成"无人使用"。`check-skeleton.mjs` 现在两边都扫，并且反过来断言
 "每个已声明的 preset 至少有一个使用者"，防止留下死预设。
 
 ---
@@ -1053,36 +1051,27 @@ CSS 先于 JS，包之间按清单顺序。同一文件只插一次。
 
 ---
 
-## theme-editor.js — 173 行
+## 板式样式编辑器（已并入 page-actions）
 
-### 作用
-
-板式预览页（`/drafts/xxx.css.html`）专用。作者看到编辑器，其他人看到只读源码。
-
-### 前端表现
-
-**作者**：
+原先有一份独立的 `js/theme-editor.js`，挂在板式预览页 `/drafts/xxx.css.html`
+上。那个预览页已取消，编辑器也删了 —— 板式改走 `js/page-actions/editor.js`
+的「编辑」面板，与普通草稿同一套入口：
 
 ```
-编辑板式 · moonlight.css       已加载    [重置] [保存]
-┌──────────────────────────────────────────┐
+编辑   已加载              [还原] [保存] ✕
+┌ 样式 ┐
 │ :root {                                   │
 │   --bg-body: #12141a;                     │
 │ }                                         │
 └──────────────────────────────────────────┘
 ```
 
-- Tab 插入 `tab_size` 个空格（取用户偏好）
-- Ctrl+S 保存
-- 「重置」有未保存改动时先确认
-- 保存成功弹「已保存。Cloudflare Pages 正在重新部署，约 1 分钟后刷新页面即可看到效果。」
-- 有未保存改动时关页会弹浏览器确认
+- 板式只出「样式」一个区段（普通草稿是「正文 / 样式」两个）
+- CodeMirror 用 `mode: 'css'`
+- 读写在 `/api/meta/theme-edit`，落的是 `drafts/<id>.css`
+- 保存后刷新即可见效果，不再等 Cloudflare Pages 重新部署
 
-**非作者**：只读 `<pre>`。
-
-### 已修
-
-只读模式的标题原先是 `'<h2>' + … + '</div>'`——开标签和闭标签对不上。浏览器会容错补齐，视觉上几乎看不出来，但 DOM 结构是错的，读屏软件与后续选择器都会受影响。现在统一用 `<h1>`，与作者视角的标题同层级。
+详见 [sandbox-creator-flow.md](./sandbox-creator-flow.md) 第五节。
 
 ---
 
@@ -1204,15 +1193,13 @@ Tab 缩进偏好
 | **`js/download-info.js`** | `updateBtnHtml` 在声明前使用（TDZ） | 详情页**从未渲染成功**，只显示「加载失败」 |
 | **`js/download-info.js`** | 同一接口请求两次 | 冗余请求 + 可能二次覆盖渲染 |
 | **`js/download-info.js`** | `html = \`...\`` 占位残留 | 把拼好的页面覆盖成字面量三个点 |
-| **`js/theme-editor.js`** | `<h2>` 用 `</div>` 闭合 | DOM 结构错误 |
 | **`js/list-page.js`** | `:scope >` 依赖 | Safari 14 以下抛错致整页无数据 |
-| **`js/boot.js`** | 文档误判 `user` / `theme-preview` 无人使用 | 它们由 Functions 动态生成，已加断言 |
+| **`js/boot.js`** | 文档误判 `user` 无人使用 | 它由 Functions 动态生成，已加断言 |
 
 # 附：已核实的非缺陷
 
 | 位置 | 现象 | 为什么不是问题 |
 |---|---|---|
-| `theme-editor.js:76` | `ta` 未判空 | 上一行刚用 `innerHTML` 建出来 |
 | `page-actions.js:389,446` | 按钮未判空 | 同一函数内动态生成后才绑定 |
 | `rename.js:90` | `titleInput` 未判空 | 三个分支都会建这个元素；`pathInput` 判空是因为草稿模式确实不建它 |
 | `user-page.js:1616,1715` | 未判空 | 只在弹窗打开时调用，元素由弹窗 HTML 提供 |

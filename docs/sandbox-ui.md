@@ -2007,12 +2007,11 @@ Cloudflare Pages 正在重新部署，约 1 分钟后访问主站即可看到。
     - 板式分类：用来分组，请不要放到默认里
     - 板式主标题：显示在板式总览和页头
     - 板式副标题：主标题下面的小字
-- 系统会自动生成三个文件： drafts/mytheme.css —— CSS 文件（你要改的） drafts/mytheme.css.html —— 预览页（作者可见编辑器，其他人可见源码） drafts/theme-mytheme.html —— 展示页（带示例内容，上线后展示给所有人）
+- 系统会自动生成两个文件： drafts/mytheme.css —— CSS 文件（你要改的） drafts/theme_mytheme.html —— 展示页（带示例内容，上线后展示给所有人）
     - drafts/mytheme.css —— CSS 文件（你要改的）
-    - drafts/mytheme.css.html —— 预览页（作者可见编辑器，其他人可见源码）
-    - drafts/theme-mytheme.html —— 展示页（带示例内容，上线后展示给所有人）
-- 打开预览页 /drafts/mytheme.css.html
-- 在编辑器里改 CSS，边改边看效果
+    - drafts/theme_mytheme.html —— 展示页（带示例内容，上线后展示给所有人）
+- 打开展示页 /drafts/theme_mytheme.html
+- 点右上角"编辑"，面板里只有"样式"一个区段，在这里改 CSS，边改边看效果
 - 满意后回到沙盒站，在草稿列表点"提交审核"
 - 管理员审核通过后，会自动上线： CSS 文件移到 css/mytheme.css 展示页移到 theme-mytheme.html 自动出现在"板式总览"页面
     - CSS 文件移到 css/mytheme.css

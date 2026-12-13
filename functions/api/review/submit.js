@@ -35,7 +35,9 @@ export async function onRequest(context) {
   const body = b.body;
 
   const draftPath = (body.path || '').trim();
-  if (!draftPath || !/^drafts\/(?:theme_)?[a-z0-9_\-]+(?:\.css)?\.html$/i.test(draftPath)) {
+  // 只认有 D1 记录的草稿：普通草稿与板式展示页。板式样式本体
+  // （drafts/xxx.css）不单独入库，提交审核走它对应的展示页。
+  if (!draftPath || !/^drafts\/(?:theme_)?[a-z0-9_\-]+\.html$/i.test(draftPath)) {
     return json({ error: '草稿路径不合法' }, 400);
   }
 

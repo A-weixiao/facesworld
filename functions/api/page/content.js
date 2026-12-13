@@ -28,7 +28,7 @@ const EDIT_RE = /(<!--\s*EDIT_START\s*-->)([\s\S]*?)(<!--\s*EDIT_END\s*-->)/;
 const SCRIPT_RE = /(<!--\s*SCRIPT_START\s*-->)([\s\S]*?)(<!--\s*SCRIPT_END\s*-->)/;
 
 // 可编辑路径。三类：
-//   板式草稿：drafts/xxx.css.html 或 drafts/theme_xxx.html
+//   板式样式：drafts/xxx.css（本体，作者可改）
 //   普通草稿：drafts/xxx.html（历史数据可能含大写与下划线）
 //   正式页面：根目录或任一子站前缀下的 .html
 //
@@ -44,7 +44,8 @@ const THEME_SHOWCASE_RE = /^drafts\/theme_[a-z0-9-]+\.html$/;
 
 function isValidPath(p) {
   if (p.indexOf('..') !== -1) return false;
-  if (/^drafts\/[a-z0-9-]+\.css\.html$/.test(p)) return true;
+  // 板式 CSS 不在这里写：它不是带标记的 HTML，整份内容由
+  // api/meta/theme-edit.js 校验后写入，不走区段拼接。
   if (THEME_SHOWCASE_RE.test(p)) return true;
   if (/^drafts\/[a-z0-9_\-]+\.html?$/.test(p)) return true;
   return isValidPagePath(p);

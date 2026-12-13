@@ -104,7 +104,7 @@ function renderFaceInTitle(escapedTitle) {
  * 为什么必须做：下面 buildThemeCss 把 themeTitle 等字段直接拼进注释块。
  * 只要其中一个值含注释结束符（星号加斜杠），注释就提前闭合，
  * 后面的内容变成**真正的 CSS 规则**，随板式发布进入 /css/<id>.css 并在
- * 全站生效 —— 绕过 /api/meta/theme-content 的全部安全检测
+ * 全站生效 —— 绕过 /api/meta/theme-edit 的全部安全检测
  * （@import、外部 url()、display:none + 核心类名、AI 扫描）。
  *
  * 所以这里：
@@ -133,56 +133,11 @@ function buildThemeCss(themeId, meta) {
 `;
 }
 
-// 生成板式预览页（drafts/xxx.css.html）
-//
-// 预览页供作者编辑 CSS 时实时查看效果。作者访问时渲染编辑器，
-// 非作者访问时仅显示 CSS 源码。
-function buildThemePreviewHtml(themeId, meta) {
-  const titleEsc = escHtml(meta.themeTitle);
-  const subtitleEsc = escHtml(meta.themeSubtitle || '');
-
-  return `<!DOCTYPE html>
-<html lang="zh-CN" data-theme="${themeId}"
-      data-header-title="${titleEsc}"
-      data-header-subtitle="${subtitleEsc}">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>${titleEsc} · Face's World维基</title>
-  <meta name="description" content="Face's World维基 - ${titleEsc}">
-  <script src="/js/theme-init.js"></script>
-  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/common.css">
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <link rel="manifest" href="/site.webmanifest">
-  <link rel="stylesheet" href="/drafts/${themeId}.css">
-</head>
-<body>
-  <aside class="left-sidebar" id="leftSidebar"></aside>
-  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏">
-  </button>
-  <div class="wiki-wrapper">
-    <header class="site-header"></header>
-    <main class="page-container">
-      <div class="region-content" id="themeContent">
-        <h1>${titleEsc}</h1>
-        <p>正在加载…</p>
-      </div>
-      <div id="fw-license-root"></div>
-    </main>
-    <footer class="site-footer"></footer>
-  </div>
-
-  <script src="/js/boot.js" data-preset="theme-preview"></script>
-</body>
-</html>`;
-}
-
 // 生成板式展示页（drafts/theme_xxx.html）
 //
-// 展示页正文为固定模板，作者不可修改。上线后该页面被复制到根目录，
-// 作为板式总览中的预览页。
+// 展示页正文为固定模板，作者不可修改；作者能改的是同一份板式的
+// drafts/xxx.css（见 api/meta/theme-edit.js）。上线后该页面被复制到
+// 根目录，作为板式总览中的预览页。
 function buildThemeShowcaseHtml(themeId, meta) {
   const titleEsc = escHtml(meta.themeTitle);
   const subtitleEsc = escHtml(meta.themeSubtitle || '');
@@ -469,9 +424,8 @@ export async function onRequest(context) {
 
       // 文件名的后缀由系统自动加，用户手写才算不合法。
       //
-      // 之前的规则很乱：允许 `x.css` 变成 `drafts/x.css.html`（板式预览页形状）、
-      // 允许 `x.htm` 原样落库但之后所有端点都不认、`.md` 被静默改名。
-      // 现在统一成一条：
+      // 之前的规则很乱：允许 `x.css` 被改写成别的形状、允许 `x.htm` 原样落库
+      // 但之后所有端点都不认、`.md` 被静默改名。现在统一成一条：
       //
       //   用户只写「名字」，不含任何点。
       //   页面 → 自动加 `.html`；板式 → 自动加 `.css`。
@@ -503,26 +457,22 @@ export async function onRequest(context) {
 
         const token = await getInstallationToken(env);
         const cssPath = DRAFTS_DIR + '/' + fileName;
-        const htmlPath = cssPath + '.html';
         const showcasePath = DRAFTS_DIR + '/theme_' + themeId + '.html';
 
         if (await getFileMeta(token, cssPath)) {
           return json({ error: '同名板式已存在' }, 409, cors);
         }
-        if (await getFileMeta(token, htmlPath)) {
-          return json({ error: '同名预览页已存在' }, 409, cors);
-        }
         // 展示页也要查。
         //
-        // 之前漏了这一条：前两个文件都不存在、但 drafts/theme_<id>.html 已存在
-        // （上次创建在第三步之前失败且回滚不彻底，或站长手放）时，会一路走到
-        // 第三次 putFile 才因缺 sha 报 422，被识别成 ConflictError → 返回
+        // 之前漏了这一条：CSS 不存在、但 drafts/theme_<id>.html 已存在
+        // （上次创建在第二步之前失败且回滚不彻底，或站长手放）时，会一路走到
+        // 第二次 putFile 才因缺 sha 报 422，被识别成 ConflictError → 返回
         // 500「创建板式失败，已回滚」。语义上应当是 409「换个 id」。
         if (await getFileMeta(token, showcasePath)) {
           return json({ error: '同名板式展示页已存在' }, 409, cors);
         }
         const existingDraft = await env.DB.prepare('SELECT path FROM drafts WHERE path = ?')
-          .bind(htmlPath)
+          .bind(showcasePath)
           .first();
         if (existingDraft) {
           return json({ error: '同名板式已在索引中' }, 409, cors);
@@ -542,11 +492,11 @@ export async function onRequest(context) {
 
         const meta = { themeImage, themeCategory, themeDesc, themeTitle, themeSubtitle };
 
-        // 三次文件写入 + 两次 D1 写入必须整体成功，否则回滚已写的文件。
+        // 两次文件写入 + 一次 D1 写入必须整体成功，否则回滚已写的文件。
         //
-        // 原先这里是一串裸 await，中间没有任何 try/catch。第 2 或第 3 次
+        // 原先这里是一串裸 await，中间没有任何 try/catch。第 2 次
         // putFile 失败时（GitHub 限流、409、网络错误）：
-        //   · 前面写成功的 CSS / 预览页已落库
+        //   · 前面写成功的 CSS 已落库
         //   · D1 里没有 drafts 记录
         // 用户重试会被上面的 getFileMeta(cssPath) 拦成 409「同名板式已存在」，
         // 但草稿列表里根本看不到它 —— 用户无法自愈，只能站长手删 GitHub 文件。
@@ -561,14 +511,6 @@ export async function onRequest(context) {
             'Add theme css: ' + fileName + ' (by ' + user.username + ')',
           );
           written.push(cssPath);
-
-          await putFile(
-            token,
-            htmlPath,
-            buildThemePreviewHtml(themeId, meta),
-            'Add theme preview: ' + fileName + '.html (by ' + user.username + ')',
-          );
-          written.push(htmlPath);
 
           await putFile(
             token,
@@ -595,18 +537,9 @@ export async function onRequest(context) {
 
         const now = formatDate(new Date());
 
-        // 预览页为临时物，不挂标签
-        const entry = {
-          id: 'draft-' + themeId,
-          path: htmlPath,
-          title: themeTitle,
-          tags: [],
-          date: now,
-          author: user.username,
-          authorId: user.id,
-        };
-
-        // 展示页为正式草稿，挂标签
+        // 展示页是这份板式唯一的 D1 记录：作者身份、标题、审核入口
+        // 全部挂在它上面。CSS 本体不入库，它只是展示页的一个附属文件，
+        // 由 api/meta/theme-edit.js 按展示页路径反查。
         const showcaseEntry = {
           id: 'draft-theme-showcase-' + themeId,
           path: showcasePath,
@@ -617,18 +550,17 @@ export async function onRequest(context) {
           authorId: user.id,
         };
 
-        // 两次 D1 写入也要与文件写入同生共死。
+        // D1 写入也要与文件写入同生共死。
         //
-        // 只回滚文件写入是不够的：若 upsertDraft 抛错，三个 GitHub 文件已经
+        // 只回滚文件写入是不够的：若 upsertDraft 抛错，两个 GitHub 文件已经
         // 存在、D1 里没有相应记录，用户重试依然会被"同名板式已存在"挡住，
-        // 与上面描述的死局完全一样。所以第二次 upsertDraft 失败时，不但要
-        // 删文件，还要把第一条已写入的 drafts 记录撤掉。
+        // 与上面描述的死局完全一样。所以这里失败时不但要删文件，还要把
+        // 那条写了一半的 drafts 记录撤掉。
         try {
-          await upsertDraft(env, entry);
           await upsertDraft(env, showcaseEntry);
         } catch (e) {
           // 先撤 D1（幂等：deleteDraft 删不存在的行不报错）
-          for (const p of [htmlPath, showcasePath]) {
+          for (const p of [showcasePath]) {
             try {
               await deleteDraft(env, p);
             } catch (e2) {
@@ -654,10 +586,8 @@ export async function onRequest(context) {
         return json(
           {
             success: true,
-            entry: entry,
             showcaseEntry: showcaseEntry,
             cssPath: cssPath,
-            previewPath: htmlPath,
             showcasePath: showcasePath,
           },
           200,

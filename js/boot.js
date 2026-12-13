@@ -105,8 +105,6 @@
 
     // 沙盒站草稿列表。额外加载草稿列表逻辑。
     sandbox: BASE.concat(PAGE_ACTIONS, ['/js/sandbox.js']),
-    // 板式预览页。额外加载板式编辑器。
-    'theme-preview': BASE.concat(PAGE_ACTIONS, ['/js/theme-editor.js']),
   };
 
   // ============================================================

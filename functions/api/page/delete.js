@@ -33,7 +33,7 @@ export async function onRequest(context) {
 
   const rawPath = (body.path || '').trim().replace(/^\//, '');
 
-  const isDraft = /^drafts\/(?:theme_)?[a-z0-9_\-]+(?:\.css)?\.html$/i.test(rawPath);
+  const isDraft = /^drafts\/(?:theme_)?[a-z0-9_\-]+(?:\.css|\.html)$/i.test(rawPath);
   const isPage = /^[a-zA-Z0-9_\-\.]+\.html?$/i.test(rawPath);
 
   if (!isDraft && !isPage) {

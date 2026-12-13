@@ -779,7 +779,7 @@ theme_newone.html      NO MATCH （静默跳过，无日志）
 
 ### [高] 板式 CSS 的「破坏性检测」有多处实测可绕过的分支
 
-- 位置：`api/meta/theme-content.js:164`（`@import`）、`:172`（`url()`）、`:187-192`（骨架隐藏）、`:125-127`（AI 只吃前 3000 字符）
+- 位置：`api/meta/theme-edit.js:194`（`@import`）、`:199`（`url()`）、`:217-222`（骨架隐藏）、`:161`（AI 只吃前 3000 字符）
 
 按源码复刻检测器逐条验证（`_ab_check/verify-theme.mjs`）：
 
@@ -801,7 +801,7 @@ theme_newone.html      NO MATCH （静默跳过，无日志）
    遮罩、`opacity:0` 都不在规则内；
 3. AI 检测只喂 `content.slice(0, 3000)`，超出部分不审。
 
-后果：板式作者（任何能创建 `drafts/x.css.html` 草稿的登录用户）可一键把全站
+后果：板式作者（任何能创建板式草稿的登录用户）可一键把全站
 变成空白/遮罩页，或用 `url()`/`@import` 让每位访客的浏览器向任意主机发请求。
 CSP 能拦外部样式表，但拦不住 `url()` 指向的图片/字体请求。
 
@@ -810,13 +810,13 @@ CSP 能拦外部样式表，但拦不住 `url()` 指向的图片/字体请求。
 
 ### [高] 类名白名单依赖硬编码生产域名的外部 fetch，失败时整体 fail-open
 
-- 位置：`api/meta/theme-content.js:27-49`、`:197-216`
+- 位置：`api/meta/theme-edit.js:69-98`、`:227-246`
 
 ```js
 const res = await fetch('https://facesworld.gn0.cc/css/common.css');
 ...
 } catch (e) {
-  console.warn('[theme-content] 获取 common.css 失败，跳过类名白名单校验:', e.message);
+  console.warn('[theme-edit] 获取 common.css 失败，跳过类名白名单校验:', e.message);
   return null;          // 失败即跳过整段白名单校验
 }
 ```
@@ -862,7 +862,7 @@ try {
 
 | 项 | 为什么不是 |
 |---|---|
-| `theme-content` 的 GET 允许读任意板式 CSS | `/drafts/` 整体公开（`_middleware.js:295-305` 有明确取舍注释），板式源文件本就是公开资源；写权限（`:148`）才是真边界，那里校验了作者/站长 |
+| `theme-edit` 的 GET 允许读任意板式 CSS | `/drafts/` 整体公开（`_middleware.js:295-305` 有明确取舍注释），板式源文件本就是公开资源；写权限（`:120` 的 `canEdit`）才是真边界，那里校验了作者/站长 |
 | 缓存越权 | 用 `cachedJson` 的只有 `roles`/`site-stats`/`themes`/`search`/`search-backlinks`，返回体全部与调用者无关；带用户维度的 `sandbox-stats`/`active`/`enabled-css` 都没上缓存 |
 
 ---
@@ -1087,7 +1087,7 @@ column: …` 这类 schema 泄漏。
 | 高 | `meta/static-assets.js` 无鉴权 | 一行能修，但它被 VS Code 扩展的「创建本地开发目录」依赖，改了要先确认扩展侧是否需要带凭证 |
 | 高 | `punish-batch` 把永久封禁降级成 7 天 | 需要先确定「批量处罚遇到已永久封禁」的产品语义（跳过 / 报错 / 强制覆盖） |
 | 高 | `forum` GET 的 IN 列表超过 100 绑定参数 | 需要分片重写查询，改动面在三个文件 |
-| 高 | `theme-content.js` 的 CSS 检测有 6 种可绕过写法 | 要从黑名单改白名单，是一次重写 |
+| 高 | `theme-edit.js` 的 CSS 检测有 6 种可绕过写法 | 要从黑名单改白名单，是一次重写 |
 | 中 | 其余（SVG 跳过审核、`tags.js` 原型键、`report-decision` 自己审自己、状态机 check-then-act、`cleanup-orphans` 误删等） | 见上文各节 |
 
 ## 勘误：复评里的两处计数

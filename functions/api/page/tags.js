@@ -11,8 +11,8 @@
 //   标签直接写入 drafts 表，不审核。理由：草稿是作者自己的内容，
 //   提交审核时标签会连同页面一起被审核员看到。
 //
-// 说明：草稿分支的正则不包含板式预览页（drafts/xxx.css.html）与
-// 板式展示页（drafts/theme-xxx.html）。板式的标签由系统生成，不开放
+// 说明：草稿分支的正则不包含板式样式（drafts/xxx.css）与
+// 板式展示页（drafts/theme_xxx.html）。板式的标签由系统生成，不开放
 // 修改。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';

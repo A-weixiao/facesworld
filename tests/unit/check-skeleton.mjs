@@ -158,9 +158,9 @@ check('每页都有 data-preset', noPreset.length === 0, noPreset.join(', '));
 
 // ---- 服务端动态生成的页面也要算进来 ----
 //
-// 用户主页与板式预览页的 HTML 由 Functions 在运行时拼出来，仓库里没有对应
-// 的 .html 文件。只扫静态页面的话，`user` 与 `theme-preview` 两个 preset
-// 看起来"无人使用"——但它们其实天天在用。
+// 用户主页的 HTML 由 Functions 在运行时拼出来，仓库里没有对应的 .html
+// 文件。只扫静态页面的话，`user` 这个 preset 看起来"无人使用"——但它
+// 其实天天在用。
 //
 // 这条断言做两件事：
 //   1. Functions 里出现的 preset 也必须已声明

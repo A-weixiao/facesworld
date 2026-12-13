@@ -36,6 +36,11 @@
   const CM_JS = '/js/vendor/codemirror-all.min.js';
   const CM_CSS = '/css/codemirror/codemirror.min.css';
 
+  // 板式展示页（drafts/theme_xxx.html）。它的正文由系统生成、不可改，
+  // 能改的是同一份板式的 drafts/xxx.css —— 所以它走另一个接口，
+  // 编辑器里也只出「样式」一个区段。
+  const THEME_RE = /^drafts\/theme_[a-z0-9-]+\.html$/i;
+
   // 两个区段。key 同时是接口字段名：POST /api/draft/content 收
   // style / editable，服务端按对应标记就地替换。
   const SECTIONS = [
@@ -54,6 +59,10 @@
       hint: '这段 CSS 会插进本页 <head>，只影响这一个页面。',
     },
   ];
+
+  // 板式的样式区段提示要换一套：它不是"插进本页 head"，而是整份板式本体。
+  const THEME_STYLE_HINT =
+    '这是板式的样式本体。保存后全站套用该板式的页面都会跟着变，刷新即可看到效果。';
 
   // 区段内容里出现这些标签，会提前闭合页面骨架 —— 与后端同一条规则。
   // 前端先拦一次只为给出即时反馈，真正的门在服务端。
@@ -131,16 +140,24 @@
     // 只认 drafts/xxx.html，带上 ?query 或开头的 / 都会判成「路径不合法」。
     const draftPath = pagePath.replace(/[?#].*$/, '').replace(/^\//, '');
 
-    // 板式展示页由系统生成，后端明确禁止编辑；这里提前挡掉，免得用户点开
-    // 才看到一个看不懂的 403。
-    if (/^drafts\/theme_[a-z0-9-]+\.html$/i.test(draftPath)) return;
+    // 板式展示页：正文由系统生成、后端禁止改写，但样式可以改。
+    //
+    // 用户在主站看到某个板式，点「在沙盒站内编辑」会被带到展示页；在那里
+    // 点「编辑」应当直接落在 drafts/xxx.css 上，而不是给人一个点了没反应的
+    // 按钮，也不是让人去改那份由 publishTheme 复制成正式页面的 HTML。
+    const isTheme = THEME_RE.test(draftPath);
 
     let cm = null;
     let loading = false;
 
+    // 板式接口会回 canEdit（作者本人或站长）。非作者打开面板时仍然能看到
+    // 样式原文——CSS 本来就是公开的——但不该让人改半天才在保存时吃 403。
+    // 其他草稿的权限由 /api/draft/content 自己判，这里不动。
+    let canEdit = true;
+
     // 每个区段各自缓冲：切标签时把当前编辑框的内容存回，再装另一个区段的。
     // 打开时的原始值也留一份，用于「还原」和判断有没有真的改过。
-    let current = 'editable';
+    let current = isTheme ? 'style' : 'editable';
     const buffers = { editable: '', style: '' };
     const originals = { editable: '', style: '' };
     const boundary = { editable: false, style: false };
@@ -170,8 +187,8 @@
     }
 
     function updateButtons() {
-      if (saveBtn) saveBtn.disabled = !cm;
-      if (resetBtn) resetBtn.disabled = !cm || !isDirty();
+      if (saveBtn) saveBtn.disabled = !cm || !canEdit;
+      if (resetBtn) resetBtn.disabled = !cm || !canEdit || !isDirty();
     }
 
     // 区段内容首尾的空行只是标记行的排版留白，不该算成"用户写的"。
@@ -261,7 +278,7 @@
         const sec = SECTIONS.filter(function (s) {
           return s.key === current;
         })[0];
-        note.textContent = (sec && sec.hint) || '';
+        note.textContent = isTheme && current === 'style' ? THEME_STYLE_HINT : (sec && sec.hint) || '';
       }
     }
 
@@ -271,9 +288,12 @@
       setStatus('正在加载…');
 
       try {
-        const r = await fetch('/api/draft/content?path=' + encodeURIComponent(draftPath), {
-          credentials: 'same-origin',
-        });
+        // 板式读的是 CSS 本体，接口也不同：api/meta/theme-edit.js。
+        // 它接受展示页路径，内部归一到 drafts/xxx.css。
+        const url = isTheme
+          ? '/api/meta/theme-edit?path=' + encodeURIComponent(draftPath)
+          : '/api/draft/content?path=' + encodeURIComponent(draftPath);
+        const r = await fetch(url, { credentials: 'same-origin' });
         const data = await r.json().catch(function () {
           return null;
         });
@@ -285,20 +305,29 @@
           throw new Error('草稿内容格式不对');
         }
 
-        // 正文区段必须存在，否则这份草稿不是本编辑器产出的骨架。
-        // 样式区段允许缺失（早期导入的草稿没有 STYLE 标记）：此时不显示
-        // 那个标签，而不是让用户点进去保存时吃一个 400。
-        if (!data.hasEditBoundary) {
-          throw new Error('这份草稿里找不到 EDIT 标记，无法安全编辑正文');
+        if (isTheme) {
+          // 板式没有区段标记：整份 CSS 就是可编辑内容。
+          boundary.editable = false;
+          boundary.style = true;
+          originals.style = normalize(data.content);
+          buffers.style = originals.style;
+          canEdit = data.canEdit !== false;
+        } else {
+          // 正文区段必须存在，否则这份草稿不是本编辑器产出的骨架。
+          // 样式区段允许缺失（早期导入的草稿没有 STYLE 标记）：此时不显示
+          // 那个标签，而不是让用户点进去保存时吃一个 400。
+          if (!data.hasEditBoundary) {
+            throw new Error('这份草稿里找不到 EDIT 标记，无法安全编辑正文');
+          }
+
+          boundary.editable = true;
+          boundary.style = data.hasStyleBoundary === true;
+
+          originals.editable = normalize(data.editable);
+          originals.style = normalize(data.style);
+          buffers.editable = originals.editable;
+          buffers.style = originals.style;
         }
-
-        boundary.editable = true;
-        boundary.style = data.hasStyleBoundary === true;
-
-        originals.editable = normalize(data.editable);
-        originals.style = normalize(data.style);
-        buffers.editable = originals.editable;
-        buffers.style = originals.style;
 
         const CM = await ensureCodeMirror();
 
@@ -335,10 +364,18 @@
               save();
             },
           });
+          if (!canEdit) {
+            cm.setOption('readOnly', true);
+          }
         }
 
         renderTabs();
-        setStatus(statusText());
+        // 只读时的状态行要说明"为什么存不了"，否则只看到灰掉的保存按钮。
+        if (!canEdit) {
+          setStatus('只有板式作者本人或站长可以修改这份样式', 'error');
+        } else {
+          setStatus(statusText());
+        }
 
         // CodeMirror 在隐藏容器里创建时量不到尺寸，展开后必须刷一次。
         setTimeout(function () {
@@ -356,6 +393,10 @@
 
     async function save() {
       if (!cm) return;
+      if (!canEdit) {
+        setStatus('只有板式作者本人或站长可以修改这份样式', 'error');
+        return;
+      }
       if (!isDirty()) {
         setStatus('没有需要保存的修改');
         return;
@@ -370,27 +411,38 @@
         // 别处的改动（两个人先后保存不同区段时不会互相踩掉）。
         buffers[current] = cm.getValue();
 
-        const payload = { path: draftPath };
-        const changed = [];
-        SECTIONS.forEach(function (s) {
-          if (!boundary[s.key]) return;
-          if (!sectionDirty(s.key)) return;
+        let apiUrl;
+        let payload;
+        let changed = [];
 
-          // 这一层只为让用户当场看到问题出在哪一段。真正的拦截在服务端：
-          // 接口是公开可调的，前端校验挡不住直接 POST。
-          if (STRUCTURE_ESCAPE_RE.test(buffers[s.key])) {
-            throw new StructureEscapeError(s.label);
-          }
-          payload[s.key] = buffers[s.key];
-          changed.push(s.label);
-        });
+        if (isTheme) {
+          // 板式整份 CSS 一次写完，没有区段可拼。
+          apiUrl = '/api/meta/theme-edit';
+          payload = { path: draftPath, content: buffers.style };
+          changed = ['样式'];
+        } else {
+          apiUrl = '/api/draft/content';
+          payload = { path: draftPath };
+          SECTIONS.forEach(function (s) {
+            if (!boundary[s.key]) return;
+            if (!sectionDirty(s.key)) return;
+
+            // 这一层只为让用户当场看到问题出在哪一段。真正的拦截在服务端：
+            // 接口是公开可调的，前端校验挡不住直接 POST。
+            if (STRUCTURE_ESCAPE_RE.test(buffers[s.key])) {
+              throw new StructureEscapeError(s.label);
+            }
+            payload[s.key] = buffers[s.key];
+            changed.push(s.label);
+          });
+        }
 
         if (!changed.length) {
           setStatus('没有需要保存的修改');
           return;
         }
 
-        const r = await fetch('/api/draft/content', {
+        const r = await fetch(apiUrl, {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },

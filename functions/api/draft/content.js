@@ -30,8 +30,10 @@ const STYLE_RE = /(<!--\s*STYLE_START\s*-->)([\s\S]*?)(<!--\s*STYLE_END\s*-->)/;
 const EDIT_RE = /(<!--\s*EDIT_START\s*-->)([\s\S]*?)(<!--\s*EDIT_END\s*-->)/;
 const SCRIPT_RE = /(<!--\s*SCRIPT_START\s*-->)([\s\S]*?)(<!--\s*SCRIPT_END\s*-->)/;
 
+// 与 _lib/util.js 的 DRAFT_PATH_RE 保持一致，只在这里多认大小写（历史
+// 数据里有大写文件名）。板式样式是 drafts/xxx.css，其余是 .html。
 function isValidDraftPath(p) {
-  return /^drafts\/(?:theme_)?[a-z0-9_\-]+(?:\.css)?\.html$/i.test(p);
+  return /^drafts\/(?:theme_)?[a-z0-9_\-]+(?:\.css|\.html)$/i.test(p);
 }
 
 // STYLE 区段落在 <head> 里，浏览器只认 <style> 元素里的 CSS ——
@@ -94,7 +96,10 @@ function hasStructureEscape(text) {
 }
 
 async function checkDraftAuth(env, draftPath, user) {
-  // 板式展示页由系统生成，禁止任何人编辑
+  // 板式展示页由系统生成，禁止任何人编辑。
+  //
+  // 板式的可编辑部分是 drafts/xxx.css，走 api/meta/theme-edit.js；
+  // 这条只挡展示页这份 HTML 本身。
   if (/^drafts\/theme_[a-z0-9-]+\.html$/.test(draftPath)) {
     return { ok: false, reason: '板式展示页不可编辑' };
   }

@@ -804,13 +804,8 @@ test('板式创建：第 2 次写文件失败时回滚已写文件', async () =>
   assert.equal(files.size, 0, '残留文件: ' + [...files].join(','));
 });
 
-test('板式创建：第 3 次写文件失败时回滚前两个文件', async () => {
-  const { files } = await runThemeCreate({ failPutAt: 3 });
-  assert.equal(files.size, 0, '残留文件: ' + [...files].join(','));
-});
-
 test('板式创建：D1 写入失败时文件与草稿记录一并撤回', async () => {
-  const { status, files, db } = await runThemeCreate({ failInsertAt: 2 });
+  const { status, files, db } = await runThemeCreate({ failInsertAt: 1 });
   assert.equal(status, 500);
   assert.equal(files.size, 0, '残留文件: ' + [...files].join(','));
   assert.ok(
@@ -819,12 +814,14 @@ test('板式创建：D1 写入失败时文件与草稿记录一并撤回', async
   );
 });
 
-test('板式创建：全部成功时三个文件都落盘', async () => {
+test('板式创建：全部成功时 CSS 与展示页都落盘，且没有多余的预览页', async () => {
   const { body, files } = await runThemeCreate({});
   assert.equal(body.success, true, JSON.stringify(body));
   assert.ok(files.has('drafts/my-theme.css'), '缺 CSS');
-  assert.ok(files.has('drafts/my-theme.css.html'), '缺预览页');
   assert.ok(files.has('drafts/theme_my-theme.html'), '缺展示页');
+  // 预览页只承载作者信息，现在这份信息挂在展示页的草稿记录上，
+  // 不能再多写一个文件、多一个回滚点。
+  assert.ok(!files.has('drafts/my-theme.css.html'), '不该再有预览页');
 });
 
 // ============================================================

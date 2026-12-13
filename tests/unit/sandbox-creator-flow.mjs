@@ -66,21 +66,27 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   check('工具栏有「编辑」卡片', /id="paEditSource">编辑</.test(pa));
   check('「编辑」卡片只给草稿显示', /\$\{canEditBody \?/.test(pa));
   check(
-    '板式展示页排除在外',
-    // 必须真的判了 theme_ 前缀，并且这个判断影响 canEditBody
-    /isThemePage\s*=\s*\/\^\\\/drafts\\\/theme_/.test(pa) &&
-      /canEditBody\s*=\s*isDraft\s*&&\s*!isThemePage/.test(pa),
+    '板式展示页也出「编辑」卡片（改的是 CSS，不是正文）',
+    // 板式展示页曾经被整块排除，作者没有任何入口可改自己的样式。
+    // 现在正文仍不可改，但样式要能改 —— 所以 canEditBody 不再排除它。
+    /canEditBody\s*=\s*isDraft/.test(pa) && !/isDraft\s*&&\s*!isThemePage/.test(pa),
+  );
+  check(
+    '已上线板式页有单独的编辑入口文案',
+    /isPublishedThemePage/.test(pa) && pa.includes('编辑板式样式'),
   );
 
   const edMod = read('js/page-actions/editor.js');
-  check('编辑器模块只改正文区段', edMod.includes('EDIT_START') && edMod.includes('EDIT_END'));
+  // 骨架锁行/前端拼回那一版早已换成「只提交区段、服务端就地替换」。
+  // 下面两条原先钉的是 splitSkeleton/joinSkeleton，函数删掉后它们只会
+  // 一直红着，改为钉现在的约定。
   check(
-    '编辑器按骨架拆分并拼回',
-    // 两个函数都要真的被调用，光有定义不算
-    edMod.includes('function splitSkeleton') &&
-      edMod.includes('function joinSkeleton') &&
-      /parts\s*=\s*splitSkeleton\(/.test(edMod) &&
-      /joinSkeleton\(parts,/.test(edMod),
+    '编辑器只改标记之间的区段',
+    edMod.includes('EDIT_START') && edMod.includes('STYLE_START') && edMod.includes('marker'),
+  );
+  check(
+    '前端不再拼回整篇（区段交给服务端拼）',
+    !edMod.includes('splitSkeleton') && !/payload\.content\s*=/.test(edMod),
   );
   check('编辑器支持 Ctrl+S', edMod.includes("'Ctrl-S'"));
   check('保存走 /api/draft/content', edMod.includes('/api/draft/content'));
@@ -106,14 +112,19 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   );
 }
 
-// ---- 3. 板式反过来能在浏览器里改 ----
+// ---- 3. 板式同样在浏览器里改，改的是 CSS ----
 {
-  const te = read('js/theme-editor.js');
-  check('板式预览页有浏览器内编辑器', te.includes('renderEditor'));
-  check('板式编辑器支持 Ctrl+S', /e\.key === 's' \|\| e\.key === 'S'/.test(te));
+  // 板式曾经有一份独立的编辑器（js/theme-editor.js）挂在 xxx.css.html
+  // 预览页上。现在两边共用 page-actions 的编辑面板：板式只出「样式」
+  // 一个区段，写的是 drafts/<id>.css。
+  const edMod = read('js/page-actions/editor.js');
+  check('板式走同一套编辑面板', /THEME_RE/.test(edMod));
+  check('板式只有「样式」区段', /current\s*=\s*isTheme\s*\?\s*'style'/.test(edMod));
+  check('板式保存走主题接口', edMod.includes('/api/meta/theme-edit'));
+  check('板式提交的是整份 CSS', /payload\s*=\s*\{\s*path:\s*draftPath,\s*content/.test(edMod));
+  check('板式编辑器同样支持 Ctrl+S', edMod.includes("'Ctrl-S'"));
+  check('独立的板式编辑器已删除', !fs.existsSync(path.join(SITE, 'js/theme-editor.js')));
   check('文档写了 Ctrl+S 保存', doc.includes('Ctrl+S'));
-  check('板式保存后要等重新部署', te.includes('正在重新部署'));
-  check('文档提示要等约 1 分钟', doc.includes('约 1 分钟'));
 }
 
 // ---- 4. 数值上限 ----

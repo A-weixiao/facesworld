@@ -64,10 +64,10 @@
         actionsHtml = '<div class="rv-error">未提交审核。</div>';
       }
 
-      // 板式草稿的两种形态：drafts/<id>.css.html（预览页）与
+      // 板式草稿的两种形态：drafts/<id>.css（样式本体）与
       // drafts/theme_<id>.html（展示页）。前缀统一用下划线。
       const isThemeDraft =
-        /^drafts\/(?:theme_)?[a-z0-9-]+\.css(?:\.html)?$/i.test(ctx.targetPath) ||
+        /^drafts\/[a-z0-9-]+\.css$/i.test(ctx.targetPath) ||
         /^drafts\/theme_[a-z0-9-]+\.html$/i.test(ctx.targetPath);
 
       let previewHtml = '';
@@ -75,7 +75,7 @@
         if (ctx.isImage) {
           previewHtml = '<div class="rv-image-wrap"><img src="/' + escapeAttr(ctx.targetPath) + '" alt=""></div>';
         } else if (isThemeDraft) {
-          const themeIdMatch = ctx.targetPath.match(/^drafts\/(?:theme_)?([a-z0-9-]+)(?:\.css)?\.html?$/i);
+          const themeIdMatch = ctx.targetPath.match(/^drafts\/(?:theme_)?([a-z0-9-]+)(?:\.css|\.html?)$/i);
           const themeId = themeIdMatch ? themeIdMatch[1] : 'unknown';
           const sandboxUrl = window.fw.getDomain('sandbox');
           const showcaseUrl = sandboxUrl + '/drafts/theme_' + themeId + '.html';
@@ -152,9 +152,14 @@
           if (!el) return;
           try {
             let cssPath = ctx.targetPath;
-            if (/\.css\.html?$/i.test(cssPath)) cssPath = cssPath.replace(/\.html?$/i, '');
-            else if (/^drafts\/theme_/.test(cssPath)) cssPath = 'drafts/' + cssPath.replace(/^drafts\/theme_/, '').replace(/\.html?$/i, '') + '.css';
-            const r = await fetch('/api/meta/theme-content?path=' + encodeURIComponent(cssPath), { credentials: 'same-origin' });
+            // 接口自己认展示页路径，这里只把裸 CSS 路径补成展台页路径，
+            // 保证作者信息能查到（它挂在展示页的草稿记录上）。
+            if (/^drafts\/theme_/.test(cssPath)) {
+              // 已经是展示页，原样传
+            } else if (!/\.css$/i.test(cssPath)) {
+              cssPath = 'drafts/theme_' + cssPath.replace(/^drafts\//, '').replace(/\.html?$/i, '') + '.html';
+            }
+            const r = await fetch('/api/meta/theme-edit?path=' + encodeURIComponent(cssPath), { credentials: 'same-origin' });
             const data = await r.json();
             if (r.ok && typeof data.content === 'string') el.textContent = data.content;
             else el.textContent = '加载失败：' + ((data && data.error) || '未知错误');

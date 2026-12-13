@@ -1577,24 +1577,23 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
               <li><strong>板式副标题</strong>：主标题下面的小字</li>
             </ul>
           </li>
-          <li>系统会自动生成三个文件：
+          <li>系统会自动生成两个文件：
             <ul>
               <li><code>drafts/mytheme.css</code> —— CSS 文件（你要改的）</li>
-              <li><code>drafts/mytheme.css.html</code> —— 预览页（作者可见编辑器，其他人可见源码）</li>
-              <li><code>drafts/theme-mytheme.html</code> —— 展示页（带示例内容，上线后展示给所有人）</li>
+              <li><code>drafts/theme_mytheme.html</code> —— 展示页（带示例内容，上线后展示给所有人）</li>
             </ul>
           </li>
-          <li>打开预览页 <code>/drafts/mytheme.css.html</code></li>
-          <li>在编辑器里改 CSS，边改边看效果</li>
+          <li>打开展示页 <code>/drafts/theme_mytheme.html</code>，点右上角「编辑」</li>
+          <li>编辑器里只有「样式」一个区段 —— 那是你的 CSS，边改边看效果</li>
           <li>满意后回到沙盒站，在草稿列表点"提交审核"</li>
           <li>管理员审核通过后，会自动上线：
             <ul>
               <li>CSS 文件移到 <code>css/mytheme.css</code></li>
-              <li>展示页移到 <code>theme-mytheme.html</code></li>
+              <li>展示页移到 <code>theme_mytheme.html</code></li>
               <li>自动出现在"板式总览"页面</li>
             </ul>
           </li>
-          <li>其他用户打开 <code>/theme-mytheme.html</code> 就能看到你的板式，或在自己的页面用 <code>&lt;html data-theme="mytheme"&gt;</code> 引用</li>
+          <li>其他用户打开 <code>/theme_mytheme.html</code> 就能看到你的板式，或在自己的页面用 <code>&lt;html data-theme="mytheme"&gt;</code> 引用</li>
         </ol>
 
         <div class="tut-tip">

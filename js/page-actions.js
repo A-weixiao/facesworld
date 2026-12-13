@@ -36,10 +36,16 @@
 
   const isDraft = isDraftPath;
 
-  // 板式展示页（drafts/theme_xxx.html）由系统按板式生成，后端禁止任何编辑。
-  // 它同样落在 /drafts/ 下，所以要单独排除，否则作者会看到一个点了没反应的按钮。
-  const isThemePage = /^\/drafts\/theme_[a-z0-9-]+\.html$/i.test(pagePath);
-  const canEditBody = isDraft && !isThemePage;
+  // 板式展示页的正文由系统按板式生成，后端禁止改写 HTML；但样式可以改，
+  // 编辑入口正是从这一页进去改 drafts/xxx.css 的。所以它照样出「编辑」卡片。
+  //
+  // 两种形态都算：未上线的 drafts/theme_xxx.html，与已上线的根目录
+  // theme_xxx.html。后者能编辑，是因为点「编辑板式样式」会先建一份草稿
+  // 副本、再跳到沙盒站的展示页副本上去改，不会动到线上那份 HTML。
+  const isDraftThemePage = /^\/drafts\/theme_[a-z0-9-]+\.html$/i.test(pagePath);
+  const isPublishedThemePage = /^\/theme_[a-z0-9-]+\.html?$/i.test(pagePath);
+  const isThemePage = isDraftThemePage || isPublishedThemePage;
+  const canEditBody = isDraft;
   const fetchUrl = isDraft
     ? '/api/draft/meta?path=' + encodeURIComponent(pagePath.replace(/^\//, ''))
     : '/api/page?path=' + encodeURIComponent(pagePath);
@@ -266,8 +272,14 @@
         <div class="page-backlinks-panel" id="paBacklinksPanel" hidden></div>
         <div class="page-history-panel" id="paHistoryPanel" hidden></div>
         <div class="page-edit-panel" id="paEditPanel" hidden>
-          <button type="button" class="page-edit-action" id="paEditInSandbox">在沙盒站内编辑</button>
-          <a href="/editor.html?path=${encodeURIComponent(pagePath)}" class="page-edit-action" id="paEditInApp">在桌面编辑器中打开</a>
+          <button type="button" class="page-edit-action" id="paEditInSandbox">${isPublishedThemePage ? '编辑板式样式' : '在沙盒站内编辑'}</button>
+          ${
+            // 板式展示页的正文由系统生成，桌面编辑器改的正是这份 HTML；
+            // 作者要改的是 CSS，这个入口放出来只会让人误改。
+            isThemePage
+              ? ''
+              : `<a href="/editor.html?path=${encodeURIComponent(pagePath)}" class="page-edit-action" id="paEditInApp">在桌面编辑器中打开</a>`
+          }
           <button type="button" class="page-edit-action" id="paAdminOptions">管理员选项</button>
           <button type="button" class="page-edit-action danger" id="paAuthorArchive">移至旧页面</button>
         </div>
@@ -301,7 +313,11 @@
             </div>
           </div>
           <div class="page-editor-hint">
-            只编辑标记之间的内容，页头页脚与骨架不会被改动。保存后如需发布，记得去草稿列表提交审核。
+            ${
+              isThemePage
+                ? '板式的样式本体就在这里。正文与骨架由系统生成、不可改动。保存后如需发布，记得去草稿列表提交审核。'
+                : '只编辑标记之间的内容，页头页脚与骨架不会被改动。保存后如需发布，记得去草稿列表提交审核。'
+            }
           </div>
           <div class="page-editor-host" id="paEditorHost"></div>
         </div>
@@ -442,6 +458,18 @@
             const data = await r.json();
 
             if (r.ok && data.success) {
+              // 板式副本建好后直接进那份展示页副本：作者要在那里看到
+              // 自己改的样式生效，而不是先去草稿列表里翻一条。
+              if (data.theme && data.draftPath) {
+                await window.fw.ui.alert(
+                  '板式编辑副本已创建。\n\n即将打开沙盒站的板式展示页，点「编辑」改的是这份板式的样式。\n\n改完保存，效果刷新即可看到；满意后去草稿列表提交审核。',
+                  { type: 'success' },
+                );
+                location.href =
+                  window.fw.getDomain('sandbox') + '/' + data.draftPath.replace(/^\//, '');
+                return;
+              }
+
               await window.fw.ui.alert(
                 '副本已创建。\n\n即将跳转到沙盒站——副本会出现在草稿列表中。\n\n编辑完成后点"提交审核"即可发布。',
                 { type: 'success' },

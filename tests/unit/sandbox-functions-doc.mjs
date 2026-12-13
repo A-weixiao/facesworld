@@ -26,8 +26,10 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
 {
   const t = read('functions/_lib/publish-draft.js');
   check('发布时删普通草稿记录', /deleteDraft\(env,\s*draftPath\)/.test(t));
-  check('发布时删板式预览记录', /deleteDraft\(env,\s*previewDraftPath\)/.test(t));
   check('发布时删板式展示记录', /deleteDraft\(env,\s*showcaseDraftPath\)/.test(t));
+  // 预览页（drafts/<id>.css.html）已取消：作者信息改挂在展示页的草稿
+  // 记录上，发布时只需清掉展示页那一条。
+  check('不再有板式预览页', !/previewDraftPath/.test(t));
   check('文档说明了"搬家"而非"改状态"', doc.includes('发布是「搬家」，不是「改状态」'));
 }
 
@@ -134,12 +136,17 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   check('非站长不能指定子站', t.includes('只有站长可以指定子站'));
 }
 
-// ---- 9. 板式三文件 ----
+// ---- 9. 板式两个文件 ----
+//
+// 板式创建写两个文件：drafts/<id>.css（样式本体）与
+// drafts/theme_<id>.html（展示页）。曾经还有第三个 drafts/<id>.css.html
+// 预览页，它唯一的作用是承载作者信息；这份信息现在挂在展示页的草稿
+// 记录上，预览页随之取消。
 {
   const t = read('functions/api/draft/index.js');
   check('生成 cssPath', /cssPath/.test(t));
-  check('生成 previewPath', /previewPath/.test(t));
   check('生成 showcasePath', /showcasePath/.test(t));
+  check('不再有预览页产物', !/buildThemePreviewHtml/.test(t) && !/previewPath/.test(t));
   check('板式 tags 写死功能/板式', t.includes("'功能', '板式'"));
 }
 

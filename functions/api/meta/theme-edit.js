@@ -1,9 +1,18 @@
-// GET  /api/meta/theme-content?path=drafts/xxx.css   读取板式 CSS 源码
-// POST /api/meta/theme-content  { path, content }     保存板式 CSS 源码
-// 权限：GET 需登录；POST 需登录，且仅板式作者或站长可写
+// GET  /api/meta/theme-edit?path=drafts/theme_xxx.html   读取板式样式源码
+// POST /api/meta/theme-edit { path, content }             保存板式样式源码
 //
-// 板式 CSS 与预览页一一对应。预览页草稿路径为 xxx.css.html，
-// 本接口据以定位作者信息。
+// 权限：GET 需登录；POST 需登录，且仅板式作者或站长可写。
+//
+// 板式的两个文件分工如下：
+//   drafts/xxx.css          样式本体，作者可编辑
+//   drafts/theme_xxx.html   展示页，由系统生成，不可编辑
+//
+// 编辑入口在展示页上，改的却是 CSS。所以本接口对外接受两种路径写法
+// （展示页路径或 CSS 路径），内部一律归一到 CSS 路径再写入；作者身份
+// 则始终取自展示页的草稿记录 —— 那是唯一一条挂在这份板式上的 D1 记录。
+//
+// 这条依赖原先落在 xxx.css.html 预览页上。预览页已经取消，因为它除了
+// 承载作者信息没有别的用途，却要在创建板式时多写一个文件、多一次回滚点。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
 import { safeErrorText } from '../../_lib/util.js';
@@ -12,12 +21,51 @@ import { getDraft } from '../../_lib/drafts.js';
 
 const MAX_CONTENT = 200 * 1024;
 
+const CSS_PATH_RE = /^drafts\/([a-z0-9-]+)\.css$/;
+const SHOWCASE_PATH_RE = /^drafts\/theme_([a-z0-9-]+)\.html$/;
+
+// 把外部传来的路径归一到 {themeId, cssPath, showcasePath}。
+// 认不出来返回 null —— 调用方据此报 400，不要拿没校验过的串去拼文件路径。
+function normalizeThemePath(raw) {
+  const p = String(raw == null ? '' : raw)
+    .trim()
+    .replace(/^\//, '');
+
+  let m = SHOWCASE_PATH_RE.exec(p);
+  if (m) {
+    return {
+      themeId: m[1],
+      cssPath: 'drafts/' + m[1] + '.css',
+      showcasePath: p,
+    };
+  }
+
+  m = CSS_PATH_RE.exec(p);
+  if (m) {
+    return {
+      themeId: m[1],
+      cssPath: p,
+      showcasePath: 'drafts/theme_' + m[1] + '.html',
+    };
+  }
+
+  return null;
+}
+
+// 板式的作者信息存在展示页的草稿记录里。
+// 记录不在（草稿被删、或只是没建成功）时返回 null，由调用方报 404。
+async function getShowcaseDraft(env, showcasePath) {
+  return await getDraft(env, showcasePath);
+}
+
 // 模块级缓存，避免每次保存都去拉取 common.css
 let _cachedClasses = null;
 let _cacheTime = 0;
 const CACHE_TTL = 60 * 60 * 1000; // 1 小时
 
-// 动态获取 common.css 中的所有类名
+// 动态获取 common.css 中的所有类名，作为板式可用类名的白名单。
+// 拿不到时返回 null，跳过这项校验（交给人审），不能因为外部站点抖一下就
+// 让所有人都存不了样式。
 async function getCommonClasses() {
   const now = Date.now();
   if (_cachedClasses && now - _cacheTime < CACHE_TTL) {
@@ -44,18 +92,9 @@ async function getCommonClasses() {
     _cacheTime = now;
     return classes;
   } catch (e) {
-    console.warn('[theme-content] 获取 common.css 失败，跳过类名白名单校验:', e.message);
-    return null; // 获取失败时不阻断，交给人审
+    console.warn('[theme-edit] 获取 common.css 失败，跳过类名白名单校验:', e.message);
+    return null;
   }
-}
-
-function isValidThemeCssPath(p) {
-  return /^drafts\/[a-z0-9-]+\.css$/.test(p);
-}
-
-// 定位 CSS 对应的预览页草稿记录。作者与权限信息均以该记录为准。
-async function getPreviewDraft(env, cssPath) {
-  return await getDraft(env, cssPath + '.html');
 }
 
 export async function onRequestGet(context) {
@@ -66,26 +105,26 @@ export async function onRequestGet(context) {
   const user = r.user;
 
   const url = new URL(request.url);
-  const cssPath = (url.searchParams.get('path') || '').trim().replace(/^\//, '');
-  if (!isValidThemeCssPath(cssPath)) {
-    return json({ error: '路径不合法' }, 400);
-  }
+  const target = normalizeThemePath(url.searchParams.get('path'));
+  if (!target) return json({ error: '路径不合法' }, 400);
 
   try {
-    const draft = await getPreviewDraft(env, cssPath);
+    const draft = await getShowcaseDraft(env, target.showcasePath);
     if (!draft) return json({ error: '找不到对应板式' }, 404);
 
     const token = await getInstallationToken(env);
-    const content = await getFileRaw(token, cssPath);
-    if (content === null) return json({ error: '板式文件不存在' }, 404);
+    const content = await getFileRaw(token, target.cssPath);
+    if (content === null) return json({ error: '板式样式文件不存在' }, 404);
 
-    const isAuthor = draft.authorId === user.id;
+    const isAuthor = draft.authorId != null && draft.authorId === user.id;
     const canEdit = isAuthor || user.is_owner === true;
 
     return json({
-      path: cssPath,
+      path: target.cssPath,
+      showcasePath: target.showcasePath,
+      themeId: target.themeId,
       content: content,
-      title: draft.title || cssPath,
+      title: draft.title || target.cssPath,
       authorId: draft.authorId,
       isAuthor: isAuthor,
       canEdit: canEdit,
@@ -106,14 +145,10 @@ export async function onRequestPost(context) {
   if (b.error) return b.error;
   const body = b.body;
 
-  const cssPath = String(body.path || '')
-    .trim()
-    .replace(/^\//, '');
-  const content = String(body.content == null ? '' : body.content);
+  const target = normalizeThemePath(body.path);
+  if (!target) return json({ error: '路径不合法' }, 400);
 
-  if (!isValidThemeCssPath(cssPath)) {
-    return json({ error: '路径不合法' }, 400);
-  }
+  const content = String(body.content == null ? '' : body.content);
   if (content.length > MAX_CONTENT) {
     return json({ error: '内容过大（上限 200 KB）' }, 413);
   }
@@ -135,11 +170,11 @@ export async function onRequestPost(context) {
       );
     }
   } catch (e) {
-    console.warn('[theme-content] AI 版式检测失败，跳过:', e.message);
+    console.warn('[theme-edit] AI 版式检测失败，跳过:', e.message);
   }
 
   try {
-    const draft = await getPreviewDraft(env, cssPath);
+    const draft = await getShowcaseDraft(env, target.showcasePath);
     if (!draft) return json({ error: '找不到对应板式' }, 404);
 
     if (draft.authorId == null) {
@@ -150,13 +185,8 @@ export async function onRequestPost(context) {
     }
 
     const token = await getInstallationToken(env);
-    const meta = await getFileMeta(token, cssPath);
-    if (!meta) return json({ error: '文件不存在' }, 404);
-
-    const content = String(body.content == null ? '' : body.content);
-    if (content.length > MAX_CONTENT) {
-      return json({ error: '内容过大（上限 200 KB）' }, 413);
-    }
+    const meta = await getFileMeta(token, target.cssPath);
+    if (!meta) return json({ error: '板式样式文件不存在' }, 404);
 
     // ==========================================
     // 智能拦截 1：危险属性与外部资源
@@ -222,13 +252,13 @@ export async function onRequestPost(context) {
 
     await putFile(
       token,
-      cssPath,
+      target.cssPath,
       content,
-      'Edit theme: ' + cssPath + ' (by ' + user.username + ')',
+      'Edit theme: ' + target.cssPath + ' (by ' + user.username + ')',
       meta.sha,
     );
 
-    return json({ success: true, path: cssPath });
+    return json({ success: true, path: target.cssPath, showcasePath: target.showcasePath });
   } catch (e) {
     return json({ error: safeErrorText(e) }, 500);
   }

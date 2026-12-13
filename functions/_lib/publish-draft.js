@@ -40,7 +40,7 @@ function resolveTargetSite(rawTarget) {
 
 export async function publishDraft(env, token, draftPath, user, context) {
   if (
-    /^drafts\/[a-z0-9-]+\.css\.html$/i.test(draftPath) ||
+    /^drafts\/[a-z0-9-]+\.css$/i.test(draftPath) ||
     /^drafts\/theme_[a-z0-9-]+\.html$/i.test(draftPath)
   ) {
     return await publishTheme(env, token, draftPath, user, context);
@@ -336,7 +336,7 @@ function parseThemeMeta(cssContent) {
 }
 
 function extractThemeId(draftPath) {
-  const m = draftPath.match(/^drafts\/(?:theme_)?([a-z0-9-]+)(?:\.css)?\.html?$/i);
+  const m = draftPath.match(/^drafts\/(?:theme_)?([a-z0-9-]+)(?:\.css|\.html?)$/i);
   return m ? m[1] : null;
 }
 
@@ -345,7 +345,6 @@ async function publishTheme(env, token, draftPath, user, context) {
   if (!themeId) throw new Error('无法从路径提取主题 ID');
 
   const cssDraftPath = 'drafts/' + themeId + '.css';
-  const previewDraftPath = 'drafts/' + themeId + '.css.html';
   const showcaseDraftPath = 'drafts/theme_' + themeId + '.html';
 
   const cssFinalPath = 'css/' + themeId + '.css';
@@ -419,7 +418,7 @@ async function publishTheme(env, token, draftPath, user, context) {
     lastMovedAt: 0,
   });
 
-  for (const p of [cssDraftPath, previewDraftPath, showcaseDraftPath]) {
+  for (const p of [cssDraftPath, showcaseDraftPath]) {
     try {
       const m = await getFileMeta(token, p);
       if (m) await deleteFile(token, p, 'Remove theme draft: ' + p, m.sha);
@@ -428,12 +427,11 @@ async function publishTheme(env, token, draftPath, user, context) {
     }
   }
 
-  await deleteDraft(env, previewDraftPath);
   await deleteDraft(env, showcaseDraftPath);
 
   try {
-    await env.DB.prepare('DELETE FROM draft_reviews WHERE draft_path IN (?, ?)')
-      .bind(previewDraftPath, showcaseDraftPath)
+    await env.DB.prepare('DELETE FROM draft_reviews WHERE draft_path = ?')
+      .bind(showcaseDraftPath)
       .run();
   } catch (e) {
     console.warn('[publish-theme] 清 draft_reviews 失败:', e.message);

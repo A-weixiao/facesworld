@@ -1,7 +1,7 @@
 // 本轮修的三处前端问题的回归
 //
 //   1. download-info：同一接口只请求一次
-//   2. theme-editor：只读标题的标签配对（h1 开 / h1 闭）
+//   2. 板式编辑面板：只出「样式」一个区段，写的是 CSS
 //   3. list-page：子项选择不再依赖 :scope
 
 import http from 'node:http';
@@ -83,52 +83,91 @@ function check(name, ok, detail) {
   await p.close();
 }
 
-// ---- 2. theme-editor 只读模式标题 ----
+// ---- 2. 板式编辑面板：只有「样式」，改的是 CSS ----
+//
+// 板式原先有一份独立编辑器（js/theme-editor.js）挂在 drafts/xxx.css.html
+// 预览页上，那里出过一个 h1/pre 标签错配的 bug。预览页与那份编辑器都已
+// 删除，板式改走 page-actions 的编辑面板。这里钉住新形态的两个关键点：
+// 只出「样式」一个区段，且取内容打的是主题接口。
 {
   const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  let themeApiHit = 0;
   await p.route('**/api/**', r => {
     const u = new URL(r.request().url()).pathname;
     if (u === '/api/account/bootstrap') return r.fulfill({ json: { user: null } });
     if (u === '/api/meta/roles') return r.fulfill({ json: { roles: null } });
-    if (u === '/api/meta/theme-content') {
-      // canEdit: false → 走只读分支
-      return r.fulfill({ json: { content: ':root {\n  --bg-body: #12141a;\n}', canEdit: false } });
+    if (u === '/api/meta/theme-edit') {
+      themeApiHit++;
+      return r.fulfill({
+        json: {
+          path: 'drafts/moonlight.css',
+          showcasePath: 'drafts/theme_moonlight.html',
+          themeId: 'moonlight',
+          content: ':root {\n  --bg-body: #12141a;\n}',
+          title: '月之明',
+          canEdit: true,
+          isAuthor: true,
+        },
+      });
     }
     return r.fulfill({ json: {} });
   });
 
-  // 板式预览页的真实路径形如 /drafts/xxx.css.html
   await p.goto('http://127.0.0.1:' + port + '/sandbox/index.html', { waitUntil: 'load' });
   await p.waitForTimeout(800);
 
-  // 直接构造：把 theme-editor 的逻辑跑在合成页面上
+  // 把编辑器模块在合成页面上跑起来：直接用真实的 register()，
+  // 只补上它需要的 DOM 宿主，避免又写一份"复现逻辑"跟源码漂移。
   const result = await p.evaluate(async () => {
-    const host = document.createElement('div');
-    host.id = 'themeContent';
-    document.querySelector('.region-content')?.appendChild(host);
+    const mk = (id, cls, tag) => {
+      const el = document.createElement(tag || 'div');
+      el.id = id;
+      if (cls) el.className = cls;
+      return el;
+    };
 
-    // 复现 renderReadOnly 的输出
-    const themeId = 'moonlight';
-    host.innerHTML = '<h1>' + themeId + '.css</h1>' + '<pre class="theme-source-pre"></pre>';
-    host.querySelector('.theme-source-pre').textContent = ':root { --x: 1; }';
+    const block = mk('paEditorBlock', 'page-editor-block');
+    block.hidden = true;
+    const host = mk('paEditorHost', 'page-editor-host');
+    block.appendChild(host);
+    const saveBtn = mk('paEditorSave', 'page-editor-btn primary', 'button');
+    const resetBtn = mk('paEditorReset', 'page-editor-btn', 'button');
+    const closeBtn = mk('paEditorClose', 'page-editor-close', 'button');
+    const statusEl = mk('paEditorStatus', 'page-editor-status', 'span');
+    const editBtn = mk('paEditSource', 'page-action-card', 'button');
 
-    const h1 = host.querySelector('h1');
-    const pre = host.querySelector('pre');
+    const root = document.querySelector('.region-content') || document.body;
+    [block, editBtn, saveBtn, resetBtn, closeBtn, statusEl].forEach(el => root.appendChild(el));
+
+    window.fw.pageActions.editor.register({
+      container: root,
+      pagePath: '/drafts/theme_moonlight.html',
+      closeAllBlocks: () => {},
+      record: { authorId: 1 },
+    });
+
+    // 点「编辑」展开面板，等它把内容取回来
+    editBtn.click();
+    await new Promise(r => setTimeout(r, 1500));
+
+    const tabs = Array.from(document.querySelectorAll('.page-editor-tab'));
+    const cmEl = document.querySelector('.CodeMirror');
     return {
-      // 关键：浏览器解析后，h1 里不该包含 <pre>（标签错配会让 pre 被吞进 h1）
-      h1Inner: h1 ? h1.innerHTML : '',
-      h1Text: h1 ? h1.textContent.trim() : '',
-      preExists: !!pre,
-      childTags: Array.from(host.children).map(c => c.tagName),
+      tabLabels: tabs.map(t => t.textContent),
+      visibleTabs: tabs.filter(t => !t.hidden).map(t => t.textContent),
+      hasEditor: !!cmEl,
+      value: cmEl && cmEl.CodeMirror ? cmEl.CodeMirror.getValue() : '',
+      note: (document.querySelector('.page-editor-note') || {}).textContent || '',
     };
   });
 
-  console.log('\n=== theme-editor 只读标题 ===');
+  console.log('\n=== 板式编辑面板 ===');
   console.log('  ' + JSON.stringify(result));
 
-  check('h1 文本只有文件名', result.h1Text === 'moonlight.css', result.h1Text);
-  check('pre 是 h1 的兄弟节点', result.preExists && result.childTags.join(',') === 'H1,PRE',
-    result.childTags.join(','));
+  check('取内容打的是主题接口', themeApiHit === 1, String(themeApiHit));
+  check('只出「样式」一个区段', result.visibleTabs.join(',') === '样式', result.visibleTabs.join(','));
+  check('CodeMirror 装载了 CSS 原文', result.value.indexOf('--bg-body') !== -1, result.value);
+  check('提示行讲的是板式样式', result.note.indexOf('板式') !== -1, result.note);
 
   await p.close();
 }

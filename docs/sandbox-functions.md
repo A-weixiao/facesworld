@@ -246,20 +246,22 @@ draft_reviews.status:  pending  →  approved / rejected
 标签共享最终由 `_lib/tag-share.js` 的 `syncGroupTags` 保证 ——
 一旦有人对整组改标签，整组会被刷成一致。
 
-## 3.6 板式草稿：一次创建产出三个文件
+## 3.6 板式草稿：一次创建产出两个文件
 
 这是沙盒站最复杂的功能。选「板式」类型创建时，后端一次性生成：
 
 | 文件 | 用途 | 谁能改 |
 |---|---|---|
-| `drafts/<id>.css` | 板式样式源码 | 作者（走 `/api/meta/theme-content`） |
-| `drafts/<id>.css.html` | 预览页（`data-preset="theme-preview"`） | 作者 |
-| `drafts/theme_<id>.html` | 展示页（给板式总览用） | **任何人不可编辑** |
+| `drafts/<id>.css` | 板式样式源码 | 作者（走 `/api/meta/theme-edit`） |
+| `drafts/theme_<id>.html` | 展示页（给板式总览用） | **正文任何人不可编辑**，样式即 `drafts/<id>.css` |
 
-并写**两条** `drafts` 记录：
+并写**一条** `drafts` 记录：
 
-- `drafts/<id>.css.html` → `title = themeTitle`，`tags = []`
 - `drafts/theme_<id>.html` → `title = themeTitle + '（板式展示）'`，`tags = ['功能','板式']`
+
+原先还有一个 `drafts/<id>.css.html` 预览页（`data-preset="theme-preview"`），
+用来把 CSS 染成板式形状、供作者在浏览器里改样式。那个页面已删除：板式现在
+直接在展示页上编辑，编辑器改的是 `drafts/<id>.css`，展示页只是它的一层壳。
 
 **CSS 文件头的元数据**（`index.js:54-67`）以注释形式嵌入：
 
@@ -280,7 +282,7 @@ draft_reviews.status:  pending  →  approved / rejected
 - `css/<id>.css`（正式样式表，全站可加载）
 - 根目录 `theme_<id>.html`（展示页，内含指向 `/css/<id>.css` 的链接）
 - `pages` 表一条记录：标题 `<themeTitle>板式`，tags `['功能','板式', <category>]`
-- 删掉 3 个草稿文件与 2 条 `drafts` 记录
+- 删掉 2 个草稿文件与 1 条 `drafts` 记录
 
 **✅ 已修复**：`api/meta/themes.js` 原先用 `/^theme-/`（连字符）解析，而发布
 写入的是 `theme_`（下划线），导致**新发布的板式不会出现在板式总览页**。
@@ -291,7 +293,7 @@ draft_reviews.status:  pending  →  approved / rejected
 
 | 分支 | 回滚 | 后果 |
 |---|---|---|
-| **板式** | 完整 | 三个文件 + 两条 D1 记录同生共死（`index.js:444-541`） |
+| **板式** | 完整 | 两个文件 + 一条 D1 记录同生共死（`index.js:444-541`） |
 | **页面** | **完全没有** | `putFile` 成功后 `upsertDraft` 失败 → 孤儿文件（`index.js:634-654`） |
 
 页面分支的死局：仓库里留下 `drafts/x.html`，D1 没有记录 →
@@ -564,14 +566,14 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
   CSS 注释）、`:404-412`（只判非空）
 - **触发**：`themeTitle`（或 `themeCategory`/`themeDesc`/`themeSubtitle`）
   填 `*/ html,body{display:none!important} /*`
-- **后果**：`/api/meta/theme-content` 里那一整套拦截（`@import`、外部 `url()`、
+- **后果**：`/api/meta/theme-edit` 里那一整套拦截（`@import`、外部 `url()`、
   `display:none` + 核心类名、AI 检测）**在创建时全部被跳过**。
   审核通过后 `css/<id>.css` 变成正式全站样式表 → 可整站白屏。
   审核员看到的却是「⚠ 系统已通过安全扫描」。
 
 ## D-2【高】板式创建不查已发布资源 → 可覆盖官方板式
 
-- **位置**：`index.js:419-430` 只查 `drafts/<id>.css`、`drafts/<id>.css.html`、
+- **位置**：`index.js:419-430` 只查 `drafts/<id>.css`、`drafts/theme_<id>.html`、
   D1 记录，**不查** `css/<id>.css` 与 `theme_<id>.html`
 - **触发**：任意登录用户用 `moonlight.css` 这个名字建板式，审核通过
 - **后果**：`publishTheme` 直接覆盖线上 `css/moonlight.css`，

@@ -4,8 +4,8 @@
    0. 自托管字体           1. 主题变量           2. 全局重置
    3. 布局骨架             4. 通用排版           5. 内容组件
    6. 账号与认证           7. 通用弹窗           8. 页面底部工具卡片
-   9. 用户页面            10. 评级卡            11. 板式编辑器
-   12. 主题过渡           13. 响应式汇总
+   9. 用户页面            10. 评级卡            11. 主题过渡
+   12. 响应式汇总
 
    附加模块：
    A. 素材授权声明折叠块        B. 修订历史面板
@@ -4491,83 +4491,7 @@ r-row { display: none; }
 rating-card:not(:defined) r-row { display: block; }
 
 /* ================================================================
-   11. 板式编辑器
-   ================================================================ */
-
-.theme-editor {
-  margin-top: 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.theme-editor-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 14px;
-  background: var(--bg-sidebar);
-  border-bottom: 1px solid var(--border-light);
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-.theme-editor-status { font-size: 0.75rem; }
-.theme-editor-actions { display: flex; gap: 8px; }
-.theme-editor-btn {
-  padding: 4px 14px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  color: var(--text-link);
-  font-family: inherit;
-  font-size: 0.78rem;
-  border-radius: 3px;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
-}
-.theme-editor-btn:hover:not(:disabled) {
-  background: var(--nav-hover-bg);
-  color: var(--text-link-hover);
-  border-color: var(--border-hover);
-}
-.theme-editor-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
-.theme-editor-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.theme-editor-textarea {
-  width: 100%;
-  min-height: 400px;
-  padding: 14px 16px;
-  background: var(--bg-body);
-  border: none;
-  color: var(--text-secondary);
-  font-size: 0.84rem;
-  line-height: 1.6;
-  resize: none;
-  outline: none;
-  tab-size: 2;
-  -moz-tab-size: 2;
-  white-space: pre;
-  overflow-y: hidden;
-  overflow-x: auto;
-  box-sizing: border-box;
-  display: block;
-}
-
-.theme-source-pre {
-  margin: 0;
-  padding: 14px 16px;
-  background: var(--bg-body);
-  border: 1px solid var(--border-light);
-  border-radius: 3px;
-  font-size: 0.82rem;
-  line-height: 1.6;
-  color: var(--text-secondary);
-  overflow-x: auto;
-  white-space: pre;
-  tab-size: 2;
-}
-
-/* ================================================================
-   12. 主题过渡
+   11. 主题过渡
    ================================================================ */
 
 /* 切换主题时给 <html> 挂 .theme-transitioning，让所有元素平滑变色。
@@ -4762,9 +4686,6 @@ html.theme-transitioning *::after {
   }
   .rating-card .r-label { font-size: 0.62rem; letter-spacing: 0.1em; }
   .rating-card .r-value { font-size: 0.76rem; }
-
-  /* 11. 板式编辑器 */
-  .theme-editor-textarea { min-height: 300px; font-size: 0.78rem; }
 }
 
 /* 平板：底部卡片 3 列 */
