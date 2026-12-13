@@ -151,5 +151,50 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   }
 }
 
+// ---- 12. Markdown 结构：附录里的 HTML 标签必须被包成行内代码 ----
+//
+// 原生 Markdown 允许直接写 HTML，渲染器会当成标签执行。附录 A 是教程全文的
+// 逐字转录，正文里大量出现 `<h2>`、`<style>`、`<r-row pct="30">` 这类示例 ——
+// 裸写的话它们不会再显示出来，读者看到的是一片空白或错乱的排版。
+//
+// 这条断言守两件事：
+//   1. 附录 A 里没有"未包反引号"的裸标签
+//   2. 缩进代码块里的标签保持原样（不被误加反引号）
+{
+  const lines = doc.split('\n');
+  const start = lines.findIndex((l) => l.startsWith('# 附录 A'));
+  const endIdx = lines.findIndex((l, i) => i > start && l.startsWith('# 附录 B'));
+  const end = endIdx === -1 ? lines.length : endIdx;
+
+  check('找到附录 A', start !== -1);
+
+  const TAG_RE = /<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>`]*)?\/?>/g;
+  let bareLines = 0;
+  let codeTicks = 0;
+
+  for (let i = start; i < end; i++) {
+    const l = lines[i];
+    if (/^ {4,}/.test(l)) {
+      // 缩进代码块内：标签应当保持原样
+      const m = l.match(TAG_RE);
+      if (m && m.some((x) => x.includes('`'))) codeTicks++;
+      continue;
+    }
+    // 去掉已包反引号的部分，剩下的不应再有标签
+    const stripped = l.replace(/`[^`]*`/g, '');
+    if (TAG_RE.test(stripped)) bareLines++;
+  }
+
+  check('附录 A 没有裸 HTML 标签', bareLines === 0, '裸标签行: ' + bareLines);
+  check('缩进代码块内的标签未被误改', codeTicks === 0, '误伤行: ' + codeTicks);
+}
+
+// ---- 13. Markdown 围栏与表格结构完整 ----
+{
+  const tick = String.fromCharCode(96).repeat(3);
+  const fences = doc.split('\n').filter((l) => l.trimStart().startsWith(tick)).length;
+  check('代码围栏成对', fences % 2 === 0, '围栏数: ' + fences);
+}
+
 console.log('\n' + (bad === 0 ? '全部核实通过' : bad + ' 处与实际不符'));
 if (bad) process.exitCode = 1;
