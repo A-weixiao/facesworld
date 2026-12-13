@@ -61,6 +61,29 @@
       margin: 12px 0 16px;
       overflow: auto;
     }
+
+    /* 演示用的"章节标题"样例。
+     *
+     * 它**不能**是真正的 <h2>：那样会被浏览器的文档大纲、屏幕阅读器、
+     * 以及任何从标题层级生成目录的工具当成真章节 ——「章节标题」这种
+     * 占位文案出现在大纲里毫无意义。
+     *
+     * 外观必须和真正的 h2 完全一致，否则教程就在骗人。
+     * 数值抄自 common.css 的 `.region-content h2`，改动时两边要同步。 */
+    .tut-demo .demo-h2 {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: var(--text-primary);
+      letter-spacing: 2px;
+      margin: 0 0 12px;
+      border-bottom: 1px solid var(--border-dashed);
+      padding-bottom: 6px;
+    }
+    /* moonlight 主题给真 h2 换了边框色，演示样例要跟上，否则一个页面上
+       两种"章节标题"长得不一样 */
+    [data-theme="moonlight"] .tut-demo .demo-h2 {
+      border-bottom-color: rgba(74, 138, 189, 0.55);
+    }
     .tut-demo::before {
       content: '▼ 效果演示';
       display: block;
@@ -256,7 +279,7 @@
 
         <p>这一节的内容你会在第一篇文章里全部用到。不需要任何 HTML 基础。</p>
 
-        <div class="sub-head" id="sec-create">1. 创建你的第一个页面</div>
+        <h3 class="sub-head" id="sec-create">1. 创建你的第一个页面</h3>
         <p>
           所有创作都从<strong>沙盒站</strong>开始。在侧栏点"沙盒站"，登录后点右上角"+ 新建页面"。
         </p>
@@ -269,7 +292,7 @@
           创建后会得到一个空页面，里面预置了页面骨架。你可以点"编辑源代码"直接改内容。
         </p>
 
-        <div class="sub-head" id="sec-text">2. 文本格式</div>
+        <h3 class="sub-head" id="sec-text">2. 文本格式</h3>
         <p>最基础也最常用。所有格式都用成对的尖括号包起来。</p>
 
         <div class="tut-demo">
@@ -287,11 +310,11 @@
           <strong>用哪个：</strong><code>&lt;strong&gt;</code> 和 <code>&lt;b&gt;</code> 视觉一样，但 <code>&lt;strong&gt;</code> 更语义化；<code>&lt;del&gt;</code> 和 <code>&lt;s&gt;</code> 同理。习惯用 <code>&lt;strong&gt;</code> / <code>&lt;em&gt;</code> / <code>&lt;del&gt;</code>。
         </div>
 
-        <div class="sub-head" id="sec-heading">3. 标题层级</div>
+        <h3 class="sub-head" id="sec-heading">3. 标题层级</h3>
         <p>正文里用两种标题：章节标题和子标题。</p>
 
         <div class="tut-demo">
-          <h2 style="margin-top:0;">章节标题</h2>
+          <p class="demo-h2">章节标题</p>
           <div class="sub-head">子标题</div>
           <p>子标题下面的正文内容。</p>
         </div>
@@ -308,7 +331,7 @@
           <li>不要跳过层级（页面标题是 <code>&lt;h1&gt;</code>，章节用 <code>&lt;h2&gt;</code>），也不要连续用两个 <code>&lt;h2&gt;</code>——中间要有内容</li>
         </ul>
 
-        <div class="sub-head" id="sec-face">4. 内联表情</div>
+        <h3 class="sub-head" id="sec-face">4. 内联表情</h3>
         <p>
           "脸"的图案。在文章标题、正文里都可以用。
         </p>
@@ -323,7 +346,7 @@
 &lt;span class="inline-flat"&gt;&lt;span class="eq"&gt;=&lt;/span&gt;&lt;span class="pipe"&gt;|&lt;/span&gt;&lt;/span&gt;
 &lt;span class="inline-joycry"&gt;&lt;span class="eq"&gt;=&lt;/span&gt;&lt;span class="mouth-char"&gt;∫&lt;/span&gt;&lt;/span&gt;</pre>
 
-        <div class="sub-head" id="sec-list">5. 列表</div>
+        <h3 class="sub-head" id="sec-list">5. 列表</h3>
         <p>两种列表：无序（圆点）和有序（数字）。</p>
 
         <div class="tut-demo">
@@ -359,7 +382,7 @@
   &lt;li&gt;第三步&lt;/li&gt;
 &lt;/ol&gt;</pre>
 
-        <div class="sub-head" id="sec-divider">6. 分隔线</div>
+        <h3 class="sub-head" id="sec-divider">6. 分隔线</h3>
         <p>在段落之间画一条虚线，用于区隔不同话题。</p>
 
         <div class="tut-demo">
@@ -375,7 +398,7 @@
 
         <p>这一节是写正式页面时的核心内容。每一类都对应维基上的一个"功能块"。建议按顺序学习。</p>
 
-        <div class="sub-head" id="sec-link">7. 链接</div>
+        <h3 class="sub-head" id="sec-link">7. 链接</h3>
         <p>
           链接是 <code>&lt;a&gt;</code> 标签。指向别处（站内页面、站外网址、页面内锚点）时用它。
         </p>
@@ -439,7 +462,7 @@
           <strong>不要用 <code>href="#"</code> 或 <code>href="javascript:;"</code> 冒充按钮。</strong>如果只是要一个可点的东西、不跳转，用 <code>&lt;button&gt;</code> 标签；如果真的要跳转，写真实路径。空链接会被搜索引擎当成坏链。
         </div>
 
-        <div class="sub-head" id="sec-image">8. 图片块</div>
+        <h3 class="sub-head" id="sec-image">8. 图片块</h3>
         <p>
           几乎每篇文章都会配图。图片块支持左浮动、右浮动，鼠标悬浮时放大。
         </p>
@@ -478,7 +501,7 @@
           <strong>怎么上传图片：</strong>侧栏 →"站内图片"页面。上传后进入待审核队列，管理员通过后就能用。URL 格式是 <code>/local--files/文件名</code>。
         </p>
 
-        <div class="sub-head" id="sec-rating">9. 评级卡</div>
+        <h3 class="sub-head" id="sec-rating">9. 评级卡</h3>
         <p>
           区域、生物、物品页面都需要评级卡。三种卡各有各的视觉风格，但 HTML 结构一致。
         </p>
@@ -574,7 +597,7 @@
           <li><code>object</code>：危险度 / 实用性 / 稀有度 / 稳定性</li>
         </ul>
 
-        <div class="sub-head" id="sec-quote">10. 引用块与色块</div>
+        <h3 class="sub-head" id="sec-quote">10. 引用块与色块</h3>
         <p>用于强调对话、摘录、警示等。</p>
 
         <div class="tut-demo">
@@ -598,7 +621,7 @@
 &lt;div class="lightblock"&gt;&lt;p&gt;区块内容&lt;/p&gt;&lt;/div&gt;
 &lt;div class="darkblock"&gt;&lt;p&gt;区块内容&lt;/p&gt;&lt;/div&gt;</pre>
 
-        <div class="sub-head" id="sec-table">11. 内容表格</div>
+        <h3 class="sub-head" id="sec-table">11. 内容表格</h3>
         <p>用于列举数据。</p>
 
         <div class="tut-demo">
@@ -615,7 +638,7 @@
   &lt;tr&gt;&lt;td&gt;数据 1&lt;/td&gt;&lt;td&gt;数据 2&lt;/td&gt;&lt;/tr&gt;
 &lt;/table&gt;</pre>
 
-        <div class="sub-head" id="sec-tabs">12. 标签页</div>
+        <h3 class="sub-head" id="sec-tabs">12. 标签页</h3>
         <p>用于并列展示多个内容。</p>
 
         <div class="tut-demo">
@@ -651,7 +674,7 @@
           <strong>关键点：</strong><code>data-tab</code> 的值要在按钮和面板里配对。<code>active</code> 类标记默认展开的标签。
         </div>
 
-        <div class="sub-head" id="sec-collapse">13. 折叠块</div>
+        <h3 class="sub-head" id="sec-collapse">13. 折叠块</h3>
 
         <div class="tut-demo">
           <details class="collapsible-block">
@@ -685,7 +708,7 @@
 
         <p>这一节的内容在写几篇页面之后会用到。</p>
 
-        <div class="sub-head" id="sec-modal">14. 弹窗</div>
+        <h3 class="sub-head" id="sec-modal">14. 弹窗</h3>
         <p>
           页面上"浮起来的面板"。站内有两类弹窗，用途不同。
         </p>
@@ -830,7 +853,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           弹窗是给读者看信息的，不是给页面加载代码的地方。
         </div>
 
-        <div class="sub-head" id="sec-draft">15. 草稿与审核流程</div>
+        <h3 class="sub-head" id="sec-draft">15. 草稿与审核流程</h3>
         <p>
           你写完草稿后，需要"提交审核"，由管理员审阅通过后才能上线。
         </p>
@@ -844,7 +867,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           <li>通过 → 页面自动上线到主站；拒绝 → 你会收到通知和原因，可以修改后重新提交</li>
         </ol>
 
-        <div class="sub-head" id="sec-coauthor">16. 共同创作者</div>
+        <h3 class="sub-head" id="sec-coauthor">16. 共同创作者</h3>
         <p>
           页面的原作者可以添加"共同创作者"。共同创作者会显示在页面底部的作者区。
         </p>
@@ -862,7 +885,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           共同创作者<strong>不会</strong>获得编辑权限——他们只是署名。如果他们想改页面，需要自己创建一个编辑副本，你审核后合并。
         </p>
 
-        <div class="sub-head" id="sec-comment">17. 评论与 @ 提及</div>
+        <h3 class="sub-head" id="sec-comment">17. 评论与 @ 提及</h3>
         <p>
           每个页面底部都有"讨论"按钮，进入评论区。评论支持 Markdown 语法。
         </p>
@@ -888,7 +911,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           <strong>@提及的写法：</strong>用户名必须是 3-20 位，只含字母、数字、下划线。
         </div>
 
-        <div class="sub-head" id="sec-resources">18. 参考资源</div>
+        <h3 class="sub-head" id="sec-resources">18. 参考资源</h3>
         <ul>
           <li><strong>板式总览</strong>：看其他作者做的板式，学 CSS</li>
           <li><strong>站内图片</strong>：查所有可用图片的路径</li>
@@ -906,7 +929,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           这一节讲 CSS——页面外观的样式语言。写几篇页面之后再学。不写 CSS 页面也能正常工作，只是所有元素都长得一样。想给页面加点个人风格，可以看这一节。
         </p>
 
-        <div class="sub-head" id="sec-css-basic">19. 在页面内写 CSS</div>
+        <h3 class="sub-head" id="sec-css-basic">19. 在页面内写 CSS</h3>
         <p>
           要给页面加自定义样式，在页面顶部 <code>&lt;head&gt;</code> 里放一段 <code>&lt;style&gt;</code>：
         </p>
@@ -942,7 +965,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           <strong>内联样式：</strong>只在某一个元素上用样式，可以直接写 <code>style="color: red;"</code>。不推荐——散落在 HTML 里很难维护。类名 + <code>&lt;style&gt;</code> 是更好的做法。
         </div>
 
-        <div class="sub-head" id="sec-css-vars">20. 常用 CSS 变量</div>
+        <h3 class="sub-head" id="sec-css-vars">20. 常用 CSS 变量</h3>
         <p>
           本站主题（深色/浅色/板式）通过一套 <strong>CSS 变量</strong>控制颜色。用变量而不是写死的颜色，切换主题时会<strong>自动适配</strong>。
         </p>
@@ -999,7 +1022,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           <div class="demo-box">这个盒子用了 <code>--bg-content</code> + <code>--border-hover</code>，切换主题时会自动变色。</div>
         </div>
 
-        <div class="sub-head" id="sec-css-effects">21. 常见 CSS 效果</div>
+        <h3 class="sub-head" id="sec-css-effects">21. 常见 CSS 效果</h3>
         <p>下面是可以直接抄的常用效果。改改颜色、尺寸就能用。</p>
 
         <p><strong>1. 强调文字颜色</strong></p>
@@ -1082,7 +1105,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           <strong>关于颜色：</strong>可以直接写 <code>#e0b060</code> 这样的十六进制，或者 <code>rgba(224, 176, 96, 0.5)</code>（最后一位是透明度）。如果你想让颜色跟随主题，优先用 CSS 变量。
         </div>
 
-        <div class="sub-head" id="sec-css-debug">22. CSS 调试与排错</div>
+        <h3 class="sub-head" id="sec-css-debug">22. CSS 调试与排错</h3>
         <p>
           写了 CSS 但没生效？按下面的顺序排查：
         </p>
@@ -1157,7 +1180,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           板式是<strong>整套视觉主题</strong>——颜色、字体、背景图。页面的 <code>&lt;html data-theme="xxx"&gt;</code> 决定用哪个板式。第 19 节的 CSS 只影响<strong>一个页面</strong>；板式是<strong>多个页面共用</strong>的样式，通过独立的 CSS 文件定义。
         </p>
 
-        <div class="sub-head" id="sec-theme">23. 板式基础</div>
+        <h3 class="sub-head" id="sec-theme">23. 板式基础</h3>
 
         <p><strong>板式的工作原理：</strong></p>
         <ol>
@@ -1225,7 +1248,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           <strong>板式不能中途更改。</strong>创建页面时选定的板式会写进 <code>&lt;html&gt;</code> 标签，编辑器（<code>page-source</code>）不允许修改这里。如果想换板式，只能新建一个页面重新写内容。
         </div>
 
-        <div class="sub-head" id="sec-theme-required">24. 必选变量清单</div>
+        <h3 class="sub-head" id="sec-theme-required">24. 必选变量清单</h3>
 
         <p>
           下面这些变量<strong>建议在板式里全部覆盖</strong>。不写的话，会沿用上一个板式（或 <code>common.css</code>）的值——通常会导致视觉不统一。
@@ -1413,7 +1436,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           </tr>
         </table>
 
-        <div class="sub-head" id="sec-theme-optional">25. 可选变量</div>
+        <h3 class="sub-head" id="sec-theme-optional">25. 可选变量</h3>
 
         <p>
           下面这些变量<strong>可选</strong>——不写的话沿用 <code>common.css</code> 的默认值。它们控制弹窗、主题切换按钮等"次要 UI"。
@@ -1537,7 +1560,7 @@ document.getElementById('btn-prompt').addEventListener('click', function () {
           <strong>最少能省到多少：</strong>你写的是板式不是独立的页面，不要想着偷懒，上面的可选也尽量全覆盖。如果你真的不想写这么多，可以不写明/暗，就像 <code>moonlight.css</code> 一样，不过记得隐藏明暗切换按钮以及锁定明/暗。
         </div>
 
-        <div class="sub-head" id="sec-theme-flow">26. 创建与上线流程</div>
+        <h3 class="sub-head" id="sec-theme-flow">26. 创建与上线流程</h3>
 
         <p><strong>完整步骤：</strong></p>
 

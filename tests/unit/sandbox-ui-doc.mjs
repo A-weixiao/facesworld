@@ -26,7 +26,7 @@ function check(name, ok, detail) {
 
 const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
 
-// ---- 1. 目录可点 ----
+// ---- 1. 目录可点 + 标题层级 ----
 {
   // 教程留在沙盒站：sandbox/tutorial.html
   const t = read('sandbox/tutorial.html');
@@ -35,6 +35,24 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   check('教程目录 26 条链接', links === 26, '实际 ' + links);
   check('教程小节 26 个 id', ids === 26, '实际 ' + ids);
   check('文档已不再声称"目录不可点"', !doc.includes('它没有链接（不可点）'));
+
+  // 问题 11b：26 个小节必须是 <h3>，不能是 <div>
+  const h3Sub = (t.match(/<h3 class="sub-head" id="/g) || []).length;
+  const divSub = (t.match(/<div class="sub-head" id="/g) || []).length;
+  check('26 个小节是 <h3>', h3Sub === 26, '实际 ' + h3Sub);
+  check('没有残留 <div class="sub-head" id=>', divSub === 0, '实际 ' + divSub);
+
+  // 问题 9：演示样例不能是真 <h2>
+  //
+  // 计数要在剥掉 <style>/<script> 之后做 —— CSS 注释里解释"这不能是 <h2>"
+  // 时本身会写出 <h2> 字样，那是文字不是元素。
+  const body = t
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '');
+  const h2Count = (body.match(/<h2[\s>]/g) || []).length;
+  check('真章节 <h2> 恰好 5 个', h2Count === 5, '实际 ' + h2Count);
+  check('演示样例用 .demo-h2', body.includes('class="demo-h2"'));
+  check('演示样例不再是 <h2>', !/<h2[^>]*>章节标题/.test(body));
 }
 
 // ---- 2. 页头 ----
@@ -89,6 +107,19 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
     check('主页含「' + s.slice(0, 20) + '」', t.includes(s));
   }
   check('「版式副标题」已统一成「板式副标题」', t.includes('板式副标题') && !t.includes('版式副标题'));
+
+  // 问题 4：未登录也要有草稿列表入口
+  check('登录提示框里有草稿入口', /sb-home-login-hint[\s\S]*?href="\/search"/.test(t));
+  check('草稿入口有可读文案', t.includes('看看别人在写什么'));
+
+  // 「最近更新」未登录不隐藏
+  const loadFn = t.slice(t.indexOf('function load()'));
+  const guestBranch = loadFn.slice(loadFn.indexOf('if (!cu)'), loadFn.indexOf('} else {'));
+  check(
+    '未登录分支里「最近更新」不隐藏',
+    guestBranch.includes('recentSection.hidden = false'),
+    '实际片段: ' + guestBranch.replace(/\s+/g, ' ').slice(0, 160),
+  );
 }
 
 // ---- 6. 搜索页字样（卡片与空态由 sandbox.js 生成，两处都要搜）----

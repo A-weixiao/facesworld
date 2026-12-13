@@ -90,6 +90,12 @@
       flex-wrap: wrap;
       margin-top: 8px;
     }
+    /* 登录提示框整体居中，里面的按钮也要居中，
+       否则孤零零贴在左边，看着像排版错位 */
+    .sb-home-actions-center {
+      justify-content: center;
+      margin-top: 16px;
+    }
     .sb-home-action {
       padding: 10px 24px;
       background: var(--bg-card);
@@ -322,6 +328,9 @@
 
         <div class="sb-home-login-hint" id="sbHomeLoginHint" hidden>
           请先<button type="button" id="sbHomeLoginBtn">登录</button>，才能创建草稿。
+          <div class="sb-home-actions sb-home-actions-center">
+            <a href="/search" class="sb-home-action">看看别人在写什么</a>
+          </div>
         </div>
 
         <section class="sb-home-section" id="sbHomeNewSection" hidden>
