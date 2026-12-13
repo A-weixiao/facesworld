@@ -36,8 +36,18 @@
 | 站内图片 | `/sandbox/local--files.html` | 看图、搜图、只看我的、上传图片（带授权信息） |
 | 创作者教程 | `/sandbox/tutorial.html` | 纯文档，26 节写作教程 |
 
-主站 `/tutorial` 会重写到 `sandbox/tutorial.html`（`_middleware.js:338-348`），
-所以教程有两个入口，但**只有一份内容**。
+**教程只在沙盒站。** 主站**没有** `/tutorial` 这个页面，访问它就是正常的 404。
+
+历史上主站中间件曾把 `/tutorial` 重写到 `sandbox/tutorial.html`，还要手动
+把 canonical 掰回 `/tutorial`（否则会指向被 robots 禁止的 `/sandbox/tutorial`）。
+2026-12-12 撤掉了这个重写：教程归属沙盒站，靠重写让主站看起来也有一份是假的。
+
+配套改动：
+
+- 主站 `sitemap.xml` 不再收录 `/tutorial.html`
+- 新用户欢迎消息（主站发出、主站域渲染）改用**跨站绝对地址**
+  `https://sandbox.<BASE_DOMAIN>/sandbox/tutorial`
+- 沙盒站自己的侧栏与主页引导段仍写 `/tutorial`，靠子站的通用重写可达
 
 ---
 
@@ -104,50 +114,30 @@
 `_middleware.js:295-305` 也有一段相同的取舍说明：
 **未发布内容因此对所有人可读。这是有意的取舍，不是疏漏。**
 
-## 2.3 `status` 字段的真相
+## 2.3 审核状态存在哪
 
-⚠️ 这一条最容易写错，务必看清：
-
-**`drafts.status` 只有一个真实取值：`'revision'`。**
-
-写入点只有四处，全部是 `'revision'`：
-`api/draft/index.js:494`（板式预览页）、`:506`（板式展示页）、
-`:647`（普通草稿）、`api/page/edit-copy.js:97`（编辑副本）。
-
-**`pending` 与 `ready` 没有任何写入点**（全仓 `UPDATE drafts SET status` 零处）。
-它们只是前端**只读的展示词汇**：
-
-| 值 | 前端显示 | 谁写的 |
-|---|---|---|
-| `revision` | 修改中 | 创建时写入（唯一真实值） |
-| `pending` | 待审 | **无人写**，只在 `js/sandbox.js:41-45` 的映射表里 |
-| `ready` | 可上线 / 已上线 | **无人写**，同上 |
-
-**审核状态不在 `drafts.status`，在 `draft_reviews.status`**：
+审核状态**不在 `drafts` 表**，在 `draft_reviews`：
 
 ```
 draft_reviews.status:  pending  →  approved / rejected
 ```
 
-所以草稿列表里看到的「修改中」**不代表"没提交审核"** ——
-它只表示"这是一份草稿"。提交过审核的草稿，列表上**依然显示「修改中」**。
-
-⚠️ 这就是问题 7（两套文案）的根因：`js/sandbox.js` 的映射表里有三个值，
-但数据库里只会出现一个。详见 [sandbox-ui.md 问题 7](./sandbox-ui.md)。
+一张草稿可以有多条审核记录（每次提交一条，作者保存即撤回软的 pending）。
+草稿列表想显示"这篇在审"，要查 `draft_reviews` 里有没有 `pending` 行，
+不能指望 `drafts` 表里有个状态列跟着变。
 
 ## 2.4 保存即撤回审核
 
 作者在草稿待审期间再次保存正文，`POST /api/draft/content` 会：
 
-1. 删掉 `draft_reviews` 里该路径的 `pending` 记录（`content.js:98-115`）
+1. 删掉 `draft_reviews` 里该路径的 `pending` 记录
 2. commit message 追加 ` [review withdrawn]`
 3. 响应里返回 `withdrawnReview: true`
 
 理由（源码注释）：撤回后审核员点「通过」会 404，不会误发布一份被改过的稿。
 
-**注意**：这个删除发生在**验证文件存在之前**（`content.js:98` 早于 `:118`）。
-如果文件已被删除，作者会收到「草稿文件不存在」，但审核记录已经没了 ——
-审核员队列里那条静默消失。见缺陷 D-8。
+**顺序**：先验证文件存在，再撤审。反过来的话，文件已不存在时作者会收到
+「草稿文件不存在」，但审核记录已经没了 —— 审核员队列里那条静默消失。
 
 ---
 
@@ -161,54 +151,47 @@ draft_reviews.status:  pending  →  approved / rejected
 | 字段 | 类型 | 必填 | 后端规则 | 落库 |
 |---|---|---|---|---|
 | `type` | string | 否 | 只认**小写** `'theme'`；其余一切走页面分支 | 不入库，只决定分支 |
-| `fileName` | string | **是** | 见 3.2 | `drafts.path` |
-| `title` | string | 否 | **无长度上限、无字符限制** | `drafts.title` |
-| `tags` | string[] | 否 | **完全不校验**（见缺陷 D-4） | `drafts.tags` |
+| `fileName` | string | **是** | 只填名字，**不能含点**；见 3.2 | `drafts.path` |
+| `title` | string | **是** | 非空 | `drafts.title` |
+| `tags` | string[] | 否 | ≤20 个、每个 ≤30 字、中文/字母/数字/下划线/连字符、不含保留字「旧」「保留」、不重复 | `drafts.tags` |
 | `theme` | string | 否 | `^[a-z0-9-]+$`；`dark`/`light` 被**静默改写成 `''`** | `drafts.theme` |
 | `target` | string | 否 | 五选一；**非 `main` 需站长** | `drafts.target_site` |
-| `themeImage` | string | 板式必填 | 仅判非空 | CSS 注释头 |
-| `themeCategory` | string | 板式必填 | 仅判非空 | CSS 注释头 + `pages.tags` |
+| `themeImage` | string | 板式必填 | 非空 | CSS 注释头 |
+| `themeCategory` | string | 板式必填 | 非空 | CSS 注释头 + `pages.tags` |
 | `themeDesc` | string | 否 | 无校验 | CSS 注释头 |
-| `themeTitle` | string | 板式必填 | 仅判非空 | CSS 注释头 + 两个 `drafts.title` |
-| `themeSubtitle` | string | 否 | 无校验 | CSS 注释头 + 展示页副标题 |
+| `themeTitle` | string | 板式必填 | 非空 | CSS 注释头 + 两个 `drafts.title` |
+| `themeSubtitle` | string | **板式必填** | 非空 | CSS 注释头 + 展示页副标题 |
+
+**标题与副标题为什么必填**：空标题会退化成用文件名当标题，列表和搜索里
+全是英文 slug，读者看不出这是什么页面。板式副标题同理 —— 它渲染在
+展示页头部，缺了就是一行空白。
 
 **按类型互斥**：页面分支**完全不读**五个 `theme*`；板式分支**完全不读**
 `theme` 与 `target`（板式落库固定 `target_site='main'`）。
-这是正式的契约，不是遗漏 —— 但会造成"前端发了后端静默丢弃"的困惑。
+这是正式的契约，不是遗漏。
 
-## 3.2 文件名的三套规则
+## 3.2 文件名规则
 
-⚠️ 前端与后端、以及后端内部各端点，**规则并不统一**。
+**只有一条**：用户只填「名字」，**不能含点**，后缀由系统自动加。
 
-**用户能输入什么**（前端 `js/sandbox-home.js:265-298` + 后端 `index.js:561-566`）：
-
-| 检查 | 前端文案 | 后端文案 |
+| 类型 | 用户输入 | 系统落库 |
 |---|---|---|
-| 为空 | 请填写文件名 | 缺少文件名 |
-| 含中文 | 文件名不能包含中文 | （后端不单独判，走"文件名不合法"） |
-| 含大写 | 文件名不能包含大写字母，请改用小写 | 同上 |
-| 含下划线 | 文件名不能包含下划线 _（系统保留字符） | 文件名不能包含下划线 _ |
-| 后缀不对 | 页面文件名格式：小写字母、数字、连字符 + .html | 文件名不合法 |
+| 页面 | `regions` | `drafts/regions.html` |
+| 板式 | `moonlight` | `drafts/moonlight.css` |
 
-**后端真实正则**：
+**允许的字符**：小写字母、数字、连字符。
 
-- 页面：`^[a-z0-9-]+(\.[a-z0-9]+)?$`（`index.js:562`）
-- 板式：`^[a-z0-9-]+\.css$`（`index.js:395`）
+| 输入 | 结果 |
+|---|---|
+| 含中文 | `文件名不能包含中文` |
+| 含大写 | `文件名不能包含大写字母` |
+| 含下划线 | `文件名不能包含下划线 _` |
+| 含点（`.html` / `.css` / 任何后缀） | `文件名不能包含点和后缀（.html 由系统自动添加）` |
+| 其它字符（空格、斜杠、`..`） | `文件名只能包含小写字母、数字、连字符` |
 
-**下划线为什么被禁**：它是系统保留字符，用于 `old-`、`trimmed-`、`_edit_`
-（`index.js:560` 注释）。系统生成的文件名自己用下划线，用户不能。
-
-**后缀的处理有个坑**（`index.js:583-591`）：
-
-| 用户输入 | 实际落库 | 说明 |
-|---|---|---|
-| `x.html` | `drafts/x.html` | 正常 |
-| `x` | `drafts/x.html` | 自动补 |
-| `x.md` | `drafts/x.html` | **静默改名**（旧客户端兼容） |
-| `x.css` | `drafts/x.css.html` | 变成板式预览页的形状 |
-| **`x.htm`** | **`drafts/x.htm`** | ⚠️ 漏网，之后所有端点都不认（缺陷 D-7） |
-| `x.b.html` | 拒绝 | 多段扩展名 |
-| `a/b`、`../x` | 拒绝 | 路径分隔符 |
+这样做的原因：以前允许用户写后缀，于是出现过 `.css` 变成 `x.css.html`
+（板式预览页形状）、`.htm` 原样落库但之后所有端点都不认、`.md` 被静默改名。
+名字与落库永远分开，就不会再有"建得出来但用不了"的草稿。
 
 ## 3.3 冲突检查
 
@@ -235,31 +218,29 @@ draft_reviews.status:  pending  →  approved / rejected
 `main` 写到根目录，其余写到 `<target>/` 前缀下。
 非法值会被 `resolveTargetSite`（`:33-39`）`console.warn` 后回退 `main`。
 
-## 3.5 迭代页（`xxx-partN.html`）的标签继承
+## 3.5 迭代页（`xxx-partN`）的标签
 
-**产品规则**：`xxx-part2.html` 与 `xxx.html` 共用同一套标签，
-因为它们是"同一篇内容的第 2 页"。
+**产品规则**：`xxx-part2` 与 `xxx` 共用同一套标签，因为它们是
+"同一篇内容的第 2 页"。所以创建 part 页时，标签栏**不可编辑**。
 
-**前端实现了完整防护**（`sandbox-home.js:164-254, 350-370`）：
+**前端行为**（纯本地判断，不发请求）：
 
-1. 文件名匹配 `^(.*?)-part(\d+)\.(html?)$` → 触发检测（防抖 300ms）
-2. 去 `/api/page?path=/<base>.html` 查主页面
-3. 主页面存在 → 标签框**只读**，自动填入主页面标签，提示
-   「与主页面「regions」共用标签，自动继承，不可修改」
-4. 主页面不存在 → 仍只读但清空，提示
-   「主页面「ghost」尚不存在，请先创建主页面再建迭代页」，
-   点创建会被拦下
+1. 文件名匹配 `^(.*?)-part(\d+)(?:\.(?:html?))?$` → 标签框置为只读
+2. 标签框**变深**（背景压到 `--bg-body`、虚线边框、`not-allowed` 光标），
+   表示"这栏不会生效"
+3. **不清空、不报错**：用户之前已经填进标签框的内容原样保留
+4. 提交时**静默丢弃**这些标签，落库的是 `tags: []`
 
-**⚠️ 服务端只做两件事**（`index.js:594-605`）：
+第 3 条是刻意的：不要在用户敲字的过程中把内容抹掉，也不要弹错误打断他；
+让他看到"框变深了"就是提示，提交时悄悄不带上即可。
+
+**服务端只做两件事**：
 
 - 主页面必须已发布，否则 `403 创建迭代页前，必须先发布主页面：<base>`
 - 主页面作者必须是本人，否则 `403 迭代页只能由原页面作者创建`
 
-**服务端不校验标签是否与主页面一致**，直接落库用户传来的 `tags`。
-所以**标签共享完全由前端保证**，绕过前端直接调 API 可以造出不一致的 part 页。
-
-补救：一旦有人对整组改标签，`_lib/tag-share.js:68-93` 的 `syncGroupTags`
-会把整组刷成一致的。但**新建时不会触发同步**。
+标签共享最终由 `_lib/tag-share.js` 的 `syncGroupTags` 保证 ——
+一旦有人对整组改标签，整组会被刷成一致。
 
 ## 3.6 板式草稿：一次创建产出三个文件
 
@@ -372,139 +353,112 @@ draft_reviews.status:  pending  →  approved / rejected
 
 ## 4.4 提交审核
 
-确认框文案（`sandbox.js:101-106`）：
+调 `POST /api/review/submit`，body `{path}`。
+在 `draft_reviews` 写一行 `status='pending'`；**不改** `drafts.status`。
 
-```
-标题：提交审核
-上线后草稿文件将移动到站点根目录，并出现在主站导航中。
-
-注意：上线后无法通过沙盒站撤回，需要手动操作 GitHub。
-```
-
-确认后 `POST /api/review/submit`，body `{path}`。
-
-成功提示（`:121-126`）：
-
-```
-标题：成功
-已提交：drafts/entity-1.html
-
-Cloudflare Pages 正在重新部署，约 1 分钟后访问主站即可看到。
-```
-
-**注意这句话与实际不符**：提交审核只是进了审核队列，**还没有发布**，
-Pages 不会因为"提交审核"而重新部署。真正触发部署的是审核通过。
+确认框文案、按钮中间态、成功/失败提示属于 UI，见
+[sandbox-ui.md 6.6 / 6.7](./sandbox-ui.md)。
 
 ## 4.5 删除草稿
 
-确认框文案（`sandbox.js:150-157`）：
+调 `POST /api/page/delete`（**不是** `/api/draft/delete` ——
+草稿与页面共用同一个删除端点）。
 
-```
-标题：删除草稿
-确定删除草稿《实体 -1》？
+它会一并删除：GitHub 上的草稿文件、`drafts` 表那一行、
+以及 `draft_reviews` 里对应的审核记录。
 
-草稿文件会被永久删除，无法恢复。
-
-如果该草稿有对应的审核记录，也会一并清除。
-```
-
-确认后 `POST /api/page/delete`（**不是** `/api/draft/delete`，草稿与页面的删除共用一个端点）。
-
-成功 → 「草稿已删除。」并重新加载列表。
+确认框文案见 [sandbox-ui.md 6.6](./sandbox-ui.md)。
 
 ---
 
 # 五、站内图片（`/sandbox/local--files.html`）
 
-## 5.1 浏览
+## 5.1 浏览与筛选
 
-- 瀑布流，列数按容器宽自动算（`MIN_COL = 容器宽<600 ? 150 : 220`）
-- 点图 → 开灯箱看原图
-- 搜索框按**文件名**过滤（前端，立即生效无防抖）
-- 「只看我的」→ 只显示自己上传的，数量行变 `只看我的 — 2 / 3 张`
+三个功能都在前端完成，不打接口：
 
-## 5.2 上传流程（两步）
+- **按文件名过滤**：读输入框，立即过滤（无防抖）
+- **只看我的**：按 `uploaderId` 过滤当前用户上传的
+- **列数**：按容器宽自动算（`MIN_COL = 容器宽 < 600 ? 150 : 220`）
 
-**第一步：点「+ 上传」** —— 不会弹窗，只是触发隐藏的 `<input type="file">`。
+界面呈现（瀑布流、灯箱、数量行文案）见 [sandbox-ui.md 第三章](./sandbox-ui.md)。
 
-选文件那一刻先做本地校验（`local--files.html:559-570`）：
+## 5.2 上传流程
 
-| 检查 | 提示 |
+**两步**，这个顺序是产品行为：
+
+1. 点「+ 上传」→ 只触发隐藏的 `<input type="file">`，**不弹窗**
+2. 选完文件 → 才弹「补充图片授权信息」
+
+前端本地校验（`local--files.html:559-570`）：
+
+| 检查 | 结果 |
 |---|---|
-| 大于 5MB | 「图片不能超过 5MB」（warn 弹窗） |
-| 不是图片 MIME | 对应提示 |
+| 大于 5MB | 拦下，提示「图片不能超过 5MB」 |
+| 不是图片 MIME | 拦下 |
 
-**第二步：选完文件弹出「补充图片授权信息」**：
-
-| 字段 | 默认值 | 说明 |
-|---|---|---|
-| 图片名称 | 去扩展名的文件名 | 必填，为空提示「图片名称不能为空」 |
-| 作者 | 当前用户名 | 选「原创」时只读 |
-| 授权协议 | `CC BY-SA 4.0` | 九选一下拉 |
-| 标记为原创并自动生成来源链接 | 勾选 | 勾上时作者与来源链接都只读 |
-| 来源链接 | `本站域名/local--files/<文件名>` | 选原创时自动填并只读 |
-| 备注（可选） | 空 | — |
-
-**授权协议九项**：`CC BY-SA 4.0`、`CC BY 4.0`、`CC BY-NC 4.0`、
-`CC BY-NC-SA 4.0`、`CC0 公有领域`、`公有领域`、`保留所有权利`、`原创`。
+授权协议取值为：
+`CC BY-SA 4.0`、`CC BY 4.0`、`CC BY-NC 4.0`、`CC BY-NC-SA 4.0`、
+`CC0 公有领域`、`公有领域`、`保留所有权利`、`原创`。
 
 **联动规则**（`local--files.html:612-632`）：
 
-- 选「原创」→ 隐藏"标记为原创"开关，作者与来源强制为本人/本站
-- 选其它协议 + 勾"标记为原创" → 同上
+- 选「原创」→ 作者与来源强制为本人 / 本站
+- 选其它协议 + 勾「标记为原创」→ 同上
 - 选其它协议 + 不勾 → 作者与来源可自由填写
 
-确认后 `POST /api/page/local--files`，按钮变「上传中…」。
+弹窗字段与外观见 [sandbox-ui.md 6.10](./sandbox-ui.md)。
 
 ## 5.3 上传后的审核
 
-图片不是直接上线的。`api/page/local--files.js` 会走：
+图片**不是**直接上线的。`api/page/local--files.js` 的流程：
 
 1. **AI 视觉审核**（`@cf/llava-hf/llava-1.5-7b-hf`）：判断色情、暴恐、血腥
-2. AI 不可用或判定不安全 → 转**人工审核队列**
+2. AI 不可用、判定不安全、或是 SVG → 转**人工审核队列**
 3. 通过后写入 `local--files/` 并记 `local_files` 表
 
-⚠️ **SVG 直接跳过 AI 审核**（`local--files.js:44-45` 的
-`if (mimeType === 'svg+xml') return { safe: true }`）→ 不过 AI 也不过人工，
-直接上线。这是同源存储型 XSS 通道，见 [backend-api.md](./backend-api.md)。
+SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 判
+「安全」等于直接放行一段可执行脚本。所以它跳过 AI、**不跳过审核**。
 
 ---
 
-# 六、主页的两个数据块
+# 六、主页的数据来源
 
-## 6.1 「我的」统计卡
+## 6.1 「我的」统计
 
-`GET /api/meta/sandbox-stats` 的 `my` 部分：
+`GET /api/meta/sandbox-stats` 返回：
 
 ```json
 {
   "my": {
-    "drafts": { "total": 3, "revision": 2, "pending": 1, "ready": 0 },
+    "drafts": { "total": 3, "revision": 3, "pending": 0, "ready": 0 },
     "published": 5
   },
   "recent": [ ... ]
 }
 ```
 
-四个数字依次是：**我的草稿**（total）、**修改中**（revision）、
-**待审**（pending）、**已发布**（published）。
+`my` 只在**已登录**时非 null，由服务端按 `author_id = 当前用户` 统计。
 
-⚠️ 由于 `drafts.status` 只有 `revision`（见 2.3），
-实际渲染结果固定是「N / N / 0 / M」—— **「待审」永远是 0**。
+四个数依次是：我的草稿（`total`）、修改中（`revision`）、
+待审（`pending`）、已发布（`published`）。
+
+`pending` / `ready` 取自 `drafts.status`。该字段当前只会是 `revision`
+（见第四节），所以「待审」恒为 0 —— 真实的待审数量要去
+`draft_reviews` 查，不在这个接口里。
 
 ## 6.2 「最近更新」
 
 取全站最近 10 条草稿（`sandbox-stats.js:52-54` 的
-`ORDER BY date DESC LIMIT 10`），每条显示标题、状态徽章、作者、日期。
+`ORDER BY date DESC LIMIT 10`），**与登录状态无关** —— 它是全站数据，
+未登录也应正常显示。
 
-⚠️ 它叫「最近更新」但**只在登录后显示**（`sandbox/index.html:489-495`
-在未登录时把整块 `hidden`）—— 而这明明是**全站**数据，不是"我的"。
+每条给：`path` / `title` / `author` / `authorId` / `date` / `status`。
 
-## 6.3 接口失败时的行为
+## 6.3 失败时的行为
 
-`if (!res.ok || !res.data) return;`（`sandbox/index.html:504`）——
-失败时直接返回，**不更新 UI**，两个区块永久停在「正在加载…」，
-也没有任何错误提示。见缺陷 D-6（UI 文档问题 6）。
+接口失败必须给可见反馈，不能静默停在加载中。
+具体呈现见 [sandbox-ui.md 问题 6](./sandbox-ui.md)。
 
 ---
 
@@ -530,23 +484,33 @@ Pages 不会因为"提交审核"而重新部署。真正触发部署的是审核
 
 ---
 
-# 八、限流现状
+# 八、限流
 
-⚠️ **`functions/api/draft/**` 五个端点全部没有限流。**
+草稿相关的写端点**都接了 `_lib/ratelimit.js`**（D1 固定窗口计数）：
 
-`_lib/ratelimit.js` 存在且被登录、注册、评分、上传、改名等 11 处调用，
-但草稿相关端点**一处都没用**。
+| 端点 | 键 | 窗口 | 上限 | 理由 |
+|---|---|---|---|---|
+| `POST /api/draft` | `draft-create:<userId>` | 10 分钟 | 10 次 | 每次写 1~3 个 GitHub 文件，是最重的写操作 |
+| `POST /api/draft/content` | `draft-save:<userId>` | 1 分钟 | 60 次 | 编辑器自动保存要留余量，但脚本会被拦 |
+| `POST /api/draft/rename` | `draft-rename:<userId>` | 1 分钟 | 20 次 | 会改 D1 并触发镜像节流 |
+| `POST /api/draft/list-name` | `draft-listname:<userId>` | 1 分钟 | 20 次 | 每次可能产生一次 GitHub commit |
 
-间接约束只有三层中间件：
+超限一律返回 `429`，文案「操作过于频繁，请稍后再试」（创建那条是
+「创建过于频繁，请稍后再试」）。
+
+限流放在鉴权之后：只有登录用户才有 `userId` 可作限流键。
+
+另外还有两层中间件在更外层兜底：
 
 | 层 | 作用 | 位置 |
 |---|---|---|
-| 禁言/封禁 | 被封禁用户所有 POST 被 403 | `api/_middleware.js:205-215` |
-| 邮箱惩罚 | 未绑邮箱梯度限制；`CONTENT_KEYS` 含 `/api/draft`、`/api/draft/content`、`/api/draft/rename` | `_lib/email-penalty.js:71-80` |
-| CSRF | 写操作校验 Origin 同源 | `api/_middleware.js:177-196` |
+| 禁言/封禁 | 被封禁用户所有 POST 被 403 | `api/_middleware.js` |
+| 邮箱惩罚 | 未绑邮箱梯度限制；`CONTENT_KEYS` 含 `/api/draft`、`/api/draft/content`、`/api/draft/rename` | `_lib/email-penalty.js` |
+| CSRF | 写操作校验 Origin 同源 | `api/_middleware.js` |
 
-**后果**：脚本可以无上限地 `POST /api/draft`（每次换个 fileName），
-每次都消耗 GitHub Contents API 配额。没有"每用户草稿数上限"这类业务约束。
+**限流实现的一个已知特性**：`checkRateLimit` 在 D1 故障时**放行**
+（`return { ok: true }`），宁可漏拦不可误拦。所以限流不是硬保障，
+真正的成本上限来自 GitHub API 配额本身。
 
 ---
 

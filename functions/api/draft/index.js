@@ -7,12 +7,59 @@ import { safeErrorText, formatBeijingDate } from '../../_lib/util.js';
 import { getInstallationToken, getFileMeta, putFile, deleteFile } from '../../_lib/github.js';
 import { listDrafts, upsertDraft, deleteDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';
 import { getPage } from '../../_lib/pages.js';
+import { checkRateLimit } from '../../_lib/ratelimit.js';
 
 const DRAFTS_DIR = 'drafts';
 
 // 目标站白名单。main 写根目录，其余写对应前缀目录。
 // 子站页面仅站长可创建。
 const VALID_TARGETS = ['main', 'sandbox', 'download', 'admin', 'other'];
+
+// 标签限制。与 api/page/tags.js 保持同一口径，否则草稿创建会成为
+// 绕过标签审核的后门（那边新标签要过 tag_reviews，这边不能随便塞）。
+const MAX_TAGS = 20;
+const MAX_TAG_LENGTH = 30;
+const TAG_CHAR_RE = /^[\u4e00-\u9fa5a-zA-Z0-9_-]+$/;
+// 保留字：这两个词是归档标记，不能当普通标签用
+const RESERVED_KEYWORDS = ['旧', '保留'];
+
+/**
+ * 校验草稿标签。返回错误文案，或 null 表示通过。
+ */
+function validateTags(raw) {
+  const list = (Array.isArray(raw) ? raw : [])
+    .map(function (t) {
+      return String(t == null ? '' : t).trim();
+    })
+    .filter(function (t) {
+      return t !== '';
+    });
+
+  if (list.length > MAX_TAGS) {
+    return '标签最多 ' + MAX_TAGS + ' 个';
+  }
+
+  const seen = {};
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i];
+
+    if (t.length > MAX_TAG_LENGTH) {
+      return '标签「' + t + '」超过 ' + MAX_TAG_LENGTH + ' 个字';
+    }
+    if (!TAG_CHAR_RE.test(t)) {
+      return '标签「' + t + '」含有不允许的字符（只能中文、字母、数字、下划线、连字符）';
+    }
+    for (let k = 0; k < RESERVED_KEYWORDS.length; k++) {
+      if (t.indexOf(RESERVED_KEYWORDS[k]) !== -1) {
+        return '标签「' + t + '」含有保留字「' + RESERVED_KEYWORDS[k] + '」';
+      }
+    }
+    if (seen[t]) return '标签「' + t + '」重复';
+    seen[t] = 1;
+  }
+
+  return null;
+}
 
 // ============================================================
 // HTML 工具
@@ -374,6 +421,21 @@ export async function onRequest(context) {
     return json({ error: '请先登录' }, 401, cors);
   }
 
+  // 创建草稿/板式的限流。
+  //
+  // 每次创建要写 1~3 个 GitHub 文件 + 1~2 条 D1 记录，是本站最重的写操作。
+  // 之前完全没有限流：一个脚本换个文件名就能无上限刷，把 GitHub Contents
+  // API 配额和提交历史都打满。
+  //
+  // 阈值按用户计：10 分钟 10 次。正常创作远到不了，脚本刷会立刻撞墙。
+  // 放在鉴权之后 —— 只有登录用户才有 userId 可作限流键。
+  if (request.method === 'POST' && user) {
+    const rl = await checkRateLimit(env, 'draft-create:' + user.id, 10 * 60 * 1000, 10, context);
+    if (!rl.ok) {
+      return json({ error: '创建过于频繁，请稍后再试' }, 429, cors);
+    }
+  }
+
   try {
     if (request.method === 'GET') {
       // 草稿列表保持公开。
@@ -400,22 +462,43 @@ export async function onRequest(context) {
     if (request.method === 'POST') {
       const body = await request.json();
       const type = String(body.type || 'page').trim();
-      const fileName = (body.fileName || '').trim();
-      const tags = Array.isArray(body.tags) ? body.tags : [];
+      const rawFileName = (body.fileName || '').trim();
+      const rawTags = Array.isArray(body.tags) ? body.tags : [];
 
-      if (!fileName) return json({ error: '缺少文件名' }, 400, cors);
+      if (!rawFileName) return json({ error: '缺少文件名' }, 400, cors);
+
+      // 文件名的后缀由系统自动加，用户手写才算不合法。
+      //
+      // 之前的规则很乱：允许 `x.css` 变成 `drafts/x.css.html`（板式预览页形状）、
+      // 允许 `x.htm` 原样落库但之后所有端点都不认、`.md` 被静默改名。
+      // 现在统一成一条：
+      //
+      //   用户只写「名字」，不含任何点。
+      //   页面 → 自动加 `.html`；板式 → 自动加 `.css`。
+      //   手写了 `.html` / `.css` / 其它后缀，一律按文件名不合法处理。
+      //
+      // 这样用户看到的和落库的永远一致，也不会再产生"建得出来但用不了"的草稿。
+      if (rawFileName.indexOf('.') !== -1) {
+        return json(
+          {
+            error:
+              type === 'theme'
+                ? '文件名不能包含点和后缀（.css 由系统自动添加）'
+                : '文件名不能包含点和后缀（.html 由系统自动添加）',
+          },
+          400,
+          cors,
+        );
+      }
 
       // ---------- 板式 ----------
       if (type === 'theme') {
-        if (!/^[a-z0-9-]+\.css$/.test(fileName)) {
-          return json(
-            { error: '板式文件名必须以 .css 结尾，且只含小写字母、数字、连字符' },
-            400,
-            cors,
-          );
+        if (!/^[a-z0-9-]+$/.test(rawFileName)) {
+          return json({ error: '文件名只能包含小写字母、数字、连字符' }, 400, cors);
         }
 
-        const themeId = fileName.replace(/\.css$/, '');
+        const themeId = rawFileName;
+        const fileName = themeId + '.css';
         const themeImage = String(body.themeImage || '').trim();
         const themeCategory = String(body.themeCategory || '').trim();
         const themeDesc = String(body.themeDesc || '').trim();
@@ -425,6 +508,7 @@ export async function onRequest(context) {
         if (!themeImage) return json({ error: '缺少展示图片' }, 400, cors);
         if (!themeCategory) return json({ error: '缺少板式分类' }, 400, cors);
         if (!themeTitle) return json({ error: '缺少板式主标题' }, 400, cors);
+        if (!themeSubtitle) return json({ error: '缺少板式副标题' }, 400, cors);
 
         const token = await getInstallationToken(env);
         const cssPath = DRAFTS_DIR + '/' + fileName;
@@ -593,13 +677,29 @@ export async function onRequest(context) {
       }
 
       // ---------- 页面 ----------
-      // 拦截用户手动输入下划线（下划线是系统保留字符，用于 old_/trimmed_/_edit_ 等）
-      if (fileName.includes('_')) {
+      // 后缀已在上面统一拦掉（用户不能写点），这里只校验名字本身。
+      if (rawFileName.includes('_')) {
         return json({ error: '文件名不能包含下划线 _' }, 400, cors);
       }
-      if (!/^[a-z0-9-]+(\.[a-z0-9]+)?$/.test(fileName)) {
+      if (!/^[a-z0-9-]+$/.test(rawFileName)) {
         return json({ error: '文件名不合法' }, 400, cors);
       }
+
+      // 标题必填。空标题会退化成用文件名当标题，列表与搜索里都是英文 slug，
+      // 读者看不出这是什么页面。
+      const title = String(body.title || '').trim();
+      if (!title) return json({ error: '请填写标题' }, 400, cors);
+
+      // 标签校验。
+      //
+      // 之前这里完全不校验，任何字符串都能进 drafts.tags，发布时直接
+      // 写进 pages.tags —— 等于绕开了 /api/page/tags 那套审核与保留字保护。
+      // 这里按与 page/tags.js 相同的口径把关。
+      const tagErr = validateTags(rawTags);
+      if (tagErr) return json({ error: tagErr }, 400, cors);
+      const tags = rawTags.map(function (t) {
+        return String(t).trim();
+      });
 
       // 目标站。仅站长可指定子站，普通用户固定为 main。
       const targetSite = String(body.target || 'main').trim();
@@ -610,30 +710,8 @@ export async function onRequest(context) {
         return json({ error: '只有站长可以指定子站' }, 403, cors);
       }
 
-      // 草稿统一使用 .html 后缀。
-      //
-      // 历史上曾允许 .md，但页面早已改为 HTML 标记体系（STYLE/EDIT 区段、
-      // 评级卡组件等），Markdown 无法表达。且所有校验都不认 .md：
-      // DRAFT_PATH_RE 只匹配 .html，建出 .md 草稿后后续编辑/发布会被拒绝。
-      // 这里统一补 .html，与校验规则对齐。
-      //
-      // ⚠️ `.html?` 会同时匹配 `.htm` 与 `.html`。原先用 `.html?` 判断，
-      // 于是 `x.htm` 被原样放行，而后续所有校验（DRAFT_PATH_RE、content.js、
-      // rename.js、page/delete.js、page/publish.js）只认 `.html` ——
-      // 建出来之后保存 400、改标题 400、提交审核 400、删除落到正式页面分支
-      // （普通作者拿 403），**删不掉也改不了**。所以这里把 .htm 也归一成 .html。
-      let finalName;
-      if (/\.html$/i.test(fileName)) {
-        finalName = fileName.replace(/\.html$/i, '.html');
-      } else if (/\.html?$/i.test(fileName)) {
-        // .htm / .HTML → .html，与后续校验对齐
-        finalName = fileName.replace(/\.htm$/i, '.html');
-      } else if (/\.md$/i.test(fileName)) {
-        // 旧客户端可能仍传 .md，静默转换成 .html，避免建出无法编辑的草稿
-        finalName = fileName.replace(/\.md$/i, '.html');
-      } else {
-        finalName = fileName + '.html';
-      }
+      // 后缀由系统加，用户只给名字。
+      const finalName = rawFileName + '.html';
 
       // -part 迭代页防伪造：验证主页面存在且原作者是当前用户
       const partMatch = finalName.match(/^(.+)-part(\d+)\.html?$/i);
@@ -651,7 +729,7 @@ export async function onRequest(context) {
 
       const draftPath = DRAFTS_DIR + '/' + finalName;
       const baseName = finalName.replace(/\.(md|html?)$/i, '');
-      const title = (body.title || '').trim();
+      // title 已在页面分支开头必填校验过，这里直接复用。
 
       // 板式名称仅允许小写字母、数字、连字符；空串表示默认板式
       let theme = String(body.theme || '')

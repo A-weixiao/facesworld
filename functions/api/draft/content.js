@@ -8,6 +8,7 @@ import { getUserFromRequest, json } from '../../_lib/auth.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../../_lib/github.js';
 import { getDraft } from '../../_lib/drafts.js';
+import { checkRateLimit } from '../../_lib/ratelimit.js';
 
 const MAX_CONTENT = 500 * 1024;
 
@@ -71,6 +72,14 @@ export async function onRequestPost(context) {
   const { request, env } = context;
   const user = await getUserFromRequest(request, env);
   if (!user) return json({ error: '请先登录' }, 401);
+
+  // 保存草稿的限流。每次保存都是一次 GitHub 提交，编辑器自动保存
+  // 撞上脚本会把仓库历史刷成噪音。阈值放宽到 60 次/分钟，正常手写
+  // 远到不了，脚本会立刻被拦。
+  const rl = await checkRateLimit(env, 'draft-save:' + user.id, 60 * 1000, 60, context);
+  if (!rl.ok) {
+    return json({ error: '保存过于频繁，请稍后再试' }, 429);
+  }
 
   let body;
   try {

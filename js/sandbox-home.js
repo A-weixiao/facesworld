@@ -160,27 +160,34 @@
   //
   // 判断依据与服务端的 canonicalPagePath / iterationBase 一致：
   // 形如 base-partN.html，N 为数字。
+  //
+  // ⚠️ 规则（2026-12-12 定）：
+  //   文件名是 -partN 时，标签栏**禁用并置灰**，表示不可更改。
+  //   · 不请求主页面、不自动填入主页面的标签
+  //   · 不清空用户已经输入的内容
+  //   · 不拦截提交
+  //   · 提交时**静默丢弃**标签（见 submit 里的处理）
+  //   主页面存不存在都不影响这里 —— 判定只看文件名本身。
 
   let partLocked = false;
-  let partBaseTags = null;
 
   function detectPart(fname) {
     const m = String(fname || '')
       .trim()
       .replace(/^.*[\\/]/, '')
-      .match(/^(.*?)-part(\d+)\.(html?)$/i);
+      .match(/^(.*?)-part(\d+)(?:\.(?:html?))?$/i);
     if (!m) return null;
     return { base: m[1], num: parseInt(m[2], 10) };
   }
 
-  function setTagsLocked(locked, reason, tags) {
+  function setTagsLocked(locked) {
     partLocked = locked;
     if (!tagsInput) return;
 
     tagsInput.readOnly = locked;
     tagsInput.classList.toggle('sb-locked', locked);
 
-    // 提示文字：放在标签输入框下方
+    // 提示文字
     let hint = document.getElementById('sbTagsHint');
     if (!hint) {
       hint = document.createElement('div');
@@ -190,67 +197,28 @@
     }
 
     if (locked) {
-      if (Array.isArray(tags)) {
-        partBaseTags = tags.slice();
-        tagsInput.value = tags.join('，');
-        hint.textContent = `与主页面「${reason}」共用标签，自动继承，不可修改`;
-      } else {
-        partBaseTags = null;
-        tagsInput.value = '';
-        hint.textContent = `主页面「${reason}」尚不存在，请先创建主页面再建迭代页`;
-      }
+      // 刻意不动 tagsInput.value：用户已经填的内容原样留着，
+      // 只是框变深表示"不会生效"。
+      hint.textContent = '迭代页与主页面共用标签，此处不可更改';
       hint.hidden = false;
     } else {
-      partBaseTags = null;
-      tagsInput.value = '';
       hint.hidden = true;
       hint.textContent = '';
     }
   }
 
-  // 文件名变化时检测。用防抖，避免每敲一个字就请求一次
-  let partCheckTimer = null;
-  function checkPartAndLoadTags() {
+  // 文件名变化时检测。纯本地判断，不发请求。
+  function checkPart() {
     if (!fileNameInput) return;
     const info = detectPart(fileNameInput.value);
-
-    if (!info) {
-      if (partLocked) setTagsLocked(false);
-      return;
-    }
-
-    // 已经是锁定状态且 base 没变，不重复请求
-    if (partLocked && partBaseTags !== null && partBaseTags.__base === info.base) return;
-
-    const baseFile = info.base + '.html';
-    fetch('/api/page?path=' + encodeURIComponent('/' + baseFile), {
-      credentials: 'same-origin',
-    })
-      .then(function (r) {
-        return r.ok ? r.json() : null;
-      })
-      .then(function (d) {
-        const rec = d && d.page;
-        if (rec && Array.isArray(rec.tags)) {
-          const tags = rec.tags.slice();
-          tags.__base = info.base;
-          setTagsLocked(true, info.base, tags);
-        } else {
-          setTagsLocked(true, info.base, null);
-        }
-      })
-      .catch(function () {
-        // 查询失败：仍然锁定，避免填出不一致的标签
-        setTagsLocked(true, info.base, null);
-      });
+    const shouldLock = !!info;
+    if (shouldLock !== partLocked) setTagsLocked(shouldLock);
   }
 
   if (fileNameInput) {
-    fileNameInput.addEventListener('input', function () {
-      clearTimeout(partCheckTimer);
-      partCheckTimer = setTimeout(checkPartAndLoadTags, 300);
-    });
-    fileNameInput.addEventListener('blur', checkPartAndLoadTags);
+    // 纯本地判断，不需要防抖，也不需要 blur 再查一次
+    fileNameInput.addEventListener('input', checkPart);
+    fileNameInput.addEventListener('blur', checkPart);
   }
 
   submitBtn.addEventListener('click', function () {
@@ -275,24 +243,36 @@
       return;
     }
     if (/[A-Z]/.test(fname)) {
-      showFileError('文件名不能包含大写字母，请改用小写');
+      showFileError('文件名不能包含大写字母');
       return;
     }
-    // 拦截下划线（系统保留字符）
     if (/_/.test(fname)) {
-      showFileError('文件名不能包含下划线 _（系统保留字符）');
+      showFileError('文件名不能包含下划线 _');
+      return;
+    }
+
+    // 后缀由系统自动加，用户只能填名字。
+    //
+    // 之前允许用户写 .html / .css，还兼容 .md、.htm，后端再各自归一化 ——
+    // 规则分散在前后端三处，容易出现"建得出来但用不了"的草稿。
+    // 现在只有一条：不许带点。
+    if (fname.indexOf('.') !== -1) {
+      showFileError(
+        type === 'theme'
+          ? '文件名不能包含点和后缀'
+          : '文件名不能包含点和后缀',
+      );
       return;
     }
 
     if (type === 'theme') {
-      if (!/^[a-z0-9-]+\.css$/.test(fname)) {
-        showFileError('板式文件名格式：小写字母、数字、连字符 + .css');
+      if (!/^[a-z0-9-]+$/.test(fname)) {
+        showFileError('文件名只能包含小写字母、数字、连字符');
         return;
       }
     } else {
-      // 页面统一使用 .html 后缀
-      if (!/^[a-z0-9-]+\.(md|html?)$/i.test(fname)) {
-        showFileError('页面文件名格式：小写字母、数字、连字符 + .html');
+      if (!/^[a-z0-9-]+$/.test(fname)) {
+        showFileError('文件名只能包含小写字母、数字、连字符');
         return;
       }
     }
@@ -325,6 +305,11 @@
         themeTitleInput.focus();
         return;
       }
+      if (!sub) {
+        showFileError('请填写板式副标题');
+        themeSubtitleInput.focus();
+        return;
+      }
 
       themePayload.themeImage = img;
       themePayload.themeCategory = cat;
@@ -334,8 +319,12 @@
 
       title = ttl;
     } else {
-      // 标题留空时以文件名（去掉扩展名）作为默认标题
-      if (!title) title = fname.replace(/\.html?$/i, '');
+      // 标题必填。留空会退化成用文件名当标题，列表里全是英文 slug。
+      if (!title) {
+        showFileError('请填写标题');
+        titleInput.focus();
+        return;
+      }
     }
 
     const tags = tagsRaw
@@ -347,26 +336,16 @@
           .filter(Boolean)
       : [];
 
-    // 迭代页：标签必须与主页面一致。
+    // 迭代页（xxx-partN）：标签一律禁用并丢弃。
     //
-    // 输入框是只读的，但如果用户在检测完成前就点了提交，tagsRaw 可能是
-    // 空的或旧值。这里以 partBaseTags 为准；主页面不存在时直接拦下——
-    // 建一个没有主页面的 part 页，标签共享就无从谈起。
-    if (type !== 'theme') {
-      const info = detectPart(fname);
-      if (info) {
-        if (partBaseTags === null) {
-          showFileError('主页面「' + info.base + '」尚不存在，请先创建主页面');
-          return;
-        }
-        // 用继承来的标签覆盖输入框里的值。
-        // partBaseTags 上挂了一个 __base 属性（用于跳过重复请求），
-        // 它不可枚举，forEach 不会遍历到，但仍显式跳过非字符串更稳妥。
-        tags.length = 0;
-        partBaseTags.forEach(function (t) {
-          if (typeof t === 'string' && t) tags.push(t);
-        });
-      }
+    // 产品规则：part 页与主页面共用同一套标签，所以文件名一旦是 -partN，
+    // 标签栏就变成只读并置灰。这里**不拦截提交**，也不清空用户已填的内容 ——
+    // 只是提交时静默丢弃，最终落库的是空数组（标签共享由后续的整组同步保证）。
+    //
+    // 之前是"从主页面拉标签自动填入 + 主页面不存在就拦下"，现在改为
+    // 纯前端置灰 + 静默丢弃，后端也不再因为主页面不存在而报错。
+    if (type !== 'theme' && detectPart(fname)) {
+      tags.length = 0;
     }
 
     submitBtn.disabled = true;

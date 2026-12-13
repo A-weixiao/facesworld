@@ -220,7 +220,11 @@
       padding-left: 2px;
     }
 
-    /* 迭代页的标签栏：与主页面共用，设为只读 */
+    /* 迭代页（xxx-partN）的标签栏：与主页面共用标签，此处不可更改。
+       视觉上"变深"——背景压到 --bg-body（比卡片更深）、文字转弱、
+       虚线边框 + not-allowed 光标，让用户一眼看出这栏不生效。
+       注意：用户如果在置灰前已经填了内容，内容会原样保留、不报错，
+       但提交时会被静默丢弃。 */
     .sb-locked,
     input.sb-locked:read-only {
       background: var(--bg-body);
@@ -497,18 +501,24 @@
       const recentSection = document.getElementById('sbHomeRecentSection');
       const cu = fw.getCurrentUser && fw.getCurrentUser();
 
+      // 「我的」要登录才有意义；「最近更新」是**全站**数据，未登录也该显示。
+      //
+      // 之前未登录时两块一起隐藏，于是访客看不到任何草稿入口，也不知道
+      // 沙盒站里有东西可看。现在只藏「我的」。
       if (!cu) {
         hint.hidden = false;
         newSection.hidden = true;
         mine.hidden = true;
-        recentSection.hidden = true;
-        return;
+        recentSection.hidden = false;
+      } else {
+        hint.hidden = true;
+        newSection.hidden = false;
+        mine.hidden = false;
+        recentSection.hidden = false;
       }
 
-      hint.hidden = true;
-      newSection.hidden = false;
-      mine.hidden = false;
-
+      // 统计接口是公开的，未登录也调 —— 只为拿 recent。
+      // 未登录时返回的 my 为 null，renderStats 不会被调。
       fetch('/api/meta/sandbox-stats', { credentials: 'same-origin' })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
         .then(function (res) {

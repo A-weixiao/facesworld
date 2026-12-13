@@ -22,13 +22,26 @@ export async function onRequestGet(context) {
         .bind(user.id)
         .all();
 
-      const byStatus = { revision: 0, pending: 0, ready: 0 };
       let total = 0;
       (draftsRes.results || []).forEach(function (row) {
-        const s = row.status || 'revision';
-        byStatus[s] = row.c;
         total += row.c;
       });
+
+      // 「待审」要查 draft_reviews，不能看 drafts.status。
+      //
+      // drafts.status 只会是 'revision'（创建时写死），审核状态根本不在那张表 ——
+      // 它落在 draft_reviews.status。原先这里按 drafts.status 分组统计 pending，
+      // 结果「待审」永远是 0，与事实不符。
+      //
+      // 这里的口径：该用户当前处于待审的草稿条数（同一个草稿有多条 pending
+      // 记录时只算一次）。
+      const pendingRes = await env.DB.prepare(
+        "SELECT COUNT(DISTINCT draft_path) AS c FROM draft_reviews " +
+          "WHERE status = 'pending' AND draft_path IN " +
+          '(SELECT path FROM drafts WHERE author_id = ?)',
+      )
+        .bind(user.id)
+        .first();
 
       // 已发布至 pages 表的数量
       const pubRes = await env.DB.prepare('SELECT COUNT(*) AS c FROM pages WHERE author_id = ?')
@@ -38,9 +51,9 @@ export async function onRequestGet(context) {
       my = {
         drafts: {
           total: total,
-          revision: byStatus.revision,
-          pending: byStatus.pending,
-          ready: byStatus.ready,
+          // 「修改中」= 还没进审核队列的草稿数
+          revision: total - ((pendingRes && pendingRes.c) || 0),
+          pending: (pendingRes && pendingRes.c) || 0,
         },
         published: (pubRes && pubRes.c) || 0,
       };
@@ -51,14 +64,45 @@ export async function onRequestGet(context) {
       'SELECT path, title, author, author_id, date, status FROM drafts ORDER BY date DESC LIMIT 10',
     ).all();
 
-    const recent = (recentRes.results || []).map(function (r) {
+    const rawRecent = recentRes.results || [];
+
+    // 把审核状态并进来。drafts.status 恒为 revision，直接拿来当徽章会
+    // 让每一行都显示「修改中」—— 用户看不出哪篇在审。
+    const recentPaths = rawRecent.map(function (r) {
+      return r.path;
+    });
+    const pendingSet = {};
+    if (recentPaths.length) {
+      try {
+        const ph = recentPaths.map(function () {
+          return '?';
+        }).join(',');
+        const pr = await env.DB.prepare(
+          'SELECT DISTINCT draft_path FROM draft_reviews ' +
+            "WHERE status = 'pending' AND draft_path IN (" +
+            ph +
+            ')',
+        )
+          .bind.apply(null, recentPaths)
+          .all();
+        (pr.results || []).forEach(function (row) {
+          pendingSet[row.draft_path] = 1;
+        });
+      } catch (e) {
+        // 查不到审核状态不影响列表本身，退化为全部 revision
+        console.warn('[sandbox-stats] 查审核状态失败:', e && e.message);
+      }
+    }
+
+    const recent = rawRecent.map(function (r) {
       return {
         path: r.path,
         title: r.title || r.path,
         author: r.author || '',
         authorId: r.author_id != null ? r.author_id : null,
         date: r.date || '',
-        status: r.status || 'revision',
+        // 真实状态：在审 → pending，否则 → revision
+        status: pendingSet[r.path] ? 'pending' : 'revision',
       };
     });
 

@@ -28,6 +28,7 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
 
 // ---- 1. 目录可点 ----
 {
+  // 教程留在沙盒站：sandbox/tutorial.html
   const t = read('sandbox/tutorial.html');
   const links = (t.match(/<li><a href="#sec-/g) || []).length;
   const ids = (t.match(/class="sub-head" id="/g) || []).length;

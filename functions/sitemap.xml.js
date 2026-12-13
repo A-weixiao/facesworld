@@ -63,6 +63,9 @@ export async function onRequestGet(context) {
 }
 
 // 站内固定入口：这些未必在 pages 表里，但对搜索引擎有价值
+//
+// 注意 /tutorial 不在列：创作者教程属于沙盒站（sandbox/tutorial.html），
+// 主站没有这个页面。sitemap 是主站的，收录一个主站上 404 的地址没意义。
 const STATIC_PATHS = [
   '/',
   '/regions.html',
@@ -72,7 +75,6 @@ const STATIC_PATHS = [
   '/documents.html',
   '/themes.html',
   '/timeline.html',
-  '/tutorial.html',
 ];
 
 // 不该出现在 sitemap 里的路径前缀。与 robots.txt 的 Disallow 列表一致。
@@ -84,10 +86,9 @@ const STATIC_PATHS = [
 //   · Search Console 里大量「已提交但被 robots.txt 屏蔽」的警告
 //   · 抓取预算被这 11 条无效地址稀释，真正的内容页排在后面
 //
-// ⚠️ 按**输出路径**判断，不是按源文件路径。`/tutorial` 的源文件在
-// sandbox/tutorial.html，但对外地址是主站的 /tutorial，它该被收录 ——
-// 所以它不在 sitemap 的 STATIC_PATHS 里手写着，而 pages 表里的
-// `/sandbox/tutorial.html` 会被过滤掉。两者互不影响。
+// ⚠️ 按**输出路径**判断，不是按源文件路径。pages 表里可能存着
+// `/sandbox/tutorial.html` 这类子站条目，而 sitemap 是主站的 ——
+// 它们会被下面的 /sandbox/ 前缀挡掉。
 const BLOCKED_PREFIXES = [
   '/admin/',
   '/sandbox/',

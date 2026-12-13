@@ -8,6 +8,7 @@ import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getDraft, upsertDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';
 import { getInstallationToken } from '../../_lib/github.js';
+import { checkRateLimit } from '../../_lib/ratelimit.js';
 
 const MAX_TITLE = 200;
 
@@ -17,6 +18,12 @@ export async function onRequest(context) {
   const r = await requireLogin(request, env);
   if (r.error) return r.error;
   const user = r.user;
+
+  // 改标题的限流：这个操作会改 D1 并触发镜像节流，不该被脚本刷。
+  const rl = await checkRateLimit(env, 'draft-rename:' + user.id, 60 * 1000, 20, context);
+  if (!rl.ok) {
+    return json({ error: '操作过于频繁，请稍后再试' }, 429);
+  }
 
   const b = await readJsonBody(request);
   if (b.error) return b.error;

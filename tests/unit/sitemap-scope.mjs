@@ -92,10 +92,17 @@ test('主站内容页全部放行（不能误伤）', function () {
   }
 });
 
-test('/tutorial 按输出路径判断，不看源文件在哪个子站', function () {
-  // 源文件是 sandbox/tutorial.html，但对外地址是主站的 /tutorial。
-  // 前者该挡、后者该放 —— 这正是"按输出路径判断"的含义。
-  assert.equal(isBlocked('/tutorial'), false);
+test('教程归属沙盒站：主站 sitemap 不收录，沙盒路径被挡', function () {
+  // /tutorial 曾靠主站中间件重写而"看起来存在"，现在重写已撤 ——
+  // 主站访问它是 404，sitemap 不该收录一个 404 的地址。
+  const src = fs.readFileSync(path.join(SITE, 'functions/sitemap.xml.js'), 'utf8');
+  assert.equal(
+    /['"]\/tutorial\.html['"]/.test(src),
+    false,
+    'STATIC_PATHS 里仍有 /tutorial.html',
+  );
+
+  // pages 表里的 /sandbox/tutorial.html 属于子站，必须被挡
   assert.equal(isBlocked('/sandbox/tutorial'), true);
 });
 

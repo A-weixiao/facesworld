@@ -41,8 +41,17 @@ async function aiModerate(env, base64, mimeType) {
     return { safe: false, reason: '无 AI 绑定' };
   }
 
-  // SVG 是代码，视觉模型无法有效识别，直接跳过
-  if (mimeType === 'svg+xml') return { safe: true };
+  // SVG 不走 AI，但**必须走人工审核**。
+  //
+  // 原先这里是 `return { safe: true }` —— SVG 既不过 AI 也不过人工，
+  // 直接自动上线写入 local--files/。而 SVG 是代码：一个带 <script> 或
+  // onload 的 SVG 被同源打开，就是以站点身份执行任意 JS（可携带 cookie
+  // 调任何写接口）。这是同源存储型 XSS 通道。
+  //
+  // 视觉模型看不懂矢量代码，所以不能交给 AI 判；正确做法是转人工队列。
+  if (mimeType === 'svg+xml') {
+    return { safe: false, reason: 'SVG 需人工审核' };
+  }
 
   const dataUrl = `data:${mimeType};base64,${base64}`;
   const prompt =

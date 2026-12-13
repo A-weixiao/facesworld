@@ -54,7 +54,7 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
     if (/status:\s*'ready'/.test(s)) all.push(rel + ' 写 ready');
   }
   check('没有代码写入 drafts.status = pending/ready', all.length === 0, all.join('; '));
-  check('文档声明了这一点', doc.includes('只有一个真实取值'));
+  check('文档声明审核状态在 draft_reviews', doc.includes('draft_reviews'));
 }
 
 // ---- 3. 审核状态在 draft_reviews，不在 drafts ----
@@ -94,21 +94,23 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   check('文档记录了 D-8', doc.includes('D-8'));
 }
 
-// ---- 6. 文件名校验规则 ----
+// ---- 6. 文件名校验规则（2026-12-12 起：只填名字，后缀系统加）----
 {
   const t = read('functions/api/draft/index.js');
-  check('页面正则 [a-z0-9-]+', /\[\^?a-z0-9-\]|\^\[a-z0-9-\]/.test(t) || t.includes('[a-z0-9-]'));
-  check('板式要求 .css 后缀', /\\\\\.css\$/.test(t) || t.includes('\\.css$'));
+  check('名字正则 [a-z0-9-]+', t.includes('[a-z0-9-]'));
+  check('含点一律拒绝', t.includes("indexOf('.') !== -1"));
+  check('系统自动加 .html', t.includes("rawFileName + '.html'"));
+  check('系统自动加 .css', t.includes("themeId + '.css'"));
   check('下划线被显式拦截', t.includes("includes('_')") || t.includes('不能包含下划线'));
-  check('文档列了 .htm 漏网', doc.includes('.htm'));
+  check('文档说明了后缀自动加', doc.includes('后缀由系统自动加'));
 }
 
-// ---- 7. 迭代页：服务端只校验存在性与作者，不校验标签 ----
+// ---- 7. 迭代页 ----
 {
   const t = read('functions/api/draft/index.js');
   check('迭代页校验主页面存在', t.includes('创建迭代页前，必须先发布主页面'));
   check('迭代页校验作者', t.includes('迭代页只能由原页面作者创建'));
-  check('文档声明标签共享只由前端保证', doc.includes('标签共享完全由前端保证'));
+  check('文档说明了标签禁用+静默丢弃', doc.includes('静默丢弃') || doc.includes('禁用'));
 }
 
 // ---- 8. 目标站 ----
@@ -143,16 +145,24 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   for (const s of [
     '请填写文件名',
     '文件名不能包含中文',
-    '文件名不能包含大写字母，请改用小写',
-    '文件名不能包含下划线 _（系统保留字符）',
-    '页面文件名格式：小写字母、数字、连字符 + .html',
+    '文件名不能包含大写字母',
+    '文件名不能包含下划线 _',
+    '文件名不能包含点和后缀',
+    '文件名只能包含小写字母、数字、连字符',
     '请填写展示图片',
     '请填写板式分类',
     '请填写板式主标题',
-    '板式文件名格式：小写字母、数字、连字符 + .css',
+    '请填写板式副标题',
+    '请填写标题',
   ]) {
     check('前端含「' + s.slice(0, 16) + '」', u.includes(s));
   }
+
+  // 不再出现的旧文案
+  check('不再写「系统保留字符」', !u.includes('系统保留字符'));
+  check('不再写「请改用小写」', !u.includes('请改用小写'));
+  check('不再有「页面文件名格式」', !u.includes('页面文件名格式'));
+  check('不再有「板式文件名格式」', !u.includes('板式文件名格式'));
 
   const s2 = read('js/sandbox.js');
   for (const s of [
@@ -184,21 +194,20 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   check('5MB 限制', t.includes('5 * 1024 * 1024') || t.includes('图片不能超过 5MB'));
 }
 
-// ---- 13. SVG 跳过审核 ----
+// ---- 13. SVG 走人工审核（不再直接放行）----
 {
   const t = read('functions/api/page/local--files.js');
-  check('SVG 跳过 AI 审核', t.includes("svg+xml') return { safe: true }"));
-  check('文档记录了这条', doc.includes('SVG'));
+  check('SVG 不再返回 safe:true', !t.includes("svg+xml') return { safe: true }"));
+  check('SVG 转人工审核', t.includes("svg+xml')") && /SVG 需人工审核/.test(t));
+  check('文档说明了这条', doc.includes('人工审核'));
 }
 
-// ---- 14. 无限流 ----
+// ---- 14. draft/** 端点必须都有限流 ----
 {
-  const files = ['index.js', 'content.js', 'meta.js', 'rename.js', 'list-name.js'];
-  const withRl = files.filter((f) =>
-    read('functions/api/draft/' + f).includes('checkRateLimit'),
-  );
-  check('draft/** 五个端点确实没有限流', withRl.length === 0, withRl.join(', '));
-  check('文档声明了无限流', doc.includes('全部没有限流'));
+  const files = ['index.js', 'content.js', 'rename.js', 'list-name.js'];
+  const missing = files.filter((f) => !read('functions/api/draft/' + f).includes('checkRateLimit'));
+  check('draft/** 写端点都接了限流', missing.length === 0, '缺: ' + missing.join(', '));
+  check('文档说明了限流', doc.includes('限流'));
 }
 
 // ---- 15. sandbox-stats 契约 ----
@@ -206,7 +215,8 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   const t = read('functions/api/meta/sandbox-stats.js');
   check('返回 my 与 recent', t.includes('my: my') && t.includes('recent: recent'));
   check('recent 限 10 条', t.includes('LIMIT 10'));
-  check('文档写了待审恒为 0', doc.includes('「待审」永远是 0'));
+  check('待审数查 draft_reviews', /draft_reviews/.test(t));
+  check('不再按 drafts.status 统计 pending', !/byStatus\.pending/.test(t));
 }
 
 console.log('\n' + (bad === 0 ? '全部核实通过' : bad + ' 处与实际不符'));

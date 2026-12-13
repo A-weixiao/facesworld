@@ -325,29 +325,18 @@ async function handleRequest(context) {
       }
     }
 
-    // 创作者教程实际存放在 sandbox/tutorial.html。
+    // 创作者教程只在沙盒站：sandbox/tutorial.html。
     //
-    // 但它在主站有四个入口指向 /tutorial：
-    //   js/layout-sites.js（侧栏）  register.js:180（新用户欢迎消息）
-    //   functions/sitemap.xml.js    sandbox/index.html 的引导段落
-    // 主站不做子站重写，Pages 会去找 /tutorial.html —— 那个文件不存在，
-    // 于是"每个新用户点侧栏第一条链接就 404"。
+    // 这里**刻意不做** /tutorial → /sandbox/tutorial.html 的重写。
     //
-    // 与其把四个入口都改成 /sandbox/tutorial（用户看到的地址会暴露子站结构），
-    // 不如在主站把 /tutorial 重写到真实位置。这样无论谁再写 /tutorial 都是通的。
-    if (path === '/tutorial' || path === '/tutorial.html' || path === '/tutorial/') {
-      const sub = new URL(request.url);
-      sub.pathname = '/sandbox/tutorial.html';
-      // canonical 用**用户请求的原路径**，不是重写后的 /sandbox/tutorial。
-      // 后者被 robots.txt 的 `Disallow: /sandbox/` 挡住，指过去等于没有
-      // canonical（详见 _lib/meta.js 里 injectMeta 的注释）。
-      const canonicalPath = '/tutorial';
-      return await injectMeta(
-        await context.next(new Request(sub.toString(), request)),
-        sub,
-        canonicalPath,
-      );
-    }
+    // 曾经有过这个重写：因为主站侧栏、新用户欢迎消息、sitemap、沙盒落地页
+    // 四处都写 `/tutorial`，而文件在 sandbox 下，为了"点侧栏第一条不 404"
+    // 就重写过去，还得把 canonical 手动掰回 /tutorial（否则会指向被 robots
+    // 禁止的 /sandbox/tutorial）。
+    //
+    // 现在撤掉：主站没有这个页面就是没有，走正常的 404。
+    // 教程归属于沙盒站，要从主站访问就显式写沙盒地址，靠重写让人以为
+    // 主站有一份教程是假的。
 
     return await injectMeta(await next(), url);
   }

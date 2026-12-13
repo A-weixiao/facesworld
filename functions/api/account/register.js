@@ -197,7 +197,15 @@ export async function onRequest(context) {
       '随便逛随便逛，爱看哪篇是你的自由，不过…我、我才不想让你看我的网站呢！\n\n' +
       '要是脑子一热，打算写点东西留在这里，[沙盒站](/sandbox)倒是还有空位。\n' +
       '…… 才不是专门留给你的！只是刚好空着而已！\n\n' +
-      '先看完[创作者教程](/tutorial)再动笔。 要是乱写一通踩满坑，之后跑来哭唧唧找我诉苦，我才不会搭理你呢！\n' +
+      // 教程在沙盒站，必须写**跨站绝对地址**。
+      //
+      // 这条消息在主站域下渲染，写相对路径 `/sandbox/tutorial` 会变成
+      // https://facesworld.gn0.cc/sandbox/tutorial —— 主站没有这个页面，
+      // 而主站对 /tutorial 的重写也已撤掉（教程归属沙盒站，主站走正常 404）。
+      // 所以这里拼子站域名。
+      '先看完[创作者教程](https://sandbox.' +
+      ((env && env.BASE_DOMAIN) || 'facesworld.gn0.cc') +
+      '/sandbox/tutorial)再动笔。 要是乱写一通踩满坑，之后跑来哭唧唧找我诉苦，我才不会搭理你呢！\n' +
       '---\n\n' +
       '你的个人主页： /users/' +
       full.id +

@@ -772,10 +772,12 @@ function themeCreateRequest() {
     'https://x/api/draft',
     {
       type: 'theme',
-      fileName: 'my-theme.css',
+      // 文件名只给名字，后缀由系统加（2026-12-12 起的契约）
+      fileName: 'my-theme',
       themeImage: 'img.jpg',
       themeCategory: '分类',
       themeTitle: '标题',
+      themeSubtitle: '副标题',
     },
     'sid=tok',
   );
@@ -844,7 +846,7 @@ async function runPageCreate({ failInsertAt }) {
   const resp = await createDraft({
     request: postRequest(
       'https://x/api/draft',
-      { type: 'page', fileName: 'my-page.html', title: '页面', tags: [] },
+      { type: 'page', fileName: 'my-page', title: '页面', tags: [] },
       'sid=tok',
     ),
     env: { DB: db, GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey },
@@ -865,7 +867,36 @@ test('页面创建：成功时文件落盘', async () => {
   assert.ok(files.has('drafts/my-page.html'), '缺草稿文件');
 });
 
-test('页面创建：.htm 会被归一成 .html（否则之后所有端点都不认）', async () => {
+test('页面创建：手写后缀一律按文件名不合法处理', async () => {
+  // 2026-12-12 起的契约：用户只填名字，后缀由系统加。
+  // 写 `legacy.htm` / `x.html` / `x.css` 都算"文件名不合法"，
+  // 不再有"归一化"或"静默改名"。
+  const privateKey = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+  }).privateKey;
+
+  for (const bad of ['legacy.htm', 'x.html', 'x.css', 'x.md']) {
+    const files = makeGithubFsStub({});
+    const db = makeDraftCreateDB({});
+    const resp = await createDraft({
+      request: postRequest(
+        'https://x/api/draft',
+        { type: 'page', fileName: bad, title: '带后缀', tags: [] },
+        'sid=tok',
+      ),
+      env: { DB: db, GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey },
+      waitUntil: () => {},
+    });
+    const body = await resp.json();
+    assert.equal(resp.status, 400, bad + ' 应当 400，实际 ' + resp.status);
+    assert.ok(/点和后缀/.test(body.error || ''), bad + ' 的错误文案不对: ' + body.error);
+    assert.equal(files.size, 0, bad + ' 不该写出任何文件');
+  }
+});
+
+test('页面创建：标题必填', async () => {
   const privateKey = generateKeyPairSync('rsa', {
     modulusLength: 2048,
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
@@ -876,17 +907,65 @@ test('页面创建：.htm 会被归一成 .html（否则之后所有端点都不
   const resp = await createDraft({
     request: postRequest(
       'https://x/api/draft',
-      { type: 'page', fileName: 'legacy.htm', title: '旧后缀', tags: [] },
+      { type: 'page', fileName: 'no-title', title: '   ', tags: [] },
       'sid=tok',
     ),
     env: { DB: db, GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey },
     waitUntil: () => {},
   });
-
   const body = await resp.json();
-  assert.equal(resp.status, 200, JSON.stringify(body));
-  assert.ok(files.has('drafts/legacy.html'), '应归一为 drafts/legacy.html，实际: ' + [...files].join(','));
-  assert.equal(files.has('drafts/legacy.htm'), false, '不该保留 .htm');
+  assert.equal(resp.status, 400, JSON.stringify(body));
+  assert.ok(/标题/.test(body.error || ''), '错误文案应提到标题: ' + body.error);
+  assert.equal(files.size, 0);
+});
+
+test('页面创建：标签校验（长度、字符、保留字、重复、数量）', async () => {
+  const privateKey = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+  }).privateKey;
+
+  const cases = [
+    { tags: ['a'.repeat(31)], want: '超过' },
+    { tags: ['带 空格'], want: '不允许的字符' },
+    { tags: ['<script>'], want: '不允许的字符' },
+    { tags: ['旧页面'], want: '保留字' },
+    { tags: ['保留'], want: '保留字' },
+    { tags: ['甲', '甲'], want: '重复' },
+    { tags: Array.from({ length: 21 }, (_, i) => 'tag' + i), want: '最多' },
+  ];
+
+  for (const c of cases) {
+    const files = makeGithubFsStub({});
+    const db = makeDraftCreateDB({});
+    const resp = await createDraft({
+      request: postRequest(
+        'https://x/api/draft',
+        { type: 'page', fileName: 'tag-test', title: '标签测试', tags: c.tags },
+        'sid=tok',
+      ),
+      env: { DB: db, GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey },
+      waitUntil: () => {},
+    });
+    const body = await resp.json();
+    assert.equal(resp.status, 400, JSON.stringify(c.tags).slice(0, 40) + ' 应当 400');
+    assert.ok((body.error || '').includes(c.want), '期望包含「' + c.want + '」，实际: ' + body.error);
+  }
+
+  // 合法标签应当通过
+  const files = makeGithubFsStub({});
+  const db = makeDraftCreateDB({});
+  const ok = await createDraft({
+    request: postRequest(
+      'https://x/api/draft',
+      { type: 'page', fileName: 'tag-ok', title: '标签测试', tags: ['区域', '世界', 'abc-1'] },
+      'sid=tok',
+    ),
+    env: { DB: db, GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey },
+    waitUntil: () => {},
+  });
+  assert.equal(ok.status, 200, JSON.stringify(await ok.json()));
 });
 
 test('板式元数据里的注释结束符被中和，无法注入 CSS', async () => {
@@ -925,10 +1004,11 @@ test('板式元数据里的注释结束符被中和，无法注入 CSS', async (
       'https://x/api/draft',
       {
         type: 'theme',
-        fileName: 'evil.css',
+        fileName: 'evil',
         themeImage: 'img.jpg',
         themeCategory: '分类',
         themeTitle: evil,
+        themeSubtitle: '副标题',
       },
       'sid=tok',
     ),

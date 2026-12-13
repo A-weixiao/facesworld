@@ -9,7 +9,8 @@
 // list-names.json。本接口保留以兼容旧链接与外部调用。
 
 import { json, requireLogin, readJsonBody, formatJsonArray } from '../../_lib/auth.js';
-import { safeErrorText } from '../../_lib/util.js';
+
+import { checkRateLimit } from '../../_lib/ratelimit.js';
 import { getInstallationToken, safeUpdate } from '../../_lib/github.js';
 import { getPage } from '../../_lib/pages.js';
 
@@ -30,6 +31,13 @@ export async function onRequest(context) {
 
   const r = await requireLogin(request, env);
   if (r.error) return r.error;
+  const user = r.user;
+
+  // 限流：每次调用都可能改 json/list-names.json 并产生一次 GitHub commit。
+  const rl = await checkRateLimit(env, 'draft-listname:' + user.id, 60 * 1000, 20, context);
+  if (!rl.ok) {
+    return json({ error: '操作过于频繁，请稍后再试' }, 429);
+  }
 
   const b = await readJsonBody(request);
   if (b.error) return b.error;

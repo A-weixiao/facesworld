@@ -54,8 +54,21 @@ export async function onRequestGet(context) {
     for (let i = 0; i < themePages.length; i++) {
       const p = themePages[i];
       const path = String(p.path || '').replace(/^\//, '');
-      const m = path.match(/^theme-([a-z0-9-]+)\.html?$/);
-      if (!m) continue;
+      // 板式展示页的文件名是 `theme_<id>.html`（下划线）。
+      //
+      // 这里原先写的是 `theme-`（连字符），而 publish-draft.js 落盘用的是
+      // `theme_<id>.html` —— 两边不一致的直接后果是：**任何新发布的板式都
+      // 不会出现在板式总览与沙盒站的板式下拉里**，只有两个历史文件
+      // （恰好是连字符命名）能显示。
+      //
+      // 现在统一到下划线。连字符那版留作兼容：历史文件仍能被识别，
+      // 不至于让已有的两个板式从总览里消失。
+      const m = path.match(/^theme[-_]([a-z0-9-]+)\.html?$/);
+      if (!m) {
+        // 挂了"板式"标签但文件名不合规 —— 多半是命名漂移，记一笔便于排查
+        console.warn('[themes] 跳过命名不符的板式页面:', path);
+        continue;
+      }
 
       const themeId = m[1];
       const theme = {
