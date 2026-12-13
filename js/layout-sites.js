@@ -65,8 +65,8 @@ ${COMMON}
             <li data-span="3"><a href="/random-document">随机文档</a></li>
             <li data-span="3"><a href="/themes">板式</a></li>
             <li data-span="3"><a href="/random-theme">随机板式</a></li>
-            <li data-span="3"><a href="/old-hub">旧页面</a></li>
-            <li data-span="3"><a href="/trimmed-hub">保留页</a></li>
+            <li data-span="3"><a href="/old_hub">旧页面</a></li>
+            <li data-span="3"><a href="/trimmed_hub">保留页</a></li>
           </ul>
         </div>
         <div class="sidebar-section">

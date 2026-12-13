@@ -67,7 +67,8 @@ facesworld/
 │   ├── backend-inline.md       Functions（api 之外）+ 页面内联脚本说明
 │   ├── site-shell.md           入口层、静态配置、错误页、CSS 审查记录
 │   ├── sandbox-ui.md           沙盒站现状：像素与文案级说明
-│   └── sandbox-functions.md    沙盒站功能说明（生命周期、契约、边界）
+│   ├── sandbox-functions.md    沙盒站功能说明（生命周期、契约、边界）
+│   └── sandbox-creator-flow.md 创作者完整流程：从进入沙盒站到内容上线
 │
 ├── json/                       数据库镜像（pages.json、drafts.json 等）
 ├── local--files/               站内图片与附件

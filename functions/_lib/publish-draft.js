@@ -22,8 +22,8 @@ import { cascadePushDown, renameSinglePage } from './page-rename.js';
 import { syncBacklinksAfterMove } from '../_lib/sync-backlinks.js';
 
 // 在路径中插入前缀，保持目录结构不变。
-//   getArchivedPath('sandbox/xxx.html', 'trimmed-') → 'sandbox/trimmed-xxx.html'
-//   getArchivedPath('xxx.html', 'trimmed-') → 'trimmed-xxx.html'
+//   getArchivedPath('sandbox/xxx.html', 'trimmed_') → 'sandbox/trimmed_xxx.html'
+//   getArchivedPath('xxx.html', 'trimmed_') → 'trimmed_xxx.html'
 function getArchivedPath(targetPath, prefix) {
   const slashIdx = targetPath.lastIndexOf('/');
   if (slashIdx === -1) return prefix + targetPath;
@@ -201,23 +201,19 @@ export async function publishDraft(env, token, draftPath, user, context) {
       date: record.date || formatBeijingDate(),
     });
 
-    // 归档降级统一在下面那段做（用连字符前缀）。
-    //
-    // 这里曾经还有一份用下划线的副本（'trimmed_' + path / 'old_' + path），
-    // 与仓库里真实的 trimmed-hub.html / old-hub.html 对不上，而且和下面
-    // 那段连字符版本**同一件事写了两遍** —— 两份都执行，第一次永远探测
-    // 不到文件、第二次才生效，等于每次发布都白跑一轮 GitHub 请求。
+    // 归档降级统一在下面那段做，前缀用下划线（trimmed_ / old_），
+    // 与 _lib/page-rename.js 的常量保持一致。
   }
 
   if (!isEditCopy) {
     try {
       // 前缀必须加在目录之后、文件名之前
-      // 例如 sandbox/xxx.html → sandbox/trimmed-xxx.html
-      const trimmedPath = getArchivedPath(targetPath, 'trimmed-');
+      // 例如 sandbox/xxx.html → sandbox/trimmed_xxx.html
+      const trimmedPath = getArchivedPath(targetPath, 'trimmed_');
       const trimmedMeta = await getFileMeta(token, trimmedPath);
 
       if (trimmedMeta) {
-        const oldPath = getArchivedPath(targetPath, 'old-');
+        const oldPath = getArchivedPath(targetPath, 'old_');
         await cascadePushDown(token, env, oldPath);
         await renameSinglePage(token, env, trimmedPath, oldPath);
 

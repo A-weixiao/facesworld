@@ -153,8 +153,8 @@ function makeStub(state) {
     if (p === '/api/meta/themes') {
       return json({
         themes: [
-          { id: 'faces-world', displayTitle: "Face's World板式", path: '/theme-faces-world.html' },
-          { id: 'moonlight', displayTitle: '海上生明月', path: '/theme-moonlight.html' },
+          { id: 'faces-world', displayTitle: "Face's World板式", path: '/theme_faces-world.html' },
+          { id: 'moonlight', displayTitle: '海上生明月', path: '/theme_moonlight.html' },
         ],
       });
     }

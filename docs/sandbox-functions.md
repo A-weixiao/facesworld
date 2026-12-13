@@ -278,9 +278,10 @@ draft_reviews.status:  pending  →  approved / rejected
 - `pages` 表一条记录：标题 `<themeTitle>板式`，tags `['功能','板式', <category>]`
 - 删掉 3 个草稿文件与 2 条 `drafts` 记录
 
-**⚠️ 已知断裂**：`api/meta/themes.js:57` 用 `/^theme-/`（连字符）解析，
-而发布写入的是 `theme_`（下划线）→ **新发布的板式不会出现在板式总览页，
-也不出现在沙盒站的板式下拉里**。详见 [backend-api.md](./backend-api.md)。
+**✅ 已修复**：`api/meta/themes.js` 原先用 `/^theme-/`（连字符）解析，而发布
+写入的是 `theme_`（下划线），导致**新发布的板式不会出现在板式总览页**。
+现已统一为下划线，连字符兼容分支也已删除；历史展示页改名为
+`theme_<id>.html`。详见 [backend-api.md](./backend-api.md)。
 
 ## 3.7 创建失败时的回滚：两条分支不对称
 

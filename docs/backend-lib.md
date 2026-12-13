@@ -333,9 +333,11 @@ readOnlyResponse(context, isApi)          → 403（只读态）
 
 **本轮修复**：
 
-1. 归档前缀统一到连字符（`old-`）。代码原先用下划线，而仓库里真实的归档
-   文件是 `old-hub.html` / `trimmed-hub.html` —— 两种前缀并存意味着级联
-   探测永远找不到已存在的归档，每次都当空位。
+1. 归档前缀统一到**下划线**（`old_` / `trimmed_`），并删掉连字符兼容分支。
+   历史上这里摇摆过两次（`old_` → `old-` → 回到 `old_`），每次摇摆都留下
+   两套规范并存，于是级联探测找不到已存在的归档、每次都当空位。现在仓库里
+   的归档文件是 `old_hub.html` / `trimmed_hub.html`，与代码一致。
+   注意 ID 内部的连字符不受影响（`theme_faces-world.html`）。
 2. `renamePageInD1` 补上 `pages_fts` 同步。`search.js` 的查询是
    `JOIN pages p ON p.path = f.path`，改名后 JOIN 不上，页面从全文搜索里
    彻底消失，直到下次保存才自愈。

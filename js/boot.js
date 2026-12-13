@@ -66,6 +66,7 @@
     '/js/page-actions.js',
     '/js/page-actions/author.js',
     '/js/page-actions/source.js',
+    '/js/page-actions/editor.js',
     '/js/page-actions/rating.js',
     '/js/page-actions/tags.js',
     '/js/page-actions/rename.js',

@@ -34,14 +34,14 @@
       "authorId": 1
     }
   ],
-  "/old-hub.html": [
+  "/old_hub.html": [
     {
       "path": "/index.html",
       "title": "首页",
       "authorId": 1
     }
   ],
-  "/trimmed-hub.html": [
+  "/trimmed_hub.html": [
     {
       "path": "/index.html",
       "title": "首页",

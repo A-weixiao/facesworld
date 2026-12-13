@@ -6,30 +6,31 @@
 //   move-page.js      移动页面时的级联下推与回滚
 //
 // 下推规则：
-//   trimmed-xxx.html    → old-xxx.html
-//   old-xxx.html        → old-old-xxx.html
-//   old-old-xxx.html    → old-old-old-xxx.html
-//   xxx.html            → old-xxx.html
+//   trimmed_xxx.html    → old_xxx.html
+//   old_xxx.html        → old_old_xxx.html
+//   old_old_xxx.html    → old_old_old_xxx.html
+//   xxx.html            → old_xxx.html
 
 import { getFileMeta, getFileRaw, putFile, deleteFile } from './github.js';
 
 const MAX_CASCADE = 20;
 
-// 归档前缀用连字符。
+// 归档前缀用下划线 `_`。
 //
-// 曾经这里是 `old_`（下划线），而仓库里真实存在的归档是 `old-hub.html`、
-// `trimmed-hub.html`（连字符）。两种前缀同时存在意味着：
-//   · pushDownName('trimmed-hub.html') 会找 'trimmed_…'，永远不匹配
-//     真实的 trimmed-hub.html，于是退化成 "old_trimmed-hub.html"
-//   · 级联下推探测不到已有的 old-hub.html，每次都以为是空位
+// 这里历史上摇摆过两次（old_ → old- → 现在回到 old_）。每次摇摆都会留下
+// 两套规范并存：写入端写一种、读取端认另一种，于是"移动页面"产出孤儿
+// 文件、级联探测不到已有归档、幂等判断失效。这一轮统一到 `_`，并且
+// **不再兼容 `-`** —— 旧的连字符文件已全部改名，代码里不留兼容分支。
 //
-// docs 与历史文件都按连字符命名，所以这里统一到 `old-`。
+// 注意区分两种连字符：
+//   · 前缀后的分隔符 —— 用 `_`（old_hub.html、trimmed_hub.html）
+//   · 主题 ID 内部的连字符 —— 原样保留（theme_faces-world.html），
+//     ID 来自 CSS 文件名与 @theme-* 元数据，改它会牵动全站引用。
 //
-// **导出**：`api/page/move.js` 的 computeNewPath 曾经手写了一套下划线版本，
-// 与这里完全相反 —— 于是"移动页面"写出 old_hub.html，而级联链与侧栏
-// （/old-hub）都看不见它。两处共用一个常量，才不会有第三套规范再长出来。
-export const ARCHIVE_PREFIX = 'old-';
-export const RETIRED_PREFIX = 'trimmed-';
+// **导出**：`api/page/move.js` 的 computeNewPath 必须用这里的常量，
+// 不要写字面量，否则第三套规范很快又会长出来。
+export const ARCHIVE_PREFIX = 'old_';
+export const RETIRED_PREFIX = 'trimmed_';
 
 // 返回下推一级后的路径。目录部分保持不变。
 export function pushDownName(path) {

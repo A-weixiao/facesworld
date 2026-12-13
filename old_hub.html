@@ -13,7 +13,7 @@
   <link rel="manifest" href="/site.webmanifest">
 
   <style>
-    .old-hub-empty {
+    .old_hub-empty {
       text-align: center;
       padding: 48px 20px;
       color: var(--text-muted);
@@ -179,7 +179,7 @@
 
           if (!archived.length) {
             statsEl.textContent = '共 0 个旧页面';
-            listEl.innerHTML = '<div class="old-hub-empty">暂无归档页面</div>';
+            listEl.innerHTML = '<div class="old_hub-empty">暂无归档页面</div>';
             return;
           }
 
@@ -230,7 +230,7 @@
         })
         .catch(function(e) {
           statsEl.textContent = '⚠️ 加载失败：' + e.message;
-          listEl.innerHTML = '<div class="old-hub-empty">无法读取旧页面列表</div>';
+          listEl.innerHTML = '<div class="old_hub-empty">无法读取旧页面列表</div>';
         });
     })();
   </script>

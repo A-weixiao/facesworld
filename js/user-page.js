@@ -566,7 +566,7 @@
     // dark / light。
     //
     // 板式页面的 data-theme 由页面 HTML 直接写死（如
-    // theme-moonlight.html 的 data-theme="moonlight"），theme-init.js
+    // theme_moonlight.html 的 data-theme="moonlight"），theme-init.js
     // 遇到非 dark/light 的值时不读取 localStorage，所以板式天然优先。
 
     const themeSelect = el('usThemeMode');

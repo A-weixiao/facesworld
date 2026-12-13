@@ -100,14 +100,14 @@ const THEMES = {
   themes: [
     {
       id: 'faces-world',
-      path: '/theme-faces-world.html',
+      path: '/theme_faces-world.html',
       displayTitle: "Face's World板式",
       subtitle: '默认',
       category: '默认板式',
     },
     {
       id: 'moonlight',
-      path: '/theme-moonlight.html',
+      path: '/theme_moonlight.html',
       displayTitle: '海上生明月',
       subtitle: '暗色',
       category: '默认板式',

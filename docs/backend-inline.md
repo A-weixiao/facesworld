@@ -178,7 +178,7 @@ unhandledrejection —— 控制台有，页面上没有。接口挂掉时用户
 
 上一轮已重写（见 README 的修复记录）。本轮确认语法与行为正常。
 
-## `themes.html` / `timeline.html` / `users.html` / `old-hub.html` / `trimmed-hub.html`
+## `themes.html` / `timeline.html` / `users.html` / `old_hub.html` / `trimmed_hub.html`
 
 五个页面的结构类似：`fetch` → 渲染列表。**本轮统一补了 `r.ok` 检查**。
 
@@ -227,7 +227,7 @@ unhandledrejection —— 控制台有，页面上没有。接口挂掉时用户
 | `users.html` | 不判 `r.ok` | 接口挂了显示「没有匹配的用户」 |
 | `themes.html` | 不判 `r.ok` | 显示「暂无板式」 |
 | `timeline.html` | 不判 `r.ok` | 显示「未找到 X 年」，误导为输入错误 |
-| `old-hub.html` / `trimmed-hub.html` | 不判 `r.ok` | 显示「暂无归档页面」 |
+| `old_hub.html` / `trimmed_hub.html` | 不判 `r.ok` | 显示「暂无归档页面」 |
 
 # 四、验证方式
 

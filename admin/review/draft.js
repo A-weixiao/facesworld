@@ -64,19 +64,21 @@
         actionsHtml = '<div class="rv-error">未提交审核。</div>';
       }
 
+      // 板式草稿的两种形态：drafts/<id>.css.html（预览页）与
+      // drafts/theme_<id>.html（展示页）。前缀统一用下划线。
       const isThemeDraft =
-        /^drafts\/(?:theme-)?[a-z0-9-]+\.css(?:\.html)?$/i.test(ctx.targetPath) ||
-        /^drafts\/theme-[a-z0-9-]+\.html$/i.test(ctx.targetPath);
+        /^drafts\/(?:theme_)?[a-z0-9-]+\.css(?:\.html)?$/i.test(ctx.targetPath) ||
+        /^drafts\/theme_[a-z0-9-]+\.html$/i.test(ctx.targetPath);
 
       let previewHtml = '';
       if (info.status === 'pending' && info.canReview) {
         if (ctx.isImage) {
           previewHtml = '<div class="rv-image-wrap"><img src="/' + escapeAttr(ctx.targetPath) + '" alt=""></div>';
         } else if (isThemeDraft) {
-          const themeIdMatch = ctx.targetPath.match(/^drafts\/(?:theme-)?([a-z0-9-]+)(?:\.css)?\.html?$/i);
+          const themeIdMatch = ctx.targetPath.match(/^drafts\/(?:theme_)?([a-z0-9-]+)(?:\.css)?\.html?$/i);
           const themeId = themeIdMatch ? themeIdMatch[1] : 'unknown';
           const sandboxUrl = window.fw.getDomain('sandbox');
-          const showcaseUrl = sandboxUrl + '/drafts/theme-' + themeId + '.html';
+          const showcaseUrl = sandboxUrl + '/drafts/theme_' + themeId + '.html';
 
           previewHtml =
             '<div class="rv-theme-warning" style="background: rgba(80, 200, 120, 0.08); border-left-color: #50c878; color: #50c878; margin-bottom: 12px;">' +
@@ -151,7 +153,7 @@
           try {
             let cssPath = ctx.targetPath;
             if (/\.css\.html?$/i.test(cssPath)) cssPath = cssPath.replace(/\.html?$/i, '');
-            else if (/^drafts\/theme-/.test(cssPath)) cssPath = 'drafts/' + cssPath.replace(/^drafts\/theme-/, '').replace(/\.html?$/i, '') + '.css';
+            else if (/^drafts\/theme_/.test(cssPath)) cssPath = 'drafts/' + cssPath.replace(/^drafts\/theme_/, '').replace(/\.html?$/i, '') + '.css';
             const r = await fetch('/api/meta/theme-content?path=' + encodeURIComponent(cssPath), { credentials: 'same-origin' });
             const data = await r.json();
             if (r.ok && typeof data.content === 'string') el.textContent = data.content;

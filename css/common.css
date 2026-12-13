@@ -1003,7 +1003,7 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
  * ⚠ 这里的 `:is(.region-content, .showcase-content)` 不是随手合并的：
  *
  *   绝大多数页面用 <div class="region-content"> 包正文。
- *   但两个板式预览页（theme-faces-world / theme-moonlight）用的是
+ *   但两个板式预览页（theme_faces-world / theme_moonlight）用的是
  *   <div class="showcase-content"> —— 它们只被下面那组列表规则命中过，
  *   p / h2 / a / code 的排版规则全部落空，正文于是用了浏览器默认样式
  *   （字号偏大、行高偏松、链接是浏览器蓝、代码没有底色）。
@@ -2584,6 +2584,135 @@ img.acc-avatar {
   .page-rename-row { flex-wrap: wrap; }
   .page-rename-label { flex: 0 0 100%; margin-bottom: 4px; }
   .page-rename-hint { margin-left: 0; }
+}
+
+/* --- 8.3b 页面内简易正文编辑器 ---
+ *
+ * 这里的新样式全部以 #paEditorBlock 开头做作用域收口。
+ * 原因见 js/page-actions/editor.js 顶部注释：上一版内置编辑器被移除，
+ * 有一条就是 CodeMirror 的通用样式与站点暗色板式互相覆盖。
+ * 只把必要规则限定在容器内，其余交给 CodeMirror 自己的样式表。 */
+
+#paEditorBlock {
+  margin-top: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  overflow: hidden;
+}
+#paEditorBlock[hidden] { display: none; }
+
+#paEditorBlock .page-editor-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-sidebar);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+#paEditorBlock .page-editor-title { flex: 0 0 auto; }
+
+#paEditorBlock .page-editor-status {
+  flex: 1 1 auto;
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#paEditorBlock .page-editor-status.ok { color: #4a9; }
+#paEditorBlock .page-editor-status.error { color: #c55; }
+
+#paEditorBlock .page-editor-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#paEditorBlock .page-editor-btn {
+  background: transparent;
+  border: 1px solid var(--border-light);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  padding: 2px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+#paEditorBlock .page-editor-btn:hover:not(:disabled) {
+  background: var(--nav-hover-bg);
+  color: var(--text-link-hover);
+  border-color: var(--border-hover);
+}
+#paEditorBlock .page-editor-btn.primary {
+  border-color: var(--border-hover);
+  color: var(--text-secondary);
+}
+#paEditorBlock .page-editor-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+#paEditorBlock .page-editor-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 4px;
+  font-family: inherit;
+}
+#paEditorBlock .page-editor-close:hover { color: var(--text-link-hover); }
+
+#paEditorBlock .page-editor-hint {
+  padding: 8px 16px;
+  font-size: 0.72rem;
+  line-height: 1.7;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-content);
+}
+
+/* 固定高度是刻意的：上一版编辑器在 SPA 里靠自算高度，
+ * 和多面板展开/收起反复打架。这里由容器给出确定高度，
+ * CodeMirror 只在里面滚动（viewportMargin 也相应调小）。 */
+#paEditorBlock .page-editor-host {
+  height: 460px;
+  overflow: hidden;
+  background: var(--bg-content);
+}
+
+#paEditorBlock .page-editor-host[hidden] { display: none; }
+
+/* CodeMirror 在容器里的最低限度适配：铺满、可滚动、等宽字体。 */
+#paEditorBlock .CodeMirror {
+  height: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  background: var(--bg-content);
+  color: var(--text-secondary);
+}
+#paEditorBlock .CodeMirror-scroll { min-height: 100%; }
+#paEditorBlock .CodeMirror-gutters {
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-light);
+}
+#paEditorBlock .CodeMirror-linenumber { color: var(--text-muted); }
+
+@media (max-width: 600px) {
+  #paEditorBlock .page-editor-host { height: 320px; }
+  #paEditorBlock .page-editor-header { flex-wrap: wrap; }
+  #paEditorBlock .page-editor-status { flex: 1 0 100%; order: 3; }
 }
 
 /* --- 8.4 作者块 --- */

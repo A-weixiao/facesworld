@@ -320,7 +320,7 @@ function safeDecode(s) {
 | `index.html` | 451 | ✅ 本轮 |
 | `home.html` | 235 | ✅ 本轮 |
 | `css/common.css` | 5945 | ✅ 结构体检（非逐行） |
-| 其余静态页（`rules`/`privacy`/`terms`/`regions`/`themes`/`users`/`search`/`timeline`/`old-hub`/`trimmed-hub`/`forum`/`editor`/`theme-*`） | — | 上一轮已审（backend-inline.md / frontend-js.md），本轮只复核了被那两个文档点名的修复项，全部成立 |
+| 其余静态页（`rules`/`privacy`/`terms`/`regions`/`themes`/`users`/`search`/`timeline`/`old_hub`/`trimmed_hub`/`forum`/`editor`/`theme_*`） | — | 上一轮已审（backend-inline.md / frontend-js.md），本轮只复核了被那两个文档点名的修复项，全部成立 |
 
 ## 明确没做的
 

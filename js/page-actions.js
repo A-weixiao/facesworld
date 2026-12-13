@@ -35,6 +35,11 @@
   }
 
   const isDraft = isDraftPath;
+
+  // 板式展示页（drafts/theme_xxx.html）由系统按板式生成，后端禁止任何编辑。
+  // 它同样落在 /drafts/ 下，所以要单独排除，否则作者会看到一个点了没反应的按钮。
+  const isThemePage = /^\/drafts\/theme_[a-z0-9-]+\.html$/i.test(pagePath);
+  const canEditBody = isDraft && !isThemePage;
   const fetchUrl = isDraft
     ? '/api/draft/meta?path=' + encodeURIComponent(pagePath.replace(/^\//, ''))
     : '/api/page?path=' + encodeURIComponent(pagePath);
@@ -242,7 +247,7 @@
           <button type="button" class="page-action-card" id="paBacklinks"${draftHide}>反向链接</button>
           <button type="button" class="page-action-card" id="paHistory"${draftHide}>历史版本</button>
           <button type="button" class="page-action-card" id="paSource"${draftHide}>源代码</button>
-          ${isDraft ? '<a href="/editor.html?path=' + encodeURIComponent(pagePath) + '" class="page-action-card">打开编辑器</a>' : ''}
+          ${canEditBody ? '<button type="button" class="page-action-card" id="paEditSource">编辑</button>' : ''}
         </div>`;
 
       const html =
@@ -284,6 +289,21 @@
             </div>
           </div>
           <pre class="page-source-pre" id="paSourcePre">正在加载…</pre>
+        </div>
+        <div class="page-editor-block" id="paEditorBlock" hidden>
+          <div class="page-editor-header">
+            <span class="page-editor-title">编辑</span>
+            <span class="page-editor-status" id="paEditorStatus"></span>
+            <div class="page-editor-actions">
+              <button type="button" class="page-editor-btn" id="paEditorReset">还原</button>
+              <button type="button" class="page-editor-btn primary" id="paEditorSave">保存</button>
+              <button type="button" class="page-editor-close" id="paEditorClose">✕</button>
+            </div>
+          </div>
+          <div class="page-editor-hint">
+            只编辑正文区段，页头页脚与样式骨架不会被改动。保存后如需发布，记得去草稿列表提交审核。
+          </div>
+          <div class="page-editor-host" id="paEditorHost"></div>
         </div>
         <div class="auth-modal" id="paCoauthorModal" hidden>
           <div class="auth-box">
@@ -332,6 +352,7 @@
           'paAdminPanel',
           'paAuthorBlock',
           'paSourceBlock',
+          'paEditorBlock',
           'paRatePanel',
           'paBacklinksPanel',
           'paHistoryPanel',
@@ -367,7 +388,7 @@
 
       // 派发到各子模块。单个子模块失败不影响其余模块。
       if (window.fw.pageActions) {
-        const modules = ['author', 'source', 'rating', 'tags', 'rename', 'history'];
+        const modules = ['author', 'source', 'editor', 'rating', 'tags', 'rename', 'history'];
         modules.forEach((m) => {
           if (window.fw.pageActions[m] && window.fw.pageActions[m].register) {
             try {

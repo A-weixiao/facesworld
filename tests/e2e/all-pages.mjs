@@ -167,7 +167,7 @@ for (const file of files) {
 // 截图几个关键页
 const shotDir = path.join(__dirname, '..', 'screenshots');
 fs.mkdirSync(shotDir, { recursive: true });
-for (const rel of ['index.html', 'home.html', 'search.html', 'themes.html', 'theme-moonlight.html', 'regions.html']) {
+for (const rel of ['index.html', 'home.html', 'search.html', 'themes.html', 'theme_moonlight.html', 'regions.html']) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.route('**/api/**', function (route) {
     return route.fulfill({ json: {} });

@@ -5,7 +5,7 @@
 // 同时改 newPath：GitHub 重命名文件 + D1 更新 path + 评论与评分跟随 +
 //                 异步重算反链
 //
-// newPath 禁止以 trimmed- 或 old- 开头。
+// newPath 禁止以 trimmed_ 或 old_ 开头。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
 import { safeErrorText } from '../../_lib/util.js';

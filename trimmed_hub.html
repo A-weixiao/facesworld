@@ -13,7 +13,7 @@
   <link rel="manifest" href="/site.webmanifest">
 
   <style>
-    .trimmed-hub-empty {
+    .trimmed_hub-empty {
       text-align: center;
       padding: 48px 20px;
       color: var(--text-muted);
@@ -180,7 +180,7 @@
 
           if (!trimmed.length) {
             statsEl.textContent = '共 0 个保留页';
-            listEl.innerHTML = '<div class="trimmed-hub-empty">暂无保留页面</div>';
+            listEl.innerHTML = '<div class="trimmed_hub-empty">暂无保留页面</div>';
             return;
           }
 
@@ -231,7 +231,7 @@
         })
         .catch(function(e) {
           statsEl.textContent = '⚠️ 加载失败：' + e.message;
-          listEl.innerHTML = '<div class="trimmed-hub-empty">无法读取保留页列表</div>';
+          listEl.innerHTML = '<div class="trimmed_hub-empty">无法读取保留页列表</div>';
         });
     })();
   </script>

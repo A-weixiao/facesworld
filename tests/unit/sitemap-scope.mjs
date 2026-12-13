@@ -82,8 +82,8 @@ test('主站内容页全部放行（不能误伤）', function () {
     '/terms',
     '/forum',
     '/home',
-    '/old-hub',
-    '/trimmed-hub',
+    '/old_hub',
+    '/trimmed_hub',
     // 前缀相近但不该被误挡
     '/searchable-notes',
   ];

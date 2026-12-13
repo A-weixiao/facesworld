@@ -101,7 +101,7 @@ export async function removePageLinks(env, pagePath) {
 }
 
 /**
- * 同名页面被"空位让位"式的级联下推时用（trimmed- → old-）。
+ * 同名页面被"空位让位"式的级联下推时用（trimmed_ → old_）。
  *
  * 与 renamePageLinks 的差别只在于容错：级联重命名是 best-effort 的
  * （页面可能在 pages 表里没记录），表不存在或行冲突都不该让整条链失败。

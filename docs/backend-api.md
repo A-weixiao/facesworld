@@ -327,7 +327,12 @@ trimmed-hub.html  + old     → old_trimmed-hub.html
 触发方式是常规操作：作者在页面底部点「移至旧页面」（`js/page-actions.js:472`）。
 
 **修法**：删掉 move.js 里的本地前缀常量，从 `page-rename.js` 导出
-`ARCHIVE_PREFIX` / `RETIRED_PREFIX` 共用；判定与剥离都用连字符版本。
+`ARCHIVE_PREFIX` / `RETIRED_PREFIX` 共用；判定与剥离都用同一套前缀。
+
+> **后续（已落地）**：前缀最后统一为**下划线** `old_` / `trimmed_`，仓库里
+> 的 `old-hub.html` / `trimmed-hub.html` 已改名为 `old_hub.html` /
+> `trimmed_hub.html`，连字符形态的兼容分支全部删除。上面的复现表格描述的
+> 是当时的连字符版本，现在两种前缀不会再并存。
 
 ### [中] 改名/移动的主写入不同步 `pages_fts` 与 `page_links`
 
@@ -767,6 +772,10 @@ theme_newone.html      NO MATCH （静默跳过，无日志）
 
 **修法**：改成 `/^theme[-_]([a-z0-9-]+)\.html?$/`，并对不匹配的「板式」页面
 记 `console.warn` 而不是静默 `continue`。
+
+> **后续（已落地）**：历史展示页已改名为 `theme_<id>.html`，兼容分支随之
+> 删除，现在正则只认 `/^theme_([a-z0-9-]+)\.html?$/`。ID 内部仍允许连字符。
+> 上面的复现表格记录的是当时的连字符版本。
 
 ### [高] 板式 CSS 的「破坏性检测」有多处实测可绕过的分支
 

@@ -179,7 +179,7 @@ function buildThemePreviewHtml(themeId, meta) {
 </html>`;
 }
 
-// 生成板式展示页（drafts/theme-xxx.html）
+// 生成板式展示页（drafts/theme_xxx.html）
 //
 // 展示页正文为固定模板，作者不可修改。上线后该页面被复制到根目录，
 // 作为板式总览中的预览页。

@@ -38,16 +38,11 @@ const MOVE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 //
 // ⚠️ 前缀一律用 _lib/page-rename.js 导出的常量，不要在这里写字面量。
 //
-// 这里曾经手写了一套**下划线**版本（old_ / trimmed_），而 page-rename.js
-// 同一时间已经统一到连字符（old- / trimmed-）。两种规范并存的后果：
-//
-//   移动 hub.html 到"旧页面"  → 写出 old_hub.html
-//   而仓库里真实的归档是      → old-hub.html
-//
-// 于是：每次移动都在 git 里新建一个下划线体系的孤儿文件；级联下推
-// （pushDownName / findCascadeMoves）与侧栏链接（/old-hub）都看不见它；
-// 幂等判断也失效 —— old-hub.html 再移到 trimmed 会被算成
-// trimmed_old-hub.html，而不是被 return null 拦下。
+// 这里曾经手写了一套前缀字面量，与 page-rename.js 的常量方向相反。
+// 两种规范并存的后果：移动 hub.html 到"旧页面"写出一种形态，而级联
+// 下推（pushDownName / findCascadeMoves）与侧栏链接认另一种，于是
+// 每次移动都新建一个孤儿文件、级联探测不到已有归档、幂等判断也失效。
+// 现在两边共用同一组常量（`old_` / `trimmed_`），不再各写一套。
 function computeNewPath(srcPath, target) {
   if (srcPath.indexOf('drafts/') === 0) return null;
 
@@ -65,15 +60,9 @@ function computeNewPath(srcPath, target) {
   // 已经处于目标状态：不再移动
   if (base.indexOf(wantedPrefix) === 0) return null;
 
-  // 剥掉可能叠了多层的旧前缀（old-old-x → x），再挂目标前缀。
-  //
-  // 同时剥**下划线**形态：仓库里可能还留着历史文件
-  // （`old_hub.html`），那是统一前缀之前写的。不剥的话
-  // `old_hub.html → old` 会变成 `old-old_hub.html`，一个永远没人访问的
-  // 双层文件。README 的「已知限制」里记着这条例外，这里把它收敛掉。
-  const prefixRe = new RegExp(
-    '^(?:(?:' + ARCHIVE_PREFIX + '|' + RETIRED_PREFIX + ')|(?:old_|trimmed_))+',
-  );
+  // 剥掉可能叠了多层的旧前缀（old_old_x → x），再挂目标前缀。
+  // 两种前缀都剥，顺序无关，重复几层都吃得下。
+  const prefixRe = new RegExp('^(?:' + ARCHIVE_PREFIX + '|' + RETIRED_PREFIX + ')+');
   base = base.replace(prefixRe, '');
 
   return dir + wantedPrefix + base + ext;
