@@ -126,9 +126,8 @@ function renderUserPage(
         .replace(/\.html?$/i, '');
       const title = stripHtml(d.title || d.path);
       const date = d.date || '';
-      const status = d.status || 'pending';
-      const statusLabel =
-        { pending: '待审', revision: '修改中', ready: '可上线' }[status] || status;
+      const status = d.status || 'revision';
+      const statusLabel = { pending: '待审', revision: '修改中' }[status] || '未知';
       return `<li class="user-page-item">
       <a href="/${esc(path)}" target="_blank" rel="noopener">${esc(title)}</a>
       <span class="user-page-meta">
@@ -722,6 +721,44 @@ export async function onRequestGet(context) {
       }
 
       drafts = await listDraftsByAuthor(env, user.id);
+
+      // 草稿的真实状态不在 drafts 表里（那一列恒为 'revision'），
+      // 而在 draft_reviews。这里补一次查询，否则列表会把每篇都标成
+      // 「修改中」，分不清哪些正在审核。
+      if (drafts.length) {
+        try {
+          const ph = drafts
+            .map(function () {
+              return '?';
+            })
+            .join(',');
+          const pr = await env.DB.prepare(
+            'SELECT DISTINCT draft_path FROM draft_reviews ' +
+              "WHERE status = 'pending' AND draft_path IN (" +
+              ph +
+              ')',
+          )
+            .bind.apply(
+              null,
+              drafts.map(function (d) {
+                return d.path;
+              }),
+            )
+            .all();
+          const pendingSet = {};
+          (pr.results || []).forEach(function (row) {
+            pendingSet[row.draft_path] = 1;
+          });
+          drafts.forEach(function (d) {
+            d.status = pendingSet[d.path] ? 'pending' : 'revision';
+          });
+        } catch (e) {
+          console.warn('[user-page] 读审核状态失败:', e && e.message);
+          drafts.forEach(function (d) {
+            d.status = 'revision';
+          });
+        }
+      }
     } catch (e) {
       // 读取失败不影响用户信息
     }

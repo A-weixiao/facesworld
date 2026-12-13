@@ -23,7 +23,6 @@ export function rowToDraft(row) {
     title: row.title || '',
     tags: safeJsonParse(row.tags, []),
     date: row.date || '',
-    status: row.status || 'revision',
     author: row.author || '',
     authorId: row.author_id != null ? row.author_id : null,
     theme: row.theme || '',
@@ -38,7 +37,6 @@ function draftToJsonEntry(d) {
   o.title = d.title || '';
   o.tags = Array.isArray(d.tags) ? d.tags : [];
   o.date = d.date || '';
-  o.status = d.status || 'revision';
   o.author = d.author || '';
   if (d.authorId != null) o.authorId = d.authorId;
   if (d.theme) o.theme = d.theme;
@@ -72,7 +70,6 @@ export async function upsertDraft(env, draft) {
     title: d.title || '',
     tags: JSON.stringify(d.tags || []),
     date: d.date || '',
-    status: d.status || 'revision',
     author: d.author || '',
     author_id: d.authorId != null ? d.authorId : null,
     theme: d.theme || '',
@@ -82,19 +79,19 @@ export async function upsertDraft(env, draft) {
   // 用 UPSERT 而不是 INSERT OR REPLACE。
   //
   // REPLACE 的语义是 DELETE + INSERT：没有出现在列清单里的列会被重置成默认值。
-  // 这里列清单只有 10 列，而 drafts 表可能有其它列（created_at / review_note /
+  // 这里列清单只有 9 列，而 drafts 表可能有其它列（created_at / review_note /
   // 未来新增的字段）。pages.js 正是因为同样的写法把 body_text 清空过 ——
   // 那一轮的修复只改了 pages，drafts 原样留着。
   //
-  // 虽然当前 SQL 只列出这 10 列、翻转后行为等价，但下次有人给 drafts 加列时，
+  // 虽然当前 SQL 只列出这 9 列、翻转后行为等价，但下次有人给 drafts 加列时，
   // REPLACE 会静默地把新列清掉，而且这种问题很难在生产上定位。
   await env.DB.prepare(
     'INSERT INTO drafts ' +
-      '(path, id, title, tags, date, status, author, author_id, theme, target_site) ' +
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+      '(path, id, title, tags, date, author, author_id, theme, target_site) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
       'ON CONFLICT(path) DO UPDATE SET ' +
       'id = excluded.id, title = excluded.title, tags = excluded.tags, ' +
-      'date = excluded.date, status = excluded.status, author = excluded.author, ' +
+      'date = excluded.date, author = excluded.author, ' +
       'author_id = excluded.author_id, theme = excluded.theme, ' +
       'target_site = excluded.target_site',
   )
@@ -104,7 +101,6 @@ export async function upsertDraft(env, draft) {
       row.title,
       row.tags,
       row.date,
-      row.status,
       row.author,
       row.author_id,
       row.theme,

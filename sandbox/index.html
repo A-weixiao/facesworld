@@ -466,7 +466,7 @@
       // 与 js/sandbox.js 共用同一份映射（那边把 statusLabel 挂在 window 上）。
       // 拿不到就退回本地表，保证任何情况下都不把英文标识符显示给用户。
       if (typeof window.fwStatusLabel === 'function') return window.fwStatusLabel(s);
-      return { revision: '修改中', draft: '修改中', pending: '待审', ready: '可上线' }[s] || '未知';
+      return { revision: '修改中', draft: '修改中', pending: '待审' }[s] || '未知';
     }
     function esc(s) { return fw.esc(s); }
 

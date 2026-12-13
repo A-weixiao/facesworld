@@ -31,29 +31,41 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   check('文档说明了"搬家"而非"改状态"', doc.includes('发布是「搬家」，不是「改状态」'));
 }
 
-// ---- 2. status 只有 revision 是真实写入值 ----
+// ---- 2. drafts 表已无 status 字段 ----
+//
+// 那一列曾经存在，但创建时写死 'revision'、之后再没被更新过，是恒定哑值。
+// 它已经误导过两次统计，现已从写入、读取、API 响应、前端渲染一并删除。
+// 这里钉住"不许再写回来"——否则某天有人顺手加回 `status: 'revision'`，
+// 统计又开始飘，而且不会有任何报错。
 {
-  const idx = read('functions/api/draft/index.js');
-  const ec = read('functions/api/page/edit-copy.js');
-
-  const writeRe = /status:\s*'revision'/g;
-  const writes = (idx.match(writeRe) || []).length + (ec.match(writeRe) || []).length;
-  check('创建处写入 status=revision', writes >= 4, '实际 ' + writes + ' 处');
-
-  // pending / ready 不应当有任何写入点
-  const all = [];
-  for (const rel of [
+  const sources = [
     'functions/api/draft/index.js',
-    'functions/api/draft/content.js',
-    'functions/api/draft/rename.js',
     'functions/api/page/edit-copy.js',
     'functions/_lib/drafts.js',
-  ]) {
+    'functions/api/draft/meta.js',
+  ];
+
+  const found = [];
+  for (const rel of sources) {
     const s = read(rel);
-    if (/status:\s*'pending'/.test(s)) all.push(rel + ' 写 pending');
-    if (/status:\s*'ready'/.test(s)) all.push(rel + ' 写 ready');
+    // 忽略注释行，只看代码
+    const code = s
+      .split('\n')
+      .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+      .join('\n');
+    if (/status:\s*'(?:revision|pending|ready)'/.test(code)) found.push(rel + ' 仍写 status 字面量');
+    if (/row\.status|rec\.status/.test(code)) found.push(rel + ' 仍读 status');
   }
-  check('没有代码写入 drafts.status = pending/ready', all.length === 0, all.join('; '));
+  check('草稿链路不再读写 status 字段', found.length === 0, found.join('; '));
+
+  // 写库 SQL 的列清单里不许再出现 status
+  const lib = read('functions/_lib/drafts.js');
+  check(
+    'upsertDraft 的 SQL 不含 status 列',
+    !/\(path, id, title, tags, date, status/.test(lib) && !/excluded\.status/.test(lib),
+  );
+
+  check('文档声明 drafts 表已无状态列', /drafts` 表已经没有状态列|已无状态列/.test(doc));
   check('文档声明审核状态在 draft_reviews', doc.includes('draft_reviews'));
 }
 
@@ -61,7 +73,7 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
 {
   const t = read('functions/api/review/decision.js');
   check('审核通过写 draft_reviews', /UPDATE draft_reviews SET status/.test(t));
-  check('文档区分了两张表', doc.includes('draft_reviews') && doc.includes('drafts.status'));
+  check('文档区分了两张表', doc.includes('draft_reviews') && doc.includes('状态列'));
 }
 
 // ---- 4. 草稿公开 ----
@@ -217,6 +229,63 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   check('recent 限 10 条', t.includes('LIMIT 10'));
   check('待审数查 draft_reviews', /draft_reviews/.test(t));
   check('不再按 drafts.status 统计 pending', !/byStatus\.pending/.test(t));
+}
+
+// ---- 16. 草稿区段写入 ----
+//
+// 浏览器内编辑器只发区段（style / editable），骨架由服务端拼。
+// 这条边界是"客户端改不坏骨架"的全部依据，所以逐条钉住：
+//   - 端点必须认得 style / editable / script 三个字段
+//   - 必须按标记就地替换，而不是把客户端内容当整篇写
+//   - 必须拦住能闭合骨架的标签（否则区段里写 </head> 照样逃逸出去）
+//   - 完整覆盖（content）仍要保留，桌面应用与 VS Code 插件依赖它
+{
+  const t = read('functions/api/draft/content.js');
+  // 断言必须落在"真的拿去拼了"这一步，而不是只出现过字段名。
+  // 否则 `const hasStyle = false && typeof body.style` 这种阉割也能通过。
+  // 样式内容要先包一层 <style> 才能落进 <head>，所以这里断言的是
+  // "body.style 经过 wrapStyleSection 进入合并"，而不是直接拼原值。
+  check(
+    'style 字段真的参与拼接（且包了 style 标签）',
+    /mergeSection\(merged,\s*STYLE_RE,\s*wrapStyleSection\(body\.style\)\)/.test(t),
+  );
+  check('editable 字段真的参与拼接', /mergeSection\(merged,\s*EDIT_RE,\s*body\.editable\)/.test(t));
+  check('script 字段真的参与拼接', /mergeSection\(merged,\s*SCRIPT_RE,\s*body\.script\)/.test(t));
+  check('按 STYLE 标记就地替换', /STYLE_RE/.test(t) && /mergeSection/.test(t));
+  check('按 EDIT 标记就地替换', /EDIT_RE/.test(t));
+  check('缺标记时报 400 而非静默忽略', /缺少 STYLE_START/.test(t));
+  // STYLE 区段在 <head> 里，裸 CSS 不被解析，必须包 <style>
+  check('样式包进 style 标签', /function wrapStyleSection/.test(t) && /'<style>\\n'/.test(t));
+  check('读回时剥掉 style 标签', /function unwrapStyleSection/.test(t));
+  check('注释里的标签不算逃逸', /COMMENT_RE/.test(t) && /replace\(COMMENT_RE, ''\)/.test(t));
+  // 光有常量不算数：要确认它真的拦在写入路径上（hasStructureEscape 被调用）。
+  // 否则把常量改个名、或给调用加个 false && 前缀，测试照样绿。
+  check(
+    '拦住会闭合骨架的标签',
+    /STRUCTURE_ESCAPE_RE/.test(t) &&
+      /function hasStructureEscape/.test(t) &&
+      /hasStructureEscape\(s\.value\)/.test(t) &&
+      /const SECTIONS = \[/.test(t),
+  );
+  check('content 与区段互斥', /不能同时提交/.test(t));
+  // 完整覆盖保留：区段写入是 if (!hasContent) 分支，不是把 content 删掉
+  check('完整覆盖仍然保留', /hasContent \? String\(body\.content\)/.test(t));
+  check(
+    'GET 拆好区段返回',
+    /style: unwrapStyleSection\(styleInner\)/.test(t) &&
+      /editable: editInner/.test(t) &&
+      /hasStyleBoundary/.test(t) &&
+      /hasEditBoundary/.test(t),
+  );
+
+  const js = read('js/page-actions/editor.js');
+  check('前端只发区段，不再拼整篇', !js.includes('joinSkeleton'));
+  check('前端没有整篇 content 提交', !/JSON\.stringify\(\{[^}]*content:/.test(js));
+  check('前端与后端同一条逃逸规则', /STRUCTURE_ESCAPE_RE/.test(js));
+  check('样式区段用 css 模式', /mode: 'css'/.test(js));
+
+  check('文档写了区段写入', doc.includes('区段写入'));
+  check('D-5 已标记修复', /D-5【已修】/.test(doc));
 }
 
 console.log('\n' + (bad === 0 ? '全部核实通过' : bad + ' 处与实际不符'));

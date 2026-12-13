@@ -22,6 +22,7 @@ import { getInstallationToken } from '../../_lib/github.js';
 import { sendMessage, getActiveReviewers } from '../../_lib/messages.js';
 import { syncGroupTags } from '../../_lib/tag-share.js';
 import { isValidPagePath, safeErrorText } from '../../_lib/util.js';
+import { checkRateLimit } from '../../_lib/ratelimit.js';
 
 const MAX_TAGS = 20;
 const MAX_TAG_LENGTH = 30;
@@ -49,6 +50,15 @@ export async function onRequest(context) {
   const r = await requireLogin(request, env);
   if (r.error) return r.error;
   const user = r.user;
+
+  // 改标签的限流。
+  //
+  // 新标签会写 tag_reviews 走审核，已有标签会同时改 pages/drafts 两张表
+  // 并触发镜像。不加限流的话，脚本可以刷出成千上万条待审标签记录。
+  const rl = await checkRateLimit(env, 'page-tags:' + user.id, 60 * 1000, 20, context);
+  if (!rl.ok) {
+    return json({ error: '操作过于频繁，请稍后再试' }, 429);
+  }
 
   const b = await readJsonBody(request);
   if (b.error) return b.error;

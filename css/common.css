@@ -2693,6 +2693,60 @@ img.acc-avatar {
 
 #paEditorBlock .page-editor-host[hidden] { display: none; }
 
+/* 区段标签栏。一行两个按钮 + 一句随区段变化的提示。
+ * 用 flex 加 gap，不依赖按钮固定宽度 —— 有没有「样式」这一栏
+ * 取决于草稿有没有 STYLE 标记，宽度会变。 */
+#paEditorBlock .page-editor-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-sidebar);
+}
+
+#paEditorBlock .page-editor-tab {
+  position: relative;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+#paEditorBlock .page-editor-tab:hover {
+  color: var(--text-secondary);
+  background: var(--bg-content);
+}
+
+#paEditorBlock .page-editor-tab.active {
+  color: var(--text-primary);
+  background: var(--bg-content);
+  border-color: var(--border-light);
+}
+
+/* 改过但没保存的区段右上角一个点：切走再切回来也能看出哪里动过 */
+#paEditorBlock .page-editor-tab.dirty::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #c88;
+}
+
+#paEditorBlock .page-editor-note {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
 /* CodeMirror 在容器里的最低限度适配：铺满、可滚动、等宽字体。 */
 #paEditorBlock .CodeMirror {
   height: 100%;
@@ -2713,6 +2767,12 @@ img.acc-avatar {
   #paEditorBlock .page-editor-host { height: 320px; }
   #paEditorBlock .page-editor-header { flex-wrap: wrap; }
   #paEditorBlock .page-editor-status { flex: 1 0 100%; order: 3; }
+  /* 窄屏时提示单独占一行，别和标签挤在一起 */
+  #paEditorBlock .page-editor-note {
+    flex: 1 0 100%;
+    margin-left: 0;
+    padding-left: 0;
+  }
 }
 
 /* --- 8.4 作者块 --- */

@@ -162,7 +162,11 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   const t = read('sandbox/index.html');
   check('状态徽章 revision→修改中', t.includes("revision: '修改中'"));
   check('状态徽章 pending→待审', t.includes("pending: '待审'"));
-  check('状态徽章 ready→可上线', t.includes("ready: '可上线'"));
+
+  // 'ready'（可上线）是死条目：drafts 表已无状态列，没有任何代码路径
+  // 会产出它。钉住它不许回到映射表里，否则界面上又会多出一个
+  // 用户永远看不到、但读代码时会被误导的状态。
+  check('死状态 ready 未回到映射表', !/ready:\s*'可上线'/.test(t));
 }
 
 // ---- 10. 统计接口失败要有可见反馈（原先静默 return，永久加载）----

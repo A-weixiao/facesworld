@@ -57,7 +57,6 @@
         ┌──────────────────────────────────────────────┐
         │  1. 沙盒站主页填表 → POST /api/draft          │
         │     产出：drafts/xxx.html + drafts 表一行     │
-        │     status = 'revision'                       │
         └──────────────────┬───────────────────────────┘
                            │
                            ▼
@@ -72,7 +71,7 @@
         │  3. 草稿列表点「提交审核」                     │
         │     POST /api/review/submit                   │
         │     产出：draft_reviews 一行 status='pending'  │
-        │     ⚠️ drafts.status 不变，仍是 'revision'     │
+        │     drafts 表不动（它没有状态列）              │
         └──────────────────┬───────────────────────────┘
                            │
                            ▼
@@ -125,6 +124,13 @@ draft_reviews.status:  pending  →  approved / rejected
 一张草稿可以有多条审核记录（每次提交一条，作者保存即撤回软的 pending）。
 草稿列表想显示"这篇在审"，要查 `draft_reviews` 里有没有 `pending` 行，
 不能指望 `drafts` 表里有个状态列跟着变。
+
+**`drafts` 表已经没有状态列。** 它曾经有一列 `status`，但创建时就写死
+`'revision'`、之后没有任何代码更新它，是个恒定的哑值。留着它已经误导过
+两次统计（「待审」恒为 0、每张卡片都显示「修改中」），现已从表结构、
+写入路径、API 响应和前端渲染里一并删除。判断状态的依据只剩真实位置：
+草稿文件在 `drafts/` 就是修改中，`draft_reviews` 有 pending 行就是在审，
+`pages` 表有行就是已发布。
 
 ## 2.4 保存即撤回审核
 
@@ -186,12 +192,10 @@ draft_reviews.status:  pending  →  approved / rejected
 | 含中文 | `文件名不能包含中文` |
 | 含大写 | `文件名不能包含大写字母` |
 | 含下划线 | `文件名不能包含下划线 _` |
-| 含点（`.html` / `.css` / 任何后缀） | `文件名不能包含点和后缀（.html 由系统自动添加）` |
+| 含点（`.html` / `.css` / 任何后缀） | `文件名不能包含点和后缀` |
 | 其它字符（空格、斜杠、`..`） | `文件名只能包含小写字母、数字、连字符` |
 
-这样做的原因：以前允许用户写后缀，于是出现过 `.css` 变成 `x.css.html`
-（板式预览页形状）、`.htm` 原样落库但之后所有端点都不认、`.md` 被静默改名。
-名字与落库永远分开，就不会再有"建得出来但用不了"的草稿。
+后缀由系统按类型自动追加，用户只写名字。
 
 ## 3.3 冲突检查
 
@@ -314,13 +318,14 @@ draft_reviews.status:  pending  →  approved / rejected
   "title": "标题",
   "tags": ["区域"],
   "date": "2026-11-20 14:30",      // 注意：UTC，不是北京时间（缺陷 D-10）
-  "status": "revision",
   "author": "A_weixiao",
   "authorId": 1,
   "theme": "",
   "target": "main"
 }
 ```
+
+响应里**没有** `status` 字段 —— `drafts` 表已无状态列（见 2.3）。
 
 排序：`ORDER BY date DESC`（新的在前）。
 
@@ -343,19 +348,16 @@ draft_reviews.status:  pending  →  approved / rejected
 | 操作 | 条件 | 行为 |
 |---|---|---|
 | 点整卡 | 总是 | **新标签页**打开草稿（`window.open`，`sandbox.js:69-74`） |
-| 提交审核 | 作者本人 且 `status !== 'ready'` | 弹确认框 → `POST /api/review/submit` |
+| 提交审核 | 作者本人 | 弹确认框 → `POST /api/review/submit` |
 | 删除 | 作者本人 | 弹危险确认框 → `POST /api/page/delete` |
 
 **别人的草稿**：两个按钮都不渲染，只能点开看。
-**`status` 为 `ready` 的卡片**：不显示提交按钮，显示绿字「已上线」（不可点）。
-
-⚠️ 由于 `status` 永远是 `revision`（见 2.3），「已上线」这个分支
-**在真实数据上永远不会出现**。它是死分支。
+「已上线」不作为卡片状态存在：发布时草稿整行被删掉，它不会再出现在列表里。
 
 ## 4.4 提交审核
 
 调 `POST /api/review/submit`，body `{path}`。
-在 `draft_reviews` 写一行 `status='pending'`；**不改** `drafts.status`。
+在 `draft_reviews` 写一行 `status='pending'`；`drafts` 表不动（它没有状态列）。
 
 确认框文案、按钮中间态、成功/失败提示属于 UI，见
 [sandbox-ui.md 6.6 / 6.7](./sandbox-ui.md)。
@@ -432,7 +434,7 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
 ```json
 {
   "my": {
-    "drafts": { "total": 3, "revision": 3, "pending": 0, "ready": 0 },
+    "drafts": { "total": 3, "revision": 2, "pending": 1 },
     "published": 5
   },
   "recent": [ ... ]
@@ -444,9 +446,17 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
 四个数依次是：我的草稿（`total`）、修改中（`revision`）、
 待审（`pending`）、已发布（`published`）。
 
-`pending` / `ready` 取自 `drafts.status`。该字段当前只会是 `revision`
-（见第四节），所以「待审」恒为 0 —— 真实的待审数量要去
-`draft_reviews` 查，不在这个接口里。
+**四个数都取真实情况，不读任何状态列**（`drafts` 表已无状态列，见 2.3）：
+
+| 数 | 真实来源 |
+|---|---|
+| `total` | `drafts` 表里 `author_id = 我` 的行数 |
+| `pending` | `draft_reviews` 里 `status='pending'` 且属于我的草稿数（按 `draft_path` 去重） |
+| `revision` | `total - pending` |
+| `published` | `pages` 表里 `author_id = 我` 的行数 |
+
+统计口径与「文件在哪」完全对应：草稿还在 `drafts/` 就是修改中，
+在 `draft_reviews` 里挂着 pending 就是在审，只剩 `pages` 表那行就是已发布。
 
 ## 6.2 「最近更新」
 
@@ -455,6 +465,9 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
 未登录也应正常显示。
 
 每条给：`path` / `title` / `author` / `authorId` / `date` / `status`。
+
+其中 `status` 是**现算的**：`draft_reviews` 里有 pending 行给 `pending`，
+否则给 `revision`。它不来自数据库里的某个列。
 
 ## 6.3 失败时的行为
 
@@ -495,6 +508,10 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
 | `POST /api/draft/content` | `draft-save:<userId>` | 1 分钟 | 60 次 | 编辑器自动保存要留余量，但脚本会被拦 |
 | `POST /api/draft/rename` | `draft-rename:<userId>` | 1 分钟 | 20 次 | 会改 D1 并触发镜像节流 |
 | `POST /api/draft/list-name` | `draft-listname:<userId>` | 1 分钟 | 20 次 | 每次可能产生一次 GitHub commit |
+| `POST /api/page/local--files` | `lfup:<userId>` | 24 小时 | 20 次 | 每次上传都要过 AI 视觉审核 |
+| `POST /api/review/submit` | `review-submit:<userId>` | 1 分钟 | 10 次 | 写审核队列 + 给审核员发私信；站长调用还会直接发布 |
+| `POST /api/page/delete` | `page-delete:<userId>` | 1 分钟 | 10 次 | 最不可逆：一次删掉文件、D1、评论、点赞、反链、审核记录 |
+| `POST /api/page/tags` | `page-tags:<userId>` | 1 分钟 | 20 次 | 新标签写 `tag_reviews`，可被脚本刷出大量待审记录 |
 
 超限一律返回 `429`，文案「操作过于频繁，请稍后再试」（创建那条是
 「创建过于频繁，请稍后再试」）。
@@ -527,8 +544,8 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
 | D-1 | 板式元数据可注入任意 CSS | ✅ 已修（`cssCommentSafe`） |
 | D-2 | 板式创建不查已发布资源 | ✅ 已修（补 4 条冲突检查） |
 | D-3 | 页面创建无回滚 | ✅ 已修（补 deleteFile 回滚） |
-| D-4 | `tags` 零校验 | ⏸ 待定（要做校验就得同时决定标签审核策略） |
-| D-5 | 草稿整文件覆盖无保护 | ⏸ 待定（草稿本就该允许改骨架，属设计） |
+| D-4 | `tags` 零校验 | ✅ 已修（`validateTags`，与 `page/tags.js` 同口径） |
+| D-5 | 草稿整文件覆盖无保护 | ✅ 已修（新增区段写入，浏览器内编辑器不再发整篇） |
 | D-6 | 迭代页标签共享只靠前端 | ⏸ 待定（服务端补校验需先定"不一致时怎么办"） |
 | D-7 | `.htm` 建了之后全废 | ✅ 已修（归一成 `.html`） |
 | D-8 | 先删审核记录后验文件 | ✅ 已修（调整顺序） |
@@ -568,6 +585,10 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
 
 ## D-4【高】`tags` 零校验 → 绕过标签审核
 
+> ✅ **已修**：`draft/index.js` 现在有 `validateTags()`，与 `page/tags.js`
+> 同口径（20 个上限、30 字上限、字符白名单、保留字拦截、去重），
+> 校验失败直接 400。下面记录的是修复前的状况。
+
 - **位置**：`index.js:389`（`Array.isArray(body.tags) ? body.tags : []` 就这一句）
 - **对照**：`api/page/tags.js:26-40` 有 `MAX_TAGS=20`、`MAX_TAG_LENGTH=30`、
   `TAG_CHAR_RE`、保留字样拦截、新标签走 `tag_reviews` 审核
@@ -575,14 +596,19 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
   `publish-draft.js:156,178,199` 把它们**直接写进 `pages.tags`**，
   彻底绕开标签审核。
 
-## D-5【高】`POST /api/draft/content` 是无条件整文件覆盖
+## D-5【已修】`POST /api/draft/content` 曾是无条件整文件覆盖
 
-- **位置**：`content.js:121-132`
-- **对照**：`api/page/content.js:198-252` 会拒绝空内容、拒绝丢标记、
-  拒绝"原文有标记却整篇覆盖"
-- **后果**：作者可以把模板骨架（侧栏、页头、页脚）整块删掉，
+- **原位置**：`content.js:121-132`
+- **原后果**：作者可以把模板骨架（侧栏、页头、页脚）整块删掉，
   塞任意内联 `<script>`。CSP 含 `'unsafe-inline'`，所以**发布后会执行**。
   唯一拦截是审核页的**建议性**警告，审核员可以无视。
+- **修法**：新增区段写入（`style` / `editable` / `script`），浏览器内编辑器
+  改用它；`content` 整篇覆盖仍保留给桌面应用与 VS Code 插件（它们的缓冲区
+  本来就带骨架）。区段内容含 `html` / `head` / `body` 标签时拒绝写入。
+
+  浏览器内编辑器不再发送整篇文件，所以它这条路已经不受 D-5 影响。但**接口
+  本身仍接受 `content`**：直接 POST 一份 HTML 依然能抹掉骨架。要不要连这条
+  也禁掉，取决于桌面应用能否改成区段写入 —— 留着是兼容，关掉才彻底。
 
 ## D-6【高】迭代页标签共享只由前端保证
 
@@ -623,9 +649,31 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
 `GET /api/draft/content` 读、`POST /api/draft/content` 写。
 
 **区段契约**：草稿 HTML 有 `<!-- STYLE_START/END -->`、`<!-- EDIT_START/END -->`、
-`<!-- SCRIPT_START/END -->` 三对标记。编辑器只改区段，
-但**服务端的 `draft/content` 不强制这条**（整文件覆盖，见 D-5）——
-区段保护只在 `page/content.js` 那一侧成立。
+`<!-- SCRIPT_START/END -->` 三对标记。
+
+`POST /api/draft/content` 收两种互斥的写法：
+
+| 写法 | 请求体 | 语义 |
+| --- | --- | --- |
+| 完整覆盖 | `{ path, content }` | 整份文件写回，桌面应用与 VS Code 插件用 |
+| 区段写入 | `{ path, style?, editable?, script? }` | 读原文后按标记就地替换 |
+
+区段写入是浏览器内编辑器的做法，也是**服务端强制的那一侧**：客户端只送
+一段 CSS 或正文，骨架留在服务端，所以无论怎么改都动不到 head / 侧栏 /
+页脚。文件没有对应标记时返回 400；区段内容里出现 `html` / `head` /
+`body` 标签（会提前闭合骨架）同样返回 400。
+
+**样式自动包 `<style>`**：`STYLE_START` / `STYLE_END` 这对标记只圈出一段
+空白，落在 `<head>` 里，浏览器不会把裸 CSS 当样式解析。所以写 `style`
+字段时服务端会把你给的纯 CSS 包进 `<style>`；读回来时再剥掉，编辑器里
+始终是纯 CSS。已经包过的内容会先剥再包，重复保存不会套出
+`<style><style>`。
+
+护栏会先剥掉 `/* */` 与 `<!-- -->` 注释再判断，所以注释里提一句
+`/* 调一下 body 间距 */` 不会被误拦；把标签挤在注释边界上的写法仍然拦。
+
+`GET` 除了 `content`（整份）还会拆好 `style` / `editable` / `script`
+与三个 `has*Boundary` 标记位返回，客户端直接填框，不必自己跑正则拆骨架。
 
 ## 10.2 审核台（`admin.facesworld.gn0.cc`）
 
@@ -642,8 +690,8 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
 - 板式总览页 `/themes`（`api/meta/themes.js`）
 - 沙盒站新建表单的「板式」下拉（`sandbox-home.js:82-101`）
 
-⚠️ 两处都因 `theme-` / `theme_` 正则不匹配而**取不到新板式**，
-见 D-1 之外的已知断裂。
+两处都按 `theme_<id>.html` 解析，与发布写入的名字一致（原先的连字符/
+下划线不一致已修，见 3.6）。
 
 ---
 
@@ -655,7 +703,7 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
 | `/api/draft` | POST | 登录 | 新建草稿或板式 |
 | `/api/draft/content` | GET | 作者/站长 | 读草稿原文 |
 | `/api/draft/content` | POST | 作者/站长 | 整文件覆盖保存（自动撤审） |
-| `/api/draft/meta` | GET | 公开 | 草稿元数据（缺 tags/status） |
+| `/api/draft/meta` | GET | 公开 | 草稿元数据 |
 | `/api/draft/rename` | POST | 作者/站长 | 只改标题，不改文件名 |
 | `/api/draft/list-name` | POST | 登录 | 总览显示名（遗留接口） |
 | `/api/review/submit` | POST | 作者 | 提交审核 |
@@ -663,4 +711,4 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
 | `/api/meta/sandbox-stats` | GET | 公开 | 个人统计 + 最近更新 |
 | `/api/page/local--files` | GET | 公开 | 图片列表 |
 | `/api/page/local--files` | POST | 登录 | 上传图片（走审核） |
-| `/api/meta/themes` | GET | 公开 | 板式列表（有正则断裂） |
+| `/api/meta/themes` | GET | 公开 | 板式列表 |

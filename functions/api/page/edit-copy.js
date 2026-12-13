@@ -94,7 +94,6 @@ export async function onRequest(context) {
       title: (record.title || baseName) + '（编辑副本）',
       tags: Array.isArray(record.tags) ? record.tags.slice() : [],
       date: formatBeijingDate(),
-      status: 'revision',
       author: user.username,
       authorId: user.id,
       theme: theme,

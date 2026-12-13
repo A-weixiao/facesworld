@@ -16,6 +16,7 @@ import { getPage, scheduleMirror } from '../../_lib/pages.js';
 import { removePageIndex } from '../../_lib/search-index.js';
 import { removePageLinks } from '../../_lib/backlinks.js';
 import { getDraft, deleteDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';
+import { checkRateLimit } from '../../_lib/ratelimit.js';
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -37,6 +38,15 @@ export async function onRequest(context) {
 
   if (!isDraft && !isPage) {
     return json({ error: '路径不合法' }, 400);
+  }
+
+  // 删除的限流。
+  //
+  // 一次删除会清掉 HTML 文件、D1 记录、评论、点赞、评分、反链和审核记录，
+  // 是最不可逆的写操作。脚本刷这个端点可以把整站内容清空，必须拦。
+  const rl = await checkRateLimit(env, 'page-delete:' + user.id, 60 * 1000, 10, context);
+  if (!rl.ok) {
+    return json({ error: '操作过于频繁，请稍后再试' }, 429);
   }
 
   try {

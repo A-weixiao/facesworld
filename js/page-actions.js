@@ -301,7 +301,7 @@
             </div>
           </div>
           <div class="page-editor-hint">
-            只编辑正文区段，页头页脚与样式骨架不会被改动。保存后如需发布，记得去草稿列表提交审核。
+            只编辑标记之间的内容，页头页脚与骨架不会被改动。保存后如需发布，记得去草稿列表提交审核。
           </div>
           <div class="page-editor-host" id="paEditorHost"></div>
         </div>

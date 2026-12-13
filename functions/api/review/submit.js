@@ -11,6 +11,7 @@ import { getInstallationToken } from '../../_lib/github.js';
 import { publishDraft } from '../../_lib/publish-draft.js';
 import { getDraft } from '../../_lib/drafts.js';
 import { sendMessage, getActiveReviewers } from '../../_lib/messages.js';
+import { checkRateLimit } from '../../_lib/ratelimit.js';
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -18,6 +19,16 @@ export async function onRequest(context) {
   const r = await requireLogin(request, env);
   if (r.error) return r.error;
   const user = r.user;
+
+  // 提交审核的限流。
+  //
+  // 这个端点会写 draft_reviews、给审核员和自己各发一条私信，站长调用时
+  // 还会直接触发 publishDraft（写 GitHub + 改 pages 表）。不限流的话
+  // 一个脚本就能把审核队列和私信箱刷满。
+  const rl = await checkRateLimit(env, 'review-submit:' + user.id, 60 * 1000, 10, context);
+  if (!rl.ok) {
+    return json({ error: '操作过于频繁，请稍后再试' }, 429);
+  }
 
   const b = await readJsonBody(request);
   if (b.error) return b.error;

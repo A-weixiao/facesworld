@@ -40,15 +40,14 @@
 
   // 状态 → 文案。这是**唯一**一份映射，主页的「最近更新」也用它。
   //
-  // 之前这里只有 pending / revision / ready，而实际数据里 status 是
-  // 'revision'，于是 `STATUS_LABEL[sk] || sk` 落到兜底分支，把英文原样的
-  // revision 显示了出来。现在把 draft 也映射上、并给一个统一兜底，
-  // 保证任何未知状态都不会把英文标识符漏到界面上。
+  // 草稿在任一时刻只可能处在两种真实状态之一：在审（draft_reviews 有
+  // pending 行）→ pending，其余 → revision。'ready' 曾列在这里，但没有任何
+  // 代码路径会产出它（草稿已发布就整行删掉了，不会留在列表里），属死条目。
+  // 未知值统一显示「未知」，不把英文标识符漏到界面上。
   const STATUS_LABEL = {
     revision: '修改中',
     draft: '修改中',
     pending: '待审',
-    ready: '可上线',
   };
 
   /** 状态码 → 中文。未知状态一律显示「未知」，不显示原始标识符。 */
@@ -200,8 +199,7 @@
   // ============================================================
   //
   // 关键字匹配范围：标题、路径、作者、标签。作者名使用实时用户名。
-  // 提交审核按钮仅作者本人可见，状态为 ready 时不显示。
-  // 删除按钮仅作者本人可见。
+  // 提交审核与删除按钮都仅作者本人可见。
 
   function render(drafts) {
     const kw = ((searchInput && searchInput.value) || '').trim().toLowerCase();
@@ -273,14 +271,14 @@
         const cu = fw.getCurrentUser && fw.getCurrentUser();
         const canPublish = cu && d.authorId === cu.id;
 
+        // 已发布的草稿会被 publishDraft 整行删掉，不会留在列表里，
+        // 所以这里不需要「已上线」分支（那原本就是个永远进不去的死分支）。
         let publishBtn = '';
-        if (canPublish && d.status !== 'ready') {
+        if (canPublish) {
           publishBtn =
             '<button type="button" class="sb-publish-btn" data-path="' +
             esc(d.path) +
             '">提交审核</button>';
-        } else if (d.status === 'ready') {
-          publishBtn = '<span class="sb-published-tag">已上线</span>';
         }
 
         let deleteBtn = '';

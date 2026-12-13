@@ -479,16 +479,7 @@ export async function onRequest(context) {
       //
       // 这样用户看到的和落库的永远一致，也不会再产生"建得出来但用不了"的草稿。
       if (rawFileName.indexOf('.') !== -1) {
-        return json(
-          {
-            error:
-              type === 'theme'
-                ? '文件名不能包含点和后缀（.css 由系统自动添加）'
-                : '文件名不能包含点和后缀（.html 由系统自动添加）',
-          },
-          400,
-          cors,
-        );
+        return json({ error: '文件名不能包含点和后缀' }, 400, cors);
       }
 
       // ---------- 板式 ----------
@@ -611,7 +602,6 @@ export async function onRequest(context) {
           title: themeTitle,
           tags: [],
           date: now,
-          status: 'revision',
           author: user.username,
           authorId: user.id,
         };
@@ -623,7 +613,6 @@ export async function onRequest(context) {
           title: themeTitle + '（板式展示）',
           tags: ['功能', '板式'],
           date: now,
-          status: 'revision',
           author: user.username,
           authorId: user.id,
         };
@@ -767,7 +756,6 @@ export async function onRequest(context) {
         title: title || baseName,
         tags: tags,
         date: formatDate(new Date()),
-        status: 'revision',
         author: user.username,
         authorId: user.id,
         theme: theme,
