@@ -6,8 +6,9 @@
 > 所有结论都回代码核对过（`file:line` 可查）。行为契约部分另经
 > `functions/api/draft/**` 逐文件审计。
 >
-> 当前状态：沙盒站整站 503（`MAINTENANCE_SITES.subs = true`）。
-> 本文描述的是**维护解除后**的功能。
+> 当前状态：沙盒站**已开放**（`MAINTENANCE_SITES.sandbox = false`），
+> 下载站 / 职员站 / 杂项站仍在维护。本文描述的功能现在可以直接在
+> https://sandbox.facesworld.gn0.cc 上验证。
 
 ---
 

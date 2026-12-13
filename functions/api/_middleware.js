@@ -6,7 +6,7 @@ import { emailPenaltyStage, isAllowedByStage } from '../_lib/email-penalty.js';
 import {
   maintenanceGate,
   withBypassCookie,
-  isReadOnlyBecauseSubsMaintenance,
+  isReadOnlyBecauseAdminMaintenance,
   readOnlyResponse,
 } from '../_lib/maintenance.js';
 
@@ -103,24 +103,29 @@ const SUB_SITES = ['sandbox', 'download', 'admin', 'other'];
  *
  * 'unknown'（认识 baseDomain 但前缀没登记）按主站处理 —— 它最终会 404，
  * 此时跟着主站开关走最直观。
+ *
+ * 返回 `{ siteType, sitePrefix }`。维护开关按站点分档后，光知道"是子站"
+ * 不够了 —— 拆成每站一档以后要能说出是哪一个，否则没法只开沙盒站。
  */
 function siteTypeOf(context) {
   const env = context.env;
   const host = new URL(context.request.url).hostname;
   const baseDomain = (env && env.BASE_DOMAIN) || 'facesworld.gn0.cc';
 
-  if (host === baseDomain) return 'main';
+  if (host === baseDomain) return { siteType: 'main', sitePrefix: null };
 
   if (host.endsWith('.' + baseDomain)) {
     const prefix = host.replace('.' + baseDomain, '');
-    return SUB_SITES.indexOf(prefix) !== -1 ? 'sub' : 'unknown';
+    return SUB_SITES.indexOf(prefix) !== -1
+      ? { siteType: 'sub', sitePrefix: prefix }
+      : { siteType: 'unknown', sitePrefix: null };
   }
 
   if (host.endsWith('.pages.dev') || host === 'localhost' || host.startsWith('127.0.0.1')) {
-    return 'main';
+    return { siteType: 'main', sitePrefix: null };
   }
 
-  return 'unknown';
+  return { siteType: 'unknown', sitePrefix: null };
 }
 
 export async function onRequest(context) {
@@ -140,10 +145,10 @@ export async function onRequest(context) {
   // 将来若有人改动根中间件的顺序，这一层不会跟着漏。
   //
   // siteType 的算法必须与根中间件 detectSite 一致（主站 / 已登记子站 /
-  // 其它按主站）。这里只关心"是不是子站"，所以用同一份 SUB_SITES 判断。
-  const siteType = siteTypeOf(context);
+  // 其它按主站）。拆成每站一档后还要把前缀传下去，否则没法只放沙盒站。
+  const { siteType, sitePrefix } = siteTypeOf(context);
 
-  const gate = maintenanceGate(context, true, siteType);
+  const gate = maintenanceGate(context, true, siteType, sitePrefix);
   // API 走的是 maintenanceJson()，同步返回；await 一下对两者都成立
   if (gate && gate.response) return await gate.response;
   if (gate && gate.bypassed) {
@@ -156,7 +161,7 @@ export async function onRequest(context) {
   }
 
   // ==========================================================
-  // 主站只读态（子站维护中、主站已解除）
+  // 主站只读态（审核台维护中、主站已解除）
   // ==========================================================
   //
   // 与根中间件里 0.5 那一段是同一条件，这里再判一次的理由同上面维护门：
@@ -178,7 +183,7 @@ export async function onRequest(context) {
   // 这条判定放在这里而不是复用下面 ACCOUNT_PATHS 的整段逻辑，是因为
   // 下面的分支还带有"禁言/封禁放行"的语义，两者目的不同，混在一起
   // 以后改一处会误伤另一处。
-  if (isReadOnlyBecauseSubsMaintenance(env, siteType)) {
+  if (isReadOnlyBecauseAdminMaintenance(env, siteType)) {
     if (!ACCOUNT_PATHS[new URL(request.url).pathname]) {
       return readOnlyResponse(context, true);
     }

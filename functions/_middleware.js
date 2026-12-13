@@ -6,7 +6,7 @@ import { injectMeta } from './_lib/meta.js';
 import {
   maintenanceGate,
   withBypassCookie,
-  isReadOnlyBecauseSubsMaintenance,
+  isReadOnlyBecauseAdminMaintenance,
   readOnlyResponse,
 } from './_lib/maintenance.js';
 
@@ -196,12 +196,12 @@ export async function onRequest(context) {
   //   先跑，它一旦返回响应，API 中间件根本没机会执行。第一版就是这样，
   //   结果 /api/account/bootstrap 返回了整张维护页 HTML。
   const isApiPath = new URL(request.url).pathname.startsWith('/api/');
-  const { siteType } = detectSite(context);
+  const { siteType, site } = detectSite(context);
 
   // 例外：内部错误页派生的路径（见下）不进维护判断，否则 403/404 页
   // 会在维护期间被替换成维护页，状态码与正文就对不上了。
   if (!isInternalRenderPath(new URL(request.url).pathname)) {
-    const gate = maintenanceGate(context, isApiPath, siteType);
+    const gate = maintenanceGate(context, isApiPath, siteType, site && site.prefix);
     // gate.response 对页面请求是 Promise（要先试着读 503.html），要 await
     if (gate && gate.response) return await gate.response;
     if (gate && gate.bypassed) {
@@ -215,7 +215,7 @@ export async function onRequest(context) {
     // 0.5 主站只读态
     // ==========================================================
     //
-    // 子站还在整改、主站已解除时，主站**可以浏览但不能写**。
+    // 审核台还在整改、主站已解除时，主站**可以浏览但不能写**。
     //
     // 判定放在维护门之后：带了 bypass 凭证的请求在上面已经 return，
     // 不会走到这里，站长仍然可以正常写入（整改期间要靠他改东西）。
@@ -226,7 +226,7 @@ export async function onRequest(context) {
     // 为什么不连页面里的 POST 一起考虑：本站没有"POST 到 HTML 页面"
     // 的路由，所有写操作都打 /api/*，所以这里按方法 + 路径前缀判断
     // 已经覆盖全部写入口。isApiPath 只用来决定回 JSON 还是回说明页。
-    if (isReadOnlyBecauseSubsMaintenance(env, siteType)) {
+    if (isReadOnlyBecauseAdminMaintenance(env, siteType)) {
       const m = request.method;
       if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') {
         return readOnlyResponse(context, isApiPath);

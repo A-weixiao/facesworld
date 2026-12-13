@@ -478,6 +478,20 @@
               return;
             }
 
+            // 维护期的只读态：后端给 403 + readonly。这不是"出错"，是
+            // 主站此刻不接受写入 —— 直接说"失败"会让人以为是 bug，反复重试。
+            if (data && data.readonly) {
+              await window.fw.ui.alert(
+                '主站现在只读，暂不能新建副本。\n\n' +
+                  '审核台还在整改，这期间提交的内容没人能审，所以主站暂时不接受修改。' +
+                  '等审核台开放后，再回来点「编辑板式样式」。',
+                { type: 'info' },
+              );
+              editInSandboxBtn.disabled = false;
+              editInSandboxBtn.textContent = oldText;
+              return;
+            }
+
             await window.fw.ui.alert('创建副本失败：' + ((data && data.error) || '未知错误'), {
               type: 'error',
             });

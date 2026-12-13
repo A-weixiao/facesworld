@@ -26,23 +26,35 @@
 //
 // ── 怎么开关 ─────────────────────────────────────────────────
 //
-// 维护状态按**站点**分档，不再是全站一刀切。三档开关在
-// MAINTENANCE_SITES 里：
+// 维护状态按**站点**分档，不再是全站一刀切。开关在 MAINTENANCE_SITES 里，
+// 主站一档、每个子站各一档：
 //
-//   all    全站（主站 + 四个子站）都挡。终极大闸，平时是 false。
-//   main   只挡主站。
-//   subs   挡四个子站（sandbox / download / admin / other）。
+//   all       全站（主站 + 四个子站）都挡。终极大闸，平时是 false。
+//   main      只挡主站。
+//   sandbox   挡沙盒站。
+//   download  挡下载站。
+//   admin     挡职员站（审核台）。
+//   other     挡杂项站。
 //
-// 除此之外还有一条**动作闸**：只要 `subs` 是 true，主站上的写操作
-// （/api/* 的非 GET 请求）同样被挡。理由见 canWriteDuringSubsMaintenance
-// 的注释 —— 主站页面此刻是公开可读的，不该再往里写尚未定稿的内容。
+// 早先子站是打包成一档 `subs` 的，四个站只能同开同关。那在"先只开沙盒站
+// 试一下"这种场景下不够用 —— 要么全开要么全关。拆成每站一档后，
+// 沙盒站可以单独放出来，职员站与下载站继续挡着。
+//
+// 除了站点闸，还有一条**动作闸**：只要职员站（admin）还关着，主站上的
+// 写操作（/api/* 的非 GET 请求）同样被挡。理由见
+// isReadOnlyBecauseAdminMaintenance 的注释 —— 审核台关着的时候让人往
+// 主站写内容，只会堆出一批没人能审的东西。
 //
 // env 覆盖优先级从高到低：
 //
 //   1. env.MAINTENANCE_MODE
 //        'on' / 'true' / '1'    → 全站维护（等同 all）
 //        'off' / 'false' / '0'  → 全站关闭（忽略下面两个分档开关）
-//        'all' / 'main' / 'subs'→ 只把对应那一档打开
+//        'all'                → 全站（主站 + 子站）
+//        'main'               → 只挡主站
+//        'subs'               → 挡全部子站（四个一起，兼容旧的档位）
+//        'sandbox' / 'download' / 'admin' / 'other'
+//                             → 只挡对应那一个子站
 //        其它任意值            → 不予识别，回落到 MAINTENANCE_SITES
 //      在 Cloudflare Pages 后台设环境变量，改这个要重新部署才生效。
 //
@@ -60,22 +72,27 @@
  * 分站维护开关。
  *
  * 当前状态（2026-12-13）：
- *   主站     开放（可浏览、可写）
+ *   主站     开放浏览，写操作只读（因为职员站还关着）
  *   登录/注册 可用
- *   四个子站  已开放
+ *   沙盒站   已开放
+ *   职员站   仍在维护，503
+ *   下载站   仍在维护，503
+ *   杂项站   仍在维护，503
  *
- * 三档全关。上一轮配的是 subs: true —— 「能在主站看、能登录注册、但还不能
- * 写内容」，同时四个子站 503。现在子站要开，subs 归零；按
- * isReadOnlyBecauseSubsMaintenance 的规则，主站写操作也随之恢复。
+ * 也就是「先只在原来的基础上把沙盒站放出来」。主站之所以仍是只读，
+ * 是因为职员站没开 —— 见 isReadOnlyBecauseAdminMaintenance。
  *
- * 改回维护时注意：`main: true` 只影响主站页面；`subs: true` 除挡住子站外，
- * 还会让主站的写操作进入**只读**（见 isReadOnlyBecauseSubsMaintenance），
+ * 改回维护时注意：`main: true` 只影响主站页面；`admin: true` 除挡住职员站外，
+ * 还会让主站的写操作进入**只读**（见 isReadOnlyBecauseAdminMaintenance），
  * 账号管理类路径由 api/_middleware.js 的 ACCOUNT_PATHS 单独放行。
  */
 const MAINTENANCE_SITES = {
   all: false,
   main: false,
-  subs: false,
+  sandbox: false,
+  download: true,
+  admin: true,
+  other: true,
 };
 
 /**
@@ -95,13 +112,13 @@ const MESSAGE = {
   home: '返回首页',
 };
 
-/** 主站可读、子站维护时，主站上的写操作被挡时给的说明。 */
+/** 主站可读、审核台维护时，主站上的写操作被挡时给的说明。 */
 const MESSAGE_READONLY = {
   title: '暂时只读',
-  lead: '主站已恢复浏览，但其他站点还在整改。',
+  lead: '主站可以浏览，但审核台还在整改。',
   detail:
-    '在这期间主站暂时不能修改内容（保存页面、发评论、评分等）。' +
-    '浏览不受影响，整改结束后会自动恢复。',
+    '审核台还没开，这段时间提交的内容没人能审，所以主站暂时不能修改' +
+    '（保存页面、发评论、评分等）。浏览不受影响，审核台开放后自动恢复。',
   retry: '重新加载',
   home: '返回首页',
 };
@@ -110,32 +127,63 @@ const BYPASS_PARAM = '__fw_bypass';
 const BYPASS_COOKIE = 'fw_maint_bypass';
 
 /**
+ * 子站的档位名，与 _middleware.js 的 SUB_SITES 键一致。
+ *
+ * 顺序固定，便于报错信息与文档保持一致。
+ */
+export const SUB_SITE_KEYS = ['sandbox', 'download', 'admin', 'other'];
+
+/** 全部档位都关的状态。每次返回新对象，避免调用方改到共享常量。 */
+function allOff() {
+  return {
+    all: false,
+    main: false,
+    sandbox: false,
+    download: false,
+    admin: false,
+    other: false,
+  };
+}
+
+/**
  * 当前的维护分档。
  *
- * 返回 `{ all, main, subs }` 三个布尔值。env 优先于常量：
+ * 返回 `{ all, main, sandbox, download, admin, other }`。env 优先于常量：
  * 临时开关不用改代码。
  *
- * 注意 env 的 `off` 会把两档都关掉 —— 否则「关掉全站维护」在子站还开着
- * 的情况下会变成「只关了主站」，与操作者意图相反。
+ * 主站一档、每个子站各一档。早先四个子站打包成 `subs` 一档，只能同开
+ * 同关，没法表达「先只开沙盒站」；拆开后 `subs` 仍作为"四个一起挡"的
+ * 便捷写法保留，行为与旧版一致。
+ *
+ * 注意 env 的 `off` 会把所有档都关掉 —— 否则「关掉全站维护」在某个
+ * 子站还开着的情况下会变成「只关了主站」，与操作者意图相反。
  */
 export function maintenanceSites(env) {
   const flag = env && env.MAINTENANCE_MODE;
 
-  if (flag === 'off' || flag === 'false' || flag === '0') {
-    return { all: false, main: false, subs: false };
+  if (flag === 'off' || flag === 'false' || flag === '0') return allOff();
+  if (flag === 'all') return { ...allOff(), all: true };
+  if (flag === 'main') return { ...allOff(), main: true };
+  if (flag === 'subs') {
+    const s = allOff();
+    for (const k of SUB_SITE_KEYS) s[k] = true;
+    return s;
   }
-  if (flag === 'all') return { all: true, main: false, subs: false };
-  if (flag === 'main') return { all: false, main: true, subs: false };
-  if (flag === 'subs') return { all: false, main: false, subs: true };
+  if (SUB_SITE_KEYS.indexOf(flag) !== -1) {
+    return { ...allOff(), [flag]: true };
+  }
   if (flag === 'on' || flag === 'true' || flag === '1') {
-    return { all: true, main: false, subs: false };
+    return { ...allOff(), all: true };
   }
 
   // 未识别（含未配置）→ 回落到常量
   return {
     all: !!MAINTENANCE_SITES.all,
     main: !!MAINTENANCE_SITES.main,
-    subs: !!MAINTENANCE_SITES.subs,
+    sandbox: !!MAINTENANCE_SITES.sandbox,
+    download: !!MAINTENANCE_SITES.download,
+    admin: !!MAINTENANCE_SITES.admin,
+    other: !!MAINTENANCE_SITES.other,
   };
 }
 
@@ -147,7 +195,8 @@ export function maintenanceSites(env) {
  */
 export function isMaintenanceOn(env) {
   const s = maintenanceSites(env);
-  return s.all || s.main || s.subs;
+  if (s.all || s.main) return true;
+  return SUB_SITE_KEYS.some((k) => s[k]);
 }
 
 /**
@@ -155,35 +204,49 @@ export function isMaintenanceOn(env) {
  *
  * @param {object} env
  * @param {'main'|'sub'|'unknown'} siteType  与 `_middleware.js` 的判定一致
+ * @param {string} [sitePrefix]  子站前缀（sandbox / download / admin / other）。
+ *   只有 siteType === 'sub' 时才会用到。
  *
  * `unknown`（既不是主站也不是已登记子站的域名）按主站处理 —— 它最终会
  * 落到 404，此时跟着主站的开关走最直观。
+ *
+ * 传了 siteType 为 'sub' 却没给前缀时，按**挡**处理。这个默认值是保守的
+ * 那一侧：宁可让一个正在维护的子站多 503 一次，也不要让它漏出来。
  */
-export function isSiteInMaintenance(env, siteType) {
+export function isSiteInMaintenance(env, siteType, sitePrefix) {
   const s = maintenanceSites(env);
   if (s.all) return true;
-  return siteType === 'sub' ? s.subs : s.main;
+  if (siteType !== 'sub') return s.main;
+  if (!sitePrefix) return true;
+  if (SUB_SITE_KEYS.indexOf(sitePrefix) === -1) return true;
+  return !!s[sitePrefix];
 }
 
 /**
- * 子站维护期间，主站上的写操作是否被挡。
+ * 审核台（职员站）维护期间，主站上的写操作是否被挡。
  *
  * 这**不是**「主站也维护」—— 主站页面照常 200。
  *
- * 为什么要有这条：主站此刻公开可读，而审核台（admin）与沙盒（sandbox）
- * 都关着。如果主站还能写入，就会产生一批「已提交但没人能审」的内容：
+ * 为什么挂在审核台上：内容流转的终点是审核台。职员站关着的时候，主站
+ * 每多写一条就多一条没人能审的东西：
  *   · 草稿提交审核后卡在队列里，作者看不到进度（admin 是 503）
- *   · 页面改名 / 删除会去改沙盒站的草稿与归档，而那边正在整改
+ *   · 页面改名 / 删除会去改沙盒站的草稿与归档，而那边可能也在整改
  *   · 评论、评分会写进 D1，但发现问题时没有后台可处理
  * 把它降级成只读，语义正好是「已经在那里、没坏的东西可以看」。
  *
- * 只挡写操作，GET / HEAD / OPTIONS 一律放行 —— 读页面、读评论、读状态
- * 全部正常。
+ * 为什么不再看 download / other：这两个站与内容审核无关，下载站挂着
+ * 不该牵制主站的评论与草稿。早先 `subs` 一档打包四个子站时，任一子站
+ * 维护都会让主站只读，范围过宽；现在按站点拆开，只认 admin。
+ *
+ * 页面上仍可浏览：只挡写操作，GET / HEAD / OPTIONS 一律放行 ——
+ * 读页面、读评论、读状态全部正常。子站自己不在只读语义里，它整个是 503。
  */
-export function isReadOnlyBecauseSubsMaintenance(env, siteType) {
+export function isReadOnlyBecauseAdminMaintenance(env, siteType) {
   const s = maintenanceSites(env);
+  // 全站或主站整个在维护时由 503 负责，不需要再叠一层只读
   if (s.all || s.main) return false;
-  return s.subs && siteType !== 'sub';
+  if (siteType === 'sub') return false;
+  return !!s.admin;
 }
 
 /**
@@ -478,7 +541,7 @@ export async function maintenanceResponse(context) {
 }
 
 /**
- * 主站只读态：子站维护中、主站可浏览，但主站上的写操作被挡。
+ * 主站只读态：审核台维护中、主站可浏览，但主站上的写操作被挡。
  *
  * 状态码用 **403** 而不是 503，也不是 405：
  *   · 503 会让浏览器/爬虫以为整站挂了，而此刻页面完全是好的
@@ -495,10 +558,13 @@ export function readOnlyResponse(context, isApi) {
   if (isApi) {
     return new Response(
       JSON.stringify({
-        error: '主站已恢复浏览，但其他站点还在整改中，暂时不能修改内容。',
+        error: '主站可以浏览，但审核台还在整改，暂时不能修改内容。',
         readonly: true,
         maintenance: true,
+        // 保留旧字段名：前端已有代码按它判断"是维护导致的只读"，
+        // 改名要同步改前端，没有收益。语义已收窄为"审核台维护"。
         subsMaintenance: true,
+        adminMaintenance: true,
       }),
       {
         status: 403,
@@ -546,8 +612,11 @@ export function maintenanceJson() {
  * @param {'main'|'sub'|'unknown'} [siteType]
  *   当前请求所属站点。**应当传**；省略时按 'main' 处理 —— 把子站误判成
  *   主站的后果是该子站在维护期间仍然可访问，所以这个默认值是保守的那一侧。
+ * @param {string} [sitePrefix]
+ *   子站前缀（sandbox / download / admin / other）。siteType 为 'sub' 时
+ *   必须给，否则按"这个子站正在维护"处理 —— 同样是保守的那一侧。
  */
-export function maintenanceGate(context, isApi, siteType) {
+export function maintenanceGate(context, isApi, siteType, sitePrefix) {
   const { request, env } = context;
   if (!isMaintenanceOn(env)) return null;
 
@@ -555,7 +624,7 @@ export function maintenanceGate(context, isApi, siteType) {
     return { bypassed: true };
   }
 
-  if (!isSiteInMaintenance(env, siteType || 'main')) return null;
+  if (!isSiteInMaintenance(env, siteType || 'main', sitePrefix)) return null;
 
   return { response: isApi ? maintenanceJson() : maintenanceResponse(context) };
 }

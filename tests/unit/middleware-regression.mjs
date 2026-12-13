@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { onRequest } from '../../functions/_middleware.js';
+import { MAINTENANCE_CONSTANT } from '../../functions/_lib/maintenance.js';
 
 const MAIN = 'https://facesworld.gn0.cc';
 const OFF = { MAINTENANCE_MODE: 'off' };
@@ -380,4 +381,82 @@ test('子站维护档：主站敏感目录仍然是 403，不是 200', async fun
     const resp = await onRequest(ctx);
     assert.equal(resp.status, 403, p + ' 应当是 403，实际 ' + resp.status);
   }
+});
+
+// ============================================================
+// 每站一档：只开沙盒站
+// ============================================================
+//
+// 拆档后的实际用法：沙盒站放出来（作者要进去改板式样式），下载站 / 职员站 /
+// 杂项站继续挡着。这一组断言的正是这个组合能不能成立。
+//
+// env 侧用 MAINTENANCE_MODE 表达单档不方便（它一次只能选一档），所以这里
+// 直接走"不设 MAINTENANCE_MODE、回落到编译期常量"的路径 —— 那才是线上
+// 真实生效的那条路。常量本身会被改，故断言用 MAINTENANCE_CONSTANT 推导
+// 期望值，不写死。
+
+const CONST_ONLY = {}; // 无 env 覆盖 → 回落到 MAINTENANCE_CONSTANT
+
+/**
+ * 当前常量是不是"只放开沙盒站、其余子站照旧挡着"的那一档。
+ *
+ * 常量随时会改（这才是开关的用途），所以下面三条用例都先问这个函数：
+ * 前提不成立就跳过，而不是失败。把判断提出来是因为三处要一致。
+ */
+function isSandboxOnlyOpen() {
+  const c = MAINTENANCE_CONSTANT;
+  return !c.all && !c.main && !c.sandbox && c.admin;
+}
+
+test('单站档：编译期常量只放开沙盒站时，沙盒站 200', async function () {
+  if (!isSandboxOnlyOpen()) return;
+
+  for (const p of ['/', '/themes.html', '/drafts/x.html', '/tutorial.html']) {
+    const ctx = makeContext('https://sandbox.facesworld.gn0.cc' + p, { env: CONST_ONLY });
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 200, 'sandbox' + p + ' 应当 200，实际 ' + resp.status);
+  }
+});
+
+test('单站档：编译期常量只放开沙盒站时，其余子站仍 503', async function () {
+  if (!isSandboxOnlyOpen()) return;
+
+  const hosts = [
+    'https://download.facesworld.gn0.cc/',
+    'https://admin.facesworld.gn0.cc/',
+    'https://other.facesworld.gn0.cc/x',
+  ];
+  for (const h of hosts) {
+    const ctx = makeContext(h, { env: CONST_ONLY });
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 503, h + ' 应当 503，实际 ' + resp.status);
+  }
+});
+
+test('单站档：沙盒站开放但审核台关着 → 主站页面 200、写操作 403', async function () {
+  if (!isSandboxOnlyOpen()) return;
+
+  // 页面照常
+  for (const p of ['/', '/home.html', '/rules.html']) {
+    const ctx = makeContext(MAIN + p, { env: CONST_ONLY });
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 200, p + ' 应当 200，实际 ' + resp.status);
+  }
+
+  // 写操作仍被审核台拖着，保持只读
+  const ctx = {
+    request: new Request(MAIN + '/api/page/content', { method: 'POST' }),
+    env: Object.assign({ BASE_DOMAIN: 'facesworld.gn0.cc' }, CONST_ONLY),
+    waitUntil: function () {},
+    next: async function () {
+      return new Response('{"ok":true}', {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+  };
+  const resp = await onRequest(ctx);
+  assert.equal(resp.status, 403, '主站写操作应当只读 403，实际 ' + resp.status);
+  const body = await resp.json();
+  assert.equal(body.readonly, true);
 });

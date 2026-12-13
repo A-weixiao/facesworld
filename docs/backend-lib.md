@@ -221,42 +221,56 @@ webhook 原先是 fire-and-forget 的 `fetch().catch()`，Worker 返回后可能
 
 **职责**：维护开关。页面请求回 503 HTML，API 回 503 JSON。
 **2026-12-05 起分站**：主站与子站可以分开开关。
+**2026-12-13 起每站一档**：四个子站不再打包，可单独放出沙盒站。
 
 **谁在用**：根中间件与 `api/_middleware.js` 各调一次；根中间件还额外调
-`isReadOnlyBecauseSubsMaintenance` 与 `readOnlyResponse`。
+`isReadOnlyBecauseAdminMaintenance` 与 `readOnlyResponse`。
 
-**三档开关**（`MAINTENANCE_SITES` 常量，或 `env.MAINTENANCE_MODE` 覆盖）：
+**开关**（`MAINTENANCE_SITES` 常量，或 `env.MAINTENANCE_MODE` 覆盖）：
 
 | 档 | 含义 |
 |---|---|
 | `all` | 全站（主站 + 四个子站） |
 | `main` | 只主站 |
-| `subs` | 只子站 —— **当前状态** |
+| `sandbox` / `download` / `admin` / `other` | 只挡对应的那一个子站 |
+| `subs` | 四个子站一起挡（旧档位，等同同时打开上面四个） |
+
+**当前状态**：`main` 与 `sandbox` 开放，`download` / `admin` / `other` 仍挡着。
+沙盒站已可用，主站因为审核台还关着而保持只读写。
 
 env 取值 `on`/`true`/`1` 等同 `all`，`off`/`false`/`0` 全关，
-`all`/`main`/`subs` 指定单档。未识别的值回落到常量（不是「非 off 即开」）。
+`all`/`main`/`subs`/四个子站名指定单档。未识别的值回落到常量
+（不是「非 off 即开」）。
 
 **导出**：
 
 ```
-maintenanceSites(env)                     → { all, main, subs }
+SUB_SITE_KEYS                             → ['sandbox','download','admin','other']
+maintenanceSites(env)                     → { all, main, sandbox, download, admin, other }
 isMaintenanceOn(env)                      → 粗粒度：任一站开着就 true
-isSiteInMaintenance(env, siteType)        → 逐站点判定
-isReadOnlyBecauseSubsMaintenance(env, t)  → 子站维护时主站是否只读
-maintenanceGate(context, isApi, siteType) → { response } | { bypassed } | null
+isSiteInMaintenance(env, siteType, prefix)→ 逐站点判定
+isReadOnlyBecauseAdminMaintenance(env, t) → 审核台维护时主站是否只读
+maintenanceGate(ctx, isApi, siteType, p)  → { response } | { bypassed } | null
 maintenanceResponse / maintenanceJson     → 503
 readOnlyResponse(context, isApi)          → 403（只读态）
 ```
 
-**只读态**：子站维护、主站可浏览时，主站上的写操作（非 GET/HEAD/OPTIONS）
+`isSiteInMaintenance` 的 `siteType` 为 `sub` 时**必须**给子站前缀，缺了或
+没登记一律按「挡」处理 —— 宁可多 503 一次，也不让一个正在整改的站漏出来。
+
+**只读态**：审核台维护、主站可浏览时，主站上的写操作（非 GET/HEAD/OPTIONS）
 被挡成 **403 + `readonly: true`**，读操作全部放行。用 403 而不是 503 是因为
 此刻主站页面完全是好的，503 会让爬虫以为整站挂了；且 403 与
 `api/_middleware.js` 里禁言/封禁的临时拒绝语义一致。只读态**不发
 `Retry-After`**（那是整站不可用时才发的），`X-FW-Maintenance` 发 `readonly`。
 
-**为什么主站要只读**：审核台与沙盒都关着，主站若还能写就会产生
-「已提交但没人能审」的内容 —— 草稿卡队列、改名改到正在整改的沙盒文件、
-评论进 D1 却没有后台可处理。
+**为什么挂在审核台上**：内容流转的终点是审核台。审核台关着时主站若还能写
+就会产生「已提交但没人能审」的内容 —— 草稿卡队列、改名改到正在整改的沙盒
+文件、评论进 D1 却没有后台可处理。`download` / `other` 与内容审核无关，
+它们挂着不牵制主站写入（这正是从 `subs` 拆开后的收窄）。
+
+响应体里保留 `subsMaintenance: true` 这个旧字段名（前端已有代码按它判断），
+另加 `adminMaintenance: true` 表达真实原因。
 
 **`siteType` 的判定**：`_middleware.js` 的 `detectSite()` 是唯一实现，
 `api/_middleware.js` 的 `siteTypeOf()` 复刻同一份规则（`_lib` 里没导出

@@ -604,7 +604,11 @@ theme-init.js → color-luma.js → custom-color-early.js
 
 ## 5.3 维护态
 
-沙盒站当前**整站 503**（`MAINTENANCE_SITES.subs = true`）。
+沙盒站**已开放**（`MAINTENANCE_SITES.sandbox = false`）。下载站 / 职员站 /
+杂项站仍各自挡着 —— 子站已拆成每站一档，见 `backend-lib.md` 的
+`maintenance.js` 一节。
+
+维护态下依然生效的是这套逻辑（以后哪个站再关就又会出现）：
 维护页是内联的独立 HTML，不引用任何站点资源，页面上写：
 
 ```
@@ -615,8 +619,8 @@ theme-init.js → color-luma.js → custom-color-early.js
 [重新加载] [返回首页]
 ```
 
-**本文档描述的是"维护解除后"的沙盒站** —— 上面所有截图与测量都是绕过维护门
-在本地渲染的。整改完成后这些就是用户会看到的。
+**下面所有截图与测量都是绕过维护门在本地渲染的**，与现在线上可访问的状态
+一致（沙盒站已解除维护）。
 
 ## 5.4 响应式断点
 

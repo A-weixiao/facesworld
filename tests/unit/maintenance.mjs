@@ -7,6 +7,7 @@
 //   3. 绕过凭证只在配了 env.MAINTENANCE_BYPASS 时才有效，且带对了才放行
 //   4. 维护页不会把用户可控的 URL 拼进 HTML（路径里的尖括号要被转义）
 //   5. 分档：主站解除后主站可读、子站仍 503（2026-12-05 起的实际状态）
+//   6. 每个子站各一档：能只开沙盒站，其余子站继续 503
 //
 // 用法：node tests/unit/maintenance.mjs
 
@@ -17,7 +18,7 @@ import {
   isMaintenanceOn,
   maintenanceSites,
   isSiteInMaintenance,
-  isReadOnlyBecauseSubsMaintenance,
+  isReadOnlyBecauseAdminMaintenance,
   hasBypass,
   maintenanceResponse,
   maintenanceJson,
@@ -26,6 +27,7 @@ import {
   maintenanceGate,
   escapeHtml,
   MAINTENANCE_CONSTANT,
+  SUB_SITE_KEYS,
 } from '../../functions/_lib/maintenance.js';
 
 /** 造一个最小可用的 context：next() 返回固定 200 响应。 */
@@ -47,10 +49,11 @@ function makeContext(url, opts) {
 
 const ON = { env: { MAINTENANCE_MODE: 'on' } };
 const OFF = { env: { MAINTENANCE_MODE: 'off' } };
-// 三档：全站 / 只主站 / 只子站
+// 分档：全站 / 只主站 / 只子站（四个一起）/ 单个子站
 const ALL_ON = { env: { MAINTENANCE_MODE: 'all' } };
 const MAIN_ONLY = { env: { MAINTENANCE_MODE: 'main' } };
 const SUBS_ONLY = { env: { MAINTENANCE_MODE: 'subs' } };
+const SANDBOX_OPEN = { env: { MAINTENANCE_MODE: 'download' } };
 
 // ============================================================
 // 开关判定
@@ -60,12 +63,12 @@ test('env 关掉时不受编译期常量影响', function () {
   assert.equal(isMaintenanceOn({ MAINTENANCE_MODE: 'off' }), false);
   assert.equal(isMaintenanceOn({ MAINTENANCE_MODE: 'false' }), false);
   assert.equal(isMaintenanceOn({ MAINTENANCE_MODE: '0' }), false);
-  // off 必须把两档都关掉，不能只关主站 —— 否则「关掉全站维护」
+  // off 必须把所有档都关掉，不能只关主站 —— 否则「关掉全站维护」
   // 在子站还开着时会变成「只关了主站」，与操作者意图相反。
   const s = maintenanceSites({ MAINTENANCE_MODE: 'off' });
   assert.equal(s.all, false);
   assert.equal(s.main, false);
-  assert.equal(s.subs, false);
+  for (const k of SUB_SITE_KEYS) assert.equal(s[k], false, k + ' 应被 off 关掉');
 });
 
 test('env 打开时生效', function () {
@@ -78,22 +81,52 @@ test('env 打开时生效', function () {
 // 分档：主站 / 子站 可以分开开关
 // ============================================================
 
-test('三档开关各自只影响对应站点', function () {
+test('分档开关各自只影响对应站点', function () {
   // 'all' = 全站
   assert.equal(isSiteInMaintenance({ MAINTENANCE_MODE: 'all' }, 'main'), true);
-  assert.equal(isSiteInMaintenance({ MAINTENANCE_MODE: 'all' }, 'sub'), true);
+  assert.equal(isSiteInMaintenance({ MAINTENANCE_MODE: 'all' }, 'sub', 'sandbox'), true);
+  assert.equal(isSiteInMaintenance({ MAINTENANCE_MODE: 'all' }, 'sub', 'admin'), true);
 
   // 'main' = 只挡主站，子站照常
   assert.equal(isSiteInMaintenance({ MAINTENANCE_MODE: 'main' }, 'main'), true);
-  assert.equal(isSiteInMaintenance({ MAINTENANCE_MODE: 'main' }, 'sub'), false);
+  assert.equal(isSiteInMaintenance({ MAINTENANCE_MODE: 'main' }, 'sub', 'sandbox'), false);
 
-  // 'subs' = 只挡子站，主站照常 —— 这就是 2026-12-05 起的实际状态
+  // 'subs' = 只挡子站（四个一起），主站照常。旧档位，行为不变。
   assert.equal(isSiteInMaintenance({ MAINTENANCE_MODE: 'subs' }, 'main'), false);
-  assert.equal(isSiteInMaintenance({ MAINTENANCE_MODE: 'subs' }, 'sub'), true);
+  for (const k of SUB_SITE_KEYS) {
+    assert.equal(isSiteInMaintenance({ MAINTENANCE_MODE: 'subs' }, 'sub', k), true, k + ' 应被 subs 挡住');
+  }
 
   // 未知站点类型按主站处理（它最终会 404，跟着主站走最直观）
   assert.equal(isSiteInMaintenance({ MAINTENANCE_MODE: 'main' }, 'unknown'), true);
   assert.equal(isSiteInMaintenance({ MAINTENANCE_MODE: 'subs' }, 'unknown'), false);
+});
+
+test('每个子站能单独开关，互不影响', function () {
+  // 只挡 download 时，其余子站全部放行 —— 这正是"只开沙盒站"依赖的能力
+  for (const open of SUB_SITE_KEYS) {
+    const env = { MAINTENANCE_MODE: open };
+    assert.equal(isSiteInMaintenance(env, 'sub', open), true, open + ' 自己应被挡');
+    for (const other of SUB_SITE_KEYS) {
+      if (other === open) continue;
+      assert.equal(
+        isSiteInMaintenance(env, 'sub', other),
+        false,
+        '只挡 ' + open + ' 时 ' + other + ' 应放行',
+      );
+    }
+    // 主站一律不受单个子站档影响
+    assert.equal(isSiteInMaintenance(env, 'main'), false, '只挡 ' + open + ' 时主站页面应正常');
+  }
+});
+
+test('子站前缀缺失或未登记时按挡处理（保守的一侧）', function () {
+  const allOffEnv = { MAINTENANCE_MODE: 'off' };
+  // 显式传了 sub 却没给前缀：不知道是哪个子站，宁可多 503 一次
+  assert.equal(isSiteInMaintenance(allOffEnv, 'sub'), true, '缺前缀应保守地挡');
+  assert.equal(isSiteInMaintenance(allOffEnv, 'sub', ''), true);
+  // 前缀不在登记表里：同上
+  assert.equal(isSiteInMaintenance(allOffEnv, 'sub', 'nope'), true);
 });
 
 test('未传 siteType 时按主站处理（保守的一侧）', async function () {
@@ -102,21 +135,37 @@ test('未传 siteType 时按主站处理（保守的一侧）', async function (
   assert.equal(maintenanceGate(sub, false), null, '未传 siteType 时不该拦');
 
   const withType = makeContext('https://sandbox.facesworld.gn0.cc/x', SUBS_ONLY);
-  const g = maintenanceGate(withType, false, 'sub');
-  assert.ok(g && g.response, '传了 sub 就该拦');
+  const g = maintenanceGate(withType, false, 'sub', 'sandbox');
+  assert.ok(g && g.response, '传了 sub + sandbox 就该拦');
 });
 
-test('子站维护 + 主站解除 → 主站只读', function () {
+test('审核台维护 + 主站解除 → 主站只读', function () {
   // 只读态的定义：主站可浏览，但写操作被挡
-  assert.equal(isReadOnlyBecauseSubsMaintenance({ MAINTENANCE_MODE: 'subs' }, 'main'), true);
-  assert.equal(isReadOnlyBecauseSubsMaintenance({ MAINTENANCE_MODE: 'subs' }, 'unknown'), true);
+  assert.equal(isReadOnlyBecauseAdminMaintenance({ MAINTENANCE_MODE: 'admin' }, 'main'), true);
+  assert.equal(isReadOnlyBecauseAdminMaintenance({ MAINTENANCE_MODE: 'admin' }, 'unknown'), true);
+  // 旧档位 'subs' 也包含 admin，行为与从前一致
+  assert.equal(isReadOnlyBecauseAdminMaintenance({ MAINTENANCE_MODE: 'subs' }, 'main'), true);
   // 子站自己不在只读语义里 —— 它整个是 503
-  assert.equal(isReadOnlyBecauseSubsMaintenance({ MAINTENANCE_MODE: 'subs' }, 'sub'), false);
+  assert.equal(isReadOnlyBecauseAdminMaintenance({ MAINTENANCE_MODE: 'admin' }, 'sub'), false);
   // 全站维护时由 503 负责，不需要只读
-  assert.equal(isReadOnlyBecauseSubsMaintenance({ MAINTENANCE_MODE: 'all' }, 'main'), false);
-  assert.equal(isReadOnlyBecauseSubsMaintenance({ MAINTENANCE_MODE: 'main' }, 'main'), false);
+  assert.equal(isReadOnlyBecauseAdminMaintenance({ MAINTENANCE_MODE: 'all' }, 'main'), false);
+  assert.equal(isReadOnlyBecauseAdminMaintenance({ MAINTENANCE_MODE: 'main' }, 'main'), false);
   // 全关时当然不是只读
-  assert.equal(isReadOnlyBecauseSubsMaintenance({ MAINTENANCE_MODE: 'off' }, 'main'), false);
+  assert.equal(isReadOnlyBecauseAdminMaintenance({ MAINTENANCE_MODE: 'off' }, 'main'), false);
+});
+
+test('只挡与审核无关的子站时，主站不进入只读', function () {
+  // 这是拆档的核心收益：下载站 / 杂项站挂着不该牵制主站写入。
+  // 早先 subs 一档打包四个子站，这些站任一维护都会让主站只读，范围过宽。
+  for (const k of ['sandbox', 'download', 'other']) {
+    assert.equal(
+      isReadOnlyBecauseAdminMaintenance({ MAINTENANCE_MODE: k }, 'main'),
+      false,
+      '只挡 ' + k + ' 时主站不该只读',
+    );
+  }
+  // 相反的边界：admin 挡着时，哪怕其它子站都开着，主站也必须只读
+  assert.equal(isReadOnlyBecauseAdminMaintenance({ MAINTENANCE_MODE: 'admin' }, 'main'), true);
 });
 
 test('只读态响应是 403，不是 503', async function () {
@@ -129,6 +178,7 @@ test('只读态响应是 403，不是 503', async function () {
   const body = await resp.json();
   assert.equal(body.readonly, true);
   assert.equal(body.subsMaintenance, true);
+  assert.equal(body.adminMaintenance, true);
   assert.match(body.error, /只读|不能修改/);
 });
 
@@ -156,7 +206,8 @@ test('无法识别的值按常量处理，不是"任意非 off 即开"', functio
   assert.deepEqual(maintenanceSites({ MAINTENANCE_MODE: 'yes' }), expected);
   assert.deepEqual(maintenanceSites({ MAINTENANCE_MODE: '开' }), expected);
   assert.deepEqual(maintenanceSites({ MAINTENANCE_MODE: '' }), expected);
-  assert.equal(isMaintenanceOn({ MAINTENANCE_MODE: 'yes' }), expected.all || expected.main || expected.subs);
+  const anySub = SUB_SITE_KEYS.some((k) => expected[k]);
+  assert.equal(isMaintenanceOn({ MAINTENANCE_MODE: 'yes' }), expected.all || expected.main || anySub);
 });
 
 // ============================================================
