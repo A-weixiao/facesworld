@@ -133,62 +133,59 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   check('文档写了「至少保留一项」与 400', /至少保留一项/.test(doc) && /否则 400/.test(doc));
 }
 
-// ---- 8. 缺陷 D-1：资源审核详情永远 404 ----
+// ---- 8. 缺陷 D-1：资源审核详情永远 404（已修）----
 //
-// downloads/info 只查 approved，而待审资源是 pending。审核台拿它做详情，
-// 于是队列能列出、点开就 404。
+// downloads/info 原先只查 approved，待审资源点开必 404。修法是加一个
+// 仅审核员可用的 includePending=1 分支，而不是放开公开过滤。
+// 这里钉"修法还在"：公开路径仍要过滤，审核员分支仍在。
 {
   const info = read('functions/api/downloads/info.js');
   const idx = read('functions/api/downloads/index.js');
   const dl = read('admin/review/download.js');
 
-  check('资源详情只查 approved', /status = 'approved'/.test(info));
+  check('公开路径仍只查 approved', /status = 'approved'/.test(info));
+  check('有 includePending 审核员分支', /includePending/.test(info));
+  check('分支只在管理员/站长时生效', /is_admin\s*\|\|\s*user\.is_owner/.test(info));
   check('资源创建写 pending', /'pending'/.test(idx));
-  check('审核台确实请求 downloads/info', dl.includes('/api/downloads/info'));
-  check('详情端点没有审核员分支', !/pending/.test(info));
-
-  // 文档必须把这条列成高优先级缺陷
-  check('文档记录 D-1 为高', /D-1【高】资源审核详情永远打不开/.test(doc));
+  check('审核台请求带 includePending=1', /includePending=1/.test(dl));
+  check('文档把 D-1 标为已修', /D-1【已修】|D-1.*已修/.test(doc));
 }
 
-// ---- 9. 缺陷 D-2：ban.js 两个变量未声明 ----
-//
-// 拆分前是内联脚本的 let（a3bebde^:admin/review.html），拆到模块作用域时漏了。
-// 这里只钉"现在确实没声明"，不断言历史。
+// ---- 9. 缺陷 D-2：ban.js 两个变量未声明（已修）----
 {
   const ban = read('admin/review/ban.js');
   const declaredModal = /(?:^|\n)\s*(?:let|const|var)\s+banModalEl/m.test(ban);
   const declaredTarget = /(?:^|\n)\s*(?:let|const|var)\s+banTargetId/m.test(ban);
 
-  check('banModalEl 未声明（缺陷仍存在）', !declaredModal, declaredModal ? '已修复，请更新文档' : '');
-  check('banTargetId 未声明（缺陷仍存在）', !declaredTarget, declaredTarget ? '已修复，请更新文档' : '');
-  check('ban.js 里确实在用 banModalEl', /banModalEl\s*=/.test(ban));
-  check('跨模块调 loadReport 且未定义', /loadReport\(\)/.test(ban) && !/function loadReport/.test(ban));
-  check('文档记录 D-2 为高', /D-2【高】封禁弹窗必崩/.test(doc));
+  check('banModalEl 已声明', declaredModal);
+  check('banTargetId 已声明', declaredTarget);
+  check('跨模块裸调 loadReport 已消除', !/\bloadReport\(\)/.test(ban) || /adminReviewReport\.loadReport/.test(ban));
+  check('文档把 D-2 标为已修', /D-2【已修】|D-2.*已修/.test(doc));
 }
 
-// ---- 10. 缺陷 D-3：reviewPageTitle 不存在于 HTML ----
+// ---- 10. 缺陷 D-3：reviewPageTitle 不存在于 HTML（已修）----
 {
   const app = read('admin/review/app.js');
   const html = read('admin/review.html');
 
-  check('app.js 读 reviewPageTitle', /getElementById\('reviewPageTitle'\)/.test(app));
-  check('review.html 没有该 id（缺陷仍存在）', !/reviewPageTitle/.test(html),
-    /reviewPageTitle/.test(html) ? '已修复，请更新文档' : '');
-  check('app.js 无条件写 textContent', /ctx\.titleEl\.textContent\s*=/.test(app));
-  check('文档记录 D-3 为高', /D-3【高】标题元素不存在/.test(doc));
-
-  // 侧栏四个入口都带 ?type=，所以这等于"从侧栏进审核台必崩"
+  check('review.html 已有 reviewPageTitle', /id="reviewPageTitle"/.test(html));
+  check('app.js 有判空保护', /\bif\s*\(ctx\.titleEl\)/.test(app));
+  check('文档把 D-3 标为已修', /D-3【已修】|D-3.*已修/.test(doc));
   const nav = read('js/layout-sites.js');
-  check('侧栏确实带 ?type=', /\/review\?type=/.test(nav));
+  check('侧栏仍带 ?type=', /\/review\?type=/.test(nav));
 }
 
-// ---- 11. 缺陷 D-4：decide 成功后调不存在的 loadInfo ----
+// ---- 11. 缺陷 D-4：decide 成功后调不存在的 loadInfo（已修）----
 {
   const draft = read('admin/review/draft.js');
-  check('draft.js 调用 loadInfo', /loadInfo\(\)/.test(draft));
-  check('draft.js 里没有 loadInfo 的定义', !/function loadInfo/.test(draft));
-  check('文档记录 D-4', /D-4【中】/.test(doc));
+  // 只检查代码，注释里提到旧名字不算回归
+  const code = draft
+    .split('\n')
+    .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+    .join('\n');
+  check('draft.js 不再裸调 loadInfo', !/\bloadInfo\(\)/.test(code));
+  check('draft.js 改用 ctx.reload', /ctx\.reload/.test(code));
+  check('文档把 D-4 标为已修', /D-4【已修】|D-4.*已修/.test(doc));
 }
 
 // ---- 12. 队列与规则常量 ----

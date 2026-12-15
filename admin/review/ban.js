@@ -12,6 +12,14 @@
   const apiPost = R.apiPost;
   const showError = R.showError;
 
+  // 每次页面加载只创建一个弹窗，复用同一个节点。
+  //
+  // 这两个变量原先漏了声明：拆模块之前它们是内联脚本的模块级 let，
+  // 搬进 IIFE 时没带过来，于是 ensureBanModal 一被调用就抛
+  // ReferenceError: banModalEl is not defined —— 点了「封禁」什么都不出现。
+  let banModalEl = null;
+  let banTargetId = null;
+
     function ensureBanModal() {
       if (banModalEl) return banModalEl;
       banModalEl = document.createElement('div');
@@ -122,7 +130,13 @@
           if (data.applied) {
             const label = data.permanent ? '永久封禁' : (typeEl.value === 'mute' ? '禁言' : '封禁');
             await window.fw.ui.alert('已执行：' + label + '。', { type: 'success' });
-            loadReport();
+            // 刷新当前视图。
+            //
+            // 原来这里裸调 loadReport() —— 它定义在 report.js 的作用域里，
+            // 而本文件是独立 IIFE，根本没有这个绑定，执行到这里必然
+            // 抛 ReferenceError。改成走 ctx.reload（app.js 注入的派发），
+            // 不依赖任何别的模块的局部函数名。
+            refreshCurrentView();
           } else {
             await window.fw.ui.alert(data.message || '已记录你的同意', { type: 'info' });
           }
@@ -137,6 +151,25 @@
         submitBtn.textContent = '提交';
       }
     }
+
+  /**
+   * 刷新当前视图。
+   *
+   * 封禁入口有两个：举报详情页（#report=）和举报统计页（#stats）。
+   * 两个页面要刷新的东西不一样，所以不能写死成"重新加载举报"——
+   * 直接从当前 ctx 的视图状态判断。
+   */
+  function refreshCurrentView() {
+    if (ctx.reportId && window.adminReviewReport) {
+      window.adminReviewReport.loadReport();
+      return;
+    }
+    if (ctx.statsMode && window.adminReviewStats) {
+      window.adminReviewStats.loadStats();
+      return;
+    }
+    if (typeof ctx.reload === 'function') ctx.reload();
+  }
 
   window.adminReviewBan = {
     openBanModal: openBanModal,

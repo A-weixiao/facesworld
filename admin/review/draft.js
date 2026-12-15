@@ -208,7 +208,7 @@
                     "1. " + quickReasons[0] + "\n2. " + quickReasons[1] + "\n3. " + quickReasons[2] + "\n" +
                     "4. " + quickReasons[3] + "\n5. " + quickReasons[4] + "\n6. " + quickReasons[5];
 
-        let input = await window.fw.ui.prompt(msg, {
+        const input = await window.fw.ui.prompt(msg, {
           title: '拒绝原因',
           placeholder: '如输入 1，则自动填入第1条理由',
           defaultValue: '1'
@@ -241,7 +241,12 @@
 
         if (resp.ok && data.success) {
           await window.fw.ui.alert(decision === 'approve' ? '已通过。' : '已拒绝。', { type: 'success' });
-          loadInfo();
+          // 刷新当前视图。
+          //
+          // 这里原来是 loadInfo() —— 它定义在 app.js 的作用域里，本文件
+          // 没有这个绑定，于是必抛 ReferenceError。改成走 ctx.reload
+          // （app.js 注入的派发函数），重新请求 info 并重绘。
+          if (typeof ctx.reload === 'function') ctx.reload();
         } else {
           await window.fw.ui.alert('操作失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
           for (let j = 0; j < allBtns.length; j++) allBtns[j].disabled = false;

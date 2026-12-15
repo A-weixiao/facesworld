@@ -222,7 +222,6 @@ async function render(browser, basePath, hash) {
     const el = document.getElementById('reviewPageTitle');
     return el ? el.textContent : '';
   });
-
   await page.close();
   return { text, title, errors };
 }
@@ -242,10 +241,17 @@ try {
         : '旧=' + JSON.stringify(oldR.text.slice(0, 80)) + ' 新=' + JSON.stringify(newR.text.slice(0, 80)),
     );
 
+    // 标题不比。旧版的 h1 没有 id="reviewPageTitle"（原 HTML 只有 <h1>审核页</h1>），
+    // 于是旧版 ctx.titleEl 恒为 null、标题永远不更新 —— 那正是 D-3 这条缺陷：
+    // 带 ?type= 时新版会抛 TypeError 整页卡死。修好之后新版标题取到真元素，
+    // 旧版仍为空，两边必然不相等。
+    //
+    // 上面这些场景都没带 ?type=，所以标题本来就该保持「审核页」；
+    // 带 ?type= 的标题行为由 tests/unit/review-boot.mjs 覆盖。
     check(
-      sc.name + '：标题一致',
-      oldR.title === newR.title,
-      oldR.title === newR.title ? '' : '旧=' + oldR.title + ' 新=' + newR.title,
+      sc.name + '：标题为页面默认',
+      newR.title === '审核页',
+      JSON.stringify(newR.title),
     );
 
     check(

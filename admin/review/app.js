@@ -16,6 +16,13 @@
   const R = window.adminReview;
   const ctx = R.ctx;
 
+  // 页面骨架缺失时直接返回，不再执行任何会写 DOM 的逻辑。
+  // ctx.contentEl 是整个工作台唯一的挂载点，找不到它的话后续所有
+  // 渲染都会抛 TypeError。
+  if (!document.getElementById('rvContent')) {
+    return;
+  }
+
   // ============================================================
   // DOM 与标题
   // ============================================================
@@ -35,7 +42,10 @@
 
   if (TITLE_MAP[ctx.reviewType]) {
     const title = TITLE_MAP[ctx.reviewType];
-    ctx.titleEl.textContent = title;
+    // 判空：review.html 曾经没有这个 id 的 h1，于是任何带 ?type= 的入口
+    // （侧栏四个链接都带）在这里抛 TypeError，整页停在"正在加载…"。
+    // 现在 HTML 补上了 id，但这里也不能再裸写，免得下次改 HTML 时重演。
+    if (ctx.titleEl) ctx.titleEl.textContent = title;
     document.title = title + ' · 职员站';
   }
 
@@ -162,9 +172,11 @@
         const info = res.data;
 
         if (info.forbidden) {
-          ctx.contentEl.innerHTML =
-            '<div class="rv-notice"><div class="rv-notice-title">无权限</div>' +
-            '你没有权限查看此内容的审核详情。<br>只有指定的审核员和站长可以看到内容。</div>';
+          if (ctx.contentEl) {
+            ctx.contentEl.innerHTML =
+              '<div class="rv-notice"><div class="rv-notice-title">无权限</div>' +
+              '你没有权限查看此内容的审核详情。<br>只有指定的审核员和站长可以看到内容。</div>';
+          }
           return;
         }
 

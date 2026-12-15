@@ -484,7 +484,9 @@ const MAX_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 天
 下面每条都回代码核实过。**这一章读起来比前六章重要** —— 因为它记录的是
 "文档描述的行为"与"代码实际行为"之间的差距。
 
-## D-1【高】资源审核详情永远打不开
+标注【已修】的是 2026-12-15 这一轮修掉的，保留原文作为回归依据。
+
+## D-1【已修】资源审核详情永远打不开
 
 `admin/review/download.js:20` 请求 `/api/downloads/info?id=`，而这个端点只查
 `status = 'approved'` 的记录（`downloads/info.js:16`）：
@@ -496,13 +498,14 @@ SELECT * FROM downloads WHERE id = ? AND status = 'approved'
 待审资源的 `status` 是 `'pending'`（`downloads/index.js:117` 写入时写死），
 所以审核员点开任何一条待审资源，拿到的都是 404「找不到该资源」。
 
-**结果：资源审核队列能列出来，但一条也审不了。** 队列里显示的条目点进去是
-404，审核员没有任何办法通过或拒绝。
+**结果：资源审核队列能列出来，但一条也审不了。**
 
-修法：给审核台单独一个能读 `pending` 的详情端点，或给 `info` 加一个仅审核员
-可用的 `?includePending=1`。不能直接放开过滤 —— 那会让待审资源对全站可见。
+修法（已落地）：给 `info` 加一个仅审核员可用的 `?includePending=1` 分支 ——
+只有 `is_admin || is_owner` 时才放宽过滤，普通用户带了也无效，退回公开视图。
+审核台请求带上了这个参数；同时状态徽章与按钮改为按记录的 `status` 渲染，
+审核完再打开不会再显示「待审核」。
 
-## D-2【高】封禁弹窗必崩：两个变量没声明
+## D-2【已修】封禁弹窗必崩：两个变量没声明
 
 `admin/review/ban.js` 里 `banModalEl` 和 `banTargetId` 从未声明就直接赋值：
 
@@ -519,10 +522,11 @@ SELECT * FROM downloads WHERE id = ? AND status = 'approved'
 **后果**：审核台点「封禁作者」抛 `ReferenceError: banModalEl is not defined`，
 弹窗不出现。举报详情页和举报统计页的封禁入口全部失效。
 
-同一文件 `:125` 的 `loadReport()` 也没定义（它在 `report.js` 里，是
-`window.adminReviewReport.loadReport`），所以即便弹窗能开，封禁成功后刷新也会崩。
+修法（已落地）：两个变量已在 IIFE 内声明。同文件原先裸调 `loadReport()`
+（定义在 `report.js`，本文件没有绑定）也换成了 `refreshCurrentView()`，
+按 `ctx.reportId` / `ctx.statsMode` 选刷新哪个视图，不再依赖别的模块的局部函数名。
 
-## D-3【高】标题元素不存在，`?type=` 一带就崩
+## D-3【已修】标题元素不存在，`?type=` 一带就崩
 
 `app.js:24`：
 
@@ -540,13 +544,12 @@ TypeError: Cannot set properties of null (setting 'textContent')
 
 **后果**：侧栏四个入口全是 `?type=draft|image|tag|download`，所以
 **从侧栏点进审核台必定崩溃**，`rvContent` 停在"正在加载…"。
-只有手工去掉 `?type=` 才能打开。
 
-拆分前的内联脚本同样读这个 id（`a3bebde^:admin/review.html:531`），但那时
-`titleEl` 为 `null` 时后续只赋值不写 DOM，不会抛错；拆分后加了
-`?type=` 就写的逻辑，把这条潜伏的 `null` 变成了必崩。
+修法（已落地）：`review.html` 的 `<h1>` 补上 `id="reviewPageTitle"`；
+`app.js` 写标题前判空，且启动时若找不到 `rvContent` 直接返回，
+以后改 HTML 不会再把整页卡死。
 
-## D-4【中】审核成功提示之后界面不刷新
+## D-4【已修】审核成功提示之后界面不刷新
 
 `draft.js:244` 的 `decide()` 成功后调用 `loadInfo()`，但 `loadInfo` 是
 `app.js` 里的局部函数，没有挂到任何全局对象上 —— 这里报
@@ -554,6 +557,8 @@ TypeError: Cannot set properties of null (setting 'textContent')
 
 在它之前 `:243` 已经弹了「已通过。」，所以**用户看到的是成功提示，界面却停在
 旧状态**。再点一次「通过」，服务端返回 409「该草稿已被审核」，弹「操作失败」。
+
+修法（已落地）：改用 `ctx.reload()`（app.js 注入的派发函数），重新拉 info 并重绘。
 
 ## D-5【低】两套确认框并存
 
