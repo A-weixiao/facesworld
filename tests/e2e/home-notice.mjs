@@ -139,7 +139,12 @@ for (let i = 0; i < (info.rows || []).length; i++) {
   check(label + ' 时间不折行', r.timeNoWrap);
 }
 
-check('第一条公告正文完整', info.itemText.indexOf('本站正式成立') !== -1, info.itemText);
+// 公告按日期倒序排，第一条是最新的。这里断言的是"最新那条的正文"，
+// 不是某个固定文案 —— 加新公告时只需要改这一处期望值。
+check('最新公告正文完整', info.itemText.indexOf('沙盒站现已开放') !== -1, info.itemText);
+// 同时确认历史公告还在，避免加新条目时把旧的挤掉
+const allTexts = (info.rows || []).map((r) => r.itemText || '').join(' ');
+check('历史公告保留：本站正式成立', allTexts.indexOf('本站正式成立') !== -1);
 check('页面无脚本错误', errors.length === 0, errors.slice(0, 2).join(' | '));
 
 // 公告板不能被正文警告条的样式污染
