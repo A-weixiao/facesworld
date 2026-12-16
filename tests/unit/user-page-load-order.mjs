@@ -1,20 +1,25 @@
 // 用户页面的**真实加载顺序**回归
 //
 // 这个测试存在的理由：其他测试都是"先把 userPageData 放好，再加载模块"，
-// 而真实页面不是这个顺序 ——
+// 而真实页面的顺序曾经是反的，踩过一次坑 ——
 //
-//   functions/users/[uid].js
+//   曾经（functions/users/[uid].js）：
 //     456  <script src="/js/boot.js" data-preset="user"></script>
 //            boot.js 用 document.write 同步注入全部模块，**此刻数据还没有**
 //     458  <script>window.fw.userPageData = {...}</script>
-//     475  <script src="/js/user-page.js"></script>
+//     475  <script src="/js/user-page.js"></script>   ← 又引一次，面板绑两遍
 //
-// 拆分时踩过这个坑：context.js 在加载时就把 userPageData 快照进 ctx，
-// 拿到的是空对象，isSelf 恒为 false，消息 / 设置 / 管理三个面板全部不绑，
-// 而且不报任何错 —— 页面看起来正常，只是那些面板点了没反应。
+// 后果：context.js 在加载时就把空的 userPageData 快照进 ctx，isSelf 恒为
+// false，消息 / 设置 / 管理三个面板全部不绑，且不报任何错。
 //
-// 修法：context.js 建一个空 ctx 并提供 hydrate()，入口在数据就位时才读。
-// 这个测试按真实顺序跑一遍，钉住"数据晚到也能生效"。
+// 现在：数据注入在前，boot.js 在后，模板里不再单独引 user-page.js。
+//
+//   数据注入 → boot.js（注入模块 + 入口）→ color-picker.js
+//
+// 这个测试按当前模板里的**真实顺序**跑一遍，钉住：
+//   1. 数据先于模块就位，面板能拿到真实身份
+//   2. 入口只执行一次（不会绑两遍）
+//   3. 模板里不再出现第二处 user-page.js 引用
 //
 // 用法：node tests/unit/user-page-load-order.mjs
 
@@ -29,6 +34,32 @@ let bad = 0;
 function check(name, ok, detail) {
   if (!ok) bad++;
   console.log((ok ? 'PASS' : 'FAIL').padEnd(5), name, detail || '');
+}
+
+// ============================================================
+// 先看模板：顺序对不对、有没有重复引用
+// ============================================================
+
+const tpl = fs.readFileSync(path.join(SITE, 'functions', 'users', '[uid].js'), 'utf8');
+const tplLines = tpl.split(/\r?\n/);
+
+{
+  let dataLine = -1;
+  let bootLine = -1;
+  let dupRefs = 0;
+
+  tplLines.forEach((l, i) => {
+    if (dataLine < 0 && /window\.fw\.userPageData\s*=/.test(l)) dataLine = i + 1;
+    if (bootLine < 0 && /src="\/js\/boot\.js"/.test(l)) bootLine = i + 1;
+    if (/src="\/js\/user-page\.js"/.test(l)) dupRefs++;
+  });
+
+  check('模板里有 userPageData 注入', dataLine > 0, '第 ' + dataLine + ' 行');
+  check('模板里有 boot.js', bootLine > 0, '第 ' + bootLine + ' 行');
+  check('★ 数据注入在 boot.js 之前', dataLine > 0 && bootLine > 0 && dataLine < bootLine,
+    '数据@' + dataLine + ' boot@' + bootLine);
+  check('★ 模板不再重复引 user-page.js（预设里已有）', dupRefs === 0,
+    dupRefs + ' 处');
 }
 
 // ============================================================
@@ -80,7 +111,6 @@ function makeEl() {
 }
 
 const els = new Map();
-const tpl = fs.readFileSync(path.join(SITE, 'functions', 'users', '[uid].js'), 'utf8');
 for (const attr of tpl.match(/\bid="([^"]+)"/g) || []) {
   const id = attr.match(/\bid="([^"]+)"/)[1];
   els.set(id, makeEl());
@@ -104,8 +134,14 @@ global.fetch = async (url) => {
   return { ok: true, status: 200, json: async () => ({ success: true, unread: 0 }) };
 };
 
+const warnings = [];
+const origWarn = console.warn;
+console.warn = function () {
+  warnings.push(Array.prototype.join.call(arguments, ' '));
+};
+
 global.window = {
-  // 注意：故意**不设** userPageData，模拟 boot.js 那一批模块执行时的情况
+  // 故意不设 userPageData：由测试按模板顺序自己注入
   fw: {
     esc: (s) => String(s == null ? '' : s),
     escapeAttr: (s) => String(s == null ? '' : s),
@@ -144,7 +180,6 @@ function run(rel) {
   new Function(fs.readFileSync(abs, 'utf8'))();
 }
 
-// 取 boot.js 里的模块清单
 const boot = fs.readFileSync(path.join(SITE, 'js', 'boot.js'), 'utf8');
 const modules = [];
 {
@@ -155,78 +190,63 @@ const modules = [];
 }
 
 // ============================================================
-// 第一步：模拟第 456 行 —— boot.js 注入模块，此时还没有数据
+// 按模板顺序执行：先注入数据，再跑 boot 那一批模块
 // ============================================================
 
-let step1Error = null;
-try {
-  for (const rel of modules) run(rel);
-} catch (e) {
-  step1Error = e.constructor.name + ': ' + e.message;
+// 第 1 步：数据注入（模板里排在 boot.js 之前）
+global.window.fw.userPageData = {
+  isSelf: true,
+  isOwnerViewing: false,
+  isAdminViewing: false,
+  username: 'me',
+  userId: 1,
+  tabSize: 4,
+  bio: '简介',
+  bio_css: '',
+  notifyLike: true,
+  notifyReply: true,
+  notifyMention: false,
+  emailBound: true,
+  emailCount: 1,
+  emailMasked: 'a***@e.com',
+};
+
+// 第 2 步：boot.js 注入的模块链（含入口，入口在清单最后）
+let loadError = null;
+for (const rel of modules) {
+  try {
+    run(rel);
+  } catch (e) {
+    loadError = rel + ': ' + e.constructor.name + ': ' + e.message;
+    break;
+  }
 }
-check('数据未注入时加载模块链不抛错', step1Error === null, step1Error || '');
+
+check('整条加载链无异常', loadError === null, loadError || '');
 
 const api = global.window.fw && global.window.fw.userPage;
-check('模块链建立了 fw.userPage', !!api);
+check('建立了 fw.userPage', !!api);
 
 if (api) {
-  check('此时 ctx.isSelf 为 false（数据还没到）', api.ctx.isSelf === false);
-  check('此时没有绑定过面板（booted 未置位）', !api.booted,
-    '若为 true，说明模块加载时就把空数据当成了最终态');
-
-  const fetchBefore = fetchLog.length;
-
-  // ============================================================
-  // 第二步：模拟第 458 行 —— 服务端注入数据
-  // ============================================================
-  global.window.fw.userPageData = {
-    isSelf: true,
-    isOwnerViewing: false,
-    isAdminViewing: false,
-    username: 'me',
-    userId: 1,
-    tabSize: 4,
-    bio: '简介',
-    bio_css: '',
-    notifyLike: true,
-    notifyReply: true,
-    notifyMention: false,
-    emailBound: true,
-    emailCount: 1,
-    emailMasked: 'a***@e.com',
-  };
-
-  // ============================================================
-  // 第三步：模拟第 475 行 —— 再次加载入口
-  // ============================================================
-  let step3Error = null;
-  try {
-    run('/js/user-page.js');
-  } catch (e) {
-    step3Error = e.constructor.name + ': ' + e.message;
-  }
-  check('数据就位后加载入口不抛错', step3Error === null, step3Error || '');
-
   const ctx = api.ctx;
-  check('★ ctx.isSelf 变成 true（数据晚到也生效）', ctx.isSelf === true,
-    '这是拆分时踩过的坑：加载时快照会拿到空对象，面板全部不绑');
+  check('★ ctx.isSelf 为 true', ctx.isSelf === true,
+    '这是踩过的坑：加载时快照会拿到空对象，面板全部不绑');
   check('★ ctx.username 拿到了值', ctx.username === 'me', JSON.stringify(ctx.username));
-  check('★ ctx.data 拿到了服务端数据', ctx.data && ctx.data.userId === 1);
+  check('★ ctx.data 拿到了服务端数据', !!(ctx.data && ctx.data.userId === 1));
   check('ctx.tabSize 取到服务端值', ctx.tabSize === 4, String(ctx.tabSize));
   check('入口已置 booted', api.booted === true);
-
-  // 本人视角应当绑了设置面板 —— 证据是它发了请求或写了 DOM。
-  // 这里用 fetch 数量判断：至少比第一步多了。
-  check('★ 面板确实执行了（发出了请求）', fetchLog.length > fetchBefore,
-    fetchBefore + ' -> ' + fetchLog.length);
+  check('没有出现"找不到 userPageData"的警告',
+    !warnings.some((w) => w.includes('userPageData')),
+    warnings.join(' | '));
+  check('★ 面板确实执行了（发出了请求）', fetchLog.length > 0, fetchLog.length + ' 个请求');
 }
 
 // ============================================================
-// 第四步：入口再执行一次，必须幂等
+// 幂等：再跑一次入口，不能重复绑定
 // ============================================================
 
 if (api) {
-  const fetchBefore = fetchLog.length;
+  const before = fetchLog.length;
   let againError = null;
   try {
     run('/js/user-page.js');
@@ -234,9 +254,10 @@ if (api) {
     againError = e.constructor.name + ': ' + e.message;
   }
   check('入口重复执行不抛错', againError === null, againError || '');
-  check('入口幂等：不再重复发请求', fetchLog.length === fetchBefore,
-    fetchBefore + ' -> ' + fetchLog.length);
+  check('入口幂等：不再重复发请求', fetchLog.length === before, before + ' -> ' + fetchLog.length);
 }
+
+console.warn = origWarn;
 
 console.log('\n' + (bad === 0 ? '全部通过' : bad + ' 项失败'));
 if (bad) process.exitCode = 1;

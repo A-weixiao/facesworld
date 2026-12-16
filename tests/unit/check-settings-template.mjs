@@ -7,6 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readFile, readWithSiblings } from '../_lib/read-source.mjs';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 let failures = 0;
@@ -15,29 +17,12 @@ function check(name, cond, detail) {
   console.log((cond ? 'PASS' : 'FAIL').padEnd(5), name, detail || '');
 }
 
-const tpl = fs.readFileSync(path.join(__dirname, '../../functions/users/[uid].js'), 'utf8');
+const tpl = readFile('functions/users/[uid].js');
 
-// 用户页面的交互代码已按面板拆分到 js/user-page/ 下（入口 js/user-page.js
-// 只剩调度）。这个测试关心的是「模板里的 id 有没有对应的 JS 绑定」，
-// 所以拼整个目录的内容来查，而不是只看某个文件。
-function readUserPageJs() {
-  const parts = [];
-  const root = path.join(__dirname, '../../js/user-page.js');
-  if (fs.existsSync(root)) parts.push(fs.readFileSync(root, 'utf8'));
-  const dir = path.join(__dirname, '../../js/user-page');
-  const walk = (d) => {
-    if (!fs.existsSync(d)) return;
-    for (const f of fs.readdirSync(d)) {
-      const p = path.join(d, f);
-      if (fs.statSync(p).isDirectory()) walk(p);
-      else if (f.endsWith('.js')) parts.push(fs.readFileSync(p, 'utf8'));
-    }
-  };
-  walk(dir);
-  return parts.join('\n');
-}
-
-const js = readUserPageJs();
+// 用户页面的交互代码已按面板拆分到 js/user-page/ 下（入口只剩调度）。
+// 这个测试关心的是「模板里的 id 有没有对应的 JS 绑定」，属于契约级断言，
+// 所以读入口 + 整个子目录，而不是只读某个文件。
+const js = readWithSiblings('js/user-page.js');
 
 // ---- 1. 模板里有那个 select ----
 check('模板含 usStylePlugin', tpl.includes('id="usStylePlugin"'));

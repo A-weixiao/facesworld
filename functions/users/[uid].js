@@ -453,8 +453,17 @@ function renderUserPage(
     <footer class="site-footer"></footer>
   </div>
 
-  <script src="/js/boot.js" data-preset="user"></script>
-  <script src="/js/color-picker.js"></script>
+  <!--
+    页面数据必须在 boot.js 之前注入。
+
+    boot.js 用 document.write 同步插入全部模块并立即执行，其中 user-page
+    的各面板会读 window.fw.userPageData 来决定绑哪些面板（isSelf 等）。
+    这段要是排在 boot.js 后面，模块执行时数据还不存在，消息 / 设置 / 管理
+    三个面板会静默地全部不绑 —— 页面看着正常，只是点了没反应。
+
+    另外这里不再单独引 /js/user-page.js：boot.js 的 user 预设里已经含它。
+    两处都引会让入口执行两次，面板绑两遍（点一次关注发两次请求）。
+  -->
   <script>window.fw = window.fw || {}; window.fw.userPageData = ${JSON.stringify({
     username: user.username,
     userId: user.id,
@@ -472,7 +481,8 @@ function renderUserPage(
     emailCount: emailCount,
     emailMasked: emailCount > 0 ? maskEmail(emailList[0].email) : '',
   }).replace(/</g, '\\u003c')};</script>
-  <script src="/js/user-page.js"></script>
+  <script src="/js/boot.js" data-preset="user"></script>
+  <script src="/js/color-picker.js"></script>
 </body>
 </html>`;
 }

@@ -8,30 +8,11 @@
 // 用一个假 DB 喂数据，看返回的 JSON 里有没有完整地址。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readFile, readWithSiblings } from '../_lib/read-source.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SITE = path.resolve(__dirname, '..', '..');
-const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
-
-// 用户页面的交互代码已拆到 js/user-page/ 下，入口只有调度。
-// 需要"整个用户页面"的源码时用这个读全。
-function readUserPage() {
-  const parts = [read('js/user-page.js')];
-  const dir = path.join(SITE, 'js', 'user-page');
-  const walk = (d) => {
-    if (!fs.existsSync(d)) return;
-    for (const f of fs.readdirSync(d)) {
-      const p = path.join(d, f);
-      if (fs.statSync(p).isDirectory()) walk(p);
-      else if (f.endsWith('.js')) parts.push(fs.readFileSync(p, 'utf8'));
-    }
-  };
-  walk(dir);
-  return parts.join('\n');
-}
 
 test('bootstrap 的响应里不含完整邮箱地址', async function () {
   const { onRequestGet } = await import('../../functions/api/account/bootstrap.js');
@@ -138,7 +119,7 @@ test('bootstrap 的响应里不含完整邮箱地址', async function () {
 });
 
 test('前端用 emailBound 而不是 email 判断已绑定', function () {
-  const src = read('js/account.js');
+  const src = readFile('js/account.js');
   const fnStart = src.indexOf('function maybeShowEmailReminder');
   assert.ok(fnStart !== -1, '找不到 maybeShowEmailReminder');
   const body = src.slice(fnStart, src.indexOf('\n  }', fnStart));
@@ -159,6 +140,6 @@ test('前端用 emailBound 而不是 email 判断已绑定', function () {
 });
 
 test('user-page 仍然从专用端点拿邮箱列表', function () {
-  const src = readUserPage();
+  const src = readWithSiblings('js/user-page.js');
   assert.match(src, /\/api\/account\/user-emails/, '没有调用 user-emails 端点');
 });

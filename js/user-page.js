@@ -44,27 +44,24 @@
 
   const ctx = api.ctx;
 
-  // 幂等保护。
+  // 幂等保护：入口只执行一次。
   //
-  // functions/users/[uid].js 除了 boot.js 的 user 预设外，还单独写了一行
-  // <script src="/js/user-page.js">（那是拆分前留下的，预设里也有它）。
-  // 结果本文件会被加载两次，面板就会绑两遍 —— 点一次关注发两次请求。
-  //
-  // 但"跳过第二次"不是无条件的：boot.js 是用 document.write 同步注入
-  // 模块的，它那一批执行时页面模板里的 userPageData 还没赋值
-  // （456 行 boot.js → 458 行才注入数据）。所以：
-  //
-  //   第一次执行（由预设触发）：数据还没有 → 什么都不做，等第二次
-  //   第二次执行（475 行显式引用）：数据已就位 → 绑定并置标记
-  //
-  // 判据是"数据是否就位"，而不是"是不是第一次"。
-  const data = window.fw && window.fw.userPageData;
-  if (!data) return;
-
+  // boot.js 的 user 预设已经包含本文件，页面模板不该再单独引它一遍
+  // （曾经引过两次，结果面板绑两遍，点一次关注发两次请求）。这里留一道
+  // 兜底，防止以后有人在模板里又加一行。
   if (api.booted) return;
   api.booted = true;
 
-  // 数据在，把它读进 ctx。各面板的 bind 依赖这些字段。
+  // 把服务端注入的数据读进 ctx。
+  //
+  // 模板里 userPageData 的 <script> 排在 boot.js 之前，所以走到这里时
+  // 数据一定已经就位。万一没有（模板被改错顺序），hydrate 会得到空对象，
+  // 消息 / 设置 / 管理三个面板不会绑定 —— 这是静默失效，所以用一行
+  // 警告把它暴露出来，别让它悄无声息。
+  if (!(window.fw && window.fw.userPageData)) {
+    console.warn('[user-page] 没有找到 fw.userPageData：面板将不会绑定。' +
+      '检查页面是否把数据注入排在了 boot.js 之前。');
+  }
   api.hydrate();
 
   // 绑定顺序与拆分前一致。三个可见性判断也照搬：
