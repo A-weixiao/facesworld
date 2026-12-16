@@ -203,6 +203,67 @@ check(
 );
 
 // ============================================================
+// 5b. preset 里列的每个模块都必须真实存在
+// ============================================================
+//
+// 上面几条只校验「preset 名声明过」「有使用者」，不校验它列出的文件在不在。
+// 而 boot.js 是用 document.write 同步插入这些路径的 —— 少一个文件、或者
+// 文件改名后忘了同步，结果都是：
+//
+//   · 那个模块静默不加载
+//   · 依赖它注册的东西（面板、卡片）静默不工作
+//   · 浏览器控制台只有一条 404，页面结构看起来完全正常
+//
+// 拆 user-page.js 时差点踩这个：模块清单是手写的 15 条路径。
+
+{
+  // 收集 boot.js 里所有路径字面量：BASE / PAGE_ACTIONS / USER_PAGE
+  // 以及 PRESETS 里内联的那些。统一用「字符串字面量里以 /js/ 开头」来抓，
+  // 不依赖某段代码的具体形态。
+  const bootSrc = readUtf8(path.join(SITE, 'js', 'boot.js'));
+  const paths = new Set();
+  for (const m of bootSrc.matchAll(/'(\/js\/[^']+)'/g)) paths.add(m[1]);
+
+  const missing = [];
+  for (const rel of paths) {
+    const abs = path.join(SITE, rel.replace(/^\//, ''));
+    if (!fs.existsSync(abs)) missing.push(rel);
+  }
+
+  check(
+    'boot.js 引用的模块全部存在',
+    missing.length === 0,
+    missing.length ? '缺失：' + missing.join(', ') : paths.size + ' 个路径',
+  );
+
+  // 反过来：js/user-page/ 下的模块是否都在清单里？
+  // 拆完模块后新增一个文件却忘了加进 USER_PAGE，那个模块就是死代码。
+  const pageDir = path.join(SITE, 'js', 'user-page');
+  if (fs.existsSync(pageDir)) {
+    const listed = new Set();
+    // 清单里的写法是 '/js/user-page/context.js'，取出 user-page/ 之后的部分
+    for (const m of bootSrc.matchAll(/'\/js\/user-page\/([^']+)'/g)) listed.add(m[1]);
+
+    const onDisk = [];
+    const walk = (d, prefix) => {
+      for (const f of fs.readdirSync(d)) {
+        const p = path.join(d, f);
+        if (fs.statSync(p).isDirectory()) walk(p, prefix + f + '/');
+        else if (f.endsWith('.js')) onDisk.push(prefix + f);
+      }
+    };
+    walk(pageDir, '');
+
+    const unlisted = onDisk.filter((rel) => !listed.has(rel));
+    check(
+      'js/user-page/ 下的模块都进了 USER_PAGE 清单',
+      unlisted.length === 0,
+      unlisted.length ? '未登记：' + unlisted.join(', ') : onDisk.length + ' 个模块',
+    );
+  }
+}
+
+// ============================================================
 // 6. 编码：不能有 BOM
 // ============================================================
 //
