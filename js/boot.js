@@ -74,6 +74,37 @@
   ];
 
   // ============================================================
+  // 用户主页的交互模块
+  // ============================================================
+  //
+  // 拆分前只有一个 2188 行的 user-page.js。现在按面板拆成独立文件，
+  // 本数组的顺序就是协议：
+  //   context.js  定义 fw.userPage（ctx / el / register），必须最先
+  //   其余模块    各自 register 一个 bind，加载时只登记不执行
+  //   user-page.js 入口，最后加载并按序调用各 bind
+  //
+  // 模块之间没有加载期依赖（都只依赖 context.js），所以中间几个的
+  // 相对顺序可以随便排；但 user-page.js 必须在最后。
+
+  const USER_PAGE = [
+    '/js/user-page/context.js',
+    '/js/user-page/follow.js',
+    '/js/user-page/tabs.js',
+    '/js/user-page/messages.js',
+    '/js/user-page/settings/profile.js',
+    '/js/user-page/settings/appearance.js',
+    '/js/user-page/settings/account.js',
+    '/js/user-page/settings/notify.js',
+    '/js/user-page/settings/site.js',
+    '/js/user-page/settings/index.js',
+    '/js/user-page/admin/warn.js',
+    '/js/user-page/admin/punish.js',
+    '/js/user-page/admin/roles.js',
+    '/js/user-page/admin/index.js',
+    '/js/user-page.js',
+  ];
+
+  // ============================================================
   // 预设
   // ============================================================
 
@@ -93,8 +124,8 @@
     // 评论区。额外加载 Markdown 渲染依赖。
     forum: BASE.concat(['/js/vendor/marked.min.js', '/js/vendor/purify.min.js']),
 
-    // 用户主页。额外加载 user-page.js。
-    user: BASE.concat(['/js/user-page.js']),
+    // 用户主页。额外加载用户页面的各面板模块。
+    user: BASE.concat(USER_PAGE),
 
     // 沙盒站主页。额外加载新建表单逻辑。
     'sandbox-home': BASE.concat(PAGE_ACTIONS, [

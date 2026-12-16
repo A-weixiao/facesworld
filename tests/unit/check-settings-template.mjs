@@ -16,7 +16,28 @@ function check(name, cond, detail) {
 }
 
 const tpl = fs.readFileSync(path.join(__dirname, '../../functions/users/[uid].js'), 'utf8');
-const js = fs.readFileSync(path.join(__dirname, '../../js/user-page.js'), 'utf8');
+
+// 用户页面的交互代码已按面板拆分到 js/user-page/ 下（入口 js/user-page.js
+// 只剩调度）。这个测试关心的是「模板里的 id 有没有对应的 JS 绑定」，
+// 所以拼整个目录的内容来查，而不是只看某个文件。
+function readUserPageJs() {
+  const parts = [];
+  const root = path.join(__dirname, '../../js/user-page.js');
+  if (fs.existsSync(root)) parts.push(fs.readFileSync(root, 'utf8'));
+  const dir = path.join(__dirname, '../../js/user-page');
+  const walk = (d) => {
+    if (!fs.existsSync(d)) return;
+    for (const f of fs.readdirSync(d)) {
+      const p = path.join(d, f);
+      if (fs.statSync(p).isDirectory()) walk(p);
+      else if (f.endsWith('.js')) parts.push(fs.readFileSync(p, 'utf8'));
+    }
+  };
+  walk(dir);
+  return parts.join('\n');
+}
+
+const js = readUserPageJs();
 
 // ---- 1. 模板里有那个 select ----
 check('模板含 usStylePlugin', tpl.includes('id="usStylePlugin"'));
@@ -26,7 +47,7 @@ check('模板有说明文字', /已启用的 CSS 插件/.test(tpl));
 check('模板有默认项', /id="usStylePlugin"[\s\S]{0,200}<option value="">/.test(tpl));
 
 // ---- 2. JS 里绑定的是同一个 id ----
-check('user-page.js 绑定 usStylePlugin', /el\('usStylePlugin'\)/.test(js));
+check('user-page 绑定 usStylePlugin', /el\('usStylePlugin'\)/.test(js));
 
 // ---- 3. JS 调用的接口存在 ----
 const enabledCss = fs.existsSync(path.join(__dirname, '../../functions/api/downloads/enabled-css.js'));

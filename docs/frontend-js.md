@@ -39,7 +39,7 @@ config.js  →  core.js  →  layout-sites.js  →  layout.js
 | `forum` | marked + purify | forum.html |
 | `sandbox-home` | sandbox-home.js + marked + purify | sandbox/index.html |
 | `sandbox` | sandbox.js | sandbox/search.html |
-| `user` | user-page.js | （当前无页面使用） |
+| `user` | user-page/ 下 14 个面板模块 | users/[uid].js 动态生成的主页 |
 
 ### 为什么用 `document.write`
 
@@ -1103,19 +1103,46 @@ CSS 先于 JS，包之间按清单顺序。同一文件只插一次。
 
 ---
 
-## user-page.js — 2189 行
+## user-page/ — 用户页面交互（入口 88 行 + 14 个模块）
 
 ### 作用
 
-用户主页的全部交互。这是最大的一个文件，按功能分 20 段：
+用户主页的全部交互。**2026-12 之前是一个 2188 行的单文件**，一个外层 IIFE
+里塞了五个面板，设置面板一段就占 1226 行。现在按面板拆到 `js/user-page/` 下，
+入口 `js/user-page.js` 只剩调度。
 
-| 段 | 内容 |
+| 文件 | 内容 |
 |---|---|
-| 关注 | 关注/取关按钮 |
-| 消息 | 站内消息列表与已读 |
-| 设置 | 头像、简介、用户名、密码、主题、邮箱、自定义色、样式插件、缩进、框架、通知偏好 |
-| 管理 | 警告、禁言/封禁、警告记录、身份切换、信任状态、接替站长 |
-| 其他 | 重建反链（站长）、退出登录、注销账号 |
+| `user-page.js` | 入口：按序调用各面板的 bind，带幂等保护 |
+| `user-page/context.js` | 共享 ctx（身份判定、目标用户、tabSize）+ `el()` + 注册表 |
+| `user-page/follow.js` | 关注 / 取关按钮 |
+| `user-page/tabs.js` | Tab 切换 |
+| `user-page/messages.js` | 站内消息列表与已读 |
+| `user-page/settings/index.js` | 设置面板门面 |
+| `user-page/settings/profile.js` | 头像、简介、用户名与密码、输入型弹窗工厂 |
+| `user-page/settings/appearance.js` | 明暗主题、自定义色、样式插件、缩进、框架 |
+| `user-page/settings/account.js` | 邮箱、退出登录、注销账号 |
+| `user-page/settings/notify.js` | 通知偏好 |
+| `user-page/settings/site.js` | 重建反链（仅站长） |
+| `user-page/admin/index.js` | 管理面板门面 |
+| `user-page/admin/warn.js` | 警告弹窗与警告记录 |
+| `user-page/admin/punish.js` | 禁言 / 封禁 |
+| `user-page/admin/roles.js` | 信任状态、接替站长 |
+
+### 模块契约
+
+每个模块导出 `bind(ctx)`，加载时只 `register` 不执行，执行顺序由入口决定。
+
+`ctx` 是拆分前那些模块级变量的替身：`fw` / `data` / `isSelf` /
+`isOwnerViewing` / `isAdminViewing` / `username` / `targetUserId` / `tabSize` / `el`。
+
+两点必须注意：
+
+- **`tabSize` 是可变共享状态**，设置面板改完要写回 `ctx.tabSize`。写局部变量
+  的话别处读到的仍是旧值。
+- **`data` 等需要在 bind 里显式解构**。拆成独立闭包后它们不再是自由可用的，
+  漏了会抛 `ReferenceError`，而且只在走到那一段时才炸。ESLint 的 `no-undef`
+  能抓住这类问题，`tests/unit/user-page-split.mjs` 也把它钉成了断言。
 
 数据来自服务端注入的 `window.fw.userPageData`。
 
@@ -1202,7 +1229,7 @@ Tab 缩进偏好
 |---|---|---|
 | `page-actions.js:389,446` | 按钮未判空 | 同一函数内动态生成后才绑定 |
 | `rename.js:90` | `titleInput` 未判空 | 三个分支都会建这个元素；`pathInput` 判空是因为草稿模式确实不建它 |
-| `user-page.js:1616,1715` | 未判空 | 只在弹窗打开时调用，元素由弹窗 HTML 提供 |
+| `user-page/admin/warn.js:57,58` | 未判空 | 只在弹窗打开时调用，元素由弹窗 HTML 提供 |
 | `sandbox*.js` 的 `fetch` | 无 `.catch` | 只是包装函数，调用方有处理 |
 | 多处 `dup-listener` | 同名变量重复绑定 | 多是不同函数作用域里的同名局部变量 |
 | `page-actions.js` 等 | `fetch` 看似无 `.catch` | `.catch` 在 Promise 链尾部，静态扫描看不到 |
@@ -1218,5 +1245,5 @@ eslint        0 error，3 warning（均为既有的未使用变量）
 三处 warning：
 
 - `core.js:101` — `silent` 赋值后未使用
-- `user-page.js:820` — `ccSnapshot` 赋值后未使用
-- `user-page.js:842` — `saved` 赋值后未使用
+- `user-page/settings/appearance.js:92` — `ccSnapshot` 赋值后未使用
+- `user-page/settings/appearance.js:114` — `saved` 赋值后未使用
