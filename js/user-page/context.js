@@ -42,7 +42,6 @@
   'use strict';
 
   const fw = window.fw || {};
-  const data = fw.userPageData || {};
 
   /**
    * 共享上下文。
@@ -51,25 +50,59 @@
    *   1. 身份判定（isSelf / isOwnerViewing / isAdminViewing）—— 决定绑哪些面板
    *   2. 目标标识（username / targetUserId）—— 决定操作谁
    *   3. 可写偏好（tabSize）—— 设置面板会改它
+   *
+   * 注意：这里**不读** window.fw.userPageData，身份字段留空，由入口
+   * （js/user-page.js）在执行时调 hydrate() 填进来。
+   *
+   * 为什么不能在加载时读：本文件是由 boot.js 用 document.write 注入的，
+   * 而页面模板里 userPageData 的 <script> 排在那之后才执行：
+   *
+   *   456  <script src="/js/boot.js" data-preset="user">    ← 本文件在这里加载
+   *   458  <script>window.fw.userPageData = {...}</script>    ← 数据在这里才有
+   *
+   * 加载时就快照的话，拿到的恒是空对象，isSelf 永远是 false ——
+   * 消息、设置、管理三个面板会全部不绑，且不报任何错。
    */
   const ctx = {
     // 站点公共层
     fw: fw,
-    data: data,
+    data: {},
 
-    // 身份判定。由服务端渲染时注入，前端不自算 —— 角色信息在
-    // fw.userPageData 里已经是权威值，重新推导只会引入不一致。
-    isSelf: !!data.isSelf,
-    isOwnerViewing: !!data.isOwnerViewing,
-    isAdminViewing: !!data.isAdminViewing,
+    // 身份判定（由 hydrate 填入）
+    isSelf: false,
+    isOwnerViewing: false,
+    isAdminViewing: false,
 
-    // 目标用户
-    username: data.username || '',
-    targetUserId: data.userId,
+    // 目标用户（由 hydrate 填入）
+    username: '',
+    targetUserId: undefined,
 
     // Tab 缩进偏好。设置面板会改写，所以要挂在 ctx 上而不是模块局部。
-    tabSize: data.tabSize || 2,
+    tabSize: 2,
   };
+
+  /**
+   * 把服务端注入的 userPageData 读进 ctx。
+   *
+   * 入口在每次执行时调用它，而不是在模块加载时调 —— 见上面关于
+   * 加载顺序的说明。重复调用是安全的（幂等），后一次以最新数据为准。
+   */
+  function hydrate() {
+    const data = (window.fw && window.fw.userPageData) || {};
+    ctx.data = data;
+    ctx.isSelf = !!data.isSelf;
+    ctx.isOwnerViewing = !!data.isOwnerViewing;
+    ctx.isAdminViewing = !!data.isAdminViewing;
+    ctx.username = data.username || '';
+    ctx.targetUserId = data.userId;
+    // 只有还没被人改过时才取服务端值，避免覆盖用户刚改的缩进偏好
+    if (typeof ctx.tabSize !== 'number' || ctx.tabSize === 2) {
+      ctx.tabSize = data.tabSize || 2;
+    }
+    return ctx;
+  }
+
+  ctx.hydrate = hydrate;
 
   /** 按 id 取元素的简写。全文件用了几百次，保持这个名字。 */
   function el(id) {
@@ -95,4 +128,5 @@
   window.fw.userPage.register = function (name, bind) {
     window.fw.userPage.panels[name] = bind;
   };
+  window.fw.userPage.hydrate = hydrate;
 })();

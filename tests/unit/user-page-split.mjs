@@ -350,10 +350,11 @@ if (loadError === null) {
     }
   };
   walk(path.join(SITE, 'js', 'user-page'));
-
   // el 是 context.js 里挂在 ctx 上的别名（ctx.el = el），与声明的字段
   // 分开登记，但同样有效。
-  const aliases = new Set(['el']);
+  // 除了对象字面量里的字段，context.js 还会把函数挂到 ctx 上
+  // （ctx.el / ctx.hydrate），这类不算"未声明字段"。
+  const aliases = new Set(['el', 'hydrate']);
   const unknown = [...used].filter((k) => !declared.has(k) && !aliases.has(k));
   check('模块没有读 ctx 上未声明的字段', unknown.length === 0, unknown.join(', '));
 }
