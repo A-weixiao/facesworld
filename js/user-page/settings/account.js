@@ -100,11 +100,18 @@
         setEmMsg('');
         if (emInput) emInput.value = '';
         if (emCodeInput) emCodeInput.value = '';
-        if (emInput) emInput.focus();
+        // 不自动聚焦输入框（原来这里有 emInput.focus()）
       });
 
-      emAddModal.addEventListener('click', function (e) {
-        if (e.target === emAddModal) emAddModal.hidden = true;
+      // 添加邮箱弹窗有输入框，点空白遮罩不关闭 —— 避免填到一半误触把输入
+      // 清掉。这个弹窗原来只有点遮罩一种关闭方式（没有取消按钮），所以
+      // 给它补上 Esc 关闭。
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape' && e.key !== 'Esc') return;
+        if (emAddModal.hidden) return;
+        if (e.isComposing) return; // 输入法组合中的 Esc 是取消输入
+        e.preventDefault();
+        emAddModal.hidden = true;
       });
     }
 

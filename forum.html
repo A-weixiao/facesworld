@@ -1156,9 +1156,7 @@
       reportTargetId = null;
     }
 
-    reportModal.addEventListener('click', function(e) {
-      if (e.target === reportModal) closeReportModal();
-    });
+    // 举报弹窗里有输入框（#reportNote），点空白遮罩不关闭（取消按钮仍关闭）
     reportCancel.addEventListener('click', closeReportModal);
 
     reportModal.querySelectorAll('.report-reason').forEach(function(label) {

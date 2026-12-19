@@ -390,8 +390,8 @@
     authEmail.value = '';
     authEmailCode.value = '';
     authModal.hidden = false;
-    if (mode === 'email-login') authEmail.focus();
-    else authUser.focus();
+    // 打开弹窗时不自动把光标放进输入框（也不全选已有文字）——
+    // 由用户自己点输入框。之前这里会 focus 到第一个输入框。
   }
 
   // 注册模式下，提交按钮的可用性由协议勾选与 Turnstile 验证共同决定
@@ -441,9 +441,9 @@
   }
 
   authCancel.addEventListener('click', closeAuth);
-  authModal.addEventListener('click', function (e) {
-    if (e.target === authModal) closeAuth();
-  });
+  // 登录/注册弹窗里有输入框，点空白遮罩不再关闭（原来这里绑了
+  // if (e.target === authModal) closeAuth()）—— 避免填到一半误触把输入
+  // 清掉。取消按钮和 Esc 仍可关闭。
 
   // Esc 关闭弹窗。
   //

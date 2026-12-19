@@ -297,10 +297,7 @@
         return overlay.querySelector('#' + f.id);
       });
 
-      setTimeout(function () {
-        inputs[0].focus();
-      }, 60);
-
+      // 打开时不自动聚焦第一个输入框
       function close() {
         overlay.classList.remove('show');
         setTimeout(function () {
@@ -309,9 +306,7 @@
       }
 
       cancelBtn.addEventListener('click', close);
-      overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) close();
-      });
+      // 有输入框的弹窗，点空白遮罩不关闭（取消按钮仍可关闭）
 
       submitBtn.addEventListener('click', async function () {
         const values = {};

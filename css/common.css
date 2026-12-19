@@ -52,8 +52,15 @@ html {
 }
 
 :root {
-  --font-sans: 'Inter', 'SimSun', 'Songti SC', 'NSimSun',
-               -apple-system, BlinkMacSystemFont,
+  /* 中文不再指定宋体（SimSun / Songti SC / NSimSun）。
+   *
+   * 宋体在 Windows 的小字号下走点阵位图渲染，15px 左右的中文标签会糊成
+   * 像素块（尤其是浮动标签这种小字）。交给系统字体栈：Windows 是微软雅黑、
+   * macOS 是苹方，都是无衬线矢量字形，小字号下也清晰。
+   *
+   * 西文仍用自托管的 Inter（字体文件里没有中文，中文会自动落到后面的系统
+   * 字体上）。 */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont,
                'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-mono: 'Courier New', Courier, monospace;
 
@@ -1503,12 +1510,23 @@ img.acc-avatar {
 }
 .auth-box input:not([type="checkbox"]):not([type="radio"]):focus { border-color: var(--border-hover); }
 
-/* ── 浮动标签（placeholder 上浮）──────────────────────────────
+/* ── 浮动标签（Google / Material 描边输入框）──────────────────
  *
- * 原来占位符是 input 的 placeholder：一输入就消失，用户看不到
- * 这个框是填什么的。改成浮动标签：
- *   · 空且未聚焦 —— 标签停在输入框内，占位提示的观感
- *   · 聚焦或有值 —— 标签上浮到输入框左上角，字号变小
+ * 参考 accounts.google.com 的实际做法（用代理打开实测过）：
+ *   · 空且未聚焦 —— 标签在输入框内垂直居中，就是占位符的样子
+ *   · 聚焦或有值 —— 标签上浮到**顶部边框线上**，字号缩小，并且带
+ *     背景色把标签底下那一段边框遮掉，看起来像边框被文字打断
+ *     （outlined 输入框的典型做法）
+ *
+ * Google 的实测数据（1280 视口）：
+ *   · 输入框高 52px，wrapper 高 56px，padding 12px 14px
+ *   · 标签 top 14px，左 8px，padding 0 8px，字号 16px
+ *   · 上浮时 transform: matrix(0.75, 0, 0, 0.75, 0, -30.75)
+ *   · 标签背景是卡片底色（白），正好盖住边框
+ *
+ * 我们照抄这个结构：标签用 background: var(--bg-card) 盖边框，
+ * 左右 padding 8px；上浮时直接改 font-size（不用 transform: scale，
+ * 避免小字号先栅格化再缩放导致发虚）。
  *
  * 用 :placeholder-shown 判断"空"（浏览器原生能力，不用 JS），
  * 配合 :focus。input 自己还要保留 placeholder 文本（比如
@@ -1517,38 +1535,44 @@ img.acc-avatar {
  *
  * 标签用 pointer-events:none，避免挡住点击输入框。
  *
- * ── 为什么用固定高度而不是 top:50% ──────────────────────────
- *
- * 标签是 .auth-field（整行）的子元素，不是 input 的子元素。
- * 密码那一行在注册模式下还挂着「至少 8 位」的提示文字，整行比
- * 输入框高 —— 用 top:50% 会把标签定位到整行的中线，比输入框中线
- * 低了一截（实测差 13px）。所以给输入框定死高度，标签也用同一个
- * 高度来垂直居中，上浮时再改 top 与高度。
+ * 聚焦时 Google 会把标签和边框变蓝 —— 按用户要求不模仿变蓝，
+ * 保持站点自己的中性配色。
  */
 .auth-field {
   position: relative;
 }
 .auth-field input:not([type="checkbox"]):not([type="radio"]) {
   height: 56px;
-  padding-top: 26px;
-  padding-bottom: 4px;
+  /* 标签浮在边框上之后，输入框内不再需要给标签留空间，内容垂直居中 */
+  padding-top: 15px;
+  padding-bottom: 15px;
+  /* 与卡片同色（Google 的做法：白卡白框、靠边框区分）。这样标签的
+   * 底色 = 卡片色 = 输入框色，压住边框时不会露出接缝或横线。
+   * 对比度靠边框（--border-main 比原来的 --border-light 更明显）来撑。 */
+  background: var(--bg-card);
+  border-color: var(--border-main);
 }
 .auth-field .auth-float-label {
   position: absolute;
-  left: 13px;
-  top: 0;
-  height: 56px;
-  display: flex;
-  align-items: center;
+  left: 6px;
+  /* 56px 输入框的中线；不能用 50%，因为 .auth-field 还包含下面的提示文字 */
+  top: 28px;
+  transform: translateY(-50%);
+  padding: 0 8px;
+  /* 标签压在边框线上，用纯卡片底色盖住那一段边框。
+   * 不能用上下渐变拼两段底色 —— 那条接缝本身就是一条可见的横线。 */
+  background: var(--bg-card);
   color: var(--text-placeholder);
   font-size: 0.92rem;
+  line-height: 1.2;
   letter-spacing: 0;
   pointer-events: none;
-  transition: top 0.15s ease, height 0.15s ease, font-size 0.15s ease, color 0.15s ease;
+  transition: top 0.15s ease, font-size 0.15s ease, color 0.15s ease;
   white-space: nowrap;
-  max-width: calc(100% - 26px);
+  max-width: calc(100% - 12px);
   overflow: hidden;
   text-overflow: ellipsis;
+  z-index: 1;
 }
 .auth-field input:not([type="checkbox"]):not([type="radio"])::placeholder {
   color: transparent;
@@ -1557,10 +1581,12 @@ img.acc-avatar {
  * 用相邻选择器的话标签就选不中了（一输入就没上浮）。 */
 .auth-field input:not([type="checkbox"]):not([type="radio"]):focus ~ .auth-float-label,
 .auth-field input:not([type="checkbox"]):not([type="radio"]):not(:placeholder-shown) ~ .auth-float-label {
-  top: 5px;
-  height: auto;
-  font-size: 0.66rem;
-  line-height: 1.2;
+  /* 上浮到顶部边框线上：top:0 + translateY(-50%)，标签中心压在边框上。
+   * 缩小字号用 font-size 而不是 transform: scale()：scale 是先把文字按原
+   * 字号栅格化再整体缩放，小字号下会发虚（用户反馈"变成点阵"）。直接改
+   * font-size 让浏览器按目标字号重新渲染，边缘是清晰的。 */
+  top: 0;
+  font-size: 0.74rem;
   color: var(--text-muted);
 }
 

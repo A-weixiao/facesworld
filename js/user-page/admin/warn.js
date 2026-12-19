@@ -74,9 +74,7 @@
     }
 
     warnCancel.addEventListener('click', closeWarnModal);
-    warnModal.addEventListener('click', function (e) {
-      if (e.target === warnModal) closeWarnModal();
-    });
+    // 警告弹窗里有输入框（#warnReason），点空白遮罩不关闭（取消按钮仍关闭）
 
     warnModal.querySelectorAll('.warn-option').forEach(function (label) {
       label.addEventListener('click', function () {

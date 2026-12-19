@@ -233,13 +233,7 @@
         });
       }
 
-      // 点遮罩关闭（等同取消）
-      ccModal.addEventListener('click', function (e) {
-        if (e.target === ccModal) {
-          if (ccCancel) ccCancel.click();
-        }
-      });
-
+      // 点遮罩不关闭（弹窗里含输入框 #usCcHex）。取消按钮和 Esc 仍关闭。
       // Esc 关闭
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && !ccModal.hidden) {

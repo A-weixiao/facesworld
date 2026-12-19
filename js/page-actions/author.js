@@ -405,16 +405,14 @@
       coauthorLabel.value = '';
       coauthorError.textContent = '';
       coauthorModal.hidden = false;
-      coauthorInput.focus();
+      // 不自动聚焦输入框
     }
     function closeCoauthorModal() {
       coauthorModal.hidden = true;
     }
 
     coauthorCancel.addEventListener('click', closeCoauthorModal);
-    coauthorModal.addEventListener('click', function (e) {
-      if (e.target === coauthorModal) closeCoauthorModal();
-    });
+    // 有输入框的弹窗，点空白遮罩不关闭（取消按钮仍可关闭）
 
     coauthorSubmit.addEventListener('click', function () {
       const input = coauthorInput.value.trim();

@@ -781,12 +781,8 @@
       const inputEl = overlay.querySelector('.ui-modal-input');
       const errorEl = overlay.querySelector('[data-role="error"]');
 
-      if (inputEl) {
-        setTimeout(function () {
-          inputEl.focus();
-          inputEl.select();
-        }, 60);
-      }
+      // 打开弹窗时不自动把光标放进输入框，也不全选里面的文字 ——
+      // 用户要求弹窗打开后保持原样，由用户自己点输入框。
 
       let settled = false;
       function close(value) {
@@ -831,9 +827,13 @@
       }
 
       if (config.dismissable !== false) {
-        overlay.addEventListener('click', function (e) {
-          if (e.target === overlay) close(config.dismissValue);
-        });
+        // 有输入框的弹窗（prompt）点空白区域不关闭 —— 避免用户输入到一半
+        // 误点遮罩把内容弄丢。取消按钮和 Esc 仍可关闭。
+        if (!config.input) {
+          overlay.addEventListener('click', function (e) {
+            if (e.target === overlay) close(config.dismissValue);
+          });
+        }
         const onEsc = function (e) {
           if (e.key === 'Escape' && overlay.parentNode) {
             document.removeEventListener('keydown', onEsc);
