@@ -36,10 +36,10 @@ const browser = await chromium.launch({ channel: 'msedge' });
 
 const pages = [
   'regions.html', 'index.html', 'home.html', 'search.html', 'themes.html',
-  'forum.html', 'users.html', 'rules.html', 'documents.html',
+  'forum.html', 'rules.html', 'documents.html',
   'download/index.html', 'download/info.html', 'download/upload.html',
   'sandbox/index.html', 'sandbox/search.html',
-  'admin/index.html', 'admin/users.html', 'admin/review.html',
+  'admin/index.html', 'admin/review.html',
 ];
 
 const results = [];

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>页面搜索 · Face's World维基</title>
-  <meta name="description" content="Face's World维基 - 页面标签搜索">
+  <title>搜索 · Face's World维基</title>
+  <meta name="description" content="Face's World维基 - 统一搜索">
 
     <script src="/js/theme-init.js"></script>
     <script src="/js/color-luma.js"></script>
@@ -18,17 +18,17 @@
     .search-boxes { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
     .search-row { display:flex; gap:10px; align-items:center; flex-wrap:nowrap; width:100%; }
     .search-row .label { color:var(--text-muted); font-size:0.85rem; letter-spacing:1px; text-transform:uppercase; min-width:60px; flex-shrink:0; }
-    .input-wrapper-keyword, .input-wrapper-tag { flex:1; position:relative; display:flex; align-items:center; min-width:0; }
-    .input-wrapper-keyword input, .input-wrapper-tag input {
+    .input-wrapper-keyword { flex:1; position:relative; display:flex; align-items:center; min-width:0; }
+    .input-wrapper-keyword input {
       width:100%; padding:10px 38px 10px 14px; background:var(--bg-card); border:1px solid var(--border-light);
       color:var(--text-secondary); font-family:inherit; font-size:0.9rem; letter-spacing:1px; outline:none; border-radius:4px;
     }
-    .input-wrapper-keyword input:focus, .input-wrapper-tag input:focus { border-color:var(--border-hover); }
-    .input-wrapper-keyword .clear-btn, .input-wrapper-tag .clear-btn {
+    .input-wrapper-keyword input:focus { border-color:var(--border-hover); }
+    .input-wrapper-keyword .clear-btn {
       position:absolute; right:8px; top:50%; transform:translateY(-50%);
       background:transparent; border:none; color:var(--text-muted); cursor:pointer; font-size:1rem; padding:0 4px;
     }
-    .input-wrapper-keyword .clear-btn:hover, .input-wrapper-tag .clear-btn:hover { color:var(--text-link-hover); }
+    .input-wrapper-keyword .clear-btn:hover { color:var(--text-link-hover); }
     .sort-select-wrapper { flex-shrink:0; }
     .sort-select-wrapper select {
       padding: 10px 32px 10px 14px;
@@ -51,15 +51,9 @@
       background-position: right 12px center;
       background-size: 10px 10px;
     }
-    .sort-select-wrapper select:hover {
-      border-color: var(--border-hover);
-    }
-    .sort-select-wrapper select:focus {
-      border-color: var(--border-hover);
-    }
-    .sort-select-wrapper select::picker-icon {
-      display: none;
-    }
+    .sort-select-wrapper select:hover { border-color: var(--border-hover); }
+    .sort-select-wrapper select:focus { border-color: var(--border-hover); }
+    .sort-select-wrapper select::picker-icon { display: none; }
     .sort-select-wrapper select::picker(select) {
       appearance: base-select;
       background: var(--bg-card);
@@ -104,22 +98,42 @@
       text-decoration:none; transition:background 0.2s, border-color 0.2s, padding-left 0.2s;
     }
     .result-item:hover { background:var(--nav-hover-bg); border-color:var(--border-hover); color:var(--text-link-hover); padding-left:22px; }
-    .result-item .title {
-      font-size:1.05rem;
-      font-weight:bold;
-      color:var(--text-primary);
-    }
+    .result-item .title { font-size:1.05rem; font-weight:bold; color:var(--text-primary); }
     .result-item .tags { font-size:0.8rem; color:var(--text-muted); margin-top:4px; display:flex; flex-wrap:wrap; gap:6px; }
     .result-item .tags span { background:var(--bg-wrapper); padding:0 8px; border-radius:2px; border:1px solid var(--border-dashed); }
     .no-result { color:var(--text-muted); text-align:center; padding:30px 0; font-style:italic; }
+
+    /* 用户结果 */
+    .usr-list { display:flex; flex-direction:column; gap:10px; }
+    .usr-card {
+      display:flex; align-items:flex-start; gap:14px; padding:14px 18px; background:var(--bg-card);
+      border:1px solid var(--border-light); border-radius:4px; text-decoration:none; color:inherit;
+      transition:border-color 0.2s, background 0.2s;
+    }
+    .usr-card:hover { border-color:var(--border-hover); background:var(--nav-hover-bg); }
+    .usr-avatar {
+      width:44px; height:44px; border-radius:50%; flex-shrink:0; display:flex; align-items:center;
+      justify-content:center; color:#fff; font-weight:bold; font-size:1.1rem; text-transform:uppercase; object-fit:cover;
+    }
+    img.usr-avatar { display:block; }
+    .usr-info { flex:1; min-width:0; }
+    .usr-name-row { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:3px; }
+    .usr-name { font-size:1rem; font-weight:bold; color:var(--text-primary); word-break:break-all; }
+    .usr-bio { font-size:0.82rem; color:var(--text-muted); line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .usr-meta { font-size:0.74rem; color:var(--text-muted); }
+    .usr-ops { margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+    .usr-op {
+      padding:5px 14px; background:var(--bg-card); border:1px solid var(--border-light);
+      color:var(--text-link); cursor:pointer; font-family:inherit; font-size:0.82rem; border-radius:3px;
+    }
+    .usr-op:hover { background:var(--nav-hover-bg); border-color:var(--border-hover); color:var(--text-link-hover); }
 
     @media (max-width:768px) {
       .search-row { flex-wrap:wrap; }
       .search-row .label { min-width:50px; font-size:0.75rem; }
       .input-wrapper-keyword { flex:1 1 100%; order:1; }
-      .input-wrapper-tag { flex:1 1 100%; order:2; }
-      .sort-select-wrapper { order:3; flex:0 0 auto; }
-      .search-actions { flex:1 1 100%; justify-content:flex-end; margin-top:4px; order:4; }
+      .sort-select-wrapper { order:2; flex:0 0 auto; }
+      .search-actions { flex:1 1 100%; justify-content:flex-end; margin-top:4px; order:3; }
       .search-actions button { padding:8px 20px; min-width:60px; font-size:0.9rem; flex:1; }
     }
   </style>
@@ -135,15 +149,15 @@
 
     <main class="page-container">
       <div class="region-content">
-        <h1>🔍 页面搜索</h1>
+        <h1>🔍 搜索</h1>
         <div class="search-boxes">
           <div class="search-row">
-            <span class="label">关键词</span>
-            <div class="input-wrapper-keyword"><input type="text" id="keywordInput" placeholder="输入页面标题关键词" autocomplete="off"><button class="clear-btn" id="clearKeyword">✕</button></div>
+            <span class="label">范围</span>
+            <div class="sort-select-wrapper"><select id="typeSelect"></select></div>
           </div>
           <div class="search-row">
-            <span class="label">标签</span>
-            <div class="input-wrapper-tag"><input type="text" id="tagInput" placeholder="用逗号分隔多个标签，not:前缀排除" autocomplete="off"><button class="clear-btn" id="clearTag">✕</button></div>
+            <span class="label">关键词</span>
+            <div class="input-wrapper-keyword"><input type="text" id="keywordInput" placeholder="输入关键词，回车或点搜索" autocomplete="off"><button class="clear-btn" id="clearKeyword">✕</button></div>
             <div class="sort-select-wrapper"><select id="sortSelect"><option value="title-asc" selected>标题：A-Z</option><option value="title-desc">标题：Z-A</option><option value="date-desc">时间：从新到旧</option><option value="date-asc">时间：从旧到新</option></select></div>
             <div class="search-actions"><button id="resetBtn">重置</button><button id="searchBtn">搜索</button></div>
           </div>
@@ -158,43 +172,61 @@
 
   <script src="/js/boot.js" data-preset="page"></script>
   <script>
-    (function() {
+    (function () {
       'use strict';
+
       const keywordInput = document.getElementById('keywordInput');
-      const tagInput = document.getElementById('tagInput');
       const searchBtn = document.getElementById('searchBtn');
       const resetBtn = document.getElementById('resetBtn');
       const clearKeyword = document.getElementById('clearKeyword');
-      const clearTag = document.getElementById('clearTag');
       const sortSelect = document.getElementById('sortSelect');
+      const typeSelect = document.getElementById('typeSelect');
       const resultsDiv = document.getElementById('results');
       const statsDiv = document.getElementById('stats');
-      let allPages = [];
-      let currentFiltered = [];
 
-      function parseTags(input) {
-        const include = [];
-        const exclude = [];
-        input.split(/[,，]/).map(s => s.trim()).filter(Boolean).forEach(part => {
-          const lower = part.toLowerCase();
-          if (lower.startsWith('not:')) { const t = lower.slice(4).trim(); if(t) exclude.push(t); }
-          else include.push(lower);
-        });
-        return { include, exclude };
+      // 空输入全量列表的上限：页面涨到 200 条时这个列表会失控
+      const EMPTY_LIMIT = 100;
+
+      // 所有页面数据（来自 /api/page），用于「各站点页面」的空输入全量列出。
+      // 关键词搜索时页面走 /api/search（带 prefix 下推到 SQL），不在这里过滤。
+      let allPages = [];
+      let allUsers = [];
+      let sites = [];
+      let currentType = 'main';
+      let currentMode = 'pages'; // 'pages' | 'users'
+
+      // 当前站点。主站 -> 'main'；子站 -> 域名前缀。
+      function detectCurrentPrefix() {
+        const host = location.hostname;
+        const base = (window.FW_CONFIG && window.FW_CONFIG.baseDomain) || 'facesworld.gn0.cc';
+        if (host === base || host === 'localhost' || host.startsWith('127.0.0.1') || host.endsWith('.pages.dev')) {
+          return 'main';
+        }
+        if (host.endsWith('.' + base)) {
+          const p = host.replace('.' + base, '');
+          return p;
+        }
+        return 'main';
+      }
+
+      const currentPrefix = detectCurrentPrefix();
+
+      // 站点前缀 -> 页面路径前缀（主站是「不属于任何子站目录」）
+      function pageMatchesSite(path, prefix) {
+        if (prefix === 'main') {
+          return !/^\/(sandbox|admin|drafts|download|other)\//.test(path);
+        }
+        return path.startsWith('/' + prefix + '/');
       }
 
       function langGroup(s) {
         const str = String(s || '').trim();
         if (!str) return 1;
-
         let i = 0;
         while (i < str.length && /[\s"'`(\[【（「『“‘]/.test(str.charAt(i))) i++;
         if (i >= str.length) return 1;
-
         const first = str.charAt(i);
-
         if (/[A-Za-z0-9]/.test(first)) return 0;
-
         return 1;
       }
 
@@ -207,16 +239,26 @@
 
       function sortPages(pages, key) {
         const copy = [...pages];
-        switch(key) {
-          case 'title-asc':  copy.sort(compareTitle); break;
-          case 'title-desc': copy.sort(function(a, b) { return compareTitle(b, a); }); break;
-          case 'date-desc':  copy.sort(function(a, b) { return (b.date||'1970').localeCompare(a.date||'1970'); }); break;
-          case 'date-asc':   copy.sort(function(a, b) { return (a.date||'1970').localeCompare(b.date||'1970'); }); break;
+        switch (key) {
+          case 'title-asc': copy.sort(compareTitle); break;
+          case 'title-desc': copy.sort(function (a, b) { return compareTitle(b, a); }); break;
+          case 'date-desc': copy.sort(function (a, b) { return (b.date || '1970').localeCompare(a.date || '1970'); }); break;
+          case 'date-asc': copy.sort(function (a, b) { return (a.date || '1970').localeCompare(b.date || '1970'); }); break;
         }
         return copy;
       }
 
-      function render(pages) {
+      function buildAllPages(data) {
+        return data.map(function (p) {
+          const doc = new DOMParser().parseFromString(String(p.title || ''), 'text/html');
+          const textTitle = (doc.body.textContent || '').trim();
+          return Object.assign({}, p, { textTitle: textTitle });
+        });
+      }
+
+      // ---------- 渲染 ----------
+
+      function renderPages(pages, limitNote) {
         if (!pages.length) {
           resultsDiv.innerHTML = '<div class="no-result">没有匹配的页面</div>';
           return;
@@ -227,133 +269,324 @@
           resultsDiv.innerHTML = '<div class="no-result">⚠️ 渲染模块未加载，请刷新页面</div>';
           return;
         }
-        const escapeAttr   = window.fw.escapeAttr;
+        const escapeAttr = window.fw.escapeAttr;
         const sanitizeHtml = window.fw.sanitizeHtml;
 
-        resultsDiv.innerHTML = pages.map(function(p) {
+        resultsDiv.innerHTML = pages.map(function (p) {
           return '<a href="' + escapeAttr(p.path) + '" class="result-item">' +
             '<div class="title">' + sanitizeHtml(p.title) + '</div>' +
-            '<div class="tags">' + (p.tags || []).map(function(t) {
+            '<div class="tags">' + (p.tags || []).map(function (t) {
               return '<span>' + escapeAttr(t) + '</span>';
             }).join('') + '</div>' +
           '</a>';
         }).join('');
-      }
 
-      function search() {
-        const keyword = keywordInput.value.trim().toLowerCase();
-        const parsed = parseTags(tagInput.value.trim().toLowerCase());
-        const filtered = allPages.filter(p => {
-          let match = true;
-          if (keyword) match = match && p.textTitle.toLowerCase().includes(keyword);
-          if (parsed.include.length) {
-            const ptags = (p.tags||[]).map(t => t.toLowerCase());
-            match = match && parsed.include.every(t => ptags.some(pt => pt === t));
-          }
-          if (parsed.exclude.length) {
-            const ptags = (p.tags||[]).map(t => t.toLowerCase());
-            if (parsed.exclude.some(t => ptags.some(pt => pt === t))) match = false;
-          }
-          return match;
-        });
-        currentFiltered = sortPages(filtered, sortSelect.value);
-        statsDiv.textContent = `共 ${currentFiltered.length} 个页面`;
-        render(currentFiltered);
-      }
-
-      function reset() { keywordInput.value = ''; tagInput.value = ''; search(); keywordInput.focus(); }
-
-      clearKeyword.addEventListener('click', () => { keywordInput.value = ''; keywordInput.focus(); search(); });
-      clearTag.addEventListener('click', () => { tagInput.value = ''; tagInput.focus(); search(); });
-      searchBtn.addEventListener('click', search);
-      resetBtn.addEventListener('click', reset);
-      let searchTimer;
-      keywordInput.addEventListener('input', function() {
-        clearTimeout(searchTimer);
-        const q = this.value.trim();
-        if (!q) { render([]); return; }
-
-        searchTimer = setTimeout(async () => {
-          // 这条路径必须自带 try/catch。
-          //
-          // 它是 setTimeout 里的 async 函数：抛出的异常不会冒泡到任何
-          // 调用方，只会变成 unhandledrejection —— 控制台有，页面上没有。
-          // 接口挂掉或返回非 JSON 时，用户看到的是上一次的结果，会以为
-          // 搜索没生效。
-          try {
-            const res = await fetch('/api/search?q=' + encodeURIComponent(q));
-            // 先判 r.ok 再解析：接口 5xx 时响应体可能是 HTML，res.json()
-            // 会抛 "Unexpected token '<'"，那句话说给用户听毫无意义。
-            if (!res.ok) throw new Error('服务器返回 ' + res.status);
-            const data = await res.json();
-            render(data.results || []);
-          } catch (e) {
-            statsDiv.textContent = '搜索失败';
-            resultsDiv.innerHTML =
-              '<div class="no-result">搜索失败：' +
-              window.fw.esc(e && e.message ? e.message : String(e)) +
-              '</div>';
-          }
-        }, 300);
-      });
-      tagInput.addEventListener('keydown', e => { if(e.key === 'Enter') search(); });
-      sortSelect.addEventListener('change', function() {
-        search();
-      });
-
-      statsDiv.textContent = '正在加载...';
-
-      const CACHE_KEY = 'fw:pages:search:cache';
-      const CACHE_TTL = 60 * 1000;
-
-      function buildAllPages(data) {
-        return data.map(function(p) {
-          const doc = new DOMParser().parseFromString(String(p.title || ''), 'text/html');
-          const textTitle = (doc.body.textContent || '').trim();
-          return Object.assign({}, p, { textTitle: textTitle });
-        });
-      }
-
-      function getCached() {
-        try {
-          const raw = sessionStorage.getItem(CACHE_KEY);
-          if (!raw) return null;
-          const obj = JSON.parse(raw);
-          if (!obj || !obj.ts || !Array.isArray(obj.data)) return null;
-          if (Date.now() - obj.ts > CACHE_TTL) return null;
-          return obj.data;
-        } catch (e) {
-          return null;
+        if (limitNote) {
+          resultsDiv.insertAdjacentHTML('afterbegin',
+            '<div class="stats" style="margin-bottom:8px;">' + limitNote + '</div>');
         }
       }
 
-      function setCached(data) {
+      function renderUsers(users, limitNote) {
+        if (!users.length) {
+          resultsDiv.innerHTML = '<div class="no-result">没有匹配的用户</div>';
+          return;
+        }
+        const esc = window.fw.esc;
+        const escapeAttr = window.fw.escapeAttr;
+
+        function roleTag(u) {
+          if (u.is_owner) return '<span class="role-tag owner">站长</span>';
+          if (u.former_owner) return '<span class="role-tag former-owner">旧站长</span>';
+          if (u.is_admin) return '<span class="role-tag admin">管理员</span>';
+          return '';
+        }
+
+        function avatarHtml(u) {
+          if (u.avatar_url) {
+            return '<img class="usr-avatar" src="' + escapeAttr(u.avatar_url) + '" alt="">';
+          }
+          const name = String(u.username || '?');
+          const initial = name.charAt(0).toUpperCase();
+          let hue = 0;
+          for (let i = 0; i < name.length; i++) hue = (hue * 31 + name.charCodeAt(i)) % 360;
+          return '<div class="usr-avatar" style="background:hsl(' + hue + ',55%,38%)">' +
+            esc(initial) + '</div>';
+        }
+
+        const canManage = currentPrefix === 'admin';
+
+        resultsDiv.innerHTML = (limitNote ? '<div class="stats" style="margin-bottom:8px;">' + limitNote + '</div>' : '') +
+          '<div class="usr-list">' + users.map(function (u) {
+            const userHref = u.id != null
+              ? '/users/' + encodeURIComponent(String(u.id))
+              : '/users/' + encodeURIComponent(u.username);
+            let ops = '';
+            if (canManage) {
+              // 职员站：选中用户后给管理操作（与原 admin/users.html 一致）。
+              // 站长（is_owner）不能「设为管理员 / 设为信任」——原页面对站长
+              // 隐藏这两个按钮，这里照搬；「警告记录」对所有人都给。
+              ops = '<div class="usr-ops">' +
+                (u.is_owner ? '' :
+                  '<button type="button" class="usr-op" data-uid="' + escapeAttr(String(u.id)) + '" data-op="admin">' +
+                    (u.is_admin ? '取消管理员' : '设为管理员') + '</button>' +
+                  '<button type="button" class="usr-op" data-uid="' + escapeAttr(String(u.id)) + '" data-op="trust">' +
+                    (u.trusted ? '取消信任' : '设为信任') + '</button>') +
+                '<button type="button" class="usr-op" data-uid="' + escapeAttr(String(u.id)) + '" data-op="warn">警告记录</button>' +
+              '</div>';
+            }
+            return '<div class="usr-card" data-uid="' + escapeAttr(String(u.id)) + '">' +
+              avatarHtml(u) +
+              '<div class="usr-info">' +
+                '<div class="usr-name-row">' +
+                  '<a class="usr-name" href="' + userHref + '">' + esc(u.username) + '</a>' +
+                  roleTag(u) +
+                '</div>' +
+                '<div class="usr-meta">UID: ' + esc(String(u.id)) + '</div>' +
+                ops +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>';
+      }
+
+      // ---------- 选项 ----------
+
+      function populateTypeOptions() {
+        // 站点清单来自 /api/sites（中间件为唯一来源），最后再加一项「用户」
+        const opts = sites.map(function (s) {
+          return { value: 'page:' + s.prefix, label: s.displayName };
+        });
+        opts.push({ value: 'users', label: '用户' });
+
+        typeSelect.innerHTML = opts.map(function (o) {
+          return '<option value="' + o.value + '">' + o.label + '</option>';
+        }).join('');
+
+        // 默认选中当前站点的页面；当前站点不在清单里时回落到主站
+        const want = 'page:' + currentPrefix;
+        if (opts.some(function (o) { return o.value === want; })) {
+          typeSelect.value = want;
+        } else if (opts.length) {
+          typeSelect.value = opts[0].value;
+        }
+      }
+
+      function applyType() {
+        const v = typeSelect.value;
+        if (v === 'users') {
+          currentMode = 'users';
+          return;
+        }
+        currentMode = 'pages';
+        currentType = v.slice('page:'.length);
+      }
+
+      // ---------- 搜索 ----------
+
+      function updateStats(text) {
+        statsDiv.textContent = text;
+      }
+
+      // 页面搜索：空关键词 -> 全量列出该站点页面（按前缀过滤、排序、限流）；
+      // 有关键词 -> 走 /api/search?q=&prefix=（过滤在 SQL 里）。
+      async function runPageSearch(keyword) {
+        if (!keyword) {
+          let list = allPages.filter(function (p) { return pageMatchesSite(p.path, currentType); });
+          list = sortPages(list, sortSelect.value);
+          const shown = list.slice(0, EMPTY_LIMIT);
+          updateStats(list.length > EMPTY_LIMIT
+            ? '共 ' + list.length + ' 个页面，仅显示前 ' + EMPTY_LIMIT + ' 个'
+            : '共 ' + list.length + ' 个页面');
+          renderPages(shown);
+          return;
+        }
+
         try {
-          sessionStorage.setItem(CACHE_KEY, JSON.stringify({
-            ts: Date.now(),
-            data: data
-          }));
-        } catch (e) {}
+          const res = await fetch('/api/search?q=' + encodeURIComponent(keyword) +
+            '&prefix=' + encodeURIComponent(currentType));
+          if (!res.ok) throw new Error('服务器返回 ' + res.status);
+          const data = await res.json();
+          let list = buildAllPages(data.results || []);
+          list = sortPages(list, sortSelect.value);
+          updateStats('共 ' + list.length + ' 个页面');
+          renderPages(list);
+        } catch (e) {
+          updateStats('搜索失败');
+          resultsDiv.innerHTML = '<div class="no-result">搜索失败：' +
+            window.fw.esc(e && e.message ? e.message : String(e)) + '</div>';
+        }
       }
 
-      const cached = getCached();
-      if (cached) {
-        allPages = buildAllPages(cached);
-        statsDiv.textContent = `共 ${allPages.length} 个页面`;
+      // 用户搜索：全量拉回前端过滤用户名（模糊匹配）
+      function runUserSearch(keyword) {
+        const kw = keyword.toLowerCase();
+        let list = allUsers;
+        if (kw) {
+          list = allUsers.filter(function (u) {
+            return String(u.username || '').toLowerCase().indexOf(kw) !== -1;
+          });
+        }
+        const shown = list.slice(0, EMPTY_LIMIT);
+        updateStats(list.length > EMPTY_LIMIT
+          ? '共 ' + list.length + ' 位用户，仅显示前 ' + EMPTY_LIMIT + ' 位'
+          : '共 ' + list.length + ' 位用户');
+        renderUsers(shown);
+      }
+
+      function search() {
+        applyType();
+        const keyword = keywordInput.value.trim();
+        if (currentMode === 'users') {
+          runUserSearch(keyword);
+          return;
+        }
+        runPageSearch(keyword);
+      }
+
+      function reset() {
+        keywordInput.value = '';
         search();
-        return;
+        keywordInput.focus();
       }
 
-      fetch('/api/page')
-        .then(r => r.json())
-        .then(resp => {
-          const data = resp && Array.isArray(resp.pages) ? resp.pages : [];
-          setCached(data);
-          allPages = buildAllPages(data);
-          statsDiv.textContent = `共 ${allPages.length} 个页面`;
+      // ---------- 事件 ----------
+
+      searchBtn.addEventListener('click', search);
+      resetBtn.addEventListener('click', reset);
+      clearKeyword.addEventListener('click', function () {
+        keywordInput.value = '';
+        keywordInput.focus();
+        search();
+      });
+      keywordInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
           search();
-        })
-        .catch(() => { statsDiv.textContent = '⚠️ 加载失败'; resultsDiv.innerHTML = '<div class="no-result">索引加载失败</div>'; });
+        }
+      });
+      sortSelect.addEventListener('change', search);
+      typeSelect.addEventListener('change', search);
+
+      // 职员站用户管理操作（只在 admin 站出现）
+      resultsDiv.addEventListener('click', async function (e) {
+        const btn = e.target && e.target.closest ? e.target.closest('.usr-op') : null;
+        if (!btn) return;
+        const uid = btn.getAttribute('data-uid');
+        const op = btn.getAttribute('data-op');
+        const u = allUsers.find(function (x) { return String(x.id) === String(uid); });
+        if (!u) return;
+
+        const ui = window.fw.ui || {};
+        if (op === 'admin') {
+          const makeAdmin = u.is_admin ? 0 : 1;
+          if (!(await (ui.confirm ? ui.confirm('确定要' + (makeAdmin ? '设为' : '取消') + '该用户的管理员吗？') : Promise.resolve(confirm('确定？'))))) return;
+          await post('/api/moderation/set-admin', { username: u.username, admin: makeAdmin });
+        } else if (op === 'trust') {
+          const makeTrusted = !u.trusted;
+          if (!(await (ui.confirm ? ui.confirm('确定要' + (makeTrusted ? '设为信任' : '取消信任') + '该用户吗？') : Promise.resolve(confirm('确定？'))))) return;
+          await post('/api/moderation/set-trusted', { targetId: u.id, trusted: makeTrusted });
+        } else if (op === 'warn') {
+          try {
+            const res = await fetch('/api/moderation/warn-list?userId=' + encodeURIComponent(u.id), { credentials: 'same-origin' });
+            const r = await res.json();
+            if (!r.warnings || !r.warnings.length) {
+              if (ui.alert) await ui.alert('暂无警告记录', { type: 'info' }); else alert('暂无警告记录');
+              return;
+            }
+            const text = r.warnings.map(function (w) {
+              const at = window.fw.util.formatTime(w.issuedAt);
+              return '[' + w.level + '] ' + (w.reason || '无理由') + ' - ' + at;
+            }).join('\n');
+            if (ui.alert) await ui.alert('警告记录：\n\n' + text, { type: 'info' }); else alert(text);
+          } catch (err) {
+            if (ui.alert) await ui.alert('读取失败：' + err.message, { type: 'error' });
+          }
+        }
+      });
+
+      async function post(url, body) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          const data = await res.json().catch(function () { return {}; });
+          if (!res.ok) throw new Error(data.error || '服务器返回 ' + res.status);
+          // 刷新用户列表，让按钮文案反映最新状态
+          await loadUsers();
+          search();
+        } catch (e) {
+          const ui = window.fw.ui || {};
+          if (ui.alert) await ui.alert('操作失败：' + e.message, { type: 'error' });
+        }
+      }
+
+      // ---------- 初始加载 ----------
+
+      async function loadUsers() {
+        try {
+          const res = await fetch('/api/profile/users-list');
+          const data = await res.json();
+          if (!res.ok) throw new Error((data && data.error) || 'HTTP ' + res.status);
+          allUsers = Array.isArray(data.users) ? data.users : [];
+        } catch (e) {
+          allUsers = [];
+        }
+      }
+
+      async function init() {
+        statsDiv.textContent = '正在加载...';
+
+        // 1. 站点清单
+        try {
+          const res = await fetch('/api/sites');
+          const data = await res.json();
+          sites = Array.isArray(data.sites) ? data.sites : [];
+        } catch (e) {
+          sites = [];
+        }
+        if (!sites.length) {
+          // 接口挂了也给出可用的默认清单（至少主站）
+          sites = [{ prefix: 'main', displayName: '主站页面' }];
+        }
+        populateTypeOptions();
+
+        // 2. 页面数据（空输入全量列出用）
+        try {
+          const res = await fetch('/api/page');
+          const resp = await res.json();
+          const data = resp && Array.isArray(resp.pages) ? resp.pages : [];
+          allPages = buildAllPages(data);
+        } catch (e) {
+          allPages = [];
+        }
+
+        // 3. 用户数据（选「用户」时前端过滤）
+        await loadUsers();
+
+        // 4. 支持从链接带参数进来：?q=关键词 / ?type=users
+        //
+        // 页面内的标签链接写的是 /search?tag=xxx —— 但旧 search.html
+        // 从未读过这个参数（一直是死链接），这里改成读 ?q=，同时把
+        // page-actions/tags.js 的链接也改成 ?q=，两边对齐。
+        try {
+          const params = new URLSearchParams(location.search);
+          const q = params.get('q');
+          if (q) keywordInput.value = q;
+          const type = params.get('type');
+          if (type === 'users') {
+            typeSelect.value = 'users';
+          } else if (type) {
+            typeSelect.value = 'page:' + type;
+          }
+        } catch (e) {}
+
+        search();
+      }
+
+      init();
     })();
   </script>
 </body>

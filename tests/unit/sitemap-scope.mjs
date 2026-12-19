@@ -117,9 +117,10 @@ test('真实 pages.json：子站条目被挡，主站内容页保留', function 
     else kept++;
   }
 
-  // pages 表 35 条：admin 6 + sandbox 4 + download 4 + search 1 = 15 条该挡
-  assert.equal(blocked, 15, '挡掉的条数不对，实际 ' + blocked);
-  assert.equal(kept, 20, '保留的条数不对，实际 ' + kept);
+  // 统一搜索上线时删掉了 /users.html 与 /admin/users.html 两条索引
+  // （用户搜索并入统一搜索页），所以现在是 33 条：该挡 14、保留 19。
+  assert.equal(blocked, 14, '挡掉的条数不对，实际 ' + blocked);
+  assert.equal(kept, 19, '保留的条数不对，实际 ' + kept);
 });
 
 test('sitemap 的过滤与 robots.txt 的 Disallow 覆盖同一批路径', function () {

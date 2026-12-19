@@ -39,6 +39,12 @@
           <ul data-grid="6">
             <li data-span="6"><a href="/rules">站规</a></li>
           </ul>
+        </div>
+        <div class="sidebar-section">
+          <div class="section-title">搜索</div>
+          <ul data-grid="6">
+            <li data-span="6"><a href="/search">搜索</a></li>
+          </ul>
         </div>`;
 
   window.fwSites = {
@@ -68,13 +74,6 @@ ${COMMON}
             <li data-span="3"><a href="/old_hub">旧页面</a></li>
             <li data-span="3"><a href="/trimmed_hub">保留页</a></li>
           </ul>
-        </div>
-        <div class="sidebar-section">
-          <div class="section-title">功能与管理</div>
-          <ul data-grid="6">
-            <li data-span="6"><a href="/search">页面搜索</a></li>
-            <li data-span="6"><a href="/users">用户搜索</a></li>
-          </ul>
         </div>`,
 
       footer: null,
@@ -95,7 +94,7 @@ ${COMMON}
         <div class="sidebar-section">
           <div class="section-title">创作</div>
           <ul data-grid="6">
-            <li data-span="6"><a href="/search">草稿搜索</a></li>
+            <li data-span="6"><a href="/sandbox/search.html">草稿列表</a></li>
             <li data-span="6"><a href="/tutorial">创作者教程</a></li>
             <li data-span="6"><a href="/local--files">站内图片</a></li>
           </ul>
@@ -169,7 +168,6 @@ ${COMMON}
         <div class="sidebar-section">
           <div class="section-title">人事与系统</div>
           <ul data-grid="6">
-            <li data-span="6"><a href="/users">用户管理</a></li>
             <li data-span="6"><a href="/system">系统维护</a></li>
           </ul>
         </div>`,

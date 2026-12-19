@@ -3,6 +3,8 @@
 
 import { json, getUserFromRequest } from '../_lib/auth.js';
 import { emailPenaltyStage, isAllowedByStage } from '../_lib/email-penalty.js';
+// 子站清单现在有单一来源（_lib/sites.js），不再在这里重复一份。
+import { SUB_SITES } from '../_lib/sites.js';
 import {
   maintenanceGate,
   withBypassCookie,
@@ -93,10 +95,8 @@ function getAllowedOrigins(env) {
   return list;
 }
 
-// 子站清单。与 functions/_middleware.js 的 SUB_SITES 必须一致 ——
-// 这里是"只读一份常量"的最小重复，因为 _lib 里没有导出它。
-// 两者漂移的后果：子站上的 /api/* 会被当成主站而放行。
-const SUB_SITES = ['sandbox', 'download', 'admin', 'other'];
+// 子站清单从 _lib/sites.js 引入（见顶部 import），不再在这里重复一份。
+// 两边漂移的后果：子站上的 /api/* 会被当成主站而放行。
 
 /**
  * 当前请求所属站点。与根中间件 detectSite 的判定规则一致。
@@ -116,7 +116,7 @@ function siteTypeOf(context) {
 
   if (host.endsWith('.' + baseDomain)) {
     const prefix = host.replace('.' + baseDomain, '');
-    return SUB_SITES.indexOf(prefix) !== -1
+    return Object.prototype.hasOwnProperty.call(SUB_SITES, prefix)
       ? { siteType: 'sub', sitePrefix: prefix }
       : { siteType: 'unknown', sitePrefix: null };
   }

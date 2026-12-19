@@ -79,7 +79,9 @@ const pages = files.map(function (f) {
 // 这五个点是 js/layout.js 与 CSS 共同依赖的。缺任何一个，页面就会少一块
 // 外壳（没有侧栏 / 没有页头 / 页脚不显示），而 HTML 本身不会报错。
 
-check('页面数量符合预期（44 页）', pages.length === 44, pages.length + ' 页');
+// 44 -> 42：统一搜索上线时删掉了 users.html 与 admin/users.html
+// （用户搜索与用户管理并入统一搜索页）
+check('页面数量符合预期（42 页）', pages.length === 42, pages.length + ' 页');
 
 for (const key of ['hasSidebar', 'hasToggle', 'hasWrapper', 'hasHeader', 'hasMainContainer', 'hasFooter']) {
   const missing = pages.filter((p) => !p[key]).map((p) => p.rel);

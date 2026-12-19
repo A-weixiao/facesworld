@@ -3,6 +3,10 @@
 
 import { getUserFromRequest } from './_lib/auth.js';
 import { injectMeta } from './_lib/meta.js';
+// SUB_SITES 的单一来源在 _lib/sites.js —— 它同时供 /api/sites 与搜索页
+// 的下拉框使用。原来这份常量只写在本文件里且不导出，前端另有一份
+// window.fwSites，新增站点要改两处、漏一处就漂移。
+import { SUB_SITES } from './_lib/sites.js';
 import {
   maintenanceGate,
   withBypassCookie,
@@ -33,14 +37,9 @@ import {
 // /sandbox/500.html 而 404。这两个页面恰恰是"出事了给你看"的那两张，
 // 在错误路径上再叠一层错误，用户看到的就是一个找不到的 404。
 const COMMON =
-  /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|editor(\.html)?$|favicon[^\/]*\.(ico|png|svg)$|apple-touch-icon\.png$|android-chrome-[^\/]*\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|(?:403|404|500|503)\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\.html$|policy-license\.html$|policy-account\.html$|policy-rating\.html$)/;
+  /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|editor(\.html)?$|search(\.html)?$|favicon[^\/]*\.(ico|png|svg)$|apple-touch-icon\.png$|android-chrome-[^\/]*\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|(?:403|404|500|503)\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\.html$|policy-license\.html$|policy-account\.html$|policy-rating\.html$)/;
 
-const SUB_SITES = {
-  sandbox: { dirs: ['sandbox', 'drafts'] },
-  download: { dirs: ['download'] },
-  admin: { dirs: ['admin'] },
-  other: { dirs: ['other'] },
-};
+// SUB_SITES 已从 _lib/sites.js 引入（见文件顶部），不再写死在这里。
 
 const MAIN_EXCLUDES = ['sandbox', 'admin', 'drafts', 'download', 'other'];
 

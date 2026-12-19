@@ -10,7 +10,7 @@
     "test:skeleton": "node tests/unit/check-skeleton.mjs && node tests/unit/inline-syntax.mjs",
     "test:pages": "node tests/e2e/all-pages.mjs",
     "test:degraded": "node tests/e2e/api-degraded.mjs && node tests/e2e/unhandled-rejections.mjs && node tests/e2e/page-actions-degraded.mjs && node tests/e2e/admin-users-probe.mjs",
-    "test:unit": "node --test tests/unit/unit-fixes.mjs",
+    "test:unit": "node --test tests/unit/unit-fixes.mjs tests/unit/search-prefix.mjs tests/unit/sites-config.mjs",
     "test:maintenance": "node --test tests/unit/maintenance.mjs tests/unit/middleware-regression.mjs tests/unit/admin-authz-logged-in.mjs tests/unit/maintenance-regressions.mjs tests/unit/tutorial-route.mjs",
     "test:audit": "node --test tests/unit/error-leak.mjs tests/unit/archive-prefix.mjs tests/unit/archive-move-prefix.mjs tests/unit/fts-rename.mjs tests/unit/sitemap-scope.mjs tests/unit/lib-regressions.mjs tests/unit/upsert-preserves-columns.mjs",
     "test:authz": "node tests/unit/admin-403.mjs",
@@ -21,7 +21,7 @@
     "test:hamburger": "node tests/unit/check-hamburger.mjs",
     "test:settings": "node tests/unit/check-settings-template.mjs",
     "test:style": "node tests/unit/check-style-plugin.mjs",
-    "test:review": "node tests/unit/check-review-split.mjs && node tests/unit/review-boot.mjs && node tests/unit/user-page-split.mjs && node tests/unit/user-page-load-order.mjs",
+    "test:review": "node tests/unit/check-review-split.mjs && node tests/unit/review-boot.mjs && node tests/unit/user-page-split.mjs && node tests/unit/user-page-load-order.mjs && node tests/e2e/unified-search.mjs",
     "lint": "eslint js/ functions/ tests/",
     "test:docs": "node --test tests/unit/sandbox-ui-doc.mjs tests/unit/sandbox-functions-doc.mjs tests/unit/admin-functions-doc.mjs tests/unit/download-info-pending.mjs tests/unit/draft-content-sections.mjs tests/unit/theme-edit.mjs tests/unit/host-data-contract.mjs",
     "test:auth": "node --test tests/unit/register-atomic.mjs tests/unit/bootstrap-email.mjs"

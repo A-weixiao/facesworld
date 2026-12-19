@@ -68,7 +68,8 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   const t = read('js/layout-sites.js');
   const sb = t.slice(t.indexOf('sandbox: {'), t.indexOf('download: {'));
   check('侧栏含「创作」分组', sb.includes('创作'));
-  check('侧栏含草稿搜索', sb.includes('草稿搜索'));
+  // 统一搜索上线后 /search 是统一搜索页，草稿列表入口改指向 /sandbox/search.html
+  check('侧栏含草稿列表入口', sb.includes('草稿列表') && sb.includes('/sandbox/search.html'));
   check('侧栏含创作者教程', sb.includes('创作者教程'));
   check('侧栏含站内图片', sb.includes('站内图片'));
 }
@@ -109,7 +110,8 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   check('「版式副标题」已统一成「板式副标题」', t.includes('板式副标题') && !t.includes('版式副标题'));
 
   // 问题 4：未登录也要有草稿列表入口
-  check('登录提示框里有草稿入口', /sb-home-login-hint[\s\S]*?href="\/search"/.test(t));
+  // 统一搜索上线后 /search 是统一搜索页，草稿列表入口改指向 /sandbox/search.html
+  check('登录提示框里有草稿入口', /sb-home-login-hint[\s\S]*?href="\/sandbox\/search\.html"/.test(t));
   check('草稿入口有可读文案', t.includes('看看别人在写什么'));
 
   // 「最近更新」未登录不隐藏

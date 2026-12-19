@@ -64,7 +64,10 @@ await page.route('**/api/**', (r) => {
 await page.goto('http://127.0.0.1:' + port + '/search.html', { waitUntil: 'load' });
 await page.waitForTimeout(1200);
 
+// 统一搜索页改成了「回车或点按钮才搜索」（不再有输入防抖自动搜），
+// 所以这里必须显式按回车才会真的发 /api/search 请求。
 await page.fill('#keywordInput', '测试');
+await page.press('#keywordInput', 'Enter');
 await page.waitForTimeout(1500);
 
 const st = await page.evaluate(() => ({

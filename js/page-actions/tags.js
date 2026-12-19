@@ -51,7 +51,10 @@
       } else {
         html += '<div class="page-tags-list">';
         tags.forEach(function (t) {
-          const href = '/search?tag=' + encodeURIComponent(t);
+          // 统一搜索页读 ?q=（原来写的是 ?tag=，但旧 search.html 从未
+          // 读过这个参数 —— 一直是死链接。这里改成 ?q=，标签点击能直接
+          // 进搜索页带出关键词）
+          const href = '/search?q=' + encodeURIComponent(t);
           html +=
             '<span class="page-tag">' +
             '<a href="' +

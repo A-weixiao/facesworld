@@ -37,16 +37,16 @@ const browser = await chromium.launch({ channel: 'msedge' });
 // 有数据依赖的页面：接口挂了必须有"加载失败/暂无/正在加载"之类的说明
 const pages = [
   'index.html', 'home.html', 'search.html', 'themes.html',
-  'regions.html', 'documents.html', 'forum.html', 'users.html',
+  'regions.html', 'documents.html', 'forum.html',
   'sandbox/index.html', 'sandbox/search.html',
   'download/index.html', 'download/info.html',
-  'admin/index.html', 'admin/users.html', 'admin/review.html',
+  'admin/index.html', 'admin/review.html',
 ];
 
 // 这些页面在用户主动操作之前本来就没有正文（搜索型 / 管理型）。
 // 它们的"失败提示"要等交互后才出现，不适合用"静态正文有没有内容"来判。
-// admin/users.html 的搜索失败提示由 tests/e2e/admin-users-probe.mjs 覆盖。
-const INTERACTION_FIRST = new Set(['admin/users.html']);
+// 统一搜索页是搜索型页面，失败提示要在交互后才出现。
+const INTERACTION_FIRST = new Set([]);
 
 const problems = [];
 
