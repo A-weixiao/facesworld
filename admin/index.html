@@ -91,7 +91,7 @@
         ];
 
         document.getElementById('dashboardGrid').innerHTML = items.map(item => `
-          <a href="${item.link}" style="text-decoration: none; display: block; padding: 20px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 6px; text-align: center; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
+          <a href="${item.link}" style="text-decoration: none; display: block; padding: 20px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 6px; text-align: center; transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
             <div style="font-size: 2.5rem; font-weight: bold; line-height: 1.2;">${item.count}</div>
             <div style="color: var(--text-primary); font-size: 0.95rem; margin-top: 8px;">${item.label}</div>
           </a>

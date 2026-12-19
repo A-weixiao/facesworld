@@ -144,7 +144,7 @@
       <span class="footer-sep">·</span>
       <a data-host="main" data-path="/privacy#版权投诉" href="/privacy#版权投诉">版权投诉</a>
     </div>
-    <div>©2026 Face's World维基 · 如无特殊声明，遵循 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">CC BY-SA 4.0</a> 协议</div>`;
+    <div>©2026 Face's World维基 · 如无特殊声明，遵循 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank" rel="noopener" class="footer-license-link">CC BY-SA 4.0</a> 协议</div>`;
 
   const footerEl = document.querySelector('.site-footer');
   if (footerEl && !footerEl.innerHTML.trim()) {

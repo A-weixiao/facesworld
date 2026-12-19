@@ -36,7 +36,7 @@
       font-size: 0.85rem;
       border-radius: 4px;
       cursor: pointer;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .sb-btn:hover:not(:disabled) {
       background: var(--nav-hover-bg);
@@ -63,7 +63,7 @@
       outline: none;
       width: 260px;
       max-width: 100%;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .sb-search:focus { border-color: var(--border-hover); }
     .sb-search::placeholder { color: var(--text-placeholder); }
@@ -125,6 +125,10 @@
       padding-left: 2px;
     }
     .sb-field-error[hidden] { display: none; }
+    /* 显示时淡入 */
+    .sb-field-error:not([hidden]) {
+      animation: fw-fade-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
 
     .sb-form-actions {
       display: flex;
@@ -145,6 +149,10 @@
       background: var(--bg-content);
     }
     .sb-result[hidden] { display: none; }
+    /* 显示时淡入 */
+    .sb-result:not([hidden]) {
+      animation: fw-fade-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
     .sb-result.ok {
       color: #50c878;
       border-color: rgba(80, 200, 120, 0.4);
@@ -162,7 +170,7 @@
       background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: 4px;
-      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+      transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
       cursor: pointer;
     }
     @media (hover: hover) and (pointer: fine) {
@@ -262,7 +270,7 @@
       border-radius: 2px;
       cursor: pointer;
       margin-top: 4px;
-      transition: background 0.2s, border-color 0.2s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .sb-publish-btn:hover:not(:disabled) {
       background: rgba(80, 200, 120, 0.2);
@@ -291,7 +299,7 @@
       font-size: 0.75rem;
       border-radius: 2px;
       cursor: pointer;
-      transition: background 0.2s, border-color 0.2s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .sb-delete-btn:hover:not(:disabled) {
       background: rgba(224, 80, 80, 0.1);

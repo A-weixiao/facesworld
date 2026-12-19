@@ -70,7 +70,7 @@
       letter-spacing: 2px;
       border-radius: 4px;
       cursor: pointer;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .rv-btn:hover:not(:disabled) {
       background: var(--nav-hover-bg);
@@ -142,7 +142,7 @@
       border-radius: 4px;
       text-decoration: none;
       color: inherit;
-      transition: background 0.2s, border-color 0.2s, transform 0.1s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
       cursor: pointer;
     }
     .rv-list-item:hover {
@@ -324,6 +324,9 @@
       padding: 20px;
     }
     .ban-modal.open { display: flex; }
+    /* 打开动画：与 .auth-modal 一致（display 切换不参与 transition，用 animation） */
+    .ban-modal.open { animation: fw-modal-fade 0.16s ease-out; }
+    .ban-modal.open .ban-box { animation: fw-modal-rise 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
     .ban-box {
       background: var(--modal-bg);
       border: 1px solid var(--modal-border);
@@ -369,7 +372,7 @@
       cursor: pointer;
       font-size: 0.88rem;
       color: var(--text-secondary);
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .ban-option:hover { border-color: var(--border-hover); }
     .ban-option.checked {
@@ -409,7 +412,7 @@
       font-size: 0.82rem;
       letter-spacing: 1px;
       border-radius: 3px;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .rv-stats-link:hover {
       background: var(--nav-hover-bg);

@@ -567,7 +567,7 @@ function renderErrorPage(o) {
       border: 1px solid var(--border-light); color: var(--text-link);
       text-decoration: none; font-family: inherit; font-size: 0.92rem;
       letter-spacing: 2px; border-radius: 4px; cursor: pointer;
-      transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
     }
     @media (hover: hover) and (pointer: fine) {
       .sorry-btn:hover {

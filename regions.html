@@ -29,7 +29,7 @@
       color: var(--text-link);
       background: var(--bg-card);
       border-right: 1px solid var(--border-light);
-      transition: background 0.2s, color 0.2s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .region-content .jump-cell:last-child { border-right: none; }
     .region-content .jump-cell:hover {
@@ -110,7 +110,7 @@
       display: block;
       color: var(--text-link);
       text-decoration: none;
-      transition: color 0.2s;
+      transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .region-content .level-list li a.level-name:hover {
       color: var(--text-link-hover);

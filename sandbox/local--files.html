@@ -34,7 +34,7 @@
       font-size: 0.88rem;
       border-radius: 4px;
       outline: none;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .lf-search { flex: 1 1 220px; min-width: 0; max-width: 360px; }
     .lf-search:focus { border-color: var(--border-hover); }
@@ -59,7 +59,7 @@
       border-radius: 4px;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .lf-filter-mine:hover {
       background: var(--nav-hover-bg);
@@ -83,7 +83,7 @@
       border: 1px solid var(--border-light);
       border-radius: 4px;
       overflow: hidden;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       cursor: zoom-in;
     }
     .lf-card:hover {
@@ -198,7 +198,7 @@
       border-radius: 4px;
       cursor: pointer;
       letter-spacing: 2px;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .lf-load-more:hover {
       background: var(--nav-hover-bg);

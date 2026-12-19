@@ -36,6 +36,10 @@
       color: var(--text-muted);
     }
     .forum-reply-hint[hidden] { display: none; }
+    /* 点击「回复」时淡入 */
+    .forum-reply-hint:not([hidden]) {
+      animation: fw-fade-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
     .forum-reply-hint strong { color: var(--text-link); }
     .forum-reply-hint button {
       background: transparent;
@@ -101,6 +105,7 @@
       font-family: inherit;
       font-size: inherit;
       padding: 0;
+      transition: color 0.15s ease;
     }
     .forum-login-hint button:hover { color: var(--text-link-hover); }
 
@@ -198,7 +203,7 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      transition: color 0.2s;
+      transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       line-height: 1;
       height: 16px;
       vertical-align: middle;
@@ -336,7 +341,7 @@
       line-height: 1;
       font-family: inherit;
       border-radius: 3px;
-      transition: background 0.15s, color 0.15s, opacity 0.15s;
+      transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.15s cubic-bezier(0.4, 0, 0.2, 1);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -368,6 +373,10 @@
       gap: 2px;
     }
     .forum-more-menu[hidden] { display: none; }
+    /* 打开时淡入 + 轻微下移（像从按钮下方展开） */
+    .forum-more-menu:not([hidden]) {
+      animation: fw-panel-in 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+    }
 
     .forum-more-item {
       display: block;
@@ -381,7 +390,7 @@
       text-align: left;
       cursor: pointer;
       border-radius: 3px;
-      transition: background 0.15s, color 0.15s;
+      transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
       letter-spacing: 1px;
       white-space: nowrap;
     }
@@ -407,7 +416,7 @@
       padding: 2px 10px;
       border-radius: 3px;
       cursor: pointer;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .forum-upload-btn:hover:not(:disabled) {
       background: var(--nav-hover-bg);
@@ -459,6 +468,9 @@
       padding: 20px;
     }
     .report-modal.open { display: flex; }
+    /* 打开动画：与 .auth-modal 一致（display 切换不参与 transition，用 animation） */
+    .report-modal.open { animation: fw-modal-fade 0.16s ease-out; }
+    .report-modal.open .report-box { animation: fw-modal-rise 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
     .report-box {
       background: var(--modal-bg);
       border: 1px solid var(--modal-border);
@@ -494,7 +506,7 @@
       cursor: pointer;
       font-size: 0.88rem;
       color: var(--text-secondary);
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .report-reason:hover { border-color: var(--border-hover); }
     .report-reason.checked {

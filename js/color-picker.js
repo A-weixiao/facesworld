@@ -386,6 +386,13 @@
 .cc-modal[hidden] {
   display: none;
 }
+/* 打开动画：与 .auth-modal 一致 */
+.cc-modal:not([hidden]) {
+  animation: fw-modal-fade 0.16s ease-out;
+}
+.cc-modal:not([hidden]) .cc-dialog {
+  animation: fw-modal-rise 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 .cc-dialog {
   background: var(--bg-card);
   color: var(--text-primary);
@@ -436,6 +443,10 @@
 }
 .cp-view[hidden] {
   display: none;
+}
+/* 切换视图（圆形色盘 / 方形色盘 / RGB）时淡入 */
+.cp-view:not([hidden]) {
+  animation: fw-fade-in 0.16s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* 圆形色盘 */
@@ -716,6 +727,13 @@
 }
 .em-modal[hidden] {
   display: none;
+}
+/* 打开动画：与 .auth-modal 一致（display 切换不参与 transition，用 animation） */
+.em-modal:not([hidden]) {
+  animation: fw-modal-fade 0.16s ease-out;
+}
+.em-modal:not([hidden]) .em-dialog {
+  animation: fw-modal-rise 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
 /* 叠在列表弹窗之上的第二层 */
 .em-modal-top {

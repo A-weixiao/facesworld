@@ -23,7 +23,7 @@
       color: var(--text-link);
       text-decoration: none;
       border-bottom: 1px dotted var(--border-dotted);
-      transition: color 0.2s, border-color 0.2s;
+      transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .sb-home-hero a:hover {
       color: var(--text-link-hover);
@@ -105,7 +105,7 @@
       font-size: 0.92rem;
       letter-spacing: 1px;
       border-radius: 4px;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .sb-home-action:hover {
       background: var(--nav-hover-bg);
@@ -127,7 +127,7 @@
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .sb-home-recent-item:hover { border-color: var(--border-hover); }
     .sb-home-recent-title {
@@ -219,6 +219,10 @@
       padding-left: 2px;
     }
     .sb-field-error[hidden] { display: none; }
+    /* 显示时淡入 */
+    .sb-field-error:not([hidden]) {
+      animation: fw-fade-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
     .sb-field-hint {
       font-size: 0.72rem;
       color: var(--text-muted);
@@ -255,7 +259,7 @@
       font-size: 0.85rem;
       border-radius: 4px;
       cursor: pointer;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .sb-btn:hover:not(:disabled) {
       background: var(--nav-hover-bg);
@@ -274,6 +278,10 @@
       background: var(--bg-content);
     }
     .sb-result[hidden] { display: none; }
+    /* 显示时淡入 */
+    .sb-result:not([hidden]) {
+      animation: fw-fade-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
     .sb-result.ok {
       color: #50c878;
       border-color: rgba(80, 200, 120, 0.4);

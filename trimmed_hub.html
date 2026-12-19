@@ -35,7 +35,7 @@
       background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: 4px;
-      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+      transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
     }
     @media (hover: hover) and (pointer: fine) {
       .trimmed-page-item:hover {

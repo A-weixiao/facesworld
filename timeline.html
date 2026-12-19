@@ -31,7 +31,7 @@
       text-align: center;
       border-radius: 4px;
       outline: none;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .tl-year-input:focus {
       border-color: var(--border-hover);
@@ -51,7 +51,7 @@
       letter-spacing: 2px;
       border-radius: 4px;
       cursor: pointer;
-      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       white-space: nowrap;
     }
     .tl-year-go:hover:not(:disabled) {

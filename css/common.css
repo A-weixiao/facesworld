@@ -206,7 +206,7 @@ input[type="checkbox"] {
   cursor: pointer;
   position: relative;
   flex-shrink: 0;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   box-sizing: border-box;
   vertical-align: middle;
 }
@@ -271,6 +271,26 @@ textarea,
 :focus-visible {
   outline: 1px solid var(--border-hover);
   outline-offset: 2px;
+}
+
+/* --- 弹窗打开动画的全局开关 ---
+ *
+ * .auth-modal / .em-modal / .cc-modal / .report-modal / .ban-modal 都用下面两个
+ * keyframes 做淡入 + 轻微上浮。keyframes 定义在模块 6（账号与认证）里，
+ * 这里只负责在系统开启"减少动态效果"时关掉。 */
+@media (prefers-reduced-motion: reduce) {
+  .auth-modal:not([hidden]),
+  .auth-modal:not([hidden]) .auth-box,
+  .em-modal:not([hidden]),
+  .em-modal:not([hidden]) .em-dialog,
+  .cc-modal:not([hidden]),
+  .cc-modal:not([hidden]) .cc-dialog,
+  .report-modal.open,
+  .report-modal.open .report-box,
+  .ban-modal.open,
+  .ban-modal.open .ban-box {
+    animation: none;
+  }
 }
 
 /* --- 全站滚动条（统一在此处定义，其余模块不再重复） --- */
@@ -345,7 +365,7 @@ body {
   font-weight: 300;
   line-height: 1.6;
   min-height: 100vh;
-  transition: background-color 0.3s, color 0.3s;
+  transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -372,14 +392,14 @@ body {
   box-shadow: var(--shadow-wrapper);
   padding: 30px 25px;
   position: relative;
-  transition: border-color 0.3s, box-shadow 0.3s, background-color 0.3s, padding 0.3s;
+  transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 1;
 }
 
 .page-container {
   background: var(--bg-content);
   padding: 12px 22px 20px 22px;
-  transition: background-color 0.3s;
+  transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   min-height: 300px;
 }
 
@@ -447,7 +467,7 @@ html.sidebar-collapsed .left-sidebar {
   display: block;
   padding: 3px 0;
   border-bottom: 1px dotted var(--border-dotted);
-  transition: color 0.2s, border-color 0.2s, background 0.2s;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
 }
 .left-sidebar ul li a:hover {
@@ -607,7 +627,7 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   align-items: center;
   min-height: 80px;
   flex-direction: column;
-  transition: border-color 0.3s;
+  transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .header-center {
@@ -647,7 +667,7 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   text-shadow: 0 0 15px rgba(0,0,0,0.3);
   font-weight: normal;
   word-spacing: 10px;
-  transition: color 0.3s;
+  transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   z-index: 1;
 }
@@ -694,7 +714,7 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   border-radius: 4px;
   overflow: hidden;
   background: var(--switch-bg);
-  transition: border-color 0.3s, background 0.3s;
+  transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .theme-switch .option {
   flex: 1;
@@ -706,7 +726,7 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   cursor: pointer;
   font-size: 1.2rem;
   line-height: 1;
-  transition: background 0.3s, color 0.3s;
+  transition: background 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   user-select: none;
   background: var(--switch-option-bg);
   color: var(--switch-option-color);
@@ -727,7 +747,7 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   color: var(--text-muted);
   font-size: 0.85rem;
   letter-spacing: 1px;
-  transition: border-color 0.3s, color 0.3s;
+  transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .site-footer .footer-notice {
   margin: 0 auto 12px;
@@ -748,11 +768,22 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   color: var(--text-link);
   text-decoration: none;
   border-bottom: 1px dotted var(--border-dotted);
-  transition: color 0.2s, border-color 0.2s;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .site-footer .footer-links a:hover {
   color: var(--text-link-hover);
   border-bottom-color: var(--border-hover);
+}
+/* 版权行里的 CC BY-SA 4.0 链接：原来内联写死 color:inherit，悬停不会变色，
+ * 也没有过渡。挪到这里用类控制，保持原有外观（继承色 + 下划线），补上悬停
+ * 反馈和颜色过渡。 */
+.site-footer .footer-license-link {
+  color: inherit;
+  text-decoration: underline;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.site-footer .footer-license-link:hover {
+  color: var(--text-link-hover);
 }
 .site-footer .footer-sep {
   margin: 0 6px;
@@ -1001,7 +1032,7 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   display: block;
   color: var(--text-link);
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .simple-list li a:hover { color: var(--text-link-hover); }
 
@@ -1050,6 +1081,7 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
 :is(.region-content, .showcase-content) a {
   color: var(--text-link);
   text-decoration: none;
+  transition: color 0.15s ease;
 }
 :is(.region-content, .showcase-content) a:hover { color: var(--text-link-hover); }
 
@@ -1136,6 +1168,9 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
 
 .wiki-tab-pane { display: none; }
 .wiki-tab-pane.active { display: block; }
+.wiki-tab-pane.active {
+  animation: fw-fade-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 /* --- 5.2 折叠块 ---
  *
@@ -1210,6 +1245,17 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
 /* 展开时内容区与标题之间留一点呼吸 */
 .collapsible-block[open] > summary {
   margin-bottom: 2px;
+}
+
+/* 折叠块展开时内容淡入。
+ *
+ * 原生 <details> 的展开是"啪"地出现，没有过渡。这里给展开后的内容区加
+ * animation —— 元素从 display:none 变为可见时会自动播放，和弹窗同理。
+ *
+ * 用 :not([open]) > *:not(summary) 不行（未展开时内容本来就不渲染），
+ * 所以直接挂在 [open] 下的内容元素上。关闭时不播放（内容立刻消失）。 */
+.collapsible-block[open] > *:not(summary) {
+  animation: fw-fade-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* --- 5.3 图片块 --- */
@@ -1297,7 +1343,7 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   overflow: hidden;
   position: relative;
   box-sizing: border-box;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .empty-image-box:hover {
@@ -1394,13 +1440,15 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   font-size: 0.82rem;
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.1s ease;
 }
 .acc-btn:hover:not(:disabled) {
   background: var(--nav-hover-bg);
   color: var(--text-link-hover);
   border-color: var(--border-hover);
 }
+/* 按下的轻微回弹，与 .ui-modal-btn:active 保持一致（原来只有弹窗按钮有） */
+.acc-btn:active:not(:disabled) { transform: scale(0.97); }
 .acc-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .acc-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
 
@@ -1478,6 +1526,44 @@ img.acc-avatar {
 }
 .auth-modal[hidden] { display: none; }
 
+/* 打开动画。
+ *
+ * 原来 .auth-modal 是 display 直接翻转，弹窗"啪"地砸出来，没有任何过渡 ——
+ * 和里面浮动标签 0.15s 的平滑上浮放在一起很不协调。
+ *
+ * 为什么用 animation 而不是 transition：这层是 display: none ↔ flex 的切换，
+ * display 本身不参与 transition（元素从"不渲染"直接跳到"已渲染"，没有起点
+ * 可插值）。animation 能在元素首次渲染时自动播放，正好对上这个场景。
+ *
+ * 关闭仍然瞬关 —— 关闭不需要动画也可以接受，而且 hidden 一设就 display:none，
+ * 想做退场动画得先等 animationend 再 hidden，会让"点取消"的响应变钝。 */
+@keyframes fw-modal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fw-modal-rise {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* 通用"内容淡入"：给 hidden 切换的小面板/提示用。
+ *
+ * 与 fw-modal-rise 的区别：不缩放、位移更小（4px），因为它们是嵌在页面流里的
+ * 小块，不是悬浮弹窗；位移太大会像在"跳"。
+ *
+ * 时长 0.18s、Material 标准缓动 cubic-bezier(0.4, 0, 0.2, 1)，与弹窗动画一致。 */
+@keyframes fw-panel-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* 纯淡入（不位移）：适合消息详情、标签新增行这类紧贴在触发按钮下面的元素 */
+@keyframes fw-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.auth-modal:not([hidden]) {
+  animation: fw-modal-fade 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 .auth-box {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -1485,6 +1571,9 @@ img.acc-avatar {
   padding: 24px 28px;
   width: 90%;
   max-width: 380px;
+}
+.auth-modal:not([hidden]) .auth-box {
+  animation: fw-modal-rise 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .auth-box h3 {
   font-size: 1.2rem;
@@ -1507,6 +1596,9 @@ img.acc-avatar {
   font-size: 0.92rem;
   border-radius: 4px;
   outline: none;
+  /* 聚焦时边框变色要有过渡。原来这里是瞬变（transition-duration: 0s），
+   * 点进输入框边框"啪"地跳一下，和浮动标签的平滑上浮放在一起很割裂。 */
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .auth-box input:not([type="checkbox"]):not([type="radio"]):focus { border-color: var(--border-hover); }
 
@@ -1698,7 +1790,7 @@ img.acc-avatar {
   color: var(--text-link);
   text-decoration: none;
   border-bottom: 1px dotted var(--border-dotted);
-  transition: color 0.2s, border-color 0.2s;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .auth-agree-label a:hover {
   color: var(--text-link-hover);
@@ -1840,7 +1932,7 @@ img.acc-avatar {
   font-size: 0.9rem;
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.1s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
   min-width: 84px;
 }
 .ui-modal-btn:hover {
@@ -1922,7 +2014,7 @@ img.acc-avatar {
 .fw-toast-out {
   opacity: 0;
   transform: translateY(6px);
-  transition: opacity 0.2s, transform 0.2s;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @keyframes fw-toast-in {
@@ -1945,7 +2037,7 @@ img.acc-avatar {
   text-underline-offset: 2px;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.15s;
+  transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .fw-toast-action:hover { color: var(--text-link-hover); }
@@ -1960,7 +2052,7 @@ img.acc-avatar {
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
-  transition: color 0.15s;
+  transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .fw-toast-close:hover { color: var(--text-primary); }
@@ -2040,7 +2132,7 @@ img.acc-avatar {
   letter-spacing: 1px;
   cursor: pointer;
   text-align: center;
-  transition: border-color 0.2s, background 0.2s, transform 0.15s;
+  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 @media (hover: hover) and (pointer: fine) {
   .page-action-card:hover:not(:disabled) {
@@ -2098,7 +2190,7 @@ img.acc-avatar {
   padding: 2px 10px;
   border-radius: 3px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   letter-spacing: 1px;
 }
 .page-source-copy:hover {
@@ -2173,7 +2265,7 @@ img.acc-avatar {
   font-size: 0.78rem;
   border-radius: 3px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-source-edit-btn:hover:not(:disabled) {
   background: var(--nav-hover-bg);
@@ -2498,6 +2590,10 @@ img.acc-avatar {
   border-radius: 4px;
 }
 .page-tags-panel[hidden] { display: none; }
+/* 打开时淡入上浮 */
+.page-tags-panel:not([hidden]) {
+  animation: fw-panel-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 .page-tags-header {
   display: flex;
@@ -2584,6 +2680,10 @@ img.acc-avatar {
   align-items: center;
 }
 .page-tags-add-row[hidden] { display: none; }
+/* 展开时淡入上浮 */
+.page-tags-add-row:not([hidden]) {
+  animation: fw-panel-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 .page-tags-add-row input {
   flex: 1;
   min-width: 120px;
@@ -2611,6 +2711,10 @@ img.acc-avatar {
   border-radius: 4px;
 }
 .page-rename-panel[hidden] { display: none; }
+/* 打开时淡入上浮 */
+.page-rename-panel:not([hidden]) {
+  animation: fw-panel-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 .page-rename-header {
   font-size: 0.85rem;
@@ -2732,7 +2836,7 @@ img.acc-avatar {
   border-radius: 3px;
   cursor: pointer;
   letter-spacing: 1px;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 #paEditorBlock .page-editor-btn:hover:not(:disabled) {
   background: var(--nav-hover-bg);
@@ -2872,6 +2976,10 @@ img.acc-avatar {
   border-radius: 4px;
 }
 .page-author-block[hidden] { display: none; }
+/* 打开时淡入上浮 */
+.page-author-block:not([hidden]) {
+  animation: fw-panel-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 .page-author-header {
   display: flex;
@@ -2899,7 +3007,7 @@ img.acc-avatar {
   background: var(--bg-content);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
 }
 .page-author-item:hover {
@@ -2992,7 +3100,7 @@ img.page-author-avatar {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-author-add:hover {
   background: var(--nav-hover-bg);
@@ -3028,7 +3136,7 @@ img.page-author-avatar {
   justify-content: center;
   flex-shrink: 0;
   align-self: center;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-author-list.remove-mode .page-author-remove { display: inline-flex; }
 .page-author-remove:hover:not(:disabled) {
@@ -3048,7 +3156,7 @@ img.page-author-avatar {
   letter-spacing: 1px;
   border-radius: 3px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   white-space: nowrap;
 }
 .page-author-remove-toggle:hover {
@@ -3071,6 +3179,10 @@ img.page-author-avatar {
   flex-wrap: wrap;
 }
 .page-edit-panel[hidden] { display: none; }
+/* 打开时淡入上浮 */
+.page-edit-panel:not([hidden]) {
+  animation: fw-panel-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 .page-edit-action {
   flex: 1;
@@ -3083,7 +3195,7 @@ img.page-author-avatar {
   font-size: 0.92rem;
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-edit-action:hover:not(:disabled) {
   background: var(--nav-hover-bg);
@@ -3114,6 +3226,10 @@ img.page-author-avatar {
   gap: 8px;
 }
 .page-admin-panel[hidden] { display: none; }
+/* 打开时淡入上浮 */
+.page-admin-panel:not([hidden]) {
+  animation: fw-panel-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 .page-admin-action {
   flex: 1;
@@ -3126,7 +3242,7 @@ img.page-author-avatar {
   font-size: 0.9rem;
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-admin-action:hover:not(:disabled) {
   background: var(--nav-hover-bg);
@@ -3154,6 +3270,10 @@ img.page-author-avatar {
   border-radius: 4px;
 }
 .page-rate-panel[hidden] { display: none; }
+/* 打开时淡入上浮（hidden 切换，用 animation；下同） */
+.page-rate-panel:not([hidden]) {
+  animation: fw-panel-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 .rate-row {
   display: flex;
@@ -3188,7 +3308,7 @@ img.page-author-avatar {
   font-weight: bold;
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .rate-btn:hover:not(:disabled) {
   background: var(--nav-hover-bg);
@@ -3218,7 +3338,7 @@ img.page-author-avatar {
   letter-spacing: 1px;
   user-select: none;
   border-top: 1px dotted var(--border-dotted);
-  transition: color 0.2s;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .rate-raters-toggle:hover { color: var(--text-link-hover); }
 
@@ -3229,6 +3349,10 @@ img.page-author-avatar {
   margin-top: 6px;
 }
 .rate-raters[hidden] { display: none; }
+/* 展开时淡入 */
+.rate-raters:not([hidden]) {
+  animation: fw-fade-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 .rate-rater {
   display: flex;
@@ -3274,6 +3398,10 @@ img.page-author-avatar {
   border-radius: 4px;
 }
 .page-backlinks-panel[hidden] { display: none; }
+/* 打开时淡入上浮 */
+.page-backlinks-panel:not([hidden]) {
+  animation: fw-panel-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 .backlinks-title {
   font-size: 0.85rem;
@@ -3314,7 +3442,7 @@ img.page-author-avatar {
   color: var(--text-link);
   text-decoration: none;
   font-size: 0.9rem;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .backlinks-list li a:hover {
   background: var(--nav-hover-bg);
@@ -3469,7 +3597,7 @@ img.user-avatar-big {
   border-radius: 3px;
   border: none;
   background: transparent;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   user-select: none;
   box-sizing: border-box;
   text-align: left;
@@ -3494,6 +3622,10 @@ img.user-avatar-big {
   min-height: 200px;
 }
 .user-pane[hidden] { display: none; }
+/* Tab 切换时淡入（hidden 切换，用 animation） */
+.user-pane:not([hidden]) {
+  animation: fw-fade-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 .user-pane-title {
   font-size: 1rem;
   font-weight: bold;
@@ -3539,7 +3671,7 @@ img.user-avatar-big {
   background: var(--bg-content);
   border: 1px solid var(--border-light);
   border-radius: 4px;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 :is(.region-content, .showcase-content) .user-page-list > .user-page-item:hover {
   border-color: var(--border-hover);
@@ -3607,7 +3739,7 @@ img.user-avatar-big {
   border-radius: 4px;
   cursor: pointer;
   text-align: left;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 :is(.region-content, .showcase-content) .user-setting-btn:hover,
 :is(.region-content, .showcase-content) .user-admin-btn:hover {
@@ -3708,7 +3840,7 @@ img.user-avatar-big {
   cursor: pointer;
   outline: none;
   min-width: 90px;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 
   /* appearance: base-select 让展开面板可定制（Chrome 135+ / Firefox 130+）；
      不支持的浏览器忽略它，保留 appearance: none 的扁平外观。 */
@@ -3800,7 +3932,7 @@ img.user-avatar-big {
   cursor: pointer;
   outline: none;
   text-align: left;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .fw-select .fw-select-trigger:hover {
@@ -3875,7 +4007,7 @@ img.user-avatar-big {
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: left;
-  transition: background 0.1s, color 0.1s;
+  transition: background 0.1s cubic-bezier(0.4, 0, 0.2, 1), color 0.1s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .fw-select .fw-select-option:hover,
@@ -4032,7 +4164,7 @@ select.settings-select[hidden],
   font-size: 0.85rem;
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .bio-editor-btn:hover:not(:disabled) {
   background: var(--nav-hover-bg);
@@ -4086,7 +4218,7 @@ select.settings-select[hidden],
   align-items: center;
   gap: 10px;
   cursor: pointer;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
   min-width: 0;
   width: 100%;
@@ -4171,6 +4303,10 @@ select.settings-select[hidden],
   cursor: text;
 }
 .msg-detail[hidden] { display: none; }
+/* 展开时淡入 */
+.msg-detail:not([hidden]) {
+  animation: fw-fade-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 .msg-detail a {
   color: var(--text-link);
   text-decoration: none;
@@ -4225,7 +4361,7 @@ select.settings-select[hidden],
   border-radius: 2px;
   background: rgba(120, 170, 230, 0.08);
   border-bottom: 1px dotted var(--border-dotted);
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .mention:hover {
   color: var(--text-link-hover);
@@ -4593,8 +4729,8 @@ html.theme-transitioning *::after {
                        border-top-color, border-right-color,
                        border-bottom-color, border-left-color,
                        box-shadow, fill, stroke !important;
-  transition-duration: 0.35s !important;
-  transition-timing-function: ease !important;
+  transition-duration: 0.3s !important;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
   transition-delay: 0s !important;
 }
 
@@ -4815,7 +4951,7 @@ html.theme-transitioning *::after {
   letter-spacing: 1px;
   text-decoration: none;
   cursor: pointer;
-  transition: color 0.2s;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .license-block .collapsible-block > summary:hover {
   color: var(--text-link-hover);
@@ -4868,6 +5004,7 @@ html.theme-transitioning *::after {
   color: var(--text-link);
   text-decoration: none;
   word-break: break-all;
+  transition: color 0.15s ease;
 }
 .license-item .license-link:hover {
   color: var(--text-link-hover);
@@ -4885,6 +5022,7 @@ html.theme-transitioning *::after {
   color: var(--text-link);
   text-decoration: none;
   word-break: break-all;
+  transition: color 0.15s ease;
 }
 .license-block a:hover {
   color: var(--text-link-hover);
@@ -4903,6 +5041,10 @@ html.theme-transitioning *::after {
   border-radius: 4px;
 }
 .page-history-panel[hidden] { display: none; }
+/* 打开时淡入上浮 */
+.page-history-panel:not([hidden]) {
+  animation: fw-panel-in 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 .history-list {
   list-style: none;
@@ -4970,7 +5112,7 @@ html.theme-transitioning *::after {
   font-size: 0.78rem;
   border-radius: 3px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .history-view-btn:hover,
 .history-revert-btn:hover:not(:disabled) {
@@ -5037,7 +5179,7 @@ html.theme-transitioning *::after {
   border-radius: 4px;
   outline: none;
   box-sizing: border-box;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-source-edit-summary:focus {
   border-color: var(--border-hover);
@@ -5090,7 +5232,7 @@ html.theme-transitioning *::after {
   align-items: center;
   padding: 0 8px;
   height: 100%;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* 模仿 VS Code 的 hover 效果 */
@@ -5122,7 +5264,7 @@ html.theme-transitioning *::after {
   margin-left: 4px;
   display: inline-flex;
   align-items: center;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .vsb-right .page-source-edit-shortcut-btn:hover {
@@ -5150,7 +5292,7 @@ html.theme-transitioning *::after {
   border: 1px solid var(--border-light);
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .warn-option:hover { border-color: var(--border-hover); }
 .warn-option.checked {
@@ -5266,7 +5408,7 @@ html.theme-transitioning *::after {
   font-size: 0.75rem;
   border-radius: 3px;
   cursor: pointer;
-  transition: color 0.2s, border-color 0.2s;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .user-warn-revoke-btn:hover:not(:disabled) {
   color: #e05050;
@@ -5295,7 +5437,7 @@ html.theme-transitioning *::after {
   letter-spacing: 1px;
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .user-follow-btn:hover:not(:disabled) {
   background: var(--nav-hover-bg);
@@ -5349,7 +5491,7 @@ html.theme-transitioning *::after {
   text-decoration: none;
   border: 1px solid var(--border-light);
   border-radius: 3px;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 a.iteration-nav-item:hover {
   background: var(--nav-hover-bg);
@@ -5380,6 +5522,10 @@ a.iteration-nav-item:hover {
   overscroll-behavior: contain; 
 }
 .shortcut-modal[hidden] { display: none; }
+/* 遮罩淡入；.shortcut-box 本身已有 shortcutFadeIn（上浮 + 缩放） */
+.shortcut-modal:not([hidden]) {
+  animation: fw-modal-fade 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+}
 .shortcut-box {
   background: var(--modal-bg);
   border: 1px solid var(--modal-border);
@@ -5389,7 +5535,7 @@ a.iteration-nav-item:hover {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   display: flex;
   flex-direction: column;
-  animation: shortcutFadeIn 0.2s ease-out;
+  animation: shortcutFadeIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 @keyframes shortcutFadeIn {
   from { opacity: 0; transform: translateY(10px) scale(0.98); }
@@ -5501,7 +5647,7 @@ kbd {
   color: var(--text-muted);
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .pseh-menu-item:hover > span,
 .pseh-menu-item.open > span {
@@ -5559,7 +5705,7 @@ kbd {
   font-size: 0.72rem;
   cursor: pointer;
   padding: 0 4px;
-  transition: color 0.2s;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-source-edit-shortcut-btn:hover { color: var(--text-link-hover); }
 
@@ -5775,7 +5921,7 @@ body.editor-page .CodeMirror-matchingbracket {
 body.editor-page .CodeMirror-foldgutter {
   width: 16px;
   opacity: 0.4;
-  transition: opacity 0.2s;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 body.editor-page .CodeMirror-foldgutter:hover { opacity: 1; }
 
@@ -5900,7 +6046,7 @@ body.editor-page.is-resizing * {
   width: 16px; height: 16px;
   display: flex; align-items: center; justify-content: center;
   margin-right: 2px;
-  transition: transform 0.15s;
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   opacity: 0.6; flex-shrink: 0;
 }
 .ed-chevron.expanded { transform: rotate(90deg); }
@@ -6074,7 +6220,7 @@ body.editor-page.is-resizing * {
   font-size: 0.9rem;
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   min-width: 84px;
   text-align: center;
   user-select: none;
@@ -6101,7 +6247,7 @@ body.editor-page.is-resizing * {
   cursor: pointer;
   user-select: none;
   border-radius: 4px;
-  transition: 0.2s;
+  transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .css-modal-trigger:hover {
@@ -6125,7 +6271,7 @@ body.editor-page.is-resizing * {
   color: var(--text-muted);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .pre-wrap:hover .pre-copy-btn { opacity: 1; }
 @media (max-width: 768px) { .pre-wrap .pre-copy-btn { opacity: 0.6; } }
