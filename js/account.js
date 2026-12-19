@@ -28,22 +28,26 @@
       <div class="auth-modal" id="authModal" hidden>
         <div class="auth-box">
           <h3 id="authTitle">登录</h3>
-          <div class="auth-row">
+          <div class="auth-row auth-field">
             <input type="text" id="authUsername" placeholder="用户名" autocomplete="username">
+            <label class="auth-float-label" for="authUsername">用户名</label>
             <div class="auth-field-hint" id="authUsernameHint" hidden>3-20 位，只能包含字母、数字、下划线</div>
           </div>
           
-          <div class="auth-row">
-            <input type="email" id="authEmail" placeholder="邮箱地址" autocomplete="email">
+          <div class="auth-row auth-field">
+            <input type="email" id="authEmail" placeholder="邮箱" autocomplete="email">
+            <label class="auth-float-label" for="authEmail">邮箱</label>
           </div>
 
-          <div class="auth-row auth-code-row">
-            <input type="text" id="authEmailCode" placeholder="输入验证码" autocomplete="one-time-code" maxlength="6">
+          <div class="auth-row auth-code-row auth-field">
+            <input type="text" id="authEmailCode" placeholder="验证码" autocomplete="one-time-code" maxlength="6">
+            <label class="auth-float-label" for="authEmailCode">验证码</label>
             <button type="button" class="acc-btn" id="authSendCodeBtn">获取验证码</button>
           </div>
 
-          <div class="auth-row">
+          <div class="auth-row auth-field">
             <input type="password" id="authPassword" placeholder="密码" autocomplete="new-password">
+            <label class="auth-float-label" for="authPassword">密码</label>
             <div class="auth-field-hint" id="authPasswordHint" hidden>至少 8 位</div>
           </div>
 
@@ -362,8 +366,8 @@
       // 邮箱登录：显示邮箱 + 验证码，隐藏密码与用户名
       emailRow.style.display = 'flex';
       emailCodeRow.style.display = 'flex';
-      authEmail.placeholder = '注册时绑定的邮箱';
-      authEmailCode.placeholder = '输入验证码';
+      authEmail.placeholder = '邮箱';
+      authEmailCode.placeholder = '验证码';
 
       agreeRow.hidden = true;
       agreeCheck.checked = false;
@@ -372,8 +376,8 @@
       // 用户名密码登录：隐藏邮箱和验证码行
       emailRow.style.display = 'none';
       emailCodeRow.style.display = 'none';
-      authEmail.placeholder = '邮箱地址';
-      authEmailCode.placeholder = '输入验证码';
+      authEmail.placeholder = '邮箱';
+      authEmailCode.placeholder = '验证码';
 
       agreeRow.hidden = true;
       agreeCheck.checked = false;

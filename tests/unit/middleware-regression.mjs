@@ -460,3 +460,54 @@ test('单站档：沙盒站开放但审核台关着 → 主站页面 200、写�
   const body = await resp.json();
   assert.equal(body.readonly, true);
 });
+
+// ============================================================
+// 只读态下账号管理路径必须放行
+// ============================================================
+//
+// 线上出过的事故：审核台还关着（主站只读），用户点「注册」「登录」毫无反应。
+// 根因是根中间件的只读守卫对所有非 GET 请求一律 403 —— 而 12cdd67 只给
+// API 中间件加了 ACCOUNT_PATHS 放行，根中间件跑在它前面，POST 根本走不到
+// API 层。这个用例把「账号路径放行、其它写操作照挡」固定下来。
+test('只读态：账号管理路径（登录/注册/发验证码）放行，其它写操作仍 403', async function () {
+  if (!isSandboxOnlyOpen()) return;
+
+  const env = Object.assign({ BASE_DOMAIN: 'facesworld.gn0.cc' }, CONST_ONLY);
+  const ok = {
+    waitUntil: function () {},
+    next: async function () {
+      return new Response('{"ok":true}', {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+  };
+
+  // 账号路径：POST 必须放行
+  const accountPaths = [
+    '/api/account/login',
+    '/api/account/login-email',
+    '/api/account/register',
+    '/api/account/send-email-code',
+    '/api/account/bind-email',
+  ];
+  for (const p of accountPaths) {
+    const ctx = Object.assign(
+      { request: new Request(MAIN + p, { method: 'POST' }), env },
+      ok,
+    );
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 200, p + ' 在只读态被挡了（' + resp.status + '）');
+  }
+
+  // 其它写操作：仍然 403 只读
+  const blocked = ['/api/page/content', '/api/forum', '/api/page/ratings'];
+  for (const p of blocked) {
+    const ctx = Object.assign(
+      { request: new Request(MAIN + p, { method: 'POST' }), env },
+      ok,
+    );
+    const resp = await onRequest(ctx);
+    assert.equal(resp.status, 403, p + ' 应当仍被只读挡住，实际 ' + resp.status);
+  }
+});

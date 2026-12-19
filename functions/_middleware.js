@@ -3,6 +3,9 @@
 
 import { getUserFromRequest } from './_lib/auth.js';
 import { injectMeta } from './_lib/meta.js';
+// 账号管理路径清单：只读态下要放行它们（否则登录/注册的 POST 会被
+// 这里的只读守卫先挡掉，根本走不到 API 中间件）。
+import { ACCOUNT_PATHS } from './_lib/account-paths.js';
 // SUB_SITES 的单一来源在 _lib/sites.js —— 它同时供 /api/sites 与搜索页
 // 的下拉框使用。原来这份常量只写在本文件里且不导出，前端另有一份
 // window.fwSites，新增站点要改两处、漏一处就漂移。
@@ -219,8 +222,14 @@ export async function onRequest(context) {
     // 判定放在维护门之后：带了 bypass 凭证的请求在上面已经 return，
     // 不会走到这里，站长仍然可以正常写入（整改期间要靠他改东西）。
     //
-    // 只挡非 GET/HEAD/OPTIONS。/api/* 的写操作与页面上的表单提交
-    // （POST 到 /api/*）都走这条；静态页面本身是 GET，不受影响。
+    // 只挡非 GET/HEAD/OPTIONS。例外是账号管理路径（ACCOUNT_PATHS）：
+    // 登录、注册、发验证码、改密码、绑邮箱、注销这些操作不改动公开内容，
+    // 只涉及账号自己的事，挡掉会让站点变成「只能看不能进」。
+    //
+    // ⚠️ 这个放行**必须写在这里**。只给 API 中间件加放行是无效的：
+    // 根中间件跑在 API 中间件之前，它一旦返回 403，请求就到不了 API 层。
+    // 12cdd67 曾经只改了 api/_middleware.js，结果主站开着、登录注册却全被
+    // 这里挡掉（点注册没反应）。
     //
     // 为什么不连页面里的 POST 一起考虑：本站没有"POST 到 HTML 页面"
     // 的路由，所有写操作都打 /api/*，所以这里按方法 + 路径前缀判断
@@ -228,7 +237,10 @@ export async function onRequest(context) {
     if (isReadOnlyBecauseAdminMaintenance(env, siteType)) {
       const m = request.method;
       if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') {
-        return readOnlyResponse(context, isApiPath);
+        const accountPath = ACCOUNT_PATHS[new URL(request.url).pathname];
+        if (!accountPath) {
+          return readOnlyResponse(context, isApiPath);
+        }
       }
     }
   }

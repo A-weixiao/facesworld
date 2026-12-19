@@ -5,6 +5,8 @@ import { json, getUserFromRequest } from '../_lib/auth.js';
 import { emailPenaltyStage, isAllowedByStage } from '../_lib/email-penalty.js';
 // 子站清单现在有单一来源（_lib/sites.js），不再在这里重复一份。
 import { SUB_SITES } from '../_lib/sites.js';
+// 账号管理路径清单与根中间件共用（根中间件在只读态下也要放行这些路径）。
+import { ACCOUNT_PATHS } from '../_lib/account-paths.js';
 import {
   maintenanceGate,
   withBypassCookie,
@@ -36,25 +38,8 @@ import {
 //   权衡：封禁本身存在时间上限（最长七日），而"被惩罚即不得离开"对
 //   用户不公平，也容易被滥用为扣留账号。若未来需要更严格，可在
 //   delete-account 中检查 ban_until > now 后予以拒绝。
-const ACCOUNT_PATHS = {
-  '/api/account/login': 1,
-  '/api/account/login-email': 1,
-  '/api/account/register': 1,
-  '/api/account/logout': 1,
-  '/api/account/bootstrap': 1,
-  '/api/account/delete-account': 1,
-  '/api/account/change-password': 1,
-  '/api/account/change-username': 1,
-  '/api/account/update-preferences': 1,
-  '/api/messages': 1,
-  // 绑定邮箱 + 取验证码：未绑定邮箱的惩罚必须留出自救通道
-  '/api/account/bind-email': 1,
-  '/api/account/user-emails': 1,
-  '/api/account/send-email-code': 1,
-  // 注意：/api/account/update-profile 不在此列。
-  // 它同时承载「简介 / 简介 CSS」与「头像」两类修改，前者是公开内容。
-  // 该端点内部按封禁状态细分处理：封禁时只允许改头像，拒绝改简介。
-};
+// ACCOUNT_PATHS 已移到 _lib/account-paths.js（见顶部 import）。
+// 根中间件在只读态下也要放行同一份清单，放 _lib 才不会再次漂移。
 
 const MUTE_ONLY_PATHS = {
   '/api/page/ratings': 1,

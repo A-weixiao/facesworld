@@ -1503,6 +1503,67 @@ img.acc-avatar {
 }
 .auth-box input:not([type="checkbox"]):not([type="radio"]):focus { border-color: var(--border-hover); }
 
+/* ── 浮动标签（placeholder 上浮）──────────────────────────────
+ *
+ * 原来占位符是 input 的 placeholder：一输入就消失，用户看不到
+ * 这个框是填什么的。改成浮动标签：
+ *   · 空且未聚焦 —— 标签停在输入框内，占位提示的观感
+ *   · 聚焦或有值 —— 标签上浮到输入框左上角，字号变小
+ *
+ * 用 :placeholder-shown 判断"空"（浏览器原生能力，不用 JS），
+ * 配合 :focus。input 自己还要保留 placeholder 文本（比如
+ * 邮箱登录 / 用户名登录切换时文案不同），所以让 placeholder
+ * 透明，真正显示的是 label。
+ *
+ * 标签用 pointer-events:none，避免挡住点击输入框。
+ *
+ * ── 为什么用固定高度而不是 top:50% ──────────────────────────
+ *
+ * 标签是 .auth-field（整行）的子元素，不是 input 的子元素。
+ * 密码那一行在注册模式下还挂着「至少 8 位」的提示文字，整行比
+ * 输入框高 —— 用 top:50% 会把标签定位到整行的中线，比输入框中线
+ * 低了一截（实测差 13px）。所以给输入框定死高度，标签也用同一个
+ * 高度来垂直居中，上浮时再改 top 与高度。
+ */
+.auth-field {
+  position: relative;
+}
+.auth-field input:not([type="checkbox"]):not([type="radio"]) {
+  height: 56px;
+  padding-top: 26px;
+  padding-bottom: 4px;
+}
+.auth-field .auth-float-label {
+  position: absolute;
+  left: 13px;
+  top: 0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  color: var(--text-placeholder);
+  font-size: 0.92rem;
+  letter-spacing: 0;
+  pointer-events: none;
+  transition: top 0.15s ease, height 0.15s ease, font-size 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+  max-width: calc(100% - 26px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.auth-field input:not([type="checkbox"]):not([type="radio"])::placeholder {
+  color: transparent;
+}
+/* 用 ~ 而不是 +：emailCheck.attach 会在 input 后面插一个 .em-hint，
+ * 用相邻选择器的话标签就选不中了（一输入就没上浮）。 */
+.auth-field input:not([type="checkbox"]):not([type="radio"]):focus ~ .auth-float-label,
+.auth-field input:not([type="checkbox"]):not([type="radio"]):not(:placeholder-shown) ~ .auth-float-label {
+  top: 5px;
+  height: auto;
+  font-size: 0.66rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
 /* 验证码行：输入框与「获取验证码」各占一半。
  *
  * 为什么不并排放在邮箱那一行：邮箱地址本身很长，和按钮挤在一行时输入框

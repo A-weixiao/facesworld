@@ -71,6 +71,9 @@ for (const width of [1280, 480, 360]) {
       codeRow: rect(code.parentNode),
       emailPlaceholder: email.placeholder,
       codePlaceholder: code.placeholder,
+      // 浮动标签的文字（输入框的 placeholder 现在是透明的）
+      emailLabel: (email.parentNode.querySelector('.auth-float-label') || {}).textContent || '',
+      codeLabel: (code.parentNode.querySelector('.auth-float-label') || {}).textContent || '',
       sendText: send.textContent,
       codeRowDisplay: getComputedStyle(code.parentNode).display,
     };
@@ -97,8 +100,11 @@ for (const width of [1280, 480, 360]) {
     m.code.w + m.send.w + 8 <= m.codeRow.w + 2,
     (m.code.w + m.send.w + 8) + ' <= ' + m.codeRow.w);
 
-  check('文案：邮箱地址', m.emailPlaceholder === '邮箱地址', m.emailPlaceholder);
-  check('文案：输入验证码', m.codePlaceholder === '输入验证码', m.codePlaceholder);
+  // 文案：邮箱 / 验证码（原来是「邮箱地址」「输入验证码」，统一搜索那轮改成更短的）
+  // 输入框的 placeholder 现在是透明的（真正显示的是 .auth-float-label），
+  // 断言标签文字。
+  check('文案：邮箱', m.emailLabel === '邮箱', m.emailLabel);
+  check('文案：验证码', m.codeLabel === '验证码', m.codeLabel);
   check('文案：获取验证码', m.sendText === '获取验证码', m.sendText);
   check('按钮文字未被压断', m.send.h <= m.code.h + 2, '码 ' + m.code.h + ' / 钮 ' + m.send.h);
 
