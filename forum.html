@@ -1268,6 +1268,10 @@
       cntEl.textContent = String(newCount);
       btn.title = !isLiked ? '取消点赞' : '点赞';
       if (c) { c.likedByMe = !isLiked; c.likeCount = newCount; }
+      // 点赞时图标弹一下（取消点赞不弹）
+      if (!isLiked && window.fw.util && window.fw.util.replayAnim) {
+        window.fw.util.replayAnim(btn.querySelector('.forum-icon') || btn, 'fw-pop');
+      }
 
       function rollback() {
         btn.classList.toggle('liked', isLiked);

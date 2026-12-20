@@ -40,6 +40,8 @@
         rateScoreEl.textContent = '…';
         return;
       }
+      // 注意：不在这里触发 fw-pop —— renderRate 每次数据刷新都会跑，
+      // 只有用户点击评分那一刻才该弹。弹的时机放在 submitRating 成功后。
 
       const s = Number(rateData.score) || 0;
       const count = Number(rateData.count) || 0;
@@ -164,6 +166,14 @@
             };
             rateLoaded = true;
             renderRate();
+            // 评分生效后让对应按钮弹一下（取消评分时 send 为 null，不弹）
+            if (send !== null) {
+              const popBtn =
+                send === 1 ? rateUpBtn : send === -1 ? rateDownBtn : rateNoneBtn;
+              if (popBtn && fw.util && fw.util.replayAnim) {
+                fw.util.replayAnim(popBtn, 'fw-pop');
+              }
+            }
           } else {
             fw.ui.alert('评分失败：' + ((data && data.error) || '未知错误'), { type: 'error' });
           }

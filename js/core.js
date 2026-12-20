@@ -503,6 +503,36 @@
       );
     },
 
+    /**
+     * 给元素重放一次 CSS animation。
+     *
+     * 用法：fw.util.replayAnim(el, 'fw-shake')
+     *
+     * 为什么要"移除 class → 强制回流 → 重新加 class"：
+     *   CSS animation 只在 class 从无到有时启动；如果元素上已经挂着同一个
+     *   class（比如用户连续两次点错），直接再 classList.add 不会重新播放。
+     *   读一次 offsetWidth 会强制浏览器计算布局，把动画状态清掉。
+     *
+     * 动画结束自动移除 class，避免 class 常驻导致后续状态切换被误触发。
+     * 同时尊重 prefers-reduced-motion：开了"减少动态效果"就什么都不做。
+     */
+    replayAnim: function (el, cls) {
+      if (!el || !cls) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      el.classList.remove(cls);
+      // 强制回流，让浏览器把上一轮动画状态清掉
+      void el.offsetWidth;
+      el.classList.add(cls);
+      el.addEventListener(
+        'animationend',
+        function onEnd() {
+          el.classList.remove(cls);
+          el.removeEventListener('animationend', onEnd);
+        },
+        { once: true },
+      );
+    },
+
     // 复制文本。优先使用 clipboard API，失败时回退至 execCommand。
     copyText: function (text) {
       if (navigator.clipboard && navigator.clipboard.writeText) {

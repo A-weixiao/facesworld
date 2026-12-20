@@ -96,6 +96,30 @@
     window.fw.emailCheck.attach(authEmail);
   }
 
+  // 登录/注册出错时让错误提示抖一下（反馈类动画）。
+  //
+  // 用 MutationObserver 而不是去改二十多处 authError.textContent = ...：
+  // 那些赋值散落在各个校验分支里，逐个包一层容易漏；这里统一监听文本变化。
+  // 成功提示（"验证码已发送…"）会把颜色设成绿色 #50c878，那种不抖。
+  if (authError && window.MutationObserver) {
+    let lastError = '';
+    new MutationObserver(function () {
+      const msg = authError.textContent || '';
+      // 清空时把上一次的记录也清掉，否则同样的错误连续出现两次不会重放
+      if (!msg) {
+        lastError = '';
+        return;
+      }
+      if (msg === lastError) return;
+      lastError = msg;
+      // 成功提示是绿色，不抖动
+      if (authError.style.color === '#50c878') return;
+      if (window.fw && window.fw.util && window.fw.util.replayAnim) {
+        window.fw.util.replayAnim(authError, 'fw-shake');
+      }
+    }).observe(authError, { childList: true, characterData: true, subtree: true });
+  }
+
   function renderAccountArea() {
     // 页面无 header 时跳过 UI 渲染，但 authchange 事件仍需派发
     if (!header) {

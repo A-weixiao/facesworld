@@ -291,6 +291,15 @@ textarea,
   .ban-modal.open .ban-box {
     animation: none;
   }
+  /* 反馈类动画（抖动 / 弹一下 / 呼吸 / 闪一下）同样关掉 */
+  .fw-shake,
+  .fw-pop,
+  .fw-flash,
+  .backlinks-loading,
+  .user-messages-loading,
+  .themes-loading {
+    animation: none !important;
+  }
 }
 
 /* --- 全站滚动条（统一在此处定义，其余模块不再重复） --- */
@@ -1449,6 +1458,22 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
 }
 /* 按下的轻微回弹，与 .ui-modal-btn:active 保持一致（原来只有弹窗按钮有） */
 .acc-btn:active:not(:disabled) { transform: scale(0.97); }
+/* 其余按钮族补齐同样的按压回弹（原来只有 .acc-btn 和 .ui-modal-btn 有） */
+.page-action-card:active:not(:disabled),
+.page-edit-action:active:not(:disabled),
+.page-admin-action:active:not(:disabled),
+.page-source-edit-btn:active:not(:disabled),
+.page-author-add:active:not(:disabled),
+.page-tags-add:active:not(:disabled),
+.page-author-remove:active:not(:disabled),
+.user-setting-btn:active:not(:disabled),
+.rate-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+/* 评分/工具卡按钮的过渡补上 transform，否则按下时缩放会瞬变 */
+.page-tags-add {
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+}
 .acc-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .acc-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
 
@@ -1510,6 +1535,10 @@ img.acc-avatar {
   box-sizing: border-box;
 }
 .acc-unread-badge[hidden] { display: none; }
+/* 未读徽标出现时弹一下（hidden 切换 → animation 自动播放） */
+.acc-unread-badge:not([hidden]) {
+  animation: fw-pop 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 /* 登录/注册弹窗 */
 .auth-modal {
@@ -1560,6 +1589,50 @@ img.acc-avatar {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* ── 反馈类动画（不是"出现/消失"，而是对用户操作的结果做强调）──
+ *
+ * 上面的 fw-modal-* / fw-panel-in / fw-fade-in 都是"元素出现时"的入场动画。
+ * 下面这几个是另一类：元素一直在，但对某个操作给出即时反馈。
+ */
+
+/* 错误抖动：左右小幅摆动、逐渐衰减。表单校验失败、服务端拒绝时用。
+ * 位移只有 ±4px —— 再大就显得像故障，而不是"这里填错了"。 */
+@keyframes fw-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+/* 弹一下：从 1 放大到 1.25 再回到 1。徽标出现、点赞/评分/关注状态切换时用。
+ * 用 scale 而不是改宽高，不会引起周围布局抖动。 */
+@keyframes fw-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+/* 加载中呼吸：透明度在 0.45 ↔ 1 之间往复。用于"正在加载…"这类占位文字。 */
+@keyframes fw-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* 保存/成功时闪一下：短暂高亮后回落。 */
+@keyframes fw-flash {
+  0% { background: rgba(80, 200, 120, 0.18); }
+  100% { background: transparent; }
+}
+
+/* 触发类：由 JS 临时挂到元素上（fw.util.replayAnim），动画结束自动移除。
+ * 单独定义成类而不是直接写在元素选择器上，是因为这些是"一次性反馈"——
+ * 元素本身不需要常驻动画。 */
+.fw-shake { animation: fw-shake 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+.fw-pop { animation: fw-pop 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+.fw-flash { animation: fw-flash 0.6s ease-out; }
+
 .auth-modal:not([hidden]) {
   animation: fw-modal-fade 0.16s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -2265,7 +2338,7 @@ img.acc-avatar {
   font-size: 0.78rem;
   border-radius: 3px;
   cursor: pointer;
-  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-source-edit-btn:hover:not(:disabled) {
   background: var(--nav-hover-bg);
@@ -3100,7 +3173,7 @@ img.page-author-avatar {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-author-add:hover {
   background: var(--nav-hover-bg);
@@ -3136,7 +3209,7 @@ img.page-author-avatar {
   justify-content: center;
   flex-shrink: 0;
   align-self: center;
-  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-author-list.remove-mode .page-author-remove { display: inline-flex; }
 .page-author-remove:hover:not(:disabled) {
@@ -3195,7 +3268,7 @@ img.page-author-avatar {
   font-size: 0.92rem;
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-edit-action:hover:not(:disabled) {
   background: var(--nav-hover-bg);
@@ -3242,7 +3315,7 @@ img.page-author-avatar {
   font-size: 0.9rem;
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .page-admin-action:hover:not(:disabled) {
   background: var(--nav-hover-bg);
@@ -3308,7 +3381,7 @@ img.page-author-avatar {
   font-weight: bold;
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .rate-btn:hover:not(:disabled) {
   background: var(--nav-hover-bg);
@@ -3421,6 +3494,10 @@ img.page-author-avatar {
   padding: 6px 0;
 }
 .backlinks-error { color: #e05050; font-style: normal; }
+/* 加载中的「正在加载…」轻微呼吸，让等待有生命感 */
+.backlinks-loading {
+  animation: fw-pulse 1.4s ease-in-out infinite;
+}
 
 .backlinks-list {
   list-style: none;
@@ -3739,7 +3816,7 @@ img.user-avatar-big {
   border-radius: 4px;
   cursor: pointer;
   text-align: left;
-  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
 }
 :is(.region-content, .showcase-content) .user-setting-btn:hover,
 :is(.region-content, .showcase-content) .user-admin-btn:hover {
@@ -4192,6 +4269,10 @@ select.settings-select[hidden],
   vertical-align: 1px;
 }
 .user-tab-badge[hidden] { display: none; }
+/* 未读徽标出现时弹一下 */
+.user-tab-badge:not([hidden]) {
+  animation: fw-pop 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 .user-messages {
   display: flex;
@@ -4206,6 +4287,10 @@ select.settings-select[hidden],
   color: var(--text-muted);
   font-style: italic;
   font-size: 0.9rem;
+}
+/* 加载中的「正在加载…」轻微呼吸 */
+.user-messages-loading {
+  animation: fw-pulse 1.4s ease-in-out infinite;
 }
 
 .msg-item {

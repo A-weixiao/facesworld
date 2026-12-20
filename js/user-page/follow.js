@@ -67,6 +67,10 @@
         if (r.ok && d.success) {
           isFollowing = next;
           render(d.followerCount || 0);
+          // 点了关注后按钮弹一下（取消关注不弹）
+          if (next && fw.util && fw.util.replayAnim) {
+            fw.util.replayAnim(btn, 'fw-pop');
+          }
         } else {
           fw.ui.alert('操作失败：' + ((d && d.error) || '未知错误'), { type: 'error' });
         }
