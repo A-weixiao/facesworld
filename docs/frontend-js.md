@@ -159,9 +159,13 @@ fw.createColorPicker(root, opts) -> {
 ```
 ‡ 引用/授权                                        ← <details> 折叠，默认收起
   （展开后）
-  “区域”，来自Face's World维基。原文链接：https://…/regions.html。
-  遵循 CC BY-SA 4.0 协议。
+  “家”，作者：A_weixiao、豆沙包，来自Face's World维基。
+  原文链接：https://…/home.html。遵循 CC BY-SA 4.0 协议。
 ```
+
+作者取自 `/api/page?path=` 的页面记录：原作者在前，共同创作者（`coAuthors`，
+字符串或 `{ name }` 对象）按记录顺序用顿号连接，重名只保留一次。
+页面未收录或接口失败时退回不含「作者：」的兜底文案。
 
 标题来源三级回退：页面上 `<h1>` → `document.title`（去掉 `· 站点名`）→ 路径推断。
 之所以要回退：用户主页的标题由 `user-page.js` 异步注入，首次渲染时可能还没有。
@@ -1075,12 +1079,30 @@ CSS 先于 JS，包之间按清单顺序。同一文件只插一次。
 
 ---
 
-## theme-init.js — 74 行
+## theme-init.js — 90 行
 
 ### 作用
 
 主题与侧栏的**同步**初始化，在 `<head>` 内、`common.css` 之前执行。
 目的是消除主题闪烁（FOUC）与侧栏动画闪烁（FOUG）。
+同时负责首屏渲染闸门：给 `<html>` 加 `.fw-booting`（由 `common.css` 把
+`body` 直接子元素设为 `visibility:hidden`，布局和背景照常），并挂一个
+6 秒兜底定时器，核心脚本异常时强制放行，不让页面永久空白。
+
+### 首屏渲染闸门（foug）
+
+为什么需要：页头标题由 `layout.js` 注入、账号区由 `account.js` 异步返回
+`/api/account/bootstrap` 后注入、引用/授权块由 `content.js` 异步取作者后
+重绘、底部工具卡片由 `page-actions.js` 取 `/api/page` 后整排插入。这些
+内容晚于首帧到位时会把导航和正文整体往下顶（慢网下实测 CLS 约 0.047）。
+
+机制：`core.js` 末尾挂载 `fw.bootTask(promise)` / `fw.bootReady()`。
+各模块启动时把「首屏必须等它画完的异步任务」登记进去（账号与角色、
+引用授权与图片授权、工具卡片、各页自己的列表）；等 `DOMContentLoaded`、
+字体就绪（最多等 2.5 秒）、所有已登记任务落定（失败也算）后统一移除
+`.fw-booting` 并加 `.fw-ready`。任务失败不会卡住放行；`load` 后 3 秒、
+`DOMContentLoaded` 后 8 秒仍有强制放行兜底。闸门只在首次加载生效，
+页面内的标签切换、弹窗、面板展开等交互不受影响。
 
 ### 主题
 

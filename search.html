@@ -442,7 +442,7 @@
           runUserSearch(keyword);
           return;
         }
-        runPageSearch(keyword);
+        return runPageSearch(keyword);
       }
 
       function reset() {
@@ -585,10 +585,16 @@
           }
         } catch (e) {}
 
-        search();
+        await search();
       }
 
-      init();
+      // 首屏闸门：等站点清单、页面与用户数据全部加载并渲染出默认结果后再显示，
+      // 避免先看到「正在加载...」空区域再整块撑开。
+      if (typeof window.fw.bootTask === 'function') {
+        window.fw.bootTask(init());
+      } else {
+        init();
+      }
     })();
   </script>
 </body>

@@ -330,5 +330,10 @@
     loadDrafts();
   });
 
-  loadDrafts();
+  // 首屏闸门：等草稿列表渲染完再显示，避免先看到「正在加载…」。
+  if (window.fw && typeof window.fw.bootTask === 'function') {
+    window.fw.bootTask(loadDrafts());
+  } else {
+    loadDrafts();
+  }
 })();

@@ -536,7 +536,8 @@
 
       // 统计接口是公开的，未登录也调 —— 只为拿 recent。
       // 未登录时返回的 my 为 null，renderStats 不会被调。
-      fetch('/api/meta/sandbox-stats', { credentials: 'same-origin' })
+      // 首屏闸门：等统计与最近更新渲染完再显示，避免先看到「正在加载…」。
+      const sandboxStatsTask = fetch('/api/meta/sandbox-stats', { credentials: 'same-origin' })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
         .then(function (res) {
           if (!res.ok || !res.data) {
@@ -557,6 +558,9 @@
         .catch(function () {
           renderStatsFailed();
         });
+      if (typeof window.fw.bootTask === 'function') {
+        window.fw.bootTask(sandboxStatsTask);
+      }
     }
 
     /** 统计接口失败时的可见反馈。 */

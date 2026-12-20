@@ -189,7 +189,8 @@
         '</a>';
       }
 
-      fetch('/api/meta/themes')
+      // 首屏闸门：等板式卡片全部渲染完再显示，避免先看到「正在加载」再整块出现。
+      const themesTask = fetch('/api/meta/themes')
         .then(function(r) {
           // 判 r.ok：5xx 时 body 若为合法 JSON，r.json() 会成功，
           // data.themes 为 undefined，页面会显示"暂无板式"——
@@ -206,6 +207,9 @@
         .catch(function(e) {
           contentEl.innerHTML = '<div class="themes-error">加载失败：' + esc(e.message) + '</div>';
         });
+      if (typeof window.fw.bootTask === 'function') {
+        window.fw.bootTask(themesTask);
+      }
     })();
   </script>
 </body>

@@ -17,6 +17,7 @@
     .main-nav {
       display: flex;
       flex-wrap: nowrap;
+      position: relative;
       background: var(--bg-nav);
       border: 1px solid var(--border-light);
       margin-bottom: 30px;
@@ -29,11 +30,15 @@
       font-size: 1.25rem;
       text-transform: uppercase;
       letter-spacing: 2px;
-      padding: 12px 20px;
+      /* 横内边距随视口收窄，窄屏下五个标签仍排在一行、文字不折行；
+         不再为手机单独写一套导航样式。 */
+      padding: 12px clamp(6px, 1.5vw, 20px);
+      white-space: nowrap;
       flex: 1;
       text-align: center;
       position: relative;
       cursor: pointer;
+      transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .main-nav a::before,
     .main-nav a::after {
@@ -45,17 +50,55 @@
       height: 60%;
       background: var(--border-light);
       opacity: 0.6;
+      z-index: 2;
+      transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .main-nav a::before { left: 0; }
     .main-nav a::after { right: 0; }
     .main-nav a:first-child::before,
     .main-nav a:last-child::after { display: none; }
-    .main-nav a:hover {
-      background: var(--nav-hover-bg);
+    /* 分隔线的显隐不按「指针停在哪个标签上」切换，而是由 JS 每帧检查
+       指示条实际覆盖到线的位置，给对应标签加 .nav-line-left-covered /
+       .nav-line-right-covered：颜色碰到线，线才淡出。
+       left-covered 隐去本项左边的线（本项 ::before 与上一项 ::after），
+       right-covered 隐去本项右边的线（本项 ::after 与下一项 ::before）。 */
+    .main-nav a.nav-line-left-covered::before,
+    .main-nav a.nav-line-right-covered::after,
+    .main-nav a.nav-line-right-covered + a::before,
+    .main-nav a:has(+ a.nav-line-left-covered)::after { opacity: 0; }
+    /* 导航标签文字压在指示条之上 */
+    .main-nav a .nav-label { position: relative; z-index: 2; }
+    /* 滑动指示条：两块绝对定位的色块，由 JS 设置 left / width，铺满整个
+       标签格（不内缩，最左/最右都贴到导航内边缘）。
+       hover 条（--nav-hover-bg）：从导航外移入时以鼠标位置为圆心圆形淡入，
+       移出时朝最后位置收缩淡出（包括在标签间移动过之后再移出）；
+       在标签之间移动时整条滑过去，宽度正常 → 拉长 → 正常。
+       active 条（--nav-active-bg）：点击时从旧选中项滑到新选中项，
+       宽度同样正常 → 拉长 → 正常。 */
+    .main-nav .nav-ind {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      pointer-events: none;
+      opacity: 0;
+      will-change: left, width, opacity;
+      transition: left 0.34s cubic-bezier(0.22, 0.61, 0.36, 1), width 0.34s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.18s linear;
+    }
+    .main-nav .nav-ind.is-visible { opacity: 1; }
+    .main-nav .nav-ind-hover {
+      background-color: var(--nav-hover-bg);
+      clip-path: none;
+      will-change: left, width, opacity, clip-path;
+      /* 淡出与圆形收缩同时结束（0.38s），避免透明度先归零把收缩截断 */
+      transition: left 0.34s cubic-bezier(0.22, 0.61, 0.36, 1), width 0.34s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.38s cubic-bezier(0.4, 0, 0.2, 1), clip-path 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .main-nav .nav-ind-active { background-color: var(--nav-active-bg); }
+    .main-nav a.active {
       color: var(--text-link-hover);
     }
-    .main-nav a.active {
-      background: var(--nav-active-bg);
+    .main-nav a.nav-hovered {
       color: var(--text-link-hover);
     }
 
@@ -85,37 +128,68 @@
       margin: 0 auto 6px;
     }
 
-    .home-stats {
-      margin-top: 22px;
-      padding-top: 18px;
-      border-top: 1px solid var(--border-dotted);
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      letter-spacing: 2px;
-    }
-    .home-stats span {
-      display: inline-block;
-      margin: 0 10px;
-    }
-    .home-stats strong {
-      color: var(--text-secondary);
-      font-weight: bold;
-      margin-right: 4px;
-    }
-
     .home-section {
       margin-bottom: 28px;
       padding-bottom: 20px;
       border-bottom: 1px solid var(--border-dashed);
+      transition: padding-bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .home-section:last-of-type { border-bottom: none; margin-bottom: 0; }
     .home-section .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       font-size: 1.3rem;
       font-weight: normal;
       letter-spacing: 4px;
       text-transform: uppercase;
       color: var(--text-primary);
-      margin-bottom: 12px;
+    }
+    /* 收起动画的裁剪框：.section-body 紧贴在 .section-head 下方（标题不再有
+       margin-bottom，间距改由内容的 margin-top 提供），overflow: hidden 让
+       内容的裁剪上边界正好是标题底边。收起时内容整体向上平移、从标题底边
+       开始消失，而不是原地被截断。 */
+    .home-section .section-body { overflow: hidden; }
+    .home-section .section-body > :first-child { margin-top: 12px; }
+    /* 收起 / 展开按钮：标题右侧的下拉箭头。展开时箭头朝上（点它收起），
+       收起后朝下（点它展开）。只做纯图标按钮，不抢标题的视觉重心。 */
+    .home-section .section-toggle {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      margin-right: -8px;
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .home-section .section-toggle svg {
+      display: block;
+      width: 18px;
+      height: 18px;
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .home-section .section-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+    .home-section .section-toggle:active { transform: scale(0.92); }
+    .home-section.is-collapsed { padding-bottom: 14px; }
+    .home-section .section-body[hidden] { display: none; }
+    @media (hover: hover) and (pointer: fine) {
+      :where(html:not(.fw-touch)) .home-section .section-toggle:hover {
+        color: var(--text-primary);
+        background: var(--nav-hover-bg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .home-section,
+      .home-section .section-toggle,
+      .home-section .section-toggle svg { transition: none; }
     }
 
     .sub-grid {
@@ -133,7 +207,6 @@
       display: flex;
       flex-direction: column;
     }
-    .sub-category:hover { border-color: var(--border-hover); }
     .sub-category .sub-title {
       font-size: 0.9rem;
       font-weight: normal;
@@ -163,9 +236,12 @@
       display: block;
       transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), padding-left 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
-    .sub-category ul li a:hover {
-      color: var(--text-link-hover);
-      padding-left: 4px;
+    @media (hover: hover) and (pointer: fine) {
+      :where(html:not(.fw-touch)) .sub-category:hover { border-color: var(--border-hover); }
+      :where(html:not(.fw-touch)) .sub-category ul li a:hover {
+        color: var(--text-link-hover);
+        padding-left: 4px;
+      }
     }
     .sub-category ul li.placeholder-empty {
       font-style: italic;
@@ -199,7 +275,9 @@
       color: var(--text-primary);
       text-decoration: none;
     }
-    .featured-title a:hover { color: var(--text-link-hover); }
+    @media (hover: hover) and (pointer: fine) {
+      :where(html:not(.fw-touch)) .featured-title a:hover { color: var(--text-link-hover); }
+    }
     .featured-excerpt {
       font-size: 0.85rem;
       color: var(--text-muted);
@@ -232,12 +310,15 @@
       background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: 4px;
-      padding: 16px 18px;
+      /* 上下留空砍半，左右保持对称；ul 在 common.css 里会被
+         :is(.region-content, .showcase-content) ul 加上 24px 左内边距，
+         这里用 .home-notice-box .home-notice-list 提一级优先级压掉。 */
+      padding: 8px 18px;
+      transition: border-color 0.6s cubic-bezier(0.4, 0, 0.2, 1);
     }
-    .home-notice-box:hover { border-color: var(--border-hover); }
-    .home-notice-list {
+    .home-notice-box .home-notice-list {
       list-style: none;
-      padding: 0;
+      padding-left: 0;
       margin: 0;
     }
     .home-notice-item {
@@ -256,7 +337,31 @@
     .home-notice-item strong { color: var(--text-primary); }
 
     /* 公告正文：占满剩余宽度，长文本正常折行 */
-    .home-notice-text { flex: 1 1 auto; min-width: 0; }
+    .home-notice-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      transition: color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* 公告里的作者名：点进对应用户主页。颜色保持与原先 <strong> 一致；
+       选择器写到三级，是为了压过 common.css 里
+       :is(.region-content, .showcase-content) a / a:hover 的通用链接样式。 */
+    .home-notice-box .home-notice-item .home-notice-author {
+      color: var(--text-primary);
+      text-decoration: none;
+      transition: color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* 悬浮效果只在真正能悬停的设备上启用（鼠标 / 触控板）。
+       触屏没有 hover：若不包这一层，点一下松手后 :hover 会粘在最后点到的
+       条目上，边框和文字一直保持高亮不回落。触屏只保留点作者名跳转。 */
+    @media (hover: hover) and (pointer: fine) {
+      :where(html:not(.fw-touch)) .home-notice-box:hover { border-color: var(--border-hover); }
+      :where(html:not(.fw-touch)) .home-notice-item:hover .home-notice-text { color: var(--text-primary); }
+      :where(html:not(.fw-touch)) .home-notice-box .home-notice-item:hover .home-notice-author {
+        color: var(--text-link-hover);
+      }
+    }
 
     /* 公告时间：小一号、更淡，且不折行 */
     .home-notice-time {
@@ -297,10 +402,12 @@
       text-align: center;
       transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
-    .card-item:hover {
-      background: var(--nav-hover-bg);
-      border-color: var(--border-hover);
-      color: var(--text-link-hover);
+    @media (hover: hover) and (pointer: fine) {
+      :where(html:not(.fw-touch)) .card-item:hover {
+        background: var(--nav-hover-bg);
+        border-color: var(--border-hover);
+        color: var(--text-link-hover);
+      }
     }
 
     #randomCard {
@@ -324,27 +431,28 @@
     }
     #randomCard .layer1 { transform: translate(-50%, -50%); z-index: 1; }
     #randomCard .layer2 { transform: translate(calc(-50% + 5px), -50%); z-index: 2; }
-    #randomCard:hover .layer { color: #ff3333; }
+    @media (hover: hover) and (pointer: fine) {
+      :where(html:not(.fw-touch)) #randomCard:hover .layer { color: #ff3333; }
+    }
+
+    /* 触屏（包括混合设备上用触屏点按）时清掉悬浮残留：部分浏览器点按后会
+       一直保留 :hover；common.css 里 :is(.region-content, .showcase-content) a:hover
+       的通用链接悬停色也要在这里覆盖回原色。 */
+    html.fw-touch .home-notice-box .home-notice-item .home-notice-author:hover {
+      color: var(--text-primary);
+    }
+    html.fw-touch .sub-category ul li a:hover {
+      color: var(--text-link);
+      padding-left: 0;
+    }
+    html.fw-touch .featured-title a:hover { color: var(--text-primary); }
+    html.fw-touch .card-item:hover { color: var(--text-link); }
 
     @media (max-width: 768px) {
-      .main-nav {
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 4px 8px;
-        padding: 6px 10px;
-        background: transparent;
-        border-color: transparent;
-      }
-      .main-nav a {
-        font-size: 1rem;
-        padding: 6px 12px;
-        flex: 0 0 auto;
-        border: 1px solid var(--border-light);
-        background: var(--bg-nav);
-      }
-      .main-nav a::before,
-      .main-nav a::after { display: none; }
       .sub-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .main-nav .nav-ind { transition: none; }
     }
   </style>
 </head>
@@ -358,11 +466,13 @@
     <header class="site-header"></header>
 
     <nav class="main-nav">
-      <a href="#" data-page="explore" class="active">首页</a>
-      <a href="#" data-page="world">世界</a>
-      <a href="#" data-page="things">事物</a>
-      <a href="#" data-page="story">故事</a>
-      <a href="#" data-page="archives">归档</a>
+      <span class="nav-ind nav-ind-hover" aria-hidden="true"></span>
+      <span class="nav-ind nav-ind-active is-visible" aria-hidden="true"></span>
+      <a href="#" data-page="explore" class="active"><span class="nav-label">首页</span></a>
+      <a href="#" data-page="world"><span class="nav-label">世界</span></a>
+      <a href="#" data-page="things"><span class="nav-label">事物</span></a>
+      <a href="#" data-page="story"><span class="nav-label">故事</span></a>
+      <a href="#" data-page="archives"><span class="nav-label">归档</span></a>
     </nav>
 
     <main class="page-container">
@@ -372,46 +482,66 @@
             <h2>欢迎来到 Face's World</h2>
             <p>你好，我们非常欢迎你的到来，快来和我们玩吧！！！=）</p>
             <p>虽然再也回不去了……</p>
-            <div class="home-stats" id="homeStats" hidden></div>
           </div>
 
           <div class="home-section">
-            <div class="section-head">公告</div>
-            <div class="home-notice-box">
-              <ul class="home-notice-list">
-                <li class="home-notice-item">
-                  <span class="home-notice-text">沙盒站现已开放！ — <strong>A_weixiao</strong></span>
-                  <time class="home-notice-time" datetime="2026-12-13">2026-12-13</time>
-                </li>
-                <li class="home-notice-item">
-                  <span class="home-notice-text">主站503已解除，但是其他站点还在维护中 — <strong>A_weixiao</strong></span>
-                  <time class="home-notice-time" datetime="2026-12-05">2026-12-05</time>
-                </li>
-                <li class="home-notice-item">
-                  <span class="home-notice-text">本站正式成立！！！ — <strong>A_weixiao</strong></span>
-                  <time class="home-notice-time" datetime="2026-09-22">2026-09-22</time>
-                </li>
-              </ul>
+            <div class="section-head">
+              <span class="section-title">公告</span>
+              <button type="button" class="section-toggle" aria-expanded="true" aria-controls="section-notice-body" aria-label="收起公告" title="收起公告">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6L8 10.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <div class="section-body" id="section-notice-body">
+              <div class="home-notice-box">
+                <ul class="home-notice-list">
+                  <li class="home-notice-item">
+                    <span class="home-notice-text">沙盒站现已开放！ — <strong><a class="home-notice-author" href="/users/1">A_weixiao</a></strong></span>
+                    <time class="home-notice-time" datetime="2026-12-13">2026-12-13</time>
+                  </li>
+                  <li class="home-notice-item">
+                    <span class="home-notice-text">主站503已解除，但是其他站点还在维护中 — <strong><a class="home-notice-author" href="/users/1">A_weixiao</a></strong></span>
+                    <time class="home-notice-time" datetime="2026-12-05">2026-12-05</time>
+                  </li>
+                  <li class="home-notice-item">
+                    <span class="home-notice-text">本站正式成立！！！ — <strong><a class="home-notice-author" href="/users/1">A_weixiao</a></strong></span>
+                    <time class="home-notice-time" datetime="2026-09-22">2026-09-22</time>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
 
           <div class="home-section">
-            <div class="section-head">新增</div>
-            <div class="sub-grid">
-              <div class="sub-category"><div class="sub-title">区域</div><ul id="new-region-list"></ul></div>
-              <div class="sub-category"><div class="sub-title">生物</div><ul id="new-entity-list"></ul></div>
-              <div class="sub-category"><div class="sub-title">物品</div><ul id="new-object-list"></ul></div>
-              <div class="sub-category"><div class="sub-title">故事</div><ul id="new-story-list"></ul></div>
+            <div class="section-head">
+              <span class="section-title">新增</span>
+              <button type="button" class="section-toggle" aria-expanded="true" aria-controls="section-new-body" aria-label="收起新增" title="收起新增">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6L8 10.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <div class="section-body" id="section-new-body">
+              <div class="sub-grid">
+                <div class="sub-category"><div class="sub-title">区域</div><ul id="new-region-list"></ul></div>
+                <div class="sub-category"><div class="sub-title">生物</div><ul id="new-entity-list"></ul></div>
+                <div class="sub-category"><div class="sub-title">物品</div><ul id="new-object-list"></ul></div>
+                <div class="sub-category"><div class="sub-title">故事</div><ul id="new-story-list"></ul></div>
+              </div>
             </div>
           </div>
 
           <div class="home-section">
-            <div class="section-head">精品</div>
-            <div class="sub-grid">
-              <div class="sub-category"><div class="sub-title">区域</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
-              <div class="sub-category"><div class="sub-title">区域</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
-              <div class="sub-category"><div class="sub-title">生物</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
-              <div class="sub-category"><div class="sub-title">故事</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
+            <div class="section-head">
+              <span class="section-title">精品</span>
+              <button type="button" class="section-toggle" aria-expanded="true" aria-controls="section-featured-body" aria-label="收起精品" title="收起精品">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6L8 10.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <div class="section-body" id="section-featured-body">
+              <div class="sub-grid">
+                <div class="sub-category"><div class="sub-title">区域</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
+                <div class="sub-category"><div class="sub-title">区域</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
+                <div class="sub-category"><div class="sub-title">生物</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
+                <div class="sub-category"><div class="sub-title">故事</div><div class="featured-item"><div class="placeholder-empty">—尚无数据—</div><div class="featured-content"><div class="featured-title"></div><div class="featured-excerpt"></div></div></div></div>
+              </div>
             </div>
           </div>
         </div>
@@ -454,6 +584,135 @@
     <footer class="site-footer"></footer>
   </div>
 
+  <script>
+    // 触屏没有真正的悬浮：纯触屏设备靠媒体查询就能关掉 :hover，但带触摸屏
+    // 的混合设备主指针仍是鼠标，媒体查询会误判，点一下松手后 :hover 会粘住。
+    // 这里按 pointer 事件区分输入方式：触屏点按给 <html> 加 fw-touch，
+    // 鼠标再移动时移除。触屏期间所有悬浮样式被 html:not(.fw-touch) 挡掉。
+    (function () {
+      var root = document.documentElement;
+      function markTouch(on) {
+        if (on) root.classList.add('fw-touch');
+        else root.classList.remove('fw-touch');
+      }
+      window.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'touch') markTouch(true);
+        else if (e.pointerType === 'mouse' || e.pointerType === 'pen') markTouch(false);
+      }, true);
+      window.addEventListener('pointermove', function (e) {
+        if (e.pointerType === 'mouse' && root.classList.contains('fw-touch')) markTouch(false);
+      }, { capture: true, passive: true });
+      window.addEventListener('touchstart', function () { markTouch(true); }, { capture: true, passive: true });
+    })();
+
+    // 首页三个区块的收起 / 展开。按钮上 aria-expanded 同时驱动箭头方向
+    // （CSS 里 [aria-expanded="true"] 把箭头转 180°），并同步 aria-label。
+    //
+    // 收起动画：.section-body 是 overflow: hidden 的裁剪框，顶边正好在
+    // section-head 的底边；它的高度从 H 过渡到 0，同时里面的内容整体
+    // translateY 从 0 移到 -H。内容从标题底边开始被裁掉、整体向上移走，
+    // 下面的区块也跟着平滑上移。
+    (function () {
+      var DURATION = 300;
+      var EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
+      var buttons = document.querySelectorAll('.home-section .section-toggle');
+      Array.prototype.forEach.call(buttons, function (btn) {
+        var section = btn.closest('.home-section');
+        var body = document.getElementById(btn.getAttribute('aria-controls'));
+        if (!section || !body) return;
+        var content = body.firstElementChild;
+        if (!content) return;
+        var titleEl = section.querySelector('.section-title');
+        var title = titleEl ? titleEl.textContent : '';
+        var timer = null;
+
+        function reduceMotion() {
+          return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        }
+
+        function setLabel(expanded) {
+          var label = (expanded ? '收起' : '展开') + title;
+          btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          btn.setAttribute('aria-label', label);
+          btn.setAttribute('title', label);
+          section.classList.toggle('is-collapsed', !expanded);
+        }
+
+        function clearInline() {
+          body.style.height = '';
+          body.style.transition = '';
+          content.style.transition = '';
+          content.style.transform = '';
+        }
+
+        function stopTimer() {
+          if (timer) { clearTimeout(timer); timer = null; }
+        }
+
+        function onTransitionEnd(e) {
+          if (e.target !== body || e.propertyName !== 'height') return;
+          stopTimer();
+          body.removeEventListener('transitionend', onTransitionEnd);
+          if (btn.getAttribute('aria-expanded') !== 'true') body.hidden = true;
+          clearInline();
+        }
+
+        // 测量内容的自然高度（不受当前内联 height 影响）
+        function naturalHeight() {
+          var prev = body.style.height;
+          body.style.height = 'auto';
+          var full = body.getBoundingClientRect().height;
+          body.style.height = prev;
+          return full;
+        }
+
+        btn.addEventListener('click', function () {
+          var expanded = btn.getAttribute('aria-expanded') === 'true';
+          var next = !expanded;
+
+          stopTimer();
+          body.removeEventListener('transitionend', onTransitionEnd);
+
+          var wasHidden = body.hidden;
+          if (wasHidden) body.hidden = false;
+          // 必须在关掉过渡之前读取当前视觉高度：动画中途再点也能从当前位置反向
+          var currentHeight = wasHidden ? 0 : body.getBoundingClientRect().height;
+
+          body.style.transition = 'none';
+          content.style.transition = 'none';
+          var full = naturalHeight();
+
+          if (reduceMotion()) {
+            clearInline();
+            body.hidden = !next;
+            setLabel(next);
+            return;
+          }
+
+          // 动画任意时刻内容底边都与裁剪框底边对齐：translateY = height - full
+          var startHeight = wasHidden ? 0 : currentHeight;
+          var startY = startHeight - full;
+          body.style.height = startHeight + 'px';
+          content.style.transform = 'translateY(' + startY + 'px)';
+          void body.offsetHeight; // 提交起始状态
+
+          body.style.transition = 'height ' + DURATION + 'ms ' + EASE;
+          content.style.transition = 'transform ' + DURATION + 'ms ' + EASE;
+          body.style.height = (next ? full : 0) + 'px';
+          content.style.transform = 'translateY(' + (next ? 0 : -full) + 'px)';
+          setLabel(next);
+          body.addEventListener('transitionend', onTransitionEnd);
+          // 兜底：过渡事件没触发时也落到最终状态
+          timer = setTimeout(function () {
+            timer = null;
+            body.removeEventListener('transitionend', onTransitionEnd);
+            if (btn.getAttribute('aria-expanded') !== 'true') body.hidden = true;
+            clearInline();
+          }, DURATION + 80);
+        });
+      });
+    })();
+  </script>
   <script src="/js/boot.js" data-preset="page-spa"></script>
 </body>
 </html>

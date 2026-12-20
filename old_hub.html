@@ -162,7 +162,8 @@
 
       statsEl.textContent = '正在加载…';
 
-      fetch('/api/page')
+      // 首屏闸门：等旧页面列表渲染完再显示，避免「正在加载…」先出现再被列表替换。
+      const oldHubTask = fetch('/api/page')
         .then(function(r) {
           return r.json().then(function(d) {
             if (!r.ok) throw new Error((d && d.error) || 'HTTP ' + r.status);
@@ -232,6 +233,9 @@
           statsEl.textContent = '⚠️ 加载失败：' + e.message;
           listEl.innerHTML = '<div class="old_hub-empty">无法读取旧页面列表</div>';
         });
+      if (typeof window.fw.bootTask === 'function') {
+        window.fw.bootTask(oldHubTask);
+      }
     })();
   </script>
 </body>

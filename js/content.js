@@ -66,11 +66,12 @@
 //       全站必须的，放在 content.js 中而不是 page-actions.js 中，
 //       以确保 404、搜索页等无工具栏页面也能正确显示。
 //
-// 版本说明（2026-11 调整）：只渲染兜底声明，不再区分"有作者信息的完整
-// 版本"与"无作者信息的兜底版本"。原因是两套文案会让同一段引用在站内
-// 出现两种署名格式，读者复制出去后难以判断哪个才是权威表述；而
-// /api/page 的失败或页面未收录又会随时让两种版本互相切换。统一为单一
-// 兜底文案后，任何页面、任何网络状况下引用格式完全一致。
+// 署名格式：
+//   “页面名”，作者：原作者、共同创作者1、共同创作者2，来自Face's World维基。
+//   原文链接：<当前页地址>。遵循 CC BY-SA 4.0 协议。
+// 作者取自 /api/page?path= 的 page 记录（author + coAuthors）；页面未收录
+// 或接口失败时没有作者信息，退回不含“作者：”的兜底文案，标题仍从页面 DOM
+// 读取，保证声明不会因为接口不可用而整体消失。
 
 (function M6_8_licenseInjector() {
   'use strict';
@@ -101,7 +102,40 @@
   // 草稿（drafts/）不需要这层引用声明
   if (/^\/drafts\//.test(pagePath)) return;
 
-  // 2. 渲染兜底声明。
+  // 2. 作者信息（异步加载）。
+  //
+  // 作者名按“原作者在前，共同创作者按记录顺序在后”排列，重名只保留一次。
+  // coAuthors 的条目可能是字符串，也可能是 { name, label, ... } 对象。
+  let authorNames = [];
+
+  function buildAuthorNames(record) {
+    const names = [];
+    if (!record) return names;
+    if (record.author) names.push(String(record.author));
+    if (Array.isArray(record.coAuthors)) {
+      record.coAuthors.forEach(function (ca) {
+        const name = typeof ca === 'string' ? ca : ca && ca.name;
+        if (name && names.indexOf(String(name)) === -1) names.push(String(name));
+      });
+    }
+    return names;
+  }
+
+  function loadAuthors() {
+    return fetch('/api/page?path=' + encodeURIComponent(pagePath), { credentials: 'same-origin' })
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (resp) {
+        authorNames = buildAuthorNames(resp && resp.page);
+        renderAndTrack();
+      })
+      .catch(function () {
+        // 接口失败：保留无作者的兜底声明，不阻塞页面其它功能。
+      });
+  }
+
+  // 3. 渲染声明。
   //
   // 标题来源按可靠性排序，逐级回退：
   //   1) 页面上的标题元素（<h1> / .user-header-name）
@@ -137,6 +171,9 @@
     const pageTitle = readPageTitle();
 
     const pageUrl = location.origin + pagePath.replace(/\.html?$/i, '.html');
+    const authorPart = authorNames.length
+      ? '作者：' + window.fw.esc(authorNames.join('、')) + '，'
+      : '';
 
     root.innerHTML = `
       <div class="license-block">
@@ -145,7 +182,7 @@
           <div class="license-items">
             <div class="license-item">
               <div class="license-row">
-                <span class="license-value">“${window.fw.esc(pageTitle)}”，来自Face's World维基。原文链接：<a class="license-link" href="${pageUrl}">${pageUrl}</a>。遵循 <a class="license-link" href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank" rel="noopener">CC BY-SA 4.0</a> 协议。</span>
+                <span class="license-value">“${window.fw.esc(pageTitle)}”，${authorPart}来自Face's World维基。原文链接：<a class="license-link" href="${pageUrl}">${pageUrl}</a>。遵循 <a class="license-link" href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh" target="_blank" rel="noopener">CC BY-SA 4.0</a> 协议。</span>
               </div>
             </div>
           </div>
@@ -165,13 +202,14 @@
   //
   // 处理：先渲染一次，再在「authchange」事件与若干次短延迟后复检；
   // 若标题变了就重绘。复检次数有限，避免无谓的常驻定时器。
-  let renderedTitle = null;
+  let renderedSignature = null;
 
   function renderAndTrack() {
     if (!root) return;
     const title = readPageTitle();
-    if (title === renderedTitle) return;
-    renderedTitle = title;
+    const signature = title + '\u0000' + authorNames.join('、');
+    if (signature === renderedSignature) return;
+    renderedSignature = signature;
     renderLicense();
   }
 
@@ -189,6 +227,14 @@
   window.addEventListener('authchange', function () {
     setTimeout(renderAndTrack, 200);
   });
+
+  // 作者信息不依赖标题是否已经就绪，独立请求一次。
+  // 首屏闸门：等作者名返回并完成重绘后再显示页面，避免先出现无作者版本、
+  // 随后再补上「作者：…」导致文字跳动。
+  const authorsTask = loadAuthors();
+  if (typeof window.fw.bootTask === 'function') {
+    window.fw.bootTask(authorsTask);
+  }
 })();
 
 // 图片授权注入逻辑（独立出来）
@@ -211,7 +257,7 @@
 
   if (!fileNames.length) return;
 
-  fetch('/api/page/local--files/meta?names=' + encodeURIComponent(fileNames.join(',')))
+  const metaTask = fetch('/api/page/local--files/meta?names=' + encodeURIComponent(fileNames.join(',')))
     .then((r) => r.json())
     .then((data) => {
       if (!data || !data.items || !data.items.length) return;
@@ -271,6 +317,10 @@
       }
     })
     .catch((e) => console.warn('获取图片元数据失败', e));
+  // 首屏闸门：图片素材卡片插入「引用/授权」块后才放行，避免该区块高度跳变。
+  if (typeof window.fw.bootTask === 'function') {
+    window.fw.bootTask(metaTask);
+  }
 })();
 
 // ============================================================

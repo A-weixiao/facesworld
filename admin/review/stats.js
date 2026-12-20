@@ -19,7 +19,7 @@
 
     function loadStats() {
       ctx.contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-      fetch('/api/moderation/report-stats', { credentials: 'same-origin' })
+      return fetch('/api/moderation/report-stats', { credentials: 'same-origin' })
         .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
         .then(function(res) {
           if (!res.ok) {
@@ -98,7 +98,7 @@
 
     function loadLogs() {
       ctx.contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-      fetch('/api/moderation/logs?limit=200', { credentials: 'same-origin' })
+      return fetch('/api/moderation/logs?limit=200', { credentials: 'same-origin' })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
         .then(function (res) {
           if (!res.ok) {
@@ -160,7 +160,7 @@
 
     function loadErrors() {
       ctx.contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-      fetch('/api/meta/logs?limit=100', { credentials: 'same-origin' })
+      return fetch('/api/meta/logs?limit=100', { credentials: 'same-origin' })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
         .then(function (res) {
           if (!res.ok) {

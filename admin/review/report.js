@@ -21,7 +21,7 @@
 
     function loadReport() {
       ctx.contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-      fetch('/api/moderation/report-info?id=' + encodeURIComponent(ctx.reportId), { credentials: 'same-origin' })
+      return fetch('/api/moderation/report-info?id=' + encodeURIComponent(ctx.reportId), { credentials: 'same-origin' })
         .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
         .then(function(res) {
           if (!res.ok) {

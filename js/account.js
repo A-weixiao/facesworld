@@ -744,6 +744,8 @@
     return '/users/' + encodeURIComponent(name);
   };
 
+  // 首屏闸门：账号区按钮（登录 / 注册 或 头像 + 用户名）与角色数据都到位后
+  // 才放行渲染，避免页头先空着、稍后多出两个按钮把整页往下顶。
   window.fw.rolesReady = Promise.all([
     fetch('/api/account/bootstrap', { credentials: 'same-origin' })
       .then(function (r) {
@@ -802,6 +804,9 @@
       window.fw.rolesLoaded = true;
       window.fw.rolesLoadFailed = true;
     });
+  if (typeof window.fw.bootTask === 'function') {
+    window.fw.bootTask(window.fw.rolesReady);
+  }
 
   // 判断记录的作者账号是否仍存在
   //

@@ -386,6 +386,23 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* --- 首屏渲染闸门 ---
+ *
+ * theme-init.js 在 <head> 里给 <html> 加上 .fw-booting；在 boot 模块执行完、
+ * 页面解析完、首屏字体与异步数据（账号区 / 引用授权 / 工具卡片 / 各页列表）
+ * 都就绪之前，先把 body 的直接子元素隐藏，避免用户看到半成品再整体跳一下。
+ *
+ * 用 visibility:hidden 而不是 display:none / opacity:0：
+ *   - 布局照常计算，字体、尺寸、选中指示条的测量都不受影响；
+ *   - body 自己的背景（以及 moonlight 板式挂在 body::before 上的背景图）
+ *     仍然绘制，不会出现白屏闪烁。
+ * 放行由 core.js 的 window.fw.bootReady 统一控制；theme-init.js 与 core.js
+ * 各有一层超时兜底，脚本异常时最多几秒后仍会显示页面。
+ */
+html.fw-booting body > * {
+  visibility: hidden;
+}
+
 /* ================================================================
    3. 布局骨架
    ================================================================ */

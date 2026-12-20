@@ -785,7 +785,7 @@
 
       function loadFiles() {
         statsEl.textContent = '正在加载…';
-        fetch('/api/page/local--files?t=' + Date.now())
+        return fetch('/api/page/local--files?t=' + Date.now())
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) throw new Error((res.data && res.data.error) || 'HTTP ' + res.status);
@@ -819,7 +819,12 @@
         }
       });
 
-      loadFiles();
+      // 首屏闸门：等站内图片列表加载并渲染完再显示，避免先看到「正在加载…」。
+      if (typeof window.fw.bootTask === 'function') {
+        window.fw.bootTask(loadFiles());
+      } else {
+        loadFiles();
+      }
     })();
   </script>
 </body>

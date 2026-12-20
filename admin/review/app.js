@@ -110,36 +110,29 @@
    */
   function dispatch() {
     if (ctx.statsMode) {
-      window.adminReviewStats.loadStats();
-      return;
+      return window.adminReviewStats.loadStats();
     }
     if (ctx.logsMode) {
-      window.adminReviewStats.loadLogs();
-      return;
+      return window.adminReviewStats.loadLogs();
     }
     if (ctx.errorsMode) {
-      window.adminReviewStats.loadErrors();
-      return;
+      return window.adminReviewStats.loadErrors();
     }
     if (ctx.reportId) {
-      window.adminReviewReport.loadReport();
-      return;
+      return window.adminReviewReport.loadReport();
     }
     if (ctx.tagReviewId) {
-      window.adminReviewTag.loadTagReview();
-      return;
+      return window.adminReviewTag.loadTagReview();
     }
     if (ctx.downloadId) {
-      window.adminReviewDownload.loadDownload();
-      return;
+      return window.adminReviewDownload.loadDownload();
     }
 
     if (!ctx.targetPath) {
-      window.adminReviewList.showList();
-      return;
+      return window.adminReviewList.showList();
     }
 
-    loadContentInfo();
+    return loadContentInfo();
   }
 
   /**
@@ -162,7 +155,7 @@
 
     R.showLoading();
 
-    R.apiGet(infoUrl)
+    return R.apiGet(infoUrl)
       .then(function (res) {
         if (!res.ok) {
           R.showError((res.data && res.data.error) || '加载失败');
@@ -204,8 +197,12 @@
   // 启动
   // ============================================================
 
-  // 首次渲染
-  dispatch();
+  // 首次渲染。首屏闸门：等首次加载的内容渲染完再显示，避免「正在加载…」闪一下。
+  if (typeof window.fw.bootTask === 'function') {
+    window.fw.bootTask(dispatch());
+  } else {
+    dispatch();
+  }
 
   // hash 变化（点站内的审核链接）时重新派发，不整页刷新
   window.addEventListener('hashchange', function () {

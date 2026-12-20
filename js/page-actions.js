@@ -197,7 +197,9 @@
     });
   }
 
-  fetch(fetchUrl)
+  // 首屏闸门：等工具卡片（含依赖记录禁用状态）真正插入 DOM 后再放行，
+  // 避免先渲染出整排可用按钮、稍后部分按钮变灰造成观感跳动。
+  const actionsTask = fetch(fetchUrl)
     .then(function (r) {
       return r.json();
     })
@@ -801,4 +803,7 @@
       const anchor = host.querySelector('.region-content') || host;
       anchor.appendChild(box);
     });
+  if (typeof window.fw.bootTask === 'function') {
+    window.fw.bootTask(actionsTask);
+  }
 })();

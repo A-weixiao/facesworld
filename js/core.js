@@ -1501,3 +1501,126 @@
     );
   }
 })();
+
+// ============================================================
+// 首屏渲染闸门
+// ============================================================
+//
+// 设计：
+//   · theme-init.js 在 <head> 里先给 <html> 加 .fw-booting；common.css 据此
+//     把 body 直接子元素设为 visibility:hidden（布局、背景照常，不会白屏）。
+//   · 各模块在启动时把「首屏必须等它画完的异步任务」通过 fw.bootTask(promise)
+//     登记进来。登记必须发生在 boot.js 同步执行期间或内联脚本执行时。
+//   · 等 document 解析完（DOMContentLoaded）、字体就绪、所有已登记任务落定
+//     （成功或失败都算），再由 fw.bootReady() 移除 .fw-booting，页面一次性
+//     显示，避免账号区 / 引用授权 / 工具卡片 / 列表晚到把内容顶下去。
+//   · 兜底：theme-init.js 里已有 6 秒超时强制放行（脚本挂掉也不至于空白）；
+//     这里在 window load 后再等一小段，若还有卡死的任务也不再等。
+//
+// 使用：fw.bootTask(promiseLike) 返回原 promise（方便链式调用）。
+//      任务失败不会阻塞放行 —— 页面该显示错误占位或降级内容。
+(function M0_bootGate() {
+  'use strict';
+
+  const fw = window.fw;
+  const root = document.documentElement;
+  const pending = [];
+  let released = false;
+  let domParsed = false;
+  let fontsDone = false;
+
+  function release() {
+    if (released) return;
+    released = true;
+    root.classList.remove('fw-booting');
+    root.classList.add('fw-ready');
+    try {
+      window.dispatchEvent(new CustomEvent('fw-boot-ready'));
+    } catch (e) { /* ignore */ }
+  }
+
+  function maybeRelease() {
+    if (released) return;
+    if (!domParsed) return;
+    if (pending.length === 0 && fontsDone) release();
+  }
+
+  // 字体：仅当页面确实使用（或预加载）了 webfont 时才等；超时 2.5 秒不等了，
+  // 避免字体服务器慢导致整页长时间空白。
+  function waitFonts() {
+    if (!document.fonts || !document.fonts.ready || typeof document.fonts.ready.then !== 'function') {
+      fontsDone = true;
+      maybeRelease();
+      return;
+    }
+    let settled = false;
+    const done = function () {
+      if (settled) return;
+      settled = true;
+      fontsDone = true;
+      maybeRelease();
+    };
+    setTimeout(done, 2500);
+    document.fonts.ready.then(done, done);
+  }
+
+  function onParsed() {
+    if (domParsed) return;
+    domParsed = true;
+    // 给启动期内联脚本一个同步执行的机会（DOMContentLoaded 之后它们已执行完）。
+    // 这里直接检查：若没有登记任何任务且字体已完成则放行。
+    maybeRelease();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', onParsed);
+  } else {
+    onParsed();
+  }
+  waitFonts();
+
+  // 兜底一：load 之后最多再等 3 秒；超时强制放行（卡死的网络请求不该让页面
+  // 一直空白）。正常任务会在此之前落定。
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (!released) {
+        // 不再等字体（若还没好）；剩余任务全部视为放弃等待
+        fontsDone = true;
+        release();
+      }
+    }, 3000);
+  });
+
+  // 兜底二：极端情况下 load 一直不触发（例如某个同步资源挂起），
+  // DOMContentLoaded 后 8 秒强制放行。
+  setTimeout(function () {
+    if (!released) {
+      fontsDone = true;
+      release();
+    }
+  }, 8000);
+
+  fw.bootTask = function (task) {
+    if (!task || typeof task.then !== 'function') return task;
+    let settled = false;
+    const done = function () {
+      if (settled) return;
+      settled = true;
+      const i = pending.indexOf(promise);
+      if (i !== -1) pending.splice(i, 1);
+      maybeRelease();
+    };
+    // 包一层：既不改变原 promise 的结果，也不让失败任务卡住闸门。
+    const promise = Promise.resolve(task).then(
+      function (v) { done(); return v; },
+      function (e) { done(); throw e; },
+    );
+    // 防止未处理拒绝：挂一个空 catch（原始 task 的调用方仍然拿到自己的结果）。
+    promise.catch(function () {});
+    pending.push(promise);
+    return task;
+  };
+
+  fw.bootReady = release;
+  fw.isBootReady = function () { return released; };
+})();

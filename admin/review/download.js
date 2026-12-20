@@ -20,7 +20,7 @@
       // includePending=1：审核员要看的是待审资源，而 /api/downloads/info
       // 默认只返回已上架的记录（没有这个参数时待审资源一律 404）。
       // 服务端只对管理员/站长放行这个参数，普通用户带了也无效。
-      fetch('/api/downloads/info?includePending=1&id=' + encodeURIComponent(ctx.downloadId), { credentials: 'same-origin' })
+      return fetch('/api/downloads/info?includePending=1&id=' + encodeURIComponent(ctx.downloadId), { credentials: 'same-origin' })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
         .then(function (res) {
           if (!res.ok) {

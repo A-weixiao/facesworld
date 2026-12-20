@@ -17,7 +17,7 @@
 
     function loadTagReview() {
       ctx.contentEl.innerHTML = '<div class="rv-error">正在加载…</div>';
-      fetch('/api/review/tag-info?id=' + encodeURIComponent(ctx.tagReviewId), { credentials: 'same-origin' })
+      return fetch('/api/review/tag-info?id=' + encodeURIComponent(ctx.tagReviewId), { credentials: 'same-origin' })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
         .then(function (res) {
           if (!res.ok) {

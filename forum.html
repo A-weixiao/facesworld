@@ -974,7 +974,7 @@
 
     function loadComments() {
       countEl.textContent = '正在加载…';
-      fetch('/api/forum?path=' + encodeURIComponent('/' + TARGET))
+      return fetch('/api/forum?path=' + encodeURIComponent('/' + TARGET))
         .then(function(r) {
           return r.json().then(function(d) { return { ok: r.ok, data: d }; });
         })
@@ -1490,7 +1490,13 @@
       attempt();
     }
 
-    loadComments();
+    // 首屏闸门：等评论列表渲染完（含 alignReplyBorders 对齐）再显示，
+    // 避免先看到「正在加载…」空列表、随后整块评论撑开页面。
+    if (typeof window.fw.bootTask === 'function') {
+      window.fw.bootTask(loadComments());
+    } else {
+      loadComments();
+    }
     scrollToHashComment();
 
     let __alignTimer = null;

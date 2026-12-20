@@ -96,12 +96,17 @@
     // 拉取数据
     // ============================================================
 
-    window.fw.fetchWithFallback('/api/page', '/json/pages.json').then(function (res) {
+    // 首屏闸门：等页面名称与子区域条目全部渲染完再放行，避免列表先以
+    // [No Data] 骨架出现再被替换 / 撑高。
+    const listTask = window.fw.fetchWithFallback('/api/page', '/json/pages.json').then(function (res) {
       if (!res.ok || !res.data) return;
       // API 返回 { pages: [...] }，镜像返回纯数组 [...]
       const pages = res.isFallback ? res.data : res.data.pages;
       if (Array.isArray(pages)) applyData(pages);
     });
+    if (typeof window.fw.bootTask === 'function') {
+      window.fw.bootTask(listTask);
+    }
 
     // ============================================================
     // 应用数据

@@ -151,7 +151,12 @@
       if (r.ok) loadData();
     }
 
-    window.fw.rolesReady.then(loadData);
+    // 首屏闸门：等待审列表加载并渲染完再显示。
+    if (typeof window.fw.bootTask === 'function') {
+      window.fw.bootTask(window.fw.rolesReady.then(loadData));
+    } else {
+      window.fw.rolesReady.then(loadData);
+    }
   </script>
 </body>
 </html>

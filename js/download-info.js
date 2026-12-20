@@ -28,7 +28,8 @@
     })
     .catch(() => {});
 
-  Promise.all([fetchActive, fetch('/api/downloads/info?id=' + encodeURIComponent(id)).then((r) => r.json())])
+  // 首屏闸门：等资源详情与插件状态都到位、渲染完再显示。
+  const infoTask = Promise.all([fetchActive, fetch('/api/downloads/info?id=' + encodeURIComponent(id)).then((r) => r.json())])
     .then(([, data]) => {
       if (data.error) throw new Error(data.error);
       render(data.record);
@@ -36,6 +37,9 @@
     .catch((e) => {
       container.innerHTML = '<h1>加载失败</h1><p>' + fw.esc(e.message) + '</p>';
     });
+  if (typeof window.fw.bootTask === 'function') {
+    window.fw.bootTask(infoTask);
+  }
 
   function render(record) {
     const isExt = !!record.parent_id;

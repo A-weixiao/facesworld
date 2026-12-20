@@ -15,7 +15,8 @@
     });
   }
 
-  fetch('/api/downloads')
+  // 首屏闸门：等资源卡片渲染完再显示，避免空列表先出现再撑开。
+  const downloadsTask = fetch('/api/downloads')
     .then((r) => r.json())
     .then((data) => {
       if (data.error) throw new Error(data.error);
@@ -28,6 +29,9 @@
         window.fw.esc(e.message) +
         '</div>';
     });
+  if (typeof window.fw.bootTask === 'function') {
+    window.fw.bootTask(downloadsTask);
+  }
 
   // 搜索事件
   if (searchInput) {

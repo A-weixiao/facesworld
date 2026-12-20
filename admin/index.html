@@ -75,7 +75,7 @@
         });
       };
 
-    (async function() {
+    const dashboardTask = (async function() {
       try {
         const res = await fetch('/api/review/list', { credentials: 'same-origin' });
         const data = await res.json();
@@ -102,8 +102,9 @@
           `<div style="grid-column: 1/-1;">加载失败：${esc(e.message)}</div>`;
       }
     })();
+    if (typeof window.fw.bootTask === 'function') window.fw.bootTask(dashboardTask);
 
-    (async function initPrefs() {
+    const prefsTask = (async function initPrefs() {
       const res = await fetch('/api/moderation/preferences', { credentials: 'same-origin' });
       const data = await res.json();
       if (!res.ok) return;
@@ -153,6 +154,7 @@
         });
       });
     })();
+    if (typeof window.fw.bootTask === 'function') window.fw.bootTask(prefsTask);
   </script>
 </body>
 </html>

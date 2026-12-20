@@ -10,7 +10,9 @@
     return;
   }
 
-  fetch('/api/downloads/active', { credentials: 'same-origin' })
+  // 首屏闸门：等已启用的样式插件 CSS 挂上 <head> 后再显示页面，
+  // 避免页面先按默认样式画一遍、随后被插件样式覆盖。
+  const pluginsTask = fetch('/api/downloads/active', { credentials: 'same-origin' })
     .then((r) => r.json())
     .then((data) => {
       if (!data || !Array.isArray(data.plugins)) return;
@@ -47,4 +49,7 @@
       });
     })
     .catch(() => {});
+  if (window.fw && typeof window.fw.bootTask === 'function') {
+    window.fw.bootTask(pluginsTask);
+  }
 })();

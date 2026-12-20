@@ -18,7 +18,7 @@
 
       const apiUrl = '/api/review/list' + (ctx.reviewType ? '?type=' + ctx.reviewType : '');
 
-      fetch(apiUrl, { credentials: 'same-origin' })
+      return fetch(apiUrl, { credentials: 'same-origin' })
         .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
         .then(function(res) {
           if (!res.ok) {
