@@ -481,7 +481,7 @@ function renderUserPage(
     emailCount: emailCount,
     emailMasked: emailCount > 0 ? maskEmail(emailList[0].email) : '',
   }).replace(/</g, '\\u003c')};</script>
-  <script src="/js/boot.js" data-preset="user"></script>
+  <script src="/js/boot.js?v=20261220" data-preset="user"></script>
   <script src="/js/color-picker.js"></script>
 </body>
 </html>`;
@@ -614,7 +614,7 @@ function renderErrorPage(o) {
     </main>
     <footer class="site-footer"></footer>
   </div>
-  <script src="/js/boot.js" data-preset="base"></script>
+  <script src="/js/boot.js?v=20261220" data-preset="base"></script>
 </body>
 </html>`;
 }

@@ -68,7 +68,7 @@ const pages = files.map(function (f) {
     hasWrapper: /<div[^>]*class="[^"]*wiki-wrapper/.test(body),
     hasDoctype: /^<!DOCTYPE html>/i.test(src.trimStart()),
     lang: (src.match(/<html[^>]*lang="([^"]*)"/) || [])[1] || '',
-    preset: (src.match(/boot\.js"\s+data-preset="([^"]*)"/) || [])[1] || '',
+    preset: (src.match(/boot\.js(?:\?[^"]*)?"\s+data-preset="([^"]*)"/) || [])[1] || '',
   };
 });
 

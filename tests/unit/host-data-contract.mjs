@@ -42,7 +42,7 @@ const doc = readFile('docs/host-data-contract.md');
 
   lines.forEach((l, i) => {
     if (dataLine < 0 && /window\.fw\.userPageData\s*=/.test(l)) dataLine = i + 1;
-    if (bootLine < 0 && /src="\/js\/boot\.js"/.test(l)) bootLine = i + 1;
+    if (bootLine < 0 && /src="\/js\/boot\.js(\?[^"]*)?"/.test(l)) bootLine = i + 1;
     if (/src="\/js\/user-page\.js"/.test(l)) dupRefs++;
   });
 

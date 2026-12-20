@@ -21,7 +21,7 @@ config.js  →  core.js  →  layout-sites.js  →  layout.js
 
 ---
 
-## boot.js — 143 行
+## boot.js — 193 行
 
 ### 作用
 
@@ -40,6 +40,14 @@ config.js  →  core.js  →  layout-sites.js  →  layout.js
 | `sandbox-home` | sandbox-home.js + marked + purify | sandbox/index.html |
 | `sandbox` | sandbox.js | sandbox/search.html |
 | `user` | user-page/ 下 14 个面板模块 | users/[uid].js 动态生成的主页 |
+
+### 版本参数（缓存一致性）
+
+页面引用写 `/js/boot.js?v=20261220`。`boot.js` 读取自己 `src` 上的查询串，
+注入的每个模块都原样带上同一个 `?v=…`。原因：静态资源的缓存策略允许浏览器先用旧副本
+并后台更新，如果页面已是新版、某个模块仍是旧版，就会出现「点了导航没有选中色、也没有
+滑动动画」这类假故障（旧版 `spa.js` 不认新版 HTML 的指示条）。换版时只需统一改页面
+引用里的版本号。
 
 ### 为什么用 `document.write`
 

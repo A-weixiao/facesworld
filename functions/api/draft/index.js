@@ -272,7 +272,7 @@ ${bodyContent}
     <footer class="site-footer"></footer>
   </div>
 
-  <script src="/js/boot.js" data-preset="page"></script>
+  <script src="/js/boot.js?v=20261220" data-preset="page"></script>
 </body>
 </html>`;
 }
@@ -330,7 +330,7 @@ ${themeLink}  <!-- STYLE_START -->
     <footer class="site-footer"></footer>
   </div>
 
-  <script src="/js/boot.js" data-preset="page"></script>
+  <script src="/js/boot.js?v=20261220" data-preset="page"></script>
 </body>
 </html>`;
 }

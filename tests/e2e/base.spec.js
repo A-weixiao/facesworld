@@ -5,7 +5,8 @@ test.describe('基础渲染与前端架构', () => {
     // 监听所有 js 请求
     const jsRequests = [];
     page.on('request', req => {
-      if (req.url().endsWith('.js')) jsRequests.push(req.url());
+      // 模块由 boot.js 带着版本查询串注入（/js/spa.js?v=…），所以按路径含 .js 判断，不能只看结尾。
+      if (req.url().includes('.js')) jsRequests.push(req.url());
     });
 
     await page.goto('/');

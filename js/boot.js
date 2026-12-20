@@ -161,12 +161,33 @@
   }
 
   // ============================================================
+  // 版本参数：跟随 boot.js 自己的查询串
+  // ============================================================
+  //
+  // 页面写成 /js/boot.js?v=20261220 时，下面注入的每个模块都带上同一个
+  // 查询串。静态资源的缓存策略允许浏览器先返回旧副本再后台更新
+  // （stale-while-revalidate），如果页面已经是新版、某个模块却还是旧版，
+  // 就会出现「导航点了没选中色、也没有滑动动画」这类假故障——旧版 spa.js
+  // 不认新版 HTML 里的指示条。带版本号后换版只改页面引用的一处，浏览器
+  // 必然按新 URL 取整套模块。
+  let versionQuery = '';
+  try {
+    const src = (script && script.src) || '';
+    const q = src.indexOf('?');
+    if (q !== -1) versionQuery = src.slice(q + 1);
+  } catch (e) {
+    versionQuery = '';
+  }
+
+  // ============================================================
   // 同步插入
   // ============================================================
 
   // 结尾的 <\/script> 用于防止 HTML 解析器把本字符串当作脚本结束
   // 标签。在 <script> 内部直接写 </script> 会提前截断脚本。
   for (let i = 0; i < modules.length; i++) {
-    document.write('<script src="' + modules[i] + '"><\/script>');
+    const sep = modules[i].indexOf('?') === -1 ? '?' : '&';
+    const suffix = versionQuery ? sep + versionQuery : '';
+    document.write('<script src="' + modules[i] + suffix + '"><\/script>');
   }
 })();
