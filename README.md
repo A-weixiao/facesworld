@@ -384,7 +384,7 @@ MAINTENANCE_BYPASS = 一串只有你知道的字符
 | 仓库 | 内容 |
 |---|---|
 | **facesworld**（本仓库） | 站点 + API |
-| [facesworld-exe](../facesworld-exe) | Windows 桌面应用（WebView2 + Monaco） |
+| [facesworld-pc](../facesworld-pc) | Windows 桌面应用（WebView2 + Monaco） |
 | [facesworld-editor](../facesworld-editor) | VS Code 插件 |
 
 桌面应用与插件共用同一套区段契约，任何一端改动 `style` / `editable` /
