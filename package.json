@@ -19,7 +19,7 @@
     "test:icons": "node tests/unit/check-icons.mjs",
     "test:semantics": "node tests/unit/check-semantics.mjs",
     "test:hamburger": "node tests/unit/check-hamburger.mjs",
-    "test:settings": "node tests/unit/check-settings-template.mjs",
+    "test:settings": "node tests/unit/check-settings-template.mjs && node tests/unit/app-settings.mjs",
     "test:style": "node tests/unit/check-style-plugin.mjs",
     "test:review": "node tests/unit/check-review-split.mjs && node tests/unit/review-boot.mjs && node tests/unit/user-page-split.mjs && node tests/unit/user-page-load-order.mjs && node tests/e2e/unified-search.mjs",
     "lint": "eslint js/ functions/ tests/",

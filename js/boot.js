@@ -96,6 +96,7 @@
     '/js/user-page/settings/account.js',
     '/js/user-page/settings/notify.js',
     '/js/user-page/settings/site.js',
+    '/js/user-page/settings/app.js',
     '/js/user-page/settings/index.js',
     '/js/user-page/admin/warn.js',
     '/js/user-page/admin/punish.js',
@@ -164,7 +165,7 @@
   // 版本参数：跟随 boot.js 自己的查询串
   // ============================================================
   //
-  // 页面写成 /js/boot.js?v=20261220 时，下面注入的每个模块都带上同一个
+  // 页面写成 /js/boot.js?v=20261221 时，下面注入的每个模块都带上同一个
   // 查询串。静态资源的缓存策略允许浏览器先返回旧副本再后台更新
   // （stale-while-revalidate），如果页面已经是新版、某个模块却还是旧版，
   // 就会出现「导航点了没选中色、也没有滑动动画」这类假故障——旧版 spa.js

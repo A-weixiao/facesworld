@@ -380,6 +380,22 @@ function renderUserPage(
           </div>
         </div>
 
+        <!-- 应用设置：仅当页面运行在桌面应用内、且应用版本 >= 1.1.0 时显示（由 settings/app.js 判定） -->
+        <div class="settings-section" id="usAppSection" hidden>
+          <div class="settings-section-title">应用设置</div>
+          <div class="settings-row" id="usAppUpdateRow" hidden>
+            <label class="settings-row-label" for="usAppUpdateChannel">
+              更新设置
+              <span class="settings-row-hint" id="usAppUpdateHint">选择自动更新的版本范围</span>
+            </label>
+            <select class="settings-select" id="usAppUpdateChannel">
+              <option value="major">大版本</option>
+              <option value="minor">小版本</option>
+              <option value="beta">测试版</option>
+            </select>
+          </div>
+        </div>
+
         <div class="settings-section settings-section-danger">
           <div class="settings-section-title">危险设置</div>
           <div class="user-settings-actions">
@@ -481,7 +497,7 @@ function renderUserPage(
     emailCount: emailCount,
     emailMasked: emailCount > 0 ? maskEmail(emailList[0].email) : '',
   }).replace(/</g, '\\u003c')};</script>
-  <script src="/js/boot.js?v=20261220" data-preset="user"></script>
+  <script src="/js/boot.js?v=20261221" data-preset="user"></script>
   <script src="/js/color-picker.js"></script>
 </body>
 </html>`;
@@ -614,7 +630,7 @@ function renderErrorPage(o) {
     </main>
     <footer class="site-footer"></footer>
   </div>
-  <script src="/js/boot.js?v=20261220" data-preset="base"></script>
+  <script src="/js/boot.js?v=20261221" data-preset="base"></script>
 </body>
 </html>`;
 }

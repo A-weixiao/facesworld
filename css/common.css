@@ -4193,6 +4193,12 @@ img.user-avatar-big {
   color: var(--text-secondary);
 }
 
+/* 设置 → 应用设置：仅在桌面应用（版本 >= 1.1.0）里显示，浏览器里整段隐藏。
+   使用 [hidden] 属性 + display:none，避免 .settings-section 的 margin 留下空白。 */
+#usAppSection[hidden],
+#usAppUpdateRow[hidden] {
+  display: none !important;
+}
 /* 兼容：旧的 .settings-select 被隐藏后，保留占位以防布局塌陷 */
 select.settings-select[hidden],
 .sb-input-wrap select[hidden],

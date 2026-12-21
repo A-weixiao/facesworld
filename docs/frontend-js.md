@@ -39,11 +39,11 @@ config.js  →  core.js  →  layout-sites.js  →  layout.js
 | `forum` | marked + purify | forum.html |
 | `sandbox-home` | sandbox-home.js + marked + purify | sandbox/index.html |
 | `sandbox` | sandbox.js | sandbox/search.html |
-| `user` | user-page/ 下 14 个面板模块 | users/[uid].js 动态生成的主页 |
+| `user` | user-page/ 下 15 个面板模块 | users/[uid].js 动态生成的主页 |
 
 ### 版本参数（缓存一致性）
 
-页面引用写 `/js/boot.js?v=20261220`。`boot.js` 读取自己 `src` 上的查询串，
+页面引用写 `/js/boot.js?v=20261221`。`boot.js` 读取自己 `src` 上的查询串，
 注入的每个模块都原样带上同一个 `?v=…`。原因：静态资源的缓存策略允许浏览器先用旧副本
 并后台更新，如果页面已是新版、某个模块仍是旧版，就会出现「点了导航没有选中色、也没有
 滑动动画」这类假故障（旧版 `spa.js` 不认新版 HTML 的指示条）。换版时只需统一改页面
@@ -602,6 +602,8 @@ URL 上的 `?__fw_host=<端口>`——应用打开维基页面时带上。普通
 
 拿到端口后还要请求一次 `http://127.0.0.1:<端口>/__packs.json`，只有返回
 `{ host: 'app' }` 才认——回环上可能跑着别人的程序。超时 900ms。
+从应用 1.1.0 起清单里还带 `version` 字段（当前应用版本号，如 `1.1.0`），
+探测结果里的 `version` 即来自它；旧版应用没有该字段时为 `null`。
 
 ### 令牌
 
@@ -616,11 +618,45 @@ fwHost.probeAsync()   // 异步，唯一可靠的方式
 fwHost.detectPort()
 fwHost.detectToken()
 fwHost.withToken(url) // 给 URL 追加令牌参数
+fwHost.parseVersion(raw)          // 解析 "1.1.0-alpha" → { major, minor, patch, pre }，失败返回 null
+fwHost.compareVersions(a, b)      // 语义化版本比较（数字标识 < 字母标识，正式版 > 预发布）
+fwHost.isVersionAtLeast(v, min)   // v >= min；任一解析失败返回 false
 ```
 
 ### 前端表现
 
-无 UI。它决定"资源包是否加载"。
+本身无 UI。它决定"资源包是否加载"，以及设置面板里的「应用设置」是否显示。
+
+---
+
+## 应用设置（更新设置）— user-page/settings/app.js
+
+个人主页 → 设置 → **应用设置**，仅在检测到页面运行在桌面应用里时显示；
+普通浏览器访问时整段隐藏，也不发任何本地请求。应用版本号 **≥ 1.1.0** 时才显示
+里面的「更新设置」下拉框（1.0.x 与预发布 `1.1.0-alpha` 都小于 `1.1.0`，不显示）。
+
+下拉框三个选项对应桌面端 `UpdateChannel`：
+
+| 选项 | 值 | 行为（语义化 major.minor.patch = 应用.大版本.小版本） |
+|---|---|---|
+| 大版本 | `major` | 只有大版本位 X 增加才更新（`1.1.0` → `2.0.0` 正式版）；仅 Y 或修订号变化不更新 |
+| 小版本 | `minor`（默认） | 大版本位 X 或小版本位 Y 增加就更新（`1.1.0` → `1.2.0` / `2.0.0`）；仅修订号变化不更新 |
+| 测试版 | `beta` | 只要有比当前更新的版本就更新（含预发布、含仅修订号变化的补丁） |
+
+大版本、小版本只接收正式版（忽略预发布）；测试版接收预发布。
+
+读写走桌面应用的本地回环接口（经 `fwHost.withToken` 带令牌）：
+
+```
+GET  /__settings.json                               → { host: 'app', version: '1.1.0', updateChannel: 'minor' }
+POST /__settings.json { updateChannel: 'major' }    → 保存后的同一结构；非法值返回 400
+```
+
+桌面端把通道保存在本机 `app-settings.json`（状态目录下），后台更新检测
+（`rust/src/update.rs` 的 `check_and_download`）按该通道过滤 GitHub Release：
+没有符合通道的新版本时什么也不发生；有则自动下载、校验并安装。
+旧版应用没有 `/__settings.json` 接口，但也没有 `version` 字段，所以根本不会
+走到读写这一步。
 
 ---
 
@@ -1133,7 +1169,7 @@ CSS 先于 JS，包之间按清单顺序。同一文件只插一次。
 
 ---
 
-## user-page/ — 用户页面交互（入口 88 行 + 14 个模块）
+## user-page/ — 用户页面交互（入口 88 行 + 15 个模块）
 
 ### 作用
 
@@ -1154,6 +1190,7 @@ CSS 先于 JS，包之间按清单顺序。同一文件只插一次。
 | `user-page/settings/account.js` | 邮箱、退出登录、注销账号 |
 | `user-page/settings/notify.js` | 通知偏好 |
 | `user-page/settings/site.js` | 重建反链（仅站长） |
+| `user-page/settings/app.js` | 应用设置（更新设置）：仅桌面应用且版本 ≥ 1.1.0 时显示 |
 | `user-page/admin/index.js` | 管理面板门面 |
 | `user-page/admin/warn.js` | 警告弹窗与警告记录 |
 | `user-page/admin/punish.js` | 禁言 / 封禁 |

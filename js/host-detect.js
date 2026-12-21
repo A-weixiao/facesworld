@@ -118,6 +118,7 @@
     port: null,
     packsBase: '',
     manifest: null,
+    version: null,
   };
 
   /**
@@ -181,6 +182,8 @@
           port: port,
           packsBase: base,
           manifest: data,
+          // 桌面应用版本号（1.1.0 起随资源包清单一起上报）；旧版应用没有该字段时为 null
+          version: typeof data.version === 'string' && data.version ? data.version : null,
         };
         try {
           sessionStorage.setItem(CACHE_KEY, '1');
@@ -212,11 +215,100 @@
     return Object.assign({}, NONE, { pending: true });
   }
 
+  // ============================================================
+  // 版本比较（供「设置 → 应用设置」判断是否显示更新设置）
+  // ============================================================
+
+  /**
+   * 把形如 `1.1.0`、`1.1.0-alpha`、`v2.0.0-rc.1` 的版本串解析成
+   * { major, minor, patch, pre: [...] }。只接受 数字.数字.数字[-后缀]；解析失败返回 null。
+   */
+  function parseVersion(raw) {
+    if (typeof raw !== 'string') return null;
+    let s = raw.trim();
+    if (!s) return null;
+    if (s.charAt(0) === 'v' || s.charAt(0) === 'V') s = s.slice(1);
+    // 去掉构建元数据 +xxx
+    const plus = s.indexOf('+');
+    if (plus !== -1) s = s.slice(0, plus);
+    let core = s;
+    let preStr = '';
+    const dash = s.indexOf('-');
+    if (dash !== -1) {
+      core = s.slice(0, dash);
+      preStr = s.slice(dash + 1);
+    }
+    const parts = core.split('.');
+    if (parts.length !== 3) return null;
+    const nums = [];
+    for (let i = 0; i < 3; i++) {
+      if (!/^\d+$/.test(parts[i])) return null;
+      const n = Number(parts[i]);
+      if (!Number.isSafeInteger(n)) return null;
+      nums.push(n);
+    }
+    const pre = [];
+    if (dash !== -1) {
+      if (!preStr) return null;
+      const idents = preStr.split('.');
+      for (let i = 0; i < idents.length; i++) {
+        const id = idents[i];
+        if (!id || !/^[0-9A-Za-z-]+$/.test(id)) return null;
+        if (/^\d+$/.test(id)) pre.push({ num: Number(id) });
+        else pre.push({ str: id.toLowerCase() });
+      }
+    }
+    return { major: nums[0], minor: nums[1], patch: nums[2], pre: pre };
+  }
+
+  /** 语义化版本比较：返回负数 / 0 / 正数。无法解析的按最小处理。 */
+  function compareVersions(a, b) {
+    const pa = typeof a === 'string' ? parseVersion(a) : a;
+    const pb = typeof b === 'string' ? parseVersion(b) : b;
+    if (!pa && !pb) return 0;
+    if (!pa) return -1;
+    if (!pb) return 1;
+    if (pa.major !== pb.major) return pa.major - pb.major;
+    if (pa.minor !== pb.minor) return pa.minor - pb.minor;
+    if (pa.patch !== pb.patch) return pa.patch - pb.patch;
+    // 正式版 > 预发布
+    const aPre = pa.pre.length > 0;
+    const bPre = pb.pre.length > 0;
+    if (aPre !== bPre) return aPre ? -1 : 1;
+    if (!aPre) return 0;
+    const len = Math.min(pa.pre.length, pb.pre.length);
+    for (let i = 0; i < len; i++) {
+      const x = pa.pre[i];
+      const y = pb.pre[i];
+      if (x.num !== undefined && y.num !== undefined) {
+        if (x.num !== y.num) return x.num - y.num;
+      } else if (x.num !== undefined) {
+        return -1; // 数字标识低于字母标识
+      } else if (y.num !== undefined) {
+        return 1;
+      } else if (x.str !== y.str) {
+        return x.str < y.str ? -1 : 1;
+      }
+    }
+    return pa.pre.length - pb.pre.length;
+  }
+
+  /** version >= minimum（两者都是字符串）。解析失败返回 false。 */
+  function isVersionAtLeast(version, minimum) {
+    const a = parseVersion(version);
+    const b = parseVersion(minimum);
+    if (!a || !b) return false;
+    return compareVersions(a, b) >= 0;
+  }
+
   window.fwHost = {
     probe: probe,
     probeAsync: probeAsync,
     detectPort: detectPort,
     detectToken: detectToken,
     withToken: withToken,
+    parseVersion: parseVersion,
+    compareVersions: compareVersions,
+    isVersionAtLeast: isVersionAtLeast,
   };
 })();

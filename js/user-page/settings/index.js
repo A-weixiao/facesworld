@@ -15,6 +15,7 @@
     'settings.account',
     'settings.notify',
     'settings.site',
+    'settings.app',
   ];
 
   window.fw.userPage.register('settings', function (ctx) {
