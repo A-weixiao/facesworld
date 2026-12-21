@@ -240,6 +240,15 @@ if (fs.existsSync(path.join(SITE, '..', 'facesworld-pc', 'rust', 'src', 'server.
     check('保存成功后提示文案更新为测试版', /测试版/.test(r.hint.textContent));
     check('保存后恢复可用', sel.disabled === false);
   }
+  // 提示文案按「应用.大版本.小版本」举例：大版本 1.0.8 → 1.1.0，小版本 1.1.0 → 1.1.1 / 1.2.0
+  {
+    const major = await runScenario({ version: '1.1.0', channel: 'major' });
+    check('大版本提示示例为 1.0.8 → 1.1.0', /1\.0\.8 → 1\.1\.0/.test(major.hint.textContent));
+    const minor = await runScenario({ version: '1.1.0', channel: 'minor' });
+    check('小版本提示示例为 1.1.0 → 1.1.1 / 1.2.0', /1\.1\.0 → 1\.1\.1 \/ 1\.2\.0/.test(minor.hint.textContent));
+    const beta = await runScenario({ version: '1.1.0', channel: 'beta' });
+    check('测试版提示说明含测试版', /测试版/.test(beta.hint.textContent));
+  }
 }
 
 console.log('\n' + (bad === 0 ? '全部通过' : '失败 ' + bad + ' 项'));
