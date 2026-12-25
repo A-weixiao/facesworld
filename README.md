@@ -241,17 +241,17 @@ wrangler 打包 functions/（112 个入口）
 ```js
 // functions/_lib/maintenance.js
 const MAINTENANCE_SITES = {
-  all: false,    // 全站（主站 + 四个子站）都挡。终极大闸。
+  all: true,     // 全站（主站 + 四个子站）都挡。终极大闸（当前开启）
   main: false,   // 只挡主站
-  subs: true,    // 挡子站（sandbox / download / admin / other）
+  sandbox: false, download: true, admin: true, other: true,  // 各子站单独档位
 };
 ```
 
-**当前状态（2026-12-12）**：`all: false / main: false / subs: true`。
+**当前状态（全面 503）**：`all: true`（终极大闸），全站与全部子站、以及 API 都返回 503。
 
-- 主站可浏览，**登录与注册可用**
-- 四个子站仍 503
-- 主站其它写操作（保存页面、评论、评分、草稿）仍为只读
+- 503 页面与 API JSON 写明原因：**全面 UI 美化；完善与 PC 端应用的融合**
+- 主站、沙盒站、下载站、职员站、杂项站都不可访问（子站单独档位此时不起作用）
+- 改版完成后把 `all` 改回 `false`，子站按各自档位恢复
 
 账号管理类路径在只读态下单独放行：`ACCOUNT_PATHS`（在
 `functions/_lib/account-paths.js`）命中则继续走后面的逻辑。所以「登录注册能进、
@@ -264,7 +264,7 @@ const MAINTENANCE_SITES = {
 环境变量可以覆盖，按档位指定：
 
 ```
-MAINTENANCE_MODE = subs     # 只挡子站（＝当前状态）
+MAINTENANCE_MODE = subs     # 只挡子站（当前线上用常量 all: true，不设此变量）
 MAINTENANCE_MODE = main     # 只挡主站
 MAINTENANCE_MODE = all      # 全站
 MAINTENANCE_MODE = on       # 等同 all（旧写法，仍然有效）

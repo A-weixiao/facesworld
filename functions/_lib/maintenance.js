@@ -71,23 +71,16 @@
 /**
  * 分站维护开关。
  *
- * 当前状态（2026-12-13）：
- *   主站     开放浏览，写操作只读（因为职员站还关着）
- *   登录/注册 可用
- *   沙盒站   已开放
- *   职员站   仍在维护，503
- *   下载站   仍在维护，503
- *   杂项站   仍在维护，503
+ * 当前状态（全面 503）：全站（主站 + 四个子站，含 API）统一返回 503。
+ * 原因：全面 UI 美化；完善与 PC 端应用的融合（文案见下面的 MESSAGE）。
+ * 由 `all: true` 打开；恢复时把它改回 false 即可（子站档位按需单独保留）。
  *
- * 也就是「先只在原来的基础上把沙盒站放出来」。主站之所以仍是只读，
- * 是因为职员站没开 —— 见 isReadOnlyBecauseAdminMaintenance。
- *
- * 改回维护时注意：`main: true` 只影响主站页面；`admin: true` 除挡住职员站外，
- * 还会让主站的写操作进入**只读**（见 isReadOnlyBecauseAdminMaintenance），
- * 账号管理类路径由 api/_middleware.js 的 ACCOUNT_PATHS 单独放行。
- */
+ * 注意：`all: true` 时子站的单独档位不再起作用（全站已被挡）；
+ * `main: true` 只影响主站页面；`admin: true` 除挡住职员站外，还会让主站的
+ * 写操作进入**只读**（见 isReadOnlyBecauseAdminMaintenance），账号管理类路径
+ * 由 api/_middleware.js 的 ACCOUNT_PATHS 单独放行。 */
 const MAINTENANCE_SITES = {
-  all: false,
+  all: true,
   main: false,
   sandbox: false,
   download: true,
@@ -105,9 +98,9 @@ export const MAINTENANCE_CONSTANT = MAINTENANCE_SITES;
 
 /** 503 页面里展示的说明。改文案只改这里。 */
 const MESSAGE = {
-  title: '站点维护中',
-  lead: '这个站点正在整改，暂时无法访问。',
-  detail: '内容都还在，不需要担心。整改结束后会恢复正常访问，请稍后再来。',
+  title: '网站暂时无法访问',
+  lead: '全面 UI 美化；完善与 PC 端应用的融合。',
+  detail: '内容都还在，不需要担心。改版完成后会恢复正常访问，请稍后再来。',
   retry: '重新加载',
   home: '返回首页',
 };
@@ -590,7 +583,7 @@ export function readOnlyResponse(context, isApi) {
 export function maintenanceJson() {
   return new Response(
     JSON.stringify({
-      error: '站点正在维护，暂时无法处理请求，请稍后再试。',
+      error: '网站暂时无法访问：全面 UI 美化；完善与 PC 端应用的融合。请稍后再试。',
       maintenance: true,
       retryAfter: 3600,
     }),

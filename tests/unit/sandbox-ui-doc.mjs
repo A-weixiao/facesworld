@@ -183,7 +183,7 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
 // ---- 11. 维护态文案 ----
 {
   const t = read('functions/_lib/maintenance.js');
-  for (const s of ['站点维护中', '这个站点正在整改，暂时无法访问。', '重新加载', '返回首页']) {
+  for (const s of ['网站暂时无法访问', '全面 UI 美化；完善与 PC 端应用的融合。', '重新加载', '返回首页']) {
     check('维护页含「' + s.slice(0, 14) + '」', t.includes(s));
   }
 }

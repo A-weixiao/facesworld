@@ -380,7 +380,7 @@ function renderUserPage(
           </div>
         </div>
 
-        <!-- 应用设置：仅当页面运行在桌面应用内、且应用版本 >= 1.1.0 时显示（由 settings/app.js 判定） -->
+        <!-- 应用设置：仅当页面运行在桌面应用内、且应用版本 >= 1.1.0-alpha 时显示（由 settings/app.js 判定）；含更新设置、最小化到托盘、开机自启 -->
         <div class="settings-section" id="usAppSection" hidden>
           <div class="settings-section-title">应用设置</div>
           <div class="settings-row" id="usAppUpdateRow" hidden>
@@ -389,10 +389,37 @@ function renderUserPage(
               <span class="settings-row-hint" id="usAppUpdateHint">选择自动更新的版本范围</span>
             </label>
             <select class="settings-select" id="usAppUpdateChannel">
-              <option value="major">大版本</option>
-              <option value="minor">小版本</option>
+              <option value="stable">正式版</option>
               <option value="beta">测试版</option>
             </select>
+          </div>
+          <div class="settings-row" id="usAppTrayRow" hidden>
+            <label class="settings-row-label" for="usAppMinimizeToTray">
+              最小化到托盘
+              <span class="settings-row-hint" id="usAppTrayHint">关闭窗口时隐藏到托盘（macOS 为菜单栏），后台继续运行</span>
+            </label>
+            <input type="checkbox" id="usAppMinimizeToTray" aria-describedby="usAppTrayHint">
+          </div>
+          <div class="settings-row" id="usAppAutoStartRow" hidden>
+            <label class="settings-row-label" for="usAppAutoStart">
+              开机自启
+              <span class="settings-row-hint" id="usAppAutoStartHint">登录系统后自动启动 Face's World</span>
+            </label>
+            <input type="checkbox" id="usAppAutoStart" aria-describedby="usAppAutoStartHint">
+          </div>
+          <div class="settings-row" id="usAppVersionRow" hidden>
+            <span class="settings-row-label">
+              当前版本
+              <span class="settings-row-hint" id="usAppVersionHint">正在读取…</span>
+            </span>
+            <button type="button" class="user-setting-btn" id="usAppCheckUpdate">检查更新</button>
+          </div>
+          <div class="settings-row" id="usAppLogRow" hidden>
+            <span class="settings-row-label">
+              日志
+              <span class="settings-row-hint" id="usAppLogHint">遇到问题时打开日志目录查看 app.log</span>
+            </span>
+            <button type="button" class="user-setting-btn" id="usAppOpenLog">打开日志目录</button>
           </div>
         </div>
 

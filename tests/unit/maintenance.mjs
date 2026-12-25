@@ -269,6 +269,19 @@ test('内联页的 CSP 最紧（它确实不加载任何外部资源）', async 
 // （旧的「优先用 503.html」两条测试已删除：改成一律内联，
 //   原因见上面那条测试的注释。）
 
+test('全站维护时页面写明原因：全面 UI 美化与完善 PC 端融合', async function () {
+  const ctx = makeContext('https://facesworld.gn0.cc/themes.html');
+  const resp = await maintenanceResponse(ctx);
+  assert.equal(resp.status, 503);
+  const html = await resp.text();
+  assert.match(html, /全面 UI 美化/);
+  assert.match(html, /完善与 PC 端应用的融合/);
+  assert.match(html, /内容都还在，不需要担心/);
+  // API 的 JSON 也给出同样的原因，编辑器与站内脚本能直接读到
+  const api = await maintenanceJson().json();
+  assert.match(api.error, /全面 UI 美化/);
+  assert.match(api.error, /完善与 PC 端应用的融合/);
+});
 test('API 响应是 503 + JSON，而不是 HTML', async function () {
   const resp = maintenanceJson();
   assert.equal(resp.status, 503);

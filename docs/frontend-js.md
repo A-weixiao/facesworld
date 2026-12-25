@@ -629,39 +629,76 @@ fwHost.isVersionAtLeast(v, min)   // v >= min；任一解析失败返回 false
 
 ---
 
-## 应用设置（更新设置）— user-page/settings/app.js
+## 应用设置（更新设置 / 托盘最小化 / 开机自启）— user-page/settings/app.js
 
 个人主页 → 设置 → **应用设置**，仅在检测到页面运行在桌面应用里时显示；
-普通浏览器访问时整段隐藏，也不发任何本地请求。应用版本号 **≥ 1.1.0** 时才显示
-里面的「更新设置」下拉框（1.0.x 与预发布 `1.1.0-alpha` 都小于 `1.1.0`，不显示）。
+普通浏览器访问时整段隐藏，也不发任何本地请求。应用版本号 **≥ 1.1.0-alpha**
+（v1.1.0 的测试版起；`MIN_APP_VERSION = '1.1.0-alpha'`）时才显示里面的设置项：
+`1.1.0-alpha`、`1.1.0-beta`、`1.1.0` 及之后的版本都显示，`1.0.8-alpha`、`1.0.8`、`1.0.9` 等更早版本不显示。
+（版本比较用 `fwHost.isVersionAtLeast` / `compareVersions`，按语义化版本：`1.0.8-alpha < 1.1.0-alpha < 1.1.0-beta < 1.1.0`。）
 
-版本号写作 `A.B.C`，按更常见的叫法是 **应用.大版本.小版本**（而不是语义化的「主版本.次版本.修订号」）：
-`A` 是应用位，加 1 就是另一个应用；`B` 是大版本，`C` 是小版本。例如 `1.0.8 → 1.1.0` 是大版本更新，
-`1.1.0 → 1.1.1` 是小版本更新。下拉框三个选项对应桌面端 `UpdateChannel`：
+面板里有五项（前四项是设置，后两项是状态与操作）：
 
-| 选项 | 值 | 行为（A.B.C = 应用.大版本.小版本） |
+- **更新设置**：下拉框，两个选项对应桌面端 `UpdateChannel`
+- **最小化到托盘**：复选框。开启后点关闭按钮只是把窗口隐藏到系统托盘（macOS 上是菜单栏），后台继续运行，从托盘菜单恢复或退出
+- **开机自启**：复选框。开启后登录系统时自动启动 Face's World
+- **当前版本 / 检查更新**：显示当前版本号（`v1.1.0-alpha` 等）；「检查更新」按钮触发一次手动检查（`POST /__update/check`），随后轮询 `GET /__settings.json` 的 `update` 字段，把结果文案显示在版本行下方：
+  - `checking` → 正在检查更新…
+  - `up_to_date` → 已是最新版本（附检查时间）
+  - `update_available` → 发现新版本 X，正在准备安装…
+  - `failed` → 检查更新失败：原因（网络、缺少平台安装包、缺少 SHA-256 摘要、下载或校验失败等，均由宿主整理成用户可读的中文摘要）
+  - `idle` → 本次运行还没检查过；若 `lastInstall` 有值，显示「上次更新：from → to（安装时间）」（更新后验证）
+- **打开日志目录**：按钮调用 `POST /__update/open-log`，由宿主用系统文件管理器打开日志目录（Windows `ShellExecuteW` / macOS `NSWorkspace`）
+
+两个开关行初始 `hidden`，只有设置接口返回了对应字段（`typeof data.minimizeToTray === 'boolean'` / `typeof data.autoStart === 'boolean'`）
+才显示并绑定；旧宿主不返回这两个字段时只是不显示，不会报错。当前版本行与日志行初始也 `hidden`，探测到桌面应用且版本达标后显示。
+
+版本号写作 `A.B.C`，语义是 **应用.版本号.修订号**：
+`A` 是应用位，加 1 就是另一个应用；`B` 是**版本号**，一次有主题的大更新（类似游戏的“主题更新”）；
+`C` 是**修订号**，`1.x.y` 都是 `1.x.0` 的修订版。例如 `1.1.0 → 1.1.1` 是修订号更新，`1.1.0 → 1.2.0` 是版本号（主题）更新。
+「版本号」更新（B 增加）属于发布纪律，由发版者保证：不能是当前版本号的修订内容、主题要与当前版本号的主题不一致、不能是小量更新；
+客户端只比较版本号。按此语义，`1.(x+1).0` 是独立的新主题更新，其内容**不需要**包含 `1.x.y` 的修订内容。同时按标准语义（SemVer 预发布规则）：测试版（预发布）期间引入并保留到正式版的变更属于该正式版的更新内容，必须写入该正式版的发行说明（如 `1.2.0-beta.2` 引入、保留到 `1.2.0` 的变更列在 `1.2.0` 里）。下拉框两个选项对应桌面端 `UpdateChannel`：
+
+| 选项 | 值 | 行为（A.B.C = 应用.版本号.修订号） |
 |---|---|---|
-| 大版本 | `major` | 只有大版本位 B 增加才更新（`1.0.8` → `1.1.0` / `1.2.0` 正式版；也含 `2.0.0` 这类应用位变化）；仅 C 小版本位增加（`1.1.0` → `1.1.1`）不更新 |
-| 小版本 | `minor`（默认） | 大版本位 B 或小版本位 C 增加就更新（`1.1.0` → `1.1.1` / `1.2.0`；也含 `2.0.0`） |
-| 测试版 | `beta` | 只要有比当前更新的版本就更新（含预发布、含仅 C 变化的补丁） |
+| 正式版（默认） | `stable` | 只接收正式版（忽略预发布）；只要候选版本严格新于当前就更新：修订号更新（`1.1.0` → `1.1.1`）与版本号更新（`1.1.0` → `1.2.0`，也含 `2.0.0`）都会收到；当前是 `1.1.0-alpha` / `1.2.0-beta` 这类预发布时，同号正式版（`1.1.0` / `1.2.0`）也接收（转正） |
+| 测试版 | `beta` | 只要有比当前更新的版本就更新（含 alpha / beta / rc 等预发布） |
 
-大版本、小版本只接收正式版（忽略预发布）；测试版接收预发布。
+旧版的「大版本（`major`）/ 小版本（`minor`）」两个通道已废弃（无人在用）：桌面端不再识别这两个值，读到会回落到默认「正式版」；
+站点端下拉框只有正式版 / 测试版两项。
 
 读写走桌面应用的本地回环接口（经 `fwHost.withToken` 带令牌）：
 
 ```
-GET  /__settings.json                               → { host: 'app', version: '1.1.0', updateChannel: 'minor' }
-POST /__settings.json { updateChannel: 'major' }    → 保存后的同一结构；非法值返回 400
+GET  /__settings.json
+  → { host: 'app', version: '1.1.0', updateChannel: 'stable', minimizeToTray: false, autoStart: false,
+      update: { state: 'idle' | 'checking' | 'up_to_date' | 'update_available' | 'failed',
+                current: '1.1.0', latest: null | '1.2.0', error: null | '原因', checkedAt: null | '2026-12-24T12:00:00Z' },
+      lastInstall: null | { from: '1.1.0-alpha', to: '1.1.0', installedAt: '2026-12-24T12:00:00Z' } }
+POST /__settings.json { updateChannel: 'beta' }    → 部分更新：只改出现的字段
+POST /__settings.json { minimizeToTray: true }     → 保存后的同一结构；类型不对返回 400
+POST /__settings.json { autoStart: true }          → 未知字段忽略
+POST /__update/check                                → 202 + { state: 'checking', ... }；已在检查中不重复触发；无令牌 403；宿主未注册回调 501
+GET  /__update/check                                → 最近一次检查状态（同一结构）
+POST /__update/open-log                             → 200 { ok: true }；无令牌 403；宿主未注册回调 501
 ```
 
-桌面端把通道保存在本机 `app-settings.json`（状态目录下），后台更新检测
-（`rust/src/update.rs` 的 `check_and_download`）按该通道过滤 GitHub Release：
+`/__update/check` 与 `/__update/open-log` 与设置接口一样要求本次启动的访问令牌；只接受 POST（`/__update/check` 另接受 GET 读状态）。
+手动检查与后台自动检测走同一套 `check_update`（检查 GitHub Releases → 按通道选版本 → 下载并校验 SHA-256）；
+自动更新本身仍保持静默，只有手动检查才把失败原因或无更新结果展示给用户。
+`update_available` 后宿主会把已下载的更新投递到 UI 线程走统一的安装流程（有未保存改动时仍暂缓安装，保存后再装）。
+
+桌面端把设置保存在本机 `app-settings.json`（状态目录下），后台更新检测
+（`src/update.rs` 的 `check_and_download`）按通道过滤 GitHub Release：
 没有符合通道的新版本时什么也不发生；有则自动下载、校验并安装。
+`minimizeToTray` 与 `autoStart` 保存后由宿主立即生效：Windows 写
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 下的 `FacesWorld`（关闭时删除该值），
+macOS 写 / 删 `~/Library/LaunchAgents/cc.gn0.facesworld.autostart.plist`；
+托盘最小化打开时会创建托盘图标（macOS 为菜单栏状态项），关闭时移除；首次因最小化到托盘而隐藏窗口时会给出一次提示（Windows 托盘气泡 / macOS Dock 跳动），并写明如何恢复与退出。
 旧版应用没有 `/__settings.json` 接口，但也没有 `version` 字段，所以根本不会
 走到读写这一步。
 
 ---
-
 ## layout.js — 286 行
 
 ### 作用
@@ -1192,7 +1229,7 @@ CSS 先于 JS，包之间按清单顺序。同一文件只插一次。
 | `user-page/settings/account.js` | 邮箱、退出登录、注销账号 |
 | `user-page/settings/notify.js` | 通知偏好 |
 | `user-page/settings/site.js` | 重建反链（仅站长） |
-| `user-page/settings/app.js` | 应用设置（更新设置）：仅桌面应用且版本 ≥ 1.1.0 时显示 |
+| `user-page/settings/app.js` | 应用设置（更新设置 / 最小化到托盘 / 开机自启）：仅桌面应用且版本 ≥ 1.1.0-alpha 时显示 |
 | `user-page/admin/index.js` | 管理面板门面 |
 | `user-page/admin/warn.js` | 警告弹窗与警告记录 |
 | `user-page/admin/punish.js` | 禁言 / 封禁 |

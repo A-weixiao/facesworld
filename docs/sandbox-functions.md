@@ -6,9 +6,8 @@
 > 所有结论都回代码核对过（`file:line` 可查）。行为契约部分另经
 > `functions/api/draft/**` 逐文件审计。
 >
-> 当前状态：沙盒站**已开放**（`MAINTENANCE_SITES.sandbox = false`），
-> 下载站 / 职员站 / 杂项站仍在维护。本文描述的功能现在可以直接在
-> https://sandbox.facesworld.gn0.cc 上验证。
+> 当前状态：**全站维护中**（`MAINTENANCE_SITES.all = true`），沙盒站与主站、其它子站一样返回 503（原因：全面 UI 美化；完善与 PC 端应用的融合）。恢复后沙盒站按 `MAINTENANCE_SITES.sandbox = false` 开放，
+> 恢复后下载站 / 职员站 / 杂项站仍按各自档位维护。维护解除前本文描述的功能在线上不可访问，仅作实现参考。
 
 ---
 

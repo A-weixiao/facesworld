@@ -11,7 +11,7 @@
 //   1. HTTP 状态码是 503（不是 200）
 //   2. 页面能正常排版（body 有背景色、字体不是浏览器默认衬线体）
 //   3. 控制台没有资源加载错误（证明它真的不依赖任何外部文件）
-//   4. 内容完整：503、标题、路径、两个按钮
+//   4. 内容完整：503、标题、维护原因（全面 UI 美化；完善与 PC 端应用的融合）、路径、两个按钮
 //
 // 用法：node tests/e2e/maintenance-page.mjs
 
@@ -85,6 +85,7 @@ const info = await page.evaluate(function () {
     codeText: code ? code.textContent : '',
     codeSize: code ? getComputedStyle(code).fontSize : '',
     h1: (document.querySelector('h1') || {}).textContent || '',
+    lead: (document.querySelector('.desc p') || {}).textContent || '',
     path: (document.querySelector('.path') || {}).textContent || '',
     buttons: Array.from(document.querySelectorAll('a.btn')).map(function (a) {
       return a.textContent;
@@ -95,7 +96,8 @@ const info = await page.evaluate(function () {
 });
 
 check('内容：503 大字', info.codeText === '503', info.codeText);
-check('内容：标题', info.h1.indexOf('维护') !== -1, info.h1);
+check('内容：标题说明网站暂时无法访问', info.h1.indexOf('暂时无法访问') !== -1, info.h1);
+check('内容：写明维护原因', (info.lead || '').indexOf('全面 UI 美化') !== -1 && (info.lead || '').indexOf('完善与 PC 端应用的融合') !== -1, info.lead || '');
 check('内容：显示请求路径', info.path.indexOf('region-abc') !== -1, info.path);
 check('内容：两个按钮', info.buttons.length === 2, info.buttons.join(' / '));
 check('不引用任何外部文件', info.externalRefs === 0, info.externalRefs + ' 个 link/script');

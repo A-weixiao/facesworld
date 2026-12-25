@@ -23,7 +23,7 @@
 //   settings/account.js   邮箱管理、退出登录、注销账号
 //   settings/notify.js    消息通知偏好
 //   settings/site.js      重建反链（仅站长）
-//   settings/app.js       应用设置（更新设置）：仅桌面应用且版本 ≥ 1.1.0 时显示
+//   settings/app.js       应用设置（更新设置 / 最小化到托盘 / 开机自启）：仅桌面应用且版本 ≥ 1.1.0-alpha 时显示
 //   admin/index.js        管理面板门面
 //   admin/warn.js         警告弹窗 + 警告记录
 //   admin/punish.js       禁言 / 封禁
