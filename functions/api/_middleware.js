@@ -106,7 +106,7 @@ function siteTypeOf(context) {
       : { siteType: 'unknown', sitePrefix: null };
   }
 
-  if (host.endsWith('.pages.dev') || host === 'localhost' || host.startsWith('127.0.0.1')) {
+  if (host.endsWith('.pages.dev') || host === 'localhost' || host.startsWith('127.0.0.1') || host === '[::1]') {
     return { siteType: 'main', sitePrefix: null };
   }
 
@@ -168,7 +168,7 @@ export async function onRequest(context) {
   // 这条判定放在这里而不是复用下面 ACCOUNT_PATHS 的整段逻辑，是因为
   // 下面的分支还带有"禁言/封禁放行"的语义，两者目的不同，混在一起
   // 以后改一处会误伤另一处。
-  if (isReadOnlyBecauseAdminMaintenance(env, siteType)) {
+  if (isReadOnlyBecauseAdminMaintenance(env, siteType, request)) {
     if (!ACCOUNT_PATHS[new URL(request.url).pathname]) {
       return readOnlyResponse(context, true);
     }

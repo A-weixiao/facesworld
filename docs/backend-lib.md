@@ -249,8 +249,9 @@ SUB_SITE_KEYS                             → ['sandbox','download','admin','oth
 maintenanceSites(env)                     → { all, main, sandbox, download, admin, other }
 isMaintenanceOn(env)                      → 粗粒度：任一站开着就 true
 isSiteInMaintenance(env, siteType, prefix)→ 逐站点判定
-isReadOnlyBecauseAdminMaintenance(env, t) → 审核台维护时主站是否只读
-maintenanceGate(ctx, isApi, siteType, p)  → { response } | { bypassed } | null
+isReadOnlyBecauseAdminMaintenance(env, t[, req]) → 审核台维护时主站是否只读（回环请求恒为 false）
+isLocalLoopbackHost(requestOrUrl)         → 是否回环主机（localhost / 127.0.0.1 / [::1]）
+maintenanceGate(ctx, isApi, siteType, p)  → { response } | { bypassed } | null（回环请求恒为 null）
 maintenanceResponse / maintenanceJson     → 503
 readOnlyResponse(context, isApi)          → 403（只读态）
 ```
@@ -274,8 +275,8 @@ readOnlyResponse(context, isApi)          → 403（只读态）
 
 **`siteType` 的判定**：`_middleware.js` 的 `detectSite()` 是唯一实现，
 `api/_middleware.js` 的 `siteTypeOf()` 复刻同一份规则（`_lib` 里没导出
-`SUB_SITES`）。`*.pages.dev`、`localhost`、`127.0.0.1` 一律按 `main` 处理 ——
-它们是同一份部署的入口。这不构成泄漏：主站的 `MAIN_EXCLUDES` 仍然生效。
+`SUB_SITES`）。`*.pages.dev`、`localhost`、`127.0.0.1`、`[::1]` 一律按 `main` 处理 ——
+它们是同一份部署的本地/预览入口。这不构成泄漏：主站的 `MAIN_EXCLUDES` 仍然生效。
 
 **为什么是 503**：搜索引擎把 503 当临时状态，保留索引；404/410 会让页面
 直接掉出索引。配套 `Retry-After` 与 `Cache-Control: no-store`（后者必须，
@@ -283,6 +284,14 @@ readOnlyResponse(context, isApi)          → 403（只读态）
 
 **绕过**：`env.MAINTENANCE_BYPASS` + `?__fw_bypass=<值>`，种一天期 cookie。
 不配就完全无法绕过。带凭证的请求在只读判定之前就 return，站长仍然可写。
+
+**本地开发服务豁免（回环主机）**：`isLocalLoopbackHost(requestOrUrl)` 只认请求 URL 主机名为
+`localhost` / `127.0.0.1` / `[::1]` 的请求（不解析 DNS、不看任何请求头、不可伪造）。
+`maintenanceGate` 在 `isMaintenanceOn` 之后立刻对回环请求返回 `null`，`isReadOnlyBecauseAdminMaintenance(env, siteType, request)`
+对回环请求返回 `false`；两个中间件都把 `request` 传入只读判定。`detectSite` / `siteTypeOf` 同时把
+`[::1]` 归入主站。所以 `wrangler pages dev` 的本地站点（`http://localhost:8788`、`http://127.0.0.1:8788`）
+在全站 503 期间仍可正常浏览、改页面、写接口。公网域名、`*.pages.dev` 预览部署与伪造的
+`evil.localhost` / `localhost.evil.com` 不受影响，照常 503 / 只读。
 
 **维护页是自包含的**：不引用任何外部文件。原因是维护门挡的是整站，
 `common.css` / `boot.js` 同样返回 503 —— 依赖它们会让维护页变成裸 HTML。

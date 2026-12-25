@@ -19,6 +19,7 @@ import {
   maintenanceSites,
   isSiteInMaintenance,
   isReadOnlyBecauseAdminMaintenance,
+  isLocalLoopbackHost,
   hasBypass,
   maintenanceResponse,
   maintenanceJson,
@@ -459,4 +460,80 @@ test('子站维护档下，主站不返回 503', function () {
     const gate = maintenanceGate(makeContext('https://facesworld.gn0.cc' + p, SUBS_ONLY), false, 'main');
     assert.equal(gate, null, p + ' 不该被 503 拦下');
   }
+});
+
+// ============================================================
+// 本地开发服务（回环主机）不受维护门 / 只读态影响
+// ============================================================
+
+test('isLocalLoopbackHost：只认回环主机名（localhost / 127.0.0.1 / [::1]）', function () {
+  for (const u of ['http://localhost:8788/', 'http://localhost/', 'http://127.0.0.1:8788/a', 'https://127.0.0.1/', 'http://[::1]:8788/', 'http://[::1]/']) {
+    assert.equal(isLocalLoopbackHost(new Request(u)), true, u + ' 应判为回环');
+    assert.equal(isLocalLoopbackHost(u), true, u + '（字符串）应判为回环');
+  }
+  for (const u of ['https://facesworld.gn0.cc/', 'https://sandbox.facesworld.gn0.cc/', 'https://facesworld.pages.dev/', 'https://evil.localhost/', 'http://localhost.evil.com/', 'http://notlocalhost:8788/', 'not a url']) {
+    assert.equal(isLocalLoopbackHost(u), false, u + ' 不应判为回环');
+  }
+});
+
+test('全站维护（all）期间：本地回环请求不被 503，生产域名与预览域名照常 503', async function () {
+  for (const u of ['http://localhost:8788/', 'http://localhost:8788/api/page', 'http://127.0.0.1:8788/', 'http://127.0.0.1:8788/api/page', 'http://[::1]:8788/']) {
+    assert.equal(maintenanceGate(makeContext(u, ALL_ON), false, 'main'), null, u + ' 不应被维护门拦');
+    assert.equal(maintenanceGate(makeContext(u, ALL_ON), true, 'main'), null, u + '（API 视角）不应被维护门拦');
+  }
+  for (const u of ['https://facesworld.gn0.cc/', 'https://facesworld.gn0.cc/api/page', 'https://sandbox.facesworld.gn0.cc/', 'https://facesworld.pages.dev/', 'https://evil.localhost/', 'http://localhost.evil.com/']) {
+    const g = maintenanceGate(makeContext(u, ALL_ON), false, 'main');
+    assert.ok(g && g.response, u + ' 仍应被维护门拦下');
+    assert.equal((await g.response).status, 503);
+  }
+});
+
+test('根中间件与 API 中间件：全站维护时 localhost 正常放行、生产域名仍 503', async function () {
+  const { onRequest } = await import('../../functions/_middleware.js');
+  const { onRequest: apiOnRequest } = await import('../../functions/api/_middleware.js');
+  const env = { BASE_DOMAIN: 'facesworld.gn0.cc' };
+  const make = (url, method) => ({
+    request: new Request(url, { method: method || 'GET', headers: { Origin: 'http://localhost:8788', 'Content-Type': 'application/json' } }),
+    env,
+    waitUntil: function () {},
+    next: async function () { return new Response('LOCAL-OK', { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }); },
+  });
+  for (const u of ['http://localhost:8788/', 'http://localhost:8788/home.html', 'http://127.0.0.1:8788/', 'http://[::1]:8788/']) {
+    const r = await onRequest(make(u));
+    assert.equal(r.status, 200, u + ' 根中间件应放行');
+  }
+  for (const u of ['http://localhost:8788/api/page', 'http://127.0.0.1:8788/api/page', 'http://[::1]:8788/']) {
+    const r = await onRequest(make(u));
+    assert.equal(r.status, 200, u + ' 根中间件（API 路径）应放行');
+    const r2 = await apiOnRequest(make(u));
+    assert.equal(r2.status, 200, u + ' API 中间件应放行');
+  }
+  for (const u of ['https://facesworld.gn0.cc/', 'https://facesworld.gn0.cc/api/page']) {
+    const r = await onRequest(make(u));
+    assert.equal(r.status, 503, u + ' 根中间件应仍返回 503');
+  }
+  const rProd = await apiOnRequest(make('https://facesworld.gn0.cc/api/page'));
+  assert.equal(rProd.status, 503, 'API 中间件对生产域名应仍返回 503');
+});
+
+test('只读态：本地回环不受只读限制，生产域名仍只读', async function () {
+  const env = { MAINTENANCE_MODE: 'admin' };
+  assert.equal(isReadOnlyBecauseAdminMaintenance(env, 'main'), true);
+  assert.equal(isReadOnlyBecauseAdminMaintenance(env, 'main', new Request('https://facesworld.gn0.cc/api/page', { method: 'POST' })), true);
+  for (const u of ['http://localhost:8788/api/page', 'http://127.0.0.1:8788/api/page', 'http://[::1]:8788/api/page']) {
+    assert.equal(isReadOnlyBecauseAdminMaintenance(env, 'main', new Request(u, { method: 'POST' })), false, u + ' 不应只读');
+  }
+  const { onRequest } = await import('../../functions/_middleware.js');
+  const { onRequest: apiOnRequest } = await import('../../functions/api/_middleware.js');
+  const make = (url) => ({
+    request: new Request(url, { method: 'POST', headers: { Origin: 'http://localhost:8788', 'Content-Type': 'application/json' } }),
+    env: { BASE_DOMAIN: 'facesworld.gn0.cc', MAINTENANCE_MODE: 'admin' },
+    waitUntil: function () {},
+    next: async function () { return new Response('LOCAL-OK', { status: 200 }); },
+  });
+  assert.equal((await onRequest(make('http://localhost:8788/api/page'))).status, 200);
+  const noOrigin = make('http://127.0.0.1:8788/api/page');
+  noOrigin.request = new Request('http://127.0.0.1:8788/api/page', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+  assert.equal((await apiOnRequest(noOrigin)).status, 200, 'localhost 的 POST 不应被只读态挡成 403');
+  assert.equal((await onRequest(make('https://facesworld.gn0.cc/api/page'))).status, 403);
 });

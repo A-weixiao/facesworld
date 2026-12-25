@@ -251,6 +251,7 @@ const MAINTENANCE_SITES = {
 
 - 503 页面与 API JSON 写明原因：**全面 UI 美化；完善与 PC 端应用的融合**
 - 主站、沙盒站、下载站、职员站、杂项站都不可访问（子站单独档位此时不起作用）
+- **本机本地开发服务不受影响**：请求 URL 的主机名是回环地址（`localhost`、`127.0.0.1`、`[::1]`）时不进维护门、也不进只读判定，`npx wrangler pages dev . --d1 DB --kv EMAIL_KV` 起来以后照常看到本地改动（详见下文「本地开发服务不受维护门影响」）
 - 改版完成后把 `all` 改回 `false`，子站按各自档位恢复
 
 账号管理类路径在只读态下单独放行：`ACCOUNT_PATHS`（在
@@ -321,6 +322,21 @@ MAINTENANCE_BYPASS = 一串只有你知道的字符
 不引用任何外部文件：样式内联、无脚本、无 web 字体。原因是维护门挡的是
 整站，`common.css`、`boot.js` 同样返回 503 —— 如果维护页依赖它们，页面会
 变成裸 HTML。这条是实测出来的，不是设计洁癖。
+
+### 本地开发服务不受维护门影响
+
+```bash
+npx wrangler pages dev . --d1 DB --kv EMAIL_KV   # 然后打开 http://localhost:8788 / http://127.0.0.1:8788
+```
+
+本地开发服务跑的是同一份 `functions`，以前全站维护（`all: true`）时本地页面与 `/api/*` 也会被挡成 503，
+改本地页面只能靠猜。现在 `maintenanceGate` 与 `isReadOnlyBecauseAdminMaintenance` 对**回环主机**
+（`localhost`、`127.0.0.1`、`[::1]`，只看请求 URL 的主机名，不看 Host / X-Forwarded-Host / 查询参数，
+也不解析 DNS）直接放行：维护期间本地开发照常 200，能改能写；`localhost` 等回环主机也被两个中间件的
+`detectSite` / `siteTypeOf` 按主站处理（原来 `[::1]` 会落入 unknown 导致 404）。
+`*.pages.dev` 预览部署与任何生产域名（含 `sandbox.facesworld.gn0.cc`、`evil.localhost`、`localhost.evil.com`）
+**不在此列**：照常 503、照常只读。规则由 `tests/unit/maintenance.mjs` 的回环用例与
+`middleware-regression.mjs` 守着。
 
 ### `*.pages.dev` 跟着主站走
 

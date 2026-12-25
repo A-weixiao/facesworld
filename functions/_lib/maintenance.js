@@ -234,11 +234,14 @@ export function isSiteInMaintenance(env, siteType, sitePrefix) {
  * 页面上仍可浏览：只挡写操作，GET / HEAD / OPTIONS 一律放行 ——
  * 读页面、读评论、读状态全部正常。子站自己不在只读语义里，它整个是 503。
  */
-export function isReadOnlyBecauseAdminMaintenance(env, siteType) {
+export function isReadOnlyBecauseAdminMaintenance(env, siteType, requestOrUrl) {
   const s = maintenanceSites(env);
   // 全站或主站整个在维护时由 503 负责，不需要再叠一层只读
   if (s.all || s.main) return false;
   if (siteType === 'sub') return false;
+  // 本地开发服务（localhost / 127.0.0.1 / [::1]）不受只读限制：与 maintenanceGate 的回环豁免一致。
+  // 不传 request 时保持原行为（只看 env 与 siteType），旧调用方与测试不受影响。
+  if (requestOrUrl && isLocalLoopbackHost(requestOrUrl)) return false;
   return !!s.admin;
 }
 
@@ -271,6 +274,36 @@ export function hasBypass(request, env) {
     return false;
   }
   return value === secret;
+}
+
+/**
+ * 这次请求是否来自「本机回环」的本地开发服务（`wrangler pages dev`、本地测试服务器）。
+ *
+ * 背景：全站 503 维护门原本把 localhost / 127.0.0.1 / [::1] 也一起挡了。
+ * 但本地开发服务（README「本地开发 → 起本地服务」：`npx wrangler pages dev . --d1 DB --kv EMAIL_KV`）
+ * 跑的是同一份 functions，于是开发者在本地打开 http://localhost:8787 或
+ * http://127.0.0.1:8787 时同样只看到 503 维护页，本地改完的页面 / 接口完全没法验证。
+ *
+ * 判定只看请求 URL 的主机名是不是回环地址（IP 字面量，不解析 DNS、不看 Host / X-Forwarded-Host 等请求头）：
+ *   · localhost、127.0.0.1、[::1]  → 本地，维护门放行，不进只读判定
+ *   · 其它任何域名（含 *.facesworld.gn0.cc、*.pages.dev、预览域名、看起来像 localhost 的伪造名）→ 照常维护
+ * 这只影响「维护期间本机调试」：公网用户与生产域名永远拿不到这条例外，
+ * 也不存在可以伪造的请求头。维护文案与 MESSAGE 不变。
+ *
+ * @param {Request|string|URL} requestOrUrl
+ */
+export function isLocalLoopbackHost(requestOrUrl) {
+  let url;
+  try {
+    url = requestOrUrl instanceof Request || (requestOrUrl && typeof requestOrUrl.url === 'string')
+      ? new URL(requestOrUrl.url)
+      : new URL(String(requestOrUrl));
+  } catch (e) {
+    return false;
+  }
+  // URL.hostname 对 IPv6 带方括号；统一小写、去掉方括号与端口判断
+  const host = String(url.hostname || '').toLowerCase();
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
 }
 
 /**
@@ -612,6 +645,9 @@ export function maintenanceJson() {
 export function maintenanceGate(context, isApi, siteType, sitePrefix) {
   const { request, env } = context;
   if (!isMaintenanceOn(env)) return null;
+
+  // 本机回环（localhost / 127.0.0.1 / [::1]）的本地开发服务不受维护门影响：开发者要能看本地改动。
+  if (isLocalLoopbackHost(request)) return null;
 
   if (hasBypass(request, env)) {
     return { bypassed: true };

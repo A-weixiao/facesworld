@@ -128,12 +128,15 @@ if (hasPc) {
   check('开机自启：Windows 写 HKCU Run，macOS 写 LaunchAgents', rustAuto.includes('Software\\Microsoft\\Windows\\CurrentVersion\\Run') && rustAuto.includes('RegSetValueExW') && rustAuto.includes('FacesWorld') && rustAuto.includes('LaunchAgents') && rustAuto.includes('RunAtLoad'));
   check('开机自启：关闭时删除注册表值 / plist', rustAuto.includes('RegDeleteValueW') && rustAuto.includes('pub fn apply(enabled: bool)'));
   check('开机自启：宿主按设置变化调用 autostart::apply', /autostart::apply\(next\.auto_start\)/.test(rustWin) && /autostart::apply\(next\.auto_start\)/.test(rustMac));
-  check('当前版本为 1.1.0（正式版）', /^version = "1\.1\.0"/m.test(rustToml));
+  check('当前版本为 1.1.1（正式版修订）', /^version = "1\.1\.1"/m.test(rustToml));
   check('桌面端提供手动检查更新与打开日志接口', /\/__update\/check/.test(rustServer) && /\/__update\/open-log/.test(rustServer) && /fn serve_update_check/.test(rustServer) && /fn serve_open_log/.test(rustServer));
   check('设置接口返回 update 状态与 lastInstall', /"update"\.to_string\(\)/.test(rustServer) && /"lastInstall"\.to_string\(\)/.test(rustServer) && /fn current_update_status/.test(rustServer));
   check('更新模块：check_update 给出失败原因 / 状态 / 时间', /pub fn check_update\(/.test(rustUpdate) && /pub struct UpdateCheck/.test(rustUpdate) && /pub fn now_utc_rfc3339/.test(rustUpdate) && /LAST_INSTALL_FILE/.test(rustUpdate));
   check('Windows 宿主：单实例互斥体 + 托盘气泡提示 + 日志目录打开', /CreateMutexW/.test(rustWin) && /SINGLE_INSTANCE_MUTEX/.test(rustWin) && /NIF_INFO/.test(rustWin) && /ShellExecuteW/.test(rustWin) && /set_update_checker/.test(rustWin) && /set_log_opener/.test(rustWin));
   check('macOS 宿主：flock 单实例 + Reopen 恢复 + 更新/日志回调', /libc::flock/.test(rustMac) && /Event::Reopen/.test(rustMac) && /NSRunningApplication/.test(rustMac) && /set_update_checker/.test(rustMac) && /set_log_opener/.test(rustMac));
+  check('Linux 宿主：WebKitGTK 双视图 + 更新/日志/单实例回调存在', (() => { let src = ''; try { src = fs.readFileSync(path.join(PC_SRC, 'linux.rs'), 'utf8'); } catch (e) { return false; } return /pub\(crate\) fn run\(\)/.test(src) && /fn start_wiki/.test(src) && /fn show_editor/.test(src) && /fn sync_session_to_editor/.test(src) && /set_update_checker/.test(src) && /set_log_opener/.test(src) && /fn acquire_single_instance/.test(src) && /libc::flock/.test(src) && /SIGUSR1/.test(src) && /GtkStatusIcon|gtk_status_icon/.test(src); })());
+  check('Linux 依赖：rustls、wry os-webview、tao x11、gtk、webkit2gtk、libc', /rustls-tls/.test(rustToml) && /os-webview/.test(rustToml) && /gtk = "0\.19"/.test(rustToml) && /webkit2gtk = "3"/.test(rustToml) && /target_os = "linux"/.test(rustToml));
+  check('Linux 打包与 CI 文件齐全', fs.existsSync(path.join(SITE, '..', 'facesworld-pc', 'scripts/bundle-linux.sh')) && fs.existsSync(path.join(SITE, '..', 'facesworld-pc', '.github/workflows/build-linux.yml')) && /name: build-linux/.test(fs.readFileSync(path.join(SITE, '..', 'facesworld-pc', '.github/workflows/build-linux.yml'), 'utf8')));
 } else {
   console.log('SKIP  桌面端源码不在相邻目录，跳过接口契约检查');
 }

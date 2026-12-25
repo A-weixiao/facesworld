@@ -168,7 +168,7 @@ function detectSite(context) {
     return { siteType: 'unknown', site: null };
   }
 
-  if (host.endsWith('.pages.dev') || host === 'localhost' || host.startsWith('127.0.0.1')) {
+  if (host.endsWith('.pages.dev') || host === 'localhost' || host.startsWith('127.0.0.1') || host === '[::1]') {
     return { siteType: 'main', site: null };
   }
 
@@ -234,7 +234,7 @@ export async function onRequest(context) {
     // 为什么不连页面里的 POST 一起考虑：本站没有"POST 到 HTML 页面"
     // 的路由，所有写操作都打 /api/*，所以这里按方法 + 路径前缀判断
     // 已经覆盖全部写入口。isApiPath 只用来决定回 JSON 还是回说明页。
-    if (isReadOnlyBecauseAdminMaintenance(env, siteType)) {
+    if (isReadOnlyBecauseAdminMaintenance(env, siteType, request)) {
       const m = request.method;
       if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') {
         const accountPath = ACCOUNT_PATHS[new URL(request.url).pathname];
