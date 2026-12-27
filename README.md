@@ -245,16 +245,15 @@ wrangler 打包 functions/（112 个入口）
 const MAINTENANCE_SITES = {
   all: false,    // 全站（主站 + 四个子站）都挡。终极大闸
   main: false,   // 只挡主站
-  sandbox: false, download: true, admin: false, other: false, // 各子站单独档位
+  sandbox: false, download: false, admin: false, other: false, // 各子站单独档位
 };
 ```
 
-**当前状态**：仅下载站维护（含其 API）；主站、沙盒站、职员站和杂项站开放。
+**当前状态**：所有站点均开放。
 
-- 下载站的 503 页面与 API JSON 写明维护原因
-- 其余站点按各自档位开放，主站读写不受职员站维护的只读限制
+- 需要临时维护时可按站点档位启用；`MAINTENANCE_MODE` 环境变量仍优先覆盖代码常量
+- 主站读写不受职员站维护的只读限制
 - **本机本地开发服务不受影响**：请求 URL 的主机名是回环地址（`localhost`、`127.0.0.1`、`[::1]`）时不进维护门、也不进只读判定，`npx wrangler pages dev . --d1 DB --kv EMAIL_KV` 起来以后照常看到本地改动（详见下文「本地开发服务不受维护门影响」）
-- 下载站恢复时把 `download` 改回 `false`
 
 账号管理类路径在只读态下单独放行：`ACCOUNT_PATHS`（在
 `functions/_lib/account-paths.js`）命中则继续走后面的逻辑。所以「登录注册能进、

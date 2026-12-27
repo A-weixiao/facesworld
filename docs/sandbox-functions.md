@@ -6,7 +6,7 @@
 > 所有结论都回代码核对过（`file:line` 可查）。行为契约部分另经
 > `functions/api/draft/**` 逐文件审计。
 >
-> 当前状态：沙盒站已开放；仅下载站维护（`MAINTENANCE_SITES.download = true`）。
+> 当前状态：所有站点均开放（`MAINTENANCE_SITES` 所有档位均为 `false`）。
 > 主站、职员站和杂项站也已开放；维护档位见 `functions/_lib/maintenance.js`。
 
 ---

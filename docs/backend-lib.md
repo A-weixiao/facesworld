@@ -235,8 +235,8 @@ webhook 原先是 fire-and-forget 的 `fetch().catch()`，Worker 返回后可能
 | `sandbox` / `download` / `admin` / `other` | 只挡对应的那一个子站 |
 | `subs` | 四个子站一起挡（旧档位，等同同时打开上面四个） |
 
-**当前状态**：仅下载站及其 API 维护（`download: true`）；主站、沙盒站、职员站和杂项站开放。维护档位由 `MAINTENANCE_SITES` 控制，环境变量仍可覆盖。
-此前主站因审核台维护而只读、沙盒站开放的状态，现被全站闸覆盖；恢复时把 `all` 改回 `false`。
+**当前状态**：所有站点均开放（`MAINTENANCE_SITES` 所有档位均为 `false`）。维护档位由 `MAINTENANCE_SITES` 控制，环境变量仍可覆盖。
+历史上曾有主站只读、沙盒站开放的分站状态；目前所有编译期维护档位均已关闭。
 
 env 取值 `on`/`true`/`1` 等同 `all`，`off`/`false`/`0` 全关，
 `all`/`main`/`subs`/四个子站名指定单档。未识别的值回落到常量

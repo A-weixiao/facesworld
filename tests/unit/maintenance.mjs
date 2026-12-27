@@ -200,6 +200,22 @@ test('没有 env 时回落到编译期常量', function () {
   assert.deepEqual(maintenanceSites(null), MAINTENANCE_CONSTANT);
 });
 
+test('默认所有站点开放', function () {
+  const sites = maintenanceSites({});
+  assert.deepEqual(sites, {
+    all: false,
+    main: false,
+    sandbox: false,
+    download: false,
+    admin: false,
+    other: false,
+  });
+  assert.equal(isSiteInMaintenance({}, 'main'), false);
+  for (const key of SUB_SITE_KEYS) {
+    assert.equal(isSiteInMaintenance({}, 'sub', key), false, key + ' 应开放');
+  }
+});
+
 test('无法识别的值按常量处理，不是"任意非 off 即开"', function () {
   // 后台手滑写成 "yes" / "开" 时，行为必须与不设变量一致，
   // 而不是"因为不是 off，所以就是开"——那会让写错一次就全站挂掉。

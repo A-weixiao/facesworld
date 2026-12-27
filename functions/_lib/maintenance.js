@@ -71,7 +71,7 @@
 /**
  * 分站维护开关。
  *
- * 当前仅下载站维护；主站、沙盒站、职员站和杂项站开放。
+ * 当前所有站点开放。需要维护时可按站点档位临时启用。
  *
  * 注意：`all: true` 时子站的单独档位不再起作用（全站已被挡）；
  * `main: true` 只影响主站页面；`admin: true` 除挡住职员站外，还会让主站的
@@ -81,7 +81,7 @@ const MAINTENANCE_SITES = {
   all: false,
   main: false,
   sandbox: false,
-  download: true,
+  download: false,
   admin: false,
   other: false,
 };

@@ -6,7 +6,7 @@
 >
 > 所有结论都回代码核对过（`file:line` 可查）。
 >
-> 当前状态：职员站已开放；仅下载站维护（`MAINTENANCE_SITES.download = true`）。
+> 当前状态：所有站点均开放（`MAINTENANCE_SITES` 所有档位均为 `false`）。
 > 主站、沙盒站和杂项站也已开放；职员站开放后，主站不受审核维护只读限制。
 
 ---
