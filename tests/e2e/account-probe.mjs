@@ -74,7 +74,7 @@ const browser = await chromium.launch({ channel: 'msedge' });
       title: document.getElementById('authTitle').textContent,
       submit: document.getElementById('authSubmit').textContent,
       submitDisabled: document.getElementById('authSubmit').disabled,
-      switchText: document.getElementById('authSwitch').textContent,
+      switchCopyRemoved: !document.getElementById('authSwitch'),
       visibleRows: visible.length,
       fields: Array.from(m.querySelectorAll('input,button')).filter(e => e.offsetParent !== null).map(e => e.placeholder || e.textContent),
       boxRect: (() => { const b = m.querySelector('.auth-box').getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height) }; })(),

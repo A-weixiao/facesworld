@@ -81,6 +81,7 @@ function renderUserPage(
   // 邮箱信息由调用方查出后传入；缺省时按"无邮箱"处理
   const emailList = (emailInfo && emailInfo.emailList) || [];
   const emailCount = (emailInfo && emailInfo.emailCount) || 0;
+  const githubLinked = !!(emailInfo && emailInfo.githubLinked);
   const initial = (user.username || '?').charAt(0).toUpperCase();
   const color = avatarColor(user.username);
   const totalCount = published.length + drafts.length;
@@ -271,6 +272,7 @@ function renderUserPage(
             <div class="em-dialog" role="dialog" aria-label="已绑定邮箱">
               <div class="em-title">已绑定邮箱</div>
               <div class="em-list" id="usEmailList"></div>
+              <div class="em-msg" id="usEmailListMsg" role="status" aria-live="polite"></div>
               <div class="em-actions">
                 <button type="button" class="user-setting-btn" id="usAddEmail">添加邮箱</button>
               </div>
@@ -289,6 +291,13 @@ function renderUserPage(
                 <div class="em-form-row">
                   <input type="text" id="usBindCode" placeholder="邮箱验证码" autocomplete="one-time-code" maxlength="6">
                 </div>
+                <div class="em-form-row">
+                  <input type="password" id="usBindPassword" placeholder="当前密码（也可使用 GitHub 重新验证）" autocomplete="current-password">
+                </div>
+                <div class="em-form-row">
+                  <button type="button" class="user-setting-btn" id="usReauthGithub">使用 GitHub 重新验证</button>
+                </div>
+                <div class="em-hint" id="usReauthHint">GitHub 重新验证成功后，10 分钟内可免密码完成邮箱变更。</div>
                 <div id="usBindEmailMsg" class="em-msg"></div>
               </div>
               <div class="em-actions">
@@ -523,8 +532,10 @@ function renderUserPage(
     emailBound: emailCount > 0,
     emailCount: emailCount,
     emailMasked: emailCount > 0 ? maskEmail(emailList[0].email) : '',
+    // 当前账号是否已关联 GitHub：决定设置页是否显示「使用 GitHub 重新验证」。
+    githubLinked: githubLinked,
   }).replace(/</g, '\\u003c')};</script>
-  <script src="/js/boot.js?v=20261221" data-preset="user"></script>
+  <script src="/js/boot.js?v=20261227-5" data-preset="user"></script>
   <script src="/js/color-picker.js"></script>
 </body>
 </html>`;
@@ -657,7 +668,7 @@ function renderErrorPage(o) {
     </main>
     <footer class="site-footer"></footer>
   </div>
-  <script src="/js/boot.js?v=20261221" data-preset="base"></script>
+  <script src="/js/boot.js?v=20261227-5" data-preset="base"></script>
 </body>
 </html>`;
 }
@@ -832,11 +843,26 @@ export async function onRequestGet(context) {
       }
     }
     const emailCount = emailList.length;
+    let githubLinked = false;
+    if (isSelf) {
+      try {
+        const linked = await env.DB.prepare(
+          'SELECT user_id FROM oauth_accounts WHERE provider = ? AND user_id = ? LIMIT 1',
+        )
+          .bind('github', user.id)
+          .first();
+        githubLinked = !!linked;
+      } catch (e) {
+        // oauth_accounts 尚未迁移（老环境）时按未关联处理。
+        githubLinked = false;
+      }
+    }
 
     return new Response(
       renderUserPage(user, published, drafts, viewer, isSelf, isOwnerViewing, isAdminViewing, {
         emailList: emailList,
         emailCount: emailCount,
+        githubLinked: githubLinked,
       }),
       { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
     );

@@ -491,7 +491,7 @@ test('全站维护（all）期间：本地回环请求不被 503，生产域名�
 test('根中间件与 API 中间件：全站维护时 localhost 正常放行、生产域名仍 503', async function () {
   const { onRequest } = await import('../../functions/_middleware.js');
   const { onRequest: apiOnRequest } = await import('../../functions/api/_middleware.js');
-  const env = { BASE_DOMAIN: 'facesworld.gn0.cc' };
+  const env = { BASE_DOMAIN: 'facesworld.gn0.cc', MAINTENANCE_MODE: 'all' };
   const make = (url, method) => ({
     request: new Request(url, { method: method || 'GET', headers: { Origin: 'http://localhost:8788', 'Content-Type': 'application/json' } }),
     env,

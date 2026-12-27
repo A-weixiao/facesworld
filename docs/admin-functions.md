@@ -6,7 +6,8 @@
 >
 > 所有结论都回代码核对过（`file:line` 可查）。
 >
-> 当前状态：**全站维护中**（`MAINTENANCE_SITES.all = true`），职员站与主站、其它子站一样返回 503（原因：全面 UI 美化；完善与 PC 端应用的融合）。本文描述的是维护解除后的功能；恢复后职员站仍按 `admin = true` 关闭，主站会因此进入只读态，见 `backend-lib.md` 的「只读态」一节。
+> 当前状态：职员站已开放；仅下载站维护（`MAINTENANCE_SITES.download = true`）。
+> 主站、沙盒站和杂项站也已开放；职员站开放后，主站不受审核维护只读限制。
 
 ---
 
@@ -234,7 +235,8 @@ const canReview = pending && isModerator && (!isAuthor || isOwner);
 - `<script>` 标签、内联 `on*=` 事件、`javascript:` 协议
 - `data-fw-on` 的声明式事件总线，只允许
   `toggle` / `add` / `remove` / `scroll` / `copy` / `attr` / `style`
-- `attr` 动作禁止改 `on*` 和 `href`
+- `attr` 动作禁止改 `on*`、链接/表单/内联样式等危险属性；`src` 仅允许安全的媒体 URL
+- `style` 动作禁止改 `position` / `z-index` / `display` / `visibility` / `cssText` 及危险值
 
 **内容警告**（所有人）：
 - 命中 `血肉|尸体|内脏|剥皮|断肢|血腥` 却没有 `.tut-warn` / `.notice-box` /

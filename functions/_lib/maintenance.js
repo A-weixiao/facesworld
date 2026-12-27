@@ -71,21 +71,19 @@
 /**
  * 分站维护开关。
  *
- * 当前状态（全面 503）：全站（主站 + 四个子站，含 API）统一返回 503。
- * 原因：全面 UI 美化；完善与 PC 端应用的融合（文案见下面的 MESSAGE）。
- * 由 `all: true` 打开；恢复时把它改回 false 即可（子站档位按需单独保留）。
+ * 当前仅下载站维护；主站、沙盒站、职员站和杂项站开放。
  *
  * 注意：`all: true` 时子站的单独档位不再起作用（全站已被挡）；
  * `main: true` 只影响主站页面；`admin: true` 除挡住职员站外，还会让主站的
  * 写操作进入**只读**（见 isReadOnlyBecauseAdminMaintenance），账号管理类路径
  * 由 api/_middleware.js 的 ACCOUNT_PATHS 单独放行。 */
 const MAINTENANCE_SITES = {
-  all: true,
+  all: false,
   main: false,
   sandbox: false,
   download: true,
-  admin: true,
-  other: true,
+  admin: false,
+  other: false,
 };
 
 /**

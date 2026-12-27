@@ -16,6 +16,7 @@ import { getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile } fr
 import { getPage } from '../../_lib/pages.js';
 import { upsertDraft, deleteDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';
 import { formatBeijingDate, isValidRootPagePath, isSandboxPath, safeErrorText } from '../../_lib/util.js';
+import { sanitizeAuthorHtml } from '../../_lib/content-safety.js';
 
 // 已上线的板式展示页：根目录 theme_<id>.html。
 const PUBLISHED_THEME_RE = /^theme_([a-z0-9-]+)\.html?$/i;
@@ -93,6 +94,7 @@ export async function onRequest(context) {
 
     const srcContent = await getFileRaw(token, srcPath);
     if (srcContent === null) return json({ error: '源文件不存在' }, 404);
+    const safeContent = sanitizeAuthorHtml(srcContent);
 
     const uniq = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     const baseName = srcPath.replace(/\.(md|html?)$/i, '');
@@ -115,12 +117,12 @@ export async function onRequest(context) {
     await putFile(
       token,
       draftPath,
-      srcContent,
+      safeContent,
       'Edit copy of ' + srcPath + ' (by ' + user.username + ')',
     );
 
     let theme = '';
-    const dataThemeMatch = srcContent.match(/<html[^>]*\sdata-theme="([^"]+)"/);
+    const dataThemeMatch = safeContent.match(/<html[^>]*\sdata-theme="([^"]+)"/);
     if (dataThemeMatch) {
       const t = dataThemeMatch[1];
       if (t !== 'dark' && t !== 'light') theme = t;
@@ -165,7 +167,7 @@ async function createThemeEditCopy(env, context, token, user, record, themeId) {
   const showcaseSrc = await getFileRaw(token, 'theme_' + themeId + '.html');
   if (showcaseSrc === null) return json({ error: '源文件不存在' }, 404);
 
-  const showcaseDraft = showcaseSrc.replace(
+  const showcaseDraft = sanitizeAuthorHtml(showcaseSrc).replace(
     new RegExp('href="/css/' + themeId + '\\.css"'),
     'href="/drafts/' + themeId + '.css"',
   );

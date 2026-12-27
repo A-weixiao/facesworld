@@ -27,6 +27,8 @@ const ACCOUNT_PATHS = {
   '/api/account/bind-email': 1,
   '/api/account/user-emails': 1,
   '/api/account/send-email-code': 1,
+  '/api/oauth/github/start': 1,
+  '/api/oauth/github/callback': 1,
   // 注意：/api/account/update-profile 不在此列。
   // 它同时承载「简介 / 简介 CSS」与「头像」两类修改，前者是公开内容。
   // 该端点内部按封禁状态细分处理：封禁时只允许改头像，拒绝改简介。

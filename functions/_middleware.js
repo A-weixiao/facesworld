@@ -40,7 +40,7 @@ import {
 // /sandbox/500.html 而 404。这两个页面恰恰是"出事了给你看"的那两张，
 // 在错误路径上再叠一层错误，用户看到的就是一个找不到的 404。
 const COMMON =
-  /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|editor(\.html)?$|search(\.html)?$|favicon[^\/]*\.(ico|png|svg)$|apple-touch-icon\.png$|android-chrome-[^\/]*\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|(?:403|404|500|503)\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\.html$|policy-license\.html$|policy-account\.html$|policy-rating\.html$)/;
+  /^\/(api\/|js\/|css\/|fonts\/|avatars\/|local--files\/|users(\/|$)|forum(\.html)?$|editor(\.html)?$|login(\.html)?$|register(\.html)?$|search(\.html)?$|favicon[^\/]*\.(ico|png|svg)$|apple-touch-icon\.png$|android-chrome-[^\/]*\.png$|site\.webmanifest$|robots\.txt$|sitemap\.xml$|(?:403|404|500|503)\.html$|rules\.html$|terms\.html$|privacy\.html$|policy-harassment\.html$|policy-license\.html$|policy-account\.html$|policy-rating\.html$)/;
 
 // SUB_SITES 已从 _lib/sites.js 引入（见文件顶部），不再写死在这里。
 

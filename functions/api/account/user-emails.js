@@ -1,7 +1,7 @@
 // GET    /api/account/user-emails              列出当前账号已绑定的所有邮箱
-// POST   /api/account/user-emails  { email, code }   绑定一个新邮箱
-// DELETE /api/account/user-emails  { email }         解绑一个邮箱（至少保留一个）
-// 权限：登录用户
+// POST   /api/account/user-emails  { email, code, password } 绑定一个新邮箱
+// DELETE /api/account/user-emails  { email, password }       解绑一个邮箱（至少保留一个）
+// 权限：登录用户且近期验证过密码或 GitHub 身份
 //
 // pages Functions 按文件名映射路由，所以这个文件必须独立存在——
 // 不能靠 bind-email.js 兼任 /api/account/user-emails。
@@ -10,6 +10,7 @@
 // _lib/user-emails.js 的存储层，行为一致。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { verifyAccountReauthentication } from '../../_lib/account-reauth.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';
 import {
@@ -55,7 +56,13 @@ export async function onRequestPost(context) {
   if (r.error) return r.error;
   const user = r.user;
 
-  const rl = await checkRateLimit(env, 'bindemail:' + user.id, 60 * 60 * 1000, 10, context);
+  const rl = await checkRateLimit(
+    env,
+    'account-email-change:' + user.id,
+    60 * 60 * 1000,
+    10,
+    context,
+  );
   if (!rl.ok) {
     return json({ error: '操作过于频繁，请稍后再试' }, 429);
   }
@@ -74,6 +81,9 @@ export async function onRequestPost(context) {
   if (!/^\d{6}$/.test(code)) {
     return json({ error: '验证码为 6 位数字' }, 400);
   }
+
+  const reauth = await verifyAccountReauthentication(request, env, user.id, b.body.password);
+  if (!reauth.ok) return json({ error: reauth.error }, 401);
 
   if (await isEmailTaken(env, email, user.id)) {
     return json({ error: '该邮箱已被其他账号绑定' }, 409);
@@ -110,11 +120,25 @@ export async function onRequestDelete(context) {
   const r = await requireLogin(request, env);
   if (r.error) return r.error;
 
+  const rl = await checkRateLimit(
+    env,
+    'account-email-change:' + r.user.id,
+    60 * 60 * 1000,
+    10,
+    context,
+  );
+  if (!rl.ok) {
+    return json({ error: '操作过于频繁，请稍后再试' }, 429);
+  }
+
   const b = await readJsonBody(request);
   if (b.error) return b.error;
 
   const email = String(b.body.email || '').trim();
   if (!email) return json({ error: '缺少邮箱' }, 400);
+
+  const reauth = await verifyAccountReauthentication(request, env, r.user.id, b.body.password);
+  if (!reauth.ok) return json({ error: reauth.error }, 401);
 
   const result = await removeUserEmail(env, r.user.id, email);
   if (!result.ok) {

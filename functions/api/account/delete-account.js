@@ -98,6 +98,7 @@ export async function onRequest(context) {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
       env.DB.prepare('DELETE FROM user_emails WHERE user_id = ?').bind(userId),
+      env.DB.prepare('DELETE FROM oauth_accounts WHERE user_id = ?').bind(userId),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId),
     ]);
   } catch (e) {

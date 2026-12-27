@@ -4,13 +4,13 @@
   "description": "Face's World Wiki",
   "type": "module",
   "scripts": {
-    "test": "npm run test:build && npm run test:unit && npm run test:authz && npm run test:links && npm run test:codes && npm run test:icons && npm run test:semantics && npm run test:hamburger && npm run test:settings && npm run test:style && npm run test:review && npm run test:maintenance && npm run test:audit && npm run test:docs && npm run test:skeleton",
+    "test": "npm run test:build && npm run test:unit && npm run test:auth && npm run test:oauth && npm run test:authz && npm run test:links && npm run test:codes && npm run test:icons && npm run test:semantics && npm run test:hamburger && npm run test:settings && npm run test:style && npm run test:review && npm run test:maintenance && npm run test:audit && npm run test:docs && npm run test:skeleton",
     "test:all": "npm test",
-    "test:build": "node tests/unit/check-function-imports.mjs && node tests/unit/bundle-functions.mjs",
+    "test:build": "node tests/unit/check-function-imports.mjs && node tests/unit/bundle-functions.mjs && node tests/unit/page-boot-version.mjs",
     "test:skeleton": "node tests/unit/check-skeleton.mjs && node tests/unit/inline-syntax.mjs",
     "test:pages": "node tests/e2e/all-pages.mjs",
     "test:degraded": "node tests/e2e/api-degraded.mjs && node tests/e2e/unhandled-rejections.mjs && node tests/e2e/page-actions-degraded.mjs && node tests/e2e/admin-users-probe.mjs",
-    "test:unit": "node --test tests/unit/unit-fixes.mjs tests/unit/search-prefix.mjs tests/unit/sites-config.mjs",
+    "test:unit": "node --test tests/unit/unit-fixes.mjs tests/unit/search-prefix.mjs tests/unit/sites-config.mjs tests/unit/content-safety.mjs tests/unit/fw-events.mjs",
     "test:maintenance": "node --test tests/unit/maintenance.mjs tests/unit/middleware-regression.mjs tests/unit/admin-authz-logged-in.mjs tests/unit/maintenance-regressions.mjs tests/unit/tutorial-route.mjs",
     "test:audit": "node --test tests/unit/error-leak.mjs tests/unit/archive-prefix.mjs tests/unit/archive-move-prefix.mjs tests/unit/fts-rename.mjs tests/unit/sitemap-scope.mjs tests/unit/lib-regressions.mjs tests/unit/upsert-preserves-columns.mjs",
     "test:authz": "node tests/unit/admin-403.mjs",
@@ -24,7 +24,8 @@
     "test:review": "node tests/unit/check-review-split.mjs && node tests/unit/review-boot.mjs && node tests/unit/user-page-split.mjs && node tests/unit/user-page-load-order.mjs && node tests/e2e/unified-search.mjs",
     "lint": "eslint js/ functions/ tests/",
     "test:docs": "node --test tests/unit/sandbox-ui-doc.mjs tests/unit/sandbox-functions-doc.mjs tests/unit/admin-functions-doc.mjs tests/unit/download-info-pending.mjs tests/unit/draft-content-sections.mjs tests/unit/theme-edit.mjs tests/unit/host-data-contract.mjs",
-    "test:auth": "node --test tests/unit/register-atomic.mjs tests/unit/bootstrap-email.mjs"
+    "test:auth": "node --test tests/unit/register-atomic.mjs tests/unit/bootstrap-email.mjs tests/unit/send-email-code-auth.mjs tests/unit/account-reauth.mjs",
+    "test:oauth": "node --test tests/unit/github-oauth.mjs"
   },
   "repository": {
     "type": "git",
@@ -42,5 +43,8 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.13.0",
     "globals": "^17.13.0"
+  },
+  "dependencies": {
+    "parse5": "^7.3.0"
   }
 }

@@ -11,8 +11,20 @@
 //   <button data-fw-on="scroll|#section-2">滚到第二段</button>
 //   <button data-fw-on="scroll|#section-2|80">带 80px 偏移的滚动</button>
 //   <button data-fw-on="copy|要复制的文本">复制（点击后自动提示）</button>
+//   <button data-fw-on="copy-from|#invite-code|value">复制输入框内容</button>
+//   <button data-fw-on="dialog|#help|open">打开说明</button>
 //   <button data-fw-on="attr|#img|src|new.png">替换图片路径</button>
 //   <button data-fw-on="style|#box|transform|rotate(90deg)">旋转盒子</button>
+//
+//   标签页：容器用 data-fw-tabs，按钮用 data-fw-tab 指向面板 id
+//   <div data-fw-tabs>
+//     <div role="tablist" aria-label="示例">
+//       <button type="button" role="tab" id="tab-a" aria-controls="panel-a" data-fw-tab="panel-a" aria-selected="true">A</button>
+//       <button type="button" role="tab" id="tab-b" aria-controls="panel-b" data-fw-tab="panel-b" aria-selected="false">B</button>
+//     </div>
+//     <section id="panel-a" role="tabpanel" aria-labelledby="tab-a">A 内容</section>
+//     <section id="panel-b" role="tabpanel" aria-labelledby="tab-b" hidden>B 内容</section>
+//   </div>
 //
 //   作用域（同页有多个组件时避免选择器冲突）：
 //   <div data-fw-scope>
@@ -25,9 +37,9 @@
 //   <button data-fw-key="arrowup" data-fw-key-prevent="1" data-fw-on="scroll|#top">跳到顶部</button>
 //
 //   键盘（局部生效）：
-//   如果希望按键盘只触发特定区域内的逻辑，给父容器加 data-fw-scope 并加上 tabindex="0"，系统会自动判断焦点是否在其中。
+//   如果希望快捷键只在特定区域内触发，给父容器加 data-fw-scope 和 tabindex="0"。
 //
-//   动作白名单：toggle / add / remove / scroll / copy / attr / style
+//   动作白名单：toggle / add / remove / scroll / copy / copy-from / dialog / attr / style
 //   新增动作时同步更新 functions/api/review/info.js 的 FW_ALLOWED_ACTIONS
 
 (function M_content_events() {
@@ -37,7 +49,44 @@
   if (window.__fwEventsInited) return;
   window.__fwEventsInited = true;
 
-  const FW_ALLOWED_ACTIONS = ['toggle', 'add', 'remove', 'scroll', 'copy', 'attr', 'style'];
+  const FW_ALLOWED_ACTIONS = [
+    'toggle',
+    'add',
+    'remove',
+    'scroll',
+    'copy',
+    'copy-from',
+    'dialog',
+    'attr',
+    'style',
+  ];
+  const FW_BLOCKED_ATTRS = new Set([
+    'action',
+    'formaction',
+    'href',
+    'srcdoc',
+    'srcset',
+    'style',
+    'xlink:href',
+  ]);
+  const FW_MEDIA_SRC_TAGS = new Set(['IMG', 'SOURCE', 'VIDEO', 'AUDIO', 'TRACK']);
+
+  function isSafeUrl(value) {
+    const normalized = String(value || '')
+      .replace(/[\u0000-\u0020]+/g, '')
+      .toLowerCase();
+    return !/^(?:javascript|vbscript|data):/.test(normalized);
+  }
+
+  function isSafeStyleValue(value) {
+    const normalized = String(value || '')
+      .replace(/[\u0000-\u0020]+/g, '')
+      .toLowerCase();
+    return (
+      !/(?:^|[^a-z0-9_-])(?:javascript|vbscript|data):/.test(normalized) &&
+      !/expression\s*\(/.test(normalized)
+    );
+  }
 
   // ============================================================
   // 工具函数
@@ -83,6 +132,72 @@
     return keys;
   }
 
+  function getTabs(root) {
+    return Array.from(root.querySelectorAll('[data-fw-tab]'))
+      .filter(function (tab) {
+        return tab.tagName === 'BUTTON' && tab.closest('[data-fw-tabs]') === root;
+      })
+      .map(function (tab) {
+        const panelId = (tab.getAttribute('data-fw-tab') || '').trim();
+        const panel = panelId && document.getElementById(panelId);
+        if (!panel || !root.contains(panel) || panel.getAttribute('role') !== 'tabpanel') return null;
+        return { tab, panel };
+      })
+      .filter(Boolean);
+  }
+
+  function activateTab(tab, shouldFocus) {
+    const root = tab.closest('[data-fw-tabs]');
+    if (!root) return false;
+    const tabs = getTabs(root);
+    const active = tabs.find(function (item) {
+      return item.tab === tab;
+    });
+    if (!active) return false;
+
+    tabs.forEach(function (item) {
+      const selected = item === active;
+      item.tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+      item.tab.setAttribute('tabindex', selected ? '0' : '-1');
+      item.panel.hidden = !selected;
+    });
+    if (shouldFocus && tab.focus) tab.focus();
+    return true;
+  }
+
+  function initializeTabs(root) {
+    const containers = root.querySelectorAll('[data-fw-tabs]');
+    for (let i = 0; i < containers.length; i++) {
+      const tabs = getTabs(containers[i]);
+      const selected = tabs.find(function (item) {
+        return item.tab.getAttribute('aria-selected') === 'true';
+      });
+      if (tabs.length) activateTab((selected || tabs[0]).tab, false);
+    }
+  }
+
+  function copyText(text, sourceEl) {
+    if (!text || !window.fw || !window.fw.util || !window.fw.util.copyText) return;
+    window.fw.util
+      .copyText(text)
+      .then(function () {
+        if (sourceEl && sourceEl.tagName === 'BUTTON') {
+          const oldText = sourceEl.textContent;
+          sourceEl.textContent = '已复制';
+          sourceEl.disabled = true;
+          setTimeout(function () {
+            sourceEl.textContent = oldText;
+            sourceEl.disabled = false;
+          }, 1500);
+        } else if (window.fw.ui) {
+          window.fw.ui.alert('已复制', { type: 'success' });
+        }
+      })
+      .catch(function () {
+        if (window.fw.ui) window.fw.ui.alert('复制失败，请手动复制', { type: 'error' });
+      });
+  }
+
   // ============================================================
   // 动作执行
   // ============================================================
@@ -120,39 +235,51 @@
         }
         case 'copy': {
           const text = parts.slice(1).join('|');
-          if (!text) return;
-          if (window.fw && window.fw.util && window.fw.util.copyText) {
-            window.fw.util
-              .copyText(text)
-              .then(function () {
-                // 局部反馈：临时改变按钮文字（比弹窗体验更好）
-                if (sourceEl && sourceEl.tagName === 'BUTTON') {
-                  const oldText = sourceEl.textContent;
-                  sourceEl.textContent = '已复制';
-                  sourceEl.disabled = true;
-                  setTimeout(function () {
-                    sourceEl.textContent = oldText;
-                    sourceEl.disabled = false;
-                  }, 1500);
-                } else {
-                  if (window.fw.ui) window.fw.ui.alert('已复制', { type: 'success' });
-                }
-              })
-              .catch(function () {
-                if (window.fw.ui) window.fw.ui.alert('复制失败，请手动复制', { type: 'error' });
-              });
-          }
+          copyText(text, sourceEl);
+          break;
+        }
+        case 'copy-from': {
+          const target = (parts[1] || '').trim();
+          const mode = (parts[2] || 'text').trim().toLowerCase();
+          if (!target || !['text', 'value'].includes(mode)) return;
+          const el = scope.querySelector(target);
+          if (!el) return;
+          const text = mode === 'value' ? ('value' in el ? String(el.value || '') : '') : el.textContent;
+          copyText(text, sourceEl);
+          break;
+        }
+        case 'dialog': {
+          const target = (parts[1] || '').trim();
+          const command = (parts[2] || '').trim().toLowerCase();
+          if (!target || !['open', 'close'].includes(command)) return;
+          const dialog = scope.querySelector(target);
+          if (!dialog || dialog.tagName !== 'DIALOG') return;
+          if (command === 'open' && !dialog.open && dialog.showModal) dialog.showModal();
+          if (command === 'close' && dialog.open && dialog.close) dialog.close();
           break;
         }
         case 'attr': {
           const target = (parts[1] || '').trim();
           const attrName = (parts[2] || '').trim();
+          const normalizedAttrName = attrName.toLowerCase();
           const attrVal = parts.slice(3).join('|').trim();
           if (!target || !attrName) return;
-          // 安全拦截：禁止修改以 on 开头的事件属性
-          if (attrName.toLowerCase().indexOf('on') === 0) return;
+          if (
+            normalizedAttrName.indexOf('on') === 0 ||
+            FW_BLOCKED_ATTRS.has(normalizedAttrName)
+          ) {
+            return;
+          }
           const els = scope.querySelectorAll(target);
-          for (let i = 0; i < els.length; i++) els[i].setAttribute(attrName, attrVal);
+          for (let i = 0; i < els.length; i++) {
+            if (
+              normalizedAttrName === 'src' &&
+              (!FW_MEDIA_SRC_TAGS.has(els[i].tagName) || !isSafeUrl(attrVal))
+            ) {
+              continue;
+            }
+            els[i].setAttribute(attrName, attrVal);
+          }
           break;
         }
         case 'style': {
@@ -160,9 +287,9 @@
           const styleProp = (parts[2] || '').trim();
           const styleVal = parts.slice(3).join('|').trim();
           if (!target || !styleProp) return;
-          // 安全拦截：禁止修改危险样式
-          const dangerous = ['position', 'z-index', 'display', 'visibility'];
+          const dangerous = ['position', 'z-index', 'display', 'visibility', 'csstext'];
           if (dangerous.indexOf(styleProp.toLowerCase()) !== -1) return;
+          if (!isSafeStyleValue(styleVal)) return;
           const els = scope.querySelectorAll(target);
           for (let i = 0; i < els.length; i++) els[i].style[styleProp] = styleVal;
           break;
@@ -178,6 +305,11 @@
   // ============================================================
 
   document.addEventListener('click', function (e) {
+    const tab = e.target.closest && e.target.closest('[data-fw-tab]');
+    if (tab && activateTab(tab, false)) {
+      e.preventDefault();
+    }
+
     const el = e.target.closest && e.target.closest('[data-fw-on]');
     if (!el) return;
 
@@ -190,6 +322,30 @@
 
     const action = el.getAttribute('data-fw-on');
     if (action) executeAction(action, el);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    const tab = e.target.closest && e.target.closest('[data-fw-tab]');
+    if (!tab) return;
+    const root = tab.closest('[data-fw-tabs]');
+    if (!root) return;
+    const tabs = getTabs(root).filter(function (item) {
+      return !item.tab.disabled;
+    });
+    const index = tabs.findIndex(function (item) {
+      return item.tab === tab;
+    });
+    if (index < 0) return;
+
+    let nextIndex = index;
+    if (e.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = tabs.length - 1;
+    else return;
+
+    e.preventDefault();
+    activateTab(tabs[nextIndex].tab, true);
   });
 
   // ============================================================
@@ -228,16 +384,17 @@
   const mo = new MutationObserver(function () {
     keyIndex = null;
     holdIndex = null;
+    initializeTabs(document);
   });
   mo.observe(document.documentElement, { childList: true, subtree: true });
+  initializeTabs(document);
 
   // 判断键盘事件是否允许在此元素上触发（局部作用域限制）
   function isKeyAllowed(el) {
     const scope = el.closest('[data-fw-scope]');
     if (!scope) return true; // 全局元素始终允许
-    // 如果元素在作用域内，且作用域带有 data-fw-key-local 属性
-    // 则只有当焦点在这个 scope 内时才触发
-    if (scope.hasAttribute('data-fw-key-local')) {
+    // 可聚焦作用域仅在焦点位于内部时响应；保留旧的显式局部标记。
+    if (scope.hasAttribute('tabindex') || scope.hasAttribute('data-fw-key-local')) {
       return scope.contains(document.activeElement);
     }
     return true;
@@ -248,6 +405,7 @@
   // ============================================================
 
   document.addEventListener('keydown', function (e) {
+    if (e.target.closest && e.target.closest('[data-fw-tab]')) return;
     if (isInInput()) return;
 
     const pressed = getPressedKeys(e);

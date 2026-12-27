@@ -242,7 +242,7 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
 //
 // 浏览器内编辑器只发区段（style / editable），骨架由服务端拼。
 // 这条边界是"客户端改不坏骨架"的全部依据，所以逐条钉住：
-//   - 端点必须认得 style / editable / script 三个字段
+//   - 端点必须认得 style / editable，非空 script 要拒绝
 //   - 必须按标记就地替换，而不是把客户端内容当整篇写
 //   - 必须拦住能闭合骨架的标签（否则区段里写 </head> 照样逃逸出去）
 //   - 完整覆盖（content）仍要保留，桌面应用与 VS Code 插件依赖它
@@ -256,8 +256,13 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
     'style 字段真的参与拼接（且包了 style 标签）',
     /mergeSection\(merged,\s*STYLE_RE,\s*wrapStyleSection\(body\.style\)\)/.test(t),
   );
-  check('editable 字段真的参与拼接', /mergeSection\(merged,\s*EDIT_RE,\s*body\.editable\)/.test(t));
-  check('script 字段真的参与拼接', /mergeSection\(merged,\s*SCRIPT_RE,\s*body\.script\)/.test(t));
+  check(
+    'editable 字段经过清理后参与拼接',
+    /mergeSection\(merged,\s*EDIT_RE,\s*sanitizeAuthorHtml\(body\.editable\)\)/.test(t),
+  );
+  check('非空 script 字段明确拒绝', /hasScript\s*&&\s*body\.script\.trim\(\)/.test(t));
+  check('空 script 字段可清理历史区段', /mergeSection\(merged,\s*SCRIPT_RE,\s*body\.script\)/.test(t));
+  check('保存内容经过 HTML 清理', /sanitizeAuthorHtml\(finalContent\)/.test(t));
   check('按 STYLE 标记就地替换', /STYLE_RE/.test(t) && /mergeSection/.test(t));
   check('按 EDIT 标记就地替换', /EDIT_RE/.test(t));
   check('缺标记时报 400 而非静默忽略', /缺少 STYLE_START/.test(t));
@@ -291,8 +296,33 @@ const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
   check('前端与后端同一条逃逸规则', /STRUCTURE_ESCAPE_RE/.test(js));
   check('样式区段用 css 模式', /mode: 'css'/.test(js));
 
-  check('文档写了区段写入', doc.includes('区段写入'));
+  check('文档说明作者脚本已禁用', doc.includes('创作者自定义 JavaScript 已禁用'));
+  check('文档写了区段写入与服务端清理', doc.includes('区段写入') && doc.includes('HTML 清理'));
   check('D-5 已标记修复', /D-5【已修】/.test(doc));
+
+  const pageContent = read('functions/api/page/content.js');
+  check('正式页面拒绝非空脚本区段', /hasScript\s*&&\s*body\.script\.trim\(\)/.test(pageContent));
+  check('正式页面写入经过 HTML 清理', /finalContent = sanitizeAuthorHtml\(finalContent\)/.test(pageContent));
+
+  const publish = read('functions/_lib/publish-draft.js');
+  check('草稿发布前再次清理 HTML', /sanitizeAuthorHtml\(rawDraftContent\)/.test(publish));
+
+  const editCopy = read('functions/api/page/edit-copy.js');
+  check('编辑副本创建前清理原页面', /const safeContent = sanitizeAuthorHtml\(srcContent\)/.test(editCopy));
+
+  const meta = read('functions/_lib/meta.js');
+  check(
+    '草稿与创作者页面追加严格脚本 CSP',
+    meta.includes('const restrictScripts = draftPage || /<!--\\s*EDIT_START'),
+  );
+
+  const boot = read('js/boot.js');
+  check('页面预设自动加载 fw-events', /const PAGE_ACTIONS = \[[\s\S]*?\/js\/fw-events\.js/.test(boot));
+  check('创作者文档说明声明式交互预设', doc.includes('页面预设会自动加载 `fw-events.js`'));
+  const events = read('js/fw-events.js');
+  check('事件预设包含对话框和元素复制动作', /'copy-from'[\s\S]*?'dialog'/.test(events));
+  check('审核白名单同步允许新增动作', /'copy-from'[\s\S]*?'dialog'/.test(read('functions/api/review/info.js')));
+  check('创作者文档说明标签页、对话框与元素复制', /无障碍标签页/.test(doc));
 }
 
 console.log('\n' + (bad === 0 ? '全部核实通过' : bad + ' 处与实际不符'));

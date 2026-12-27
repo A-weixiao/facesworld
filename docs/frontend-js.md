@@ -3,7 +3,7 @@
 > 按文件名首字母排序。每个文件写三件事：**它是干什么的**、**功能是否完整**、
 > **用户看到什么**（布局、尺寸、确切文字）。
 >
-> 全部 33 个文件均已审阅（`vendor/` 下的第三方库除外）。
+> 全部 34 个文件均已审阅（`vendor/` 下的第三方库除外）。
 > 本文只记录**当前行为**，发现的问题在文末统一列出。
 
 ## 加载顺序
@@ -14,7 +14,7 @@
 config.js  →  core.js  →  layout-sites.js  →  layout.js
            →  content.js  →  account.js  →  color-luma.js
            →  custom-color.js  →  email-check.js  →  plugins.js
-           →  host-detect.js  →  resourcepacks.js
+           →  host-detect.js  →  resourcepacks.js  →  navigation.js
 ```
 
 `boot.js` 之后的页面内联脚本可以同步访问 `window.fw`。
@@ -33,7 +33,7 @@ config.js  →  core.js  →  layout-sites.js  →  layout.js
 | preset | 额外加载 | 使用页面 |
 |---|---|---|
 | `base` | — | 403/404/500/503、editor |
-| `page` | 工具卡片七件套 | 18 个普通页面 |
+| `page` | 工具卡片七件套 + `fw-events.js` | 18 个普通页面 |
 | `page-list` | `list-page.js` | documents/entities/legends/objects/regions |
 | `page-spa` | `spa.js` | index.html |
 | `forum` | marked + purify | forum.html |
@@ -43,7 +43,7 @@ config.js  →  core.js  →  layout-sites.js  →  layout.js
 
 ### 版本参数（缓存一致性）
 
-页面引用写 `/js/boot.js?v=20261221`。`boot.js` 读取自己 `src` 上的查询串，
+页面引用写 `/js/boot.js?v=<版本号>`，所有页面模板必须使用相同版本号。`boot.js` 读取自己 `src` 上的查询串，
 注入的每个模块都原样带上同一个 `?v=…`。原因：静态资源的缓存策略允许浏览器先用旧副本
 并后台更新，如果页面已是新版、某个模块仍是旧版，就会出现「点了导航没有选中色、也没有
 滑动动画」这类假故障（旧版 `spa.js` 不认新版 HTML 的指示条）。换版时只需统一改页面
@@ -505,33 +505,61 @@ fw.customColor.vars                      // 可上色的变量名数组
 
 ---
 
-## fw-events.js — 366 行
+## fw-events.js — 声明式交互预设
 
 ### 作用
 
 声明式事件总线——让创作者用 HTML 属性实现交互，不用写 JS。动作走白名单。
+页面预设会自动加载它；创作者只需写下面这些 `data-fw-*` 属性，不需要添加
+`<script>` 标签或编写 JavaScript。
 
 ```html
 <button data-fw-on="toggle|#panel|hidden">折叠</button>
 <button data-fw-on="scroll|#section-2|80">跳到第二节</button>
 <button data-fw-on="copy|要复制的文本">复制</button>
+<button data-fw-on="copy-from|#invite-code|value">复制输入框内容</button>
+<button data-fw-on="dialog|#help|open">打开说明</button>
 ```
 
-### 七个动作
+### 九个动作
 
 | 动作 | 参数 |
 |---|---|
 | `toggle` / `add` / `remove` | `\|选择器\|类名` |
 | `scroll` | `\|选择器\|偏移px` |
 | `copy` | `\|文本` |
+| `copy-from` | `\|选择器\|text 或 value`（省略时为 `text`） |
+| `dialog` | `\|选择器\|open 或 close`（仅作用于 `<dialog>`） |
 | `attr` | `\|选择器\|属性\|值` |
 | `style` | `\|选择器\|属性\|值` |
+
+### 标签页
+
+给容器加 `data-fw-tabs`，每个按钮用 `data-fw-tab` 指向对应面板的 id。
+脚本负责切换 `aria-selected`、焦点顺序和面板显示；左右方向键切换相邻标签，
+`Home` / `End` 跳到首尾。容器内的面板 id 应唯一。
+
+```html
+<div data-fw-tabs>
+  <div role="tablist" aria-label="介绍">
+    <button type="button" role="tab" id="tab-intro" aria-controls="panel-intro"
+      data-fw-tab="panel-intro" aria-selected="true">介绍</button>
+    <button type="button" role="tab" id="tab-details" aria-controls="panel-details"
+      data-fw-tab="panel-details" aria-selected="false">详情</button>
+  </div>
+  <section id="panel-intro" role="tabpanel" aria-labelledby="tab-intro">介绍内容</section>
+  <section id="panel-details" role="tabpanel" aria-labelledby="tab-details" hidden>详情内容</section>
+</div>
+```
 
 ### 安全拦截
 
 - 动作必须在白名单内
-- `attr` 禁止修改以 `on` 开头的属性（防内联事件注入）
-- `style` 禁止修改 `position` / `z-index` / `display` / `visibility`
+- `copy-from` 只读取元素的文本或表单值；`dialog` 只控制原生 `<dialog>`
+- `attr` 禁止修改事件、链接、表单提交、`srcdoc`、内联样式等危险属性；`src`
+  仅允许安全地更新图片或媒体资源
+- `style` 禁止修改 `position` / `z-index` / `display` / `visibility` / `cssText`，
+  也会拒绝危险 URL 和旧式 `expression()` 值
 
 ### 作用域
 
@@ -543,7 +571,8 @@ fw.customColor.vars                      // 可上色的变量名数组
 <button data-fw-key="e" data-fw-on="toggle|#door|open">按 E 开门</button>
 ```
 
-焦点在输入框内时不触发。
+焦点在输入框内时不触发。要让快捷键只在某个区域内工作，给区域加
+`data-fw-scope tabindex="0"`；只有焦点位于该区域时才触发。
 
 ### 前端表现
 
@@ -817,6 +846,23 @@ Region =) -2 - 另一个
 以下不支持，会抛 `SyntaxError` 让整个 `applyData` 中断——页面只剩 1–99 的
 静态骨架与 `[No Data]`。改成遍历 `children` 再按 `tagName` 过滤，行为等价、
 零兼容风险。
+
+---
+
+## navigation.js
+
+### 作用
+
+拦截主站同源页面链接并执行软导航：通过 fetch 读取目标 HTML，保留公共页眉、
+侧栏和页脚，只更新页面内容、元信息、样式与路由脚本。浏览器前进/后退与滚动
+位置通过 History API 管理；路由脚本的事件监听器在离页时统一清理。
+
+外站、API、下载与媒体链接照常交给浏览器处理。目标页面不使用主站外壳、
+请求失败或路由脚本加载失败时，会记录错误并退回普通整页导航。
+
+### 功能完整性
+
+完整。
 
 ---
 

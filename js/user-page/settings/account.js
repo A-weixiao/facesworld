@@ -15,7 +15,7 @@
     //
     // 两层弹窗：
     //   1) 「查看」→ 列出该账号已绑定的全部邮箱，一行一个，左下角「添加邮箱」
-    //   2) 「添加邮箱」→ 叠在上面，输入邮箱 + 验证码，底部只有「确认」
+    //   2) 「添加邮箱」→ 叠在上面，输入邮箱、验证码并完成身份复核
     //
     // 数据来自 /api/account/user-emails（GET 列表、POST 绑定、DELETE 解绑）。
 
@@ -26,9 +26,66 @@
     const emAddModal = el('usAddEmailModal');
     const emInput = el('usBindEmail');
     const emCodeInput = el('usBindCode');
+    const emPasswordInput = el('usBindPassword');
     const emSendBtn = el('usSendBindCode');
     const emSubmitBtn = el('usBindEmailSubmit');
+    const emReauthBtn = el('usReauthGithub');
     const emMsg = el('usBindEmailMsg');
+    const emListMsg = el('usEmailListMsg');
+    let emCountdownTimer = null;
+    let emLoadedList = [];
+    let emReauthHint = '';
+    const githubLinked = !!(ctx.data && ctx.data.githubLinked);
+
+    const pageUrl = new URL(location.href);
+    const reauthStatus = pageUrl.searchParams.get('reauth');
+    if (
+      reauthStatus === 'success' ||
+      reauthStatus === 'failed' ||
+      reauthStatus === 'cancelled' ||
+      reauthStatus === 'github_not_linked' ||
+      reauthStatus === 'github_state'
+    ) {
+      const messages = {
+        success: 'GitHub 身份验证成功，请在 10 分钟内完成邮箱变更。',
+        failed: 'GitHub 身份验证未完成，请稍后重试或输入当前密码。',
+        cancelled: '你已取消 GitHub 身份验证。',
+        github_not_linked: '当前账号未关联 GitHub，请输入当前密码完成验证。',
+        github_state: '登录验证已过期或无效，请重新尝试验证。',
+      };
+      if (fw.ui && fw.ui.toast) {
+        fw.ui.toast(messages[reauthStatus], {
+          type: reauthStatus === 'success' ? 'success' : 'error',
+        });
+      }
+      if (reauthStatus === 'success') {
+        emReauthHint = 'GitHub 身份验证成功，可直接完成邮箱变更。';
+      } else if (reauthStatus === 'github_not_linked') {
+        emReauthHint = messages.github_not_linked;
+      }
+      pageUrl.searchParams.delete('reauth');
+      history.replaceState(history.state, '', pageUrl.pathname + pageUrl.search + pageUrl.hash);
+    }
+
+    // 重授权地址：回调成功后页面根据 ?reauth=success 自动重新打开
+    // 添加邮箱弹窗，用户不用再手动点一遍「查看 → 添加邮箱」。
+    function buildReauthUrl() {
+      const returnPath = location.pathname + location.search + location.hash;
+      return '/api/oauth/github/start?mode=reauth&return=' + encodeURIComponent(returnPath);
+    }
+    if (emReauthBtn) {
+      if (githubLinked) {
+        emReauthBtn.addEventListener('click', function () {
+          location.href = buildReauthUrl();
+        });
+      } else {
+        // 纯密码账号没有关联 GitHub，重新授权只会白跑一趟。
+        emReauthBtn.hidden = true;
+        const hint = el('usReauthHint');
+        if (hint) hint.textContent = '当前账号未关联 GitHub，请输入当前密码完成验证。';
+        if (emPasswordInput) emPasswordInput.placeholder = '当前密码';
+      }
+    }
 
     // 添加邮箱表单的实时可用性校验
     if (emInput && window.fw.emailCheck) {
@@ -50,12 +107,22 @@
       emListEl.innerHTML = list
         .map(function (x) {
           const tag = x.isPrimary ? '<span class="em-primary-tag">主邮箱</span>' : '';
+          // 至少保留一个邮箱：只剩一个时不提供解绑按钮，和后端规则一致。
+          const removeBtn =
+            list.length > 1
+              ? '<button type="button" class="em-remove-btn" data-email="' +
+                window.fw.esc(x.email) +
+                '" aria-label="解绑 ' +
+                window.fw.esc(x.email) +
+                '">解绑</button>'
+              : '';
           return (
             '<div class="em-item">' +
             '<span class="em-item-addr">' +
             window.fw.esc(x.email) +
             '</span>' +
             tag +
+            removeBtn +
             '</div>'
           );
         })
@@ -67,20 +134,91 @@
         const r = await fetch('/api/account/user-emails', { credentials: 'same-origin' });
         const res = await r.json();
         if (r.ok && res.emails) {
+          emLoadedList = res.emails;
           renderEmailList(res.emails);
         } else {
+          emLoadedList = [];
           renderEmailList([]);
         }
       } catch (e) {
+        emLoadedList = [];
         renderEmailList([]);
       }
     }
 
+    function openEmailList() {
+      if (!emListModal) return;
+      emListModal.hidden = false;
+      emLoadedList = [];
+      renderEmailList([]);
+      if (emListMsg) emListMsg.textContent = '';
+      loadEmails();
+    }
+
+    function openAddEmail() {
+      if (!emAddModal) return;
+      emAddModal.hidden = false;
+      setEmMsg(emReauthHint || '');
+      if (emInput) emInput.value = '';
+      if (emCodeInput) emCodeInput.value = '';
+      if (emPasswordInput) emPasswordInput.value = '';
+      // 不自动聚焦输入框（原来这里有 emInput.focus()）
+    }
+
+    // 邮箱解绑：后端要求近期验证身份（当前密码或 10 分钟内的 GitHub 重授权）。
+    // 没有密码的 GitHub 账号走重授权链接；已有密码的账号在这里输入当前密码。
+    async function requestUnbind(email) {
+      if (!email) return;
+      const confirmed = await fw.ui.confirm(
+        '解绑后，该邮箱将不能再用于登录此账号。\n\n确定解绑 ' + email + '？',
+        { title: '解绑邮箱', type: 'warn' },
+      );
+      if (!confirmed) return;
+      const password = await fw.ui.prompt(
+        '请输入当前密码以确认是本人操作。\n\n如果这个账号是用 GitHub 注册、尚未设置密码，请点「取消」，再通过「添加邮箱 → 使用 GitHub 重新验证」完成身份验证。',
+        { title: '确认身份', type: 'warn', password: true, placeholder: '当前密码' },
+      );
+      if (password === null) return;
+      const msg = emListMsg;
+      try {
+        const r = await fetch('/api/account/user-emails', {
+          method: 'DELETE',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, password: password }),
+        });
+        const res = await r.json();
+        if (r.ok && res.success) {
+          emLoadedList = res.emails || [];
+          renderEmailList(emLoadedList);
+          if (msg) {
+            msg.textContent = '已解绑 ' + email;
+            msg.style.color = '#50c878';
+          }
+          if (window.fw && fw.refreshUser) fw.refreshUser();
+        } else if (msg) {
+          msg.textContent = (res && res.error) || '解绑失败';
+          msg.style.color = '#e05050';
+        }
+      } catch (e) {
+        if (msg) {
+          msg.textContent = '网络错误：' + e.message;
+          msg.style.color = '#e05050';
+        }
+      }
+    }
+
+    if (emListEl) {
+      emListEl.addEventListener('click', function (e) {
+        const btn = e.target && e.target.closest ? e.target.closest('.em-remove-btn') : null;
+        if (!btn) return;
+        requestUnbind(btn.getAttribute('data-email'));
+      });
+    }
+
     if (emOpenBtn && emListModal) {
       emOpenBtn.addEventListener('click', function () {
-        emListModal.hidden = false;
-        renderEmailList([]);
-        loadEmails();
+        openEmailList();
       });
 
       // 点遮罩关闭列表弹窗（若添加弹窗开着则先关它）
@@ -96,11 +234,7 @@
 
     if (emAddBtn && emAddModal) {
       emAddBtn.addEventListener('click', function () {
-        emAddModal.hidden = false;
-        setEmMsg('');
-        if (emInput) emInput.value = '';
-        if (emCodeInput) emCodeInput.value = '';
-        // 不自动聚焦输入框（原来这里有 emInput.focus()）
+        openAddEmail();
       });
 
       // 添加邮箱弹窗有输入框，点空白遮罩不关闭 —— 避免填到一半误触把输入
@@ -113,6 +247,24 @@
         e.preventDefault();
         emAddModal.hidden = true;
       });
+    }
+
+    // GitHub 重授权返回：自动打开设置 → 已绑定邮箱 → 添加邮箱，
+    // 让用户接着完成刚才中断的绑定/解绑操作（10 分钟有效期内免密码）。
+    if (reauthStatus && emListModal && emAddModal) {
+      const settingsTab = document.querySelector('.user-tab[data-tab="settings"]');
+      if (settingsTab) settingsTab.click();
+      openEmailList();
+      if (reauthStatus === 'success') openAddEmail();
+      else if (emMsg) {
+        const messages = {
+          failed: 'GitHub 身份验证未完成，请重试或输入当前密码。',
+          cancelled: '你已取消 GitHub 身份验证。',
+          github_not_linked: '当前账号未关联 GitHub，请输入当前密码完成验证。',
+          github_state: '登录验证已过期或无效，请重新尝试验证。',
+        };
+        setEmMsg(messages[reauthStatus] || 'GitHub 身份验证未完成，请重试。', '#e05050');
+      }
     }
 
     // 获取验证码
@@ -138,10 +290,11 @@
             setEmMsg('验证码已发送，请查收邮件（含垃圾箱）', '#50c878');
             emCountdown = 60;
             emSendBtn.textContent = emCountdown + 's';
-            const timer = setInterval(function () {
+            emCountdownTimer = setInterval(function () {
               emCountdown--;
               if (emCountdown <= 0) {
-                clearInterval(timer);
+                clearInterval(emCountdownTimer);
+                emCountdownTimer = null;
                 emSendBtn.disabled = false;
                 emSendBtn.textContent = '获取验证码';
               } else {
@@ -158,6 +311,13 @@
         }
       });
     }
+
+    window.addEventListener('fw:page-leave', function () {
+      if (emCountdownTimer) {
+        clearInterval(emCountdownTimer);
+        emCountdownTimer = null;
+      }
+    });
 
     // 确认绑定
     if (emSubmitBtn && emInput && emCodeInput) {
@@ -179,7 +339,11 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: email, code: code }),
+            body: JSON.stringify({
+              email: email,
+              code: code,
+              password: emPasswordInput ? emPasswordInput.value : '',
+            }),
           });
           const res = await r.json();
           if (r.ok && res.success) {

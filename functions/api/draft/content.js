@@ -10,11 +10,10 @@
 // 客户端，由服务端按标记就地替换。直接 POST 整篇 content 抹不掉骨架结构，
 // 前端也不需要"锁行"这种只能在自家 UI 里生效的防护。
 //
-// 三个区段各自需要对应的一对 HTML 注释标记：
+// 样式与正文区段各自需要对应的一对 HTML 注释标记：
 //   STYLE_START / STYLE_END      样式区
 //   EDIT_START  / EDIT_END       正文区
-//   SCRIPT_START / SCRIPT_END    脚本区
-// 文件里没有该标记时，写入该字段返回 400，而不是静默忽略。
+// 作者脚本已禁用；非空 script 字段会返回 400。
 //
 // 数据源为 D1；草稿 HTML 文件仍存储于 GitHub。
 
@@ -23,6 +22,10 @@ import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../../_lib/github.js';
 import { getDraft } from '../../_lib/drafts.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';
+import {
+  hasStyleElementEscape,
+  sanitizeAuthorHtml,
+} from '../../_lib/content-safety.js';
 
 const MAX_CONTENT = 500 * 1024;
 
@@ -200,6 +203,10 @@ export async function onRequestPost(context) {
   const hasScript = typeof body.script === 'string';
   const hasContent = typeof body.content === 'string';
 
+  if (hasScript && body.script.trim()) {
+    return json({ error: '创作者自定义 JavaScript 已禁用' }, 400);
+  }
+
   if (!hasStyle && !hasEditable && !hasScript && !hasContent) {
     return json({ error: '缺少内容' }, 400);
   }
@@ -265,6 +272,9 @@ export async function onRequestPost(context) {
       for (let i = 0; i < SECTIONS.length; i++) {
         const s = SECTIONS[i];
         if (!s.on) continue;
+        if (s.name === 'style' && hasStyleElementEscape(s.value)) {
+          return json({ error: '样式区段不能包含额外的 </style> 标签' }, 400);
+        }
         if (hasStructureEscape(s.value)) {
           return json(
             {
@@ -291,7 +301,7 @@ export async function onRequestPost(context) {
         if (!EDIT_RE.test(merged)) {
           return json({ error: '文件缺少 EDIT_START / EDIT_END 标记' }, 400);
         }
-        merged = mergeSection(merged, EDIT_RE, body.editable);
+        merged = mergeSection(merged, EDIT_RE, sanitizeAuthorHtml(body.editable));
       }
 
       if (hasScript) {
@@ -303,6 +313,8 @@ export async function onRequestPost(context) {
 
       finalContent = merged;
     }
+
+    finalContent = sanitizeAuthorHtml(finalContent);
 
     // 草稿处于审核中时自动撤回审核，允许作者继续修改。
     // 撤回后审核员点击"通过"时将找不到记录而返回 404，不会误发布。

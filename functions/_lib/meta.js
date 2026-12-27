@@ -20,6 +20,10 @@
 const SITE_NAME = "Face's World维基";
 const DEFAULT_DESC = '一个可以自由创作的共笔世界观维基。';
 const DEFAULT_IMAGE = '/local--files/Face_s_World板式头图.png';
+const BOOT_INLINE_HASHES = [
+  "'sha256-1twZlGv0EMXqiAEFnBsQ0fHBybmWXA+nFW4QyRK+Bxc='",
+  "'sha256-Cy/+ndeGdpJlHwGKqNnN94Mq7TKLO/R3UNcifBczxWE='",
+];
 
 // 这些响应不注入
 function shouldInject(response, url) {
@@ -46,19 +50,28 @@ function shouldInject(response, url) {
  * @returns {Response}
  */
 export async function injectMeta(response, url, canonicalOverride) {
-  if (!shouldInject(response, url)) return response;
+  const inject = shouldInject(response, url);
+  const draftPage = /^\/drafts\//.test(url.pathname);
+  const contentType = (response.headers.get('Content-Type') || '').toLowerCase();
+  if (!contentType.includes('text/html')) return response;
+  if (draftPage && !inject) return addScriptPolicy(response, url);
 
   let html;
   try {
-    html = await response.text();
+    html = await response.clone().text();
   } catch (e) {
     // 读取失败就原样返回，不能因为注入失败而让页面挂掉
     return response;
   }
 
+  const restrictScripts = draftPage || /<!--\s*EDIT_START\s*-->/i.test(html);
+  if (!inject) {
+    return restrictScripts ? addScriptPolicy(response, url) : response;
+  }
+
   // 已经注过就不再重复（避免中间件多次进入时叠加）
   if (html.indexOf('rel="canonical"') !== -1) {
-    return rebuild(html, response);
+    return rebuild(html, response, url, restrictScripts);
   }
 
   // 规范化地址：去掉 .html 后缀，与 _redirects 的收敛规则一致
@@ -159,11 +172,11 @@ export async function injectMeta(response, url, canonicalOverride) {
     out = html.replace(/<body/i, '<head>' + allTags + '</head><body');
   }
 
-  return rebuild(out, response);
+  return rebuild(out, response, url, restrictScripts);
 }
 
 // 用修改后的 HTML 构造新响应，保留原状态码与其余头
-function rebuild(html, original) {
+function rebuild(html, original, url, restrictScripts) {
   // 304 / 204 不能带 body，用它们的状态码构造 Response 会抛
   //   TypeError: Response constructor: Invalid response status code 304
   //
@@ -184,11 +197,37 @@ function rebuild(html, original) {
   headers.delete('Content-Encoding');
   headers.delete('ETag');
 
+  if (restrictScripts) {
+    appendScriptPolicy(headers, url);
+  }
+
   return new Response(html, {
     status: original.status,
     statusText: original.statusText,
     headers: headers,
   });
+}
+
+function addScriptPolicy(response, url) {
+  if (response.status === 304 || response.status === 204) return response;
+  const headers = new Headers(response.headers);
+  appendScriptPolicy(headers, url);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: headers,
+  });
+}
+
+function appendScriptPolicy(headers, url) {
+  headers.append(
+    'Content-Security-Policy',
+    'script-src ' +
+      url.origin +
+      '/js/ ' +
+      BOOT_INLINE_HASHES.join(' ') +
+      "; object-src 'none'; base-uri 'self'",
+  );
 }
 
 function decodeEntities(s) {

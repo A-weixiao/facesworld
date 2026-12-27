@@ -17,36 +17,21 @@
 (function M6_content() {
   'use strict';
 
-  const tabGroups = document.querySelectorAll('.wiki-tabs');
-  if (tabGroups.length) {
-    tabGroups.forEach(function (group) {
-      const links = group.querySelectorAll('.wiki-tabs-nav a');
-      const panes = group.querySelectorAll('.wiki-tab-pane');
+  document.addEventListener('click', function (e) {
+    const link = e.target.closest && e.target.closest('.wiki-tabs-nav a[data-tab]');
+    if (!link) return;
+    const group = link.closest('.wiki-tabs');
+    if (!group) return;
+    e.preventDefault();
 
-      if (!links.length) return;
-
-      links.forEach(function (link) {
-        link.addEventListener('click', function (e) {
-          e.preventDefault();
-          const targetKey = this.getAttribute('data-tab');
-          if (!targetKey) return;
-
-          group.querySelectorAll('.wiki-tabs-nav li').forEach(function (li) {
-            li.classList.remove('active');
-          });
-          this.parentNode.classList.add('active');
-
-          panes.forEach(function (pane) {
-            if (pane.getAttribute('data-tab') === targetKey) {
-              pane.classList.add('active');
-            } else {
-              pane.classList.remove('active');
-            }
-          });
-        });
-      });
+    const targetKey = link.getAttribute('data-tab');
+    group.querySelectorAll('.wiki-tabs-nav li').forEach(function (li) {
+      li.classList.toggle('active', li.contains(link));
     });
-  }
+    group.querySelectorAll('.wiki-tab-pane').forEach(function (pane) {
+      pane.classList.toggle('active', pane.getAttribute('data-tab') === targetKey);
+    });
+  });
 
   // 折叠块不需要 JS 了。
   //
@@ -76,37 +61,29 @@
 (function M6_8_licenseInjector() {
   'use strict';
 
-  // 1. 查找容器。如果页面没有这个容器，或者路径是草稿、特殊页面，直接退出。
-  const root = document.getElementById('fw-license-root');
-  if (!root) return;
-
-  let pagePath = location.pathname;
-  if (pagePath === '/' || pagePath === '') {
-    pagePath = '/index.html';
-  } else if (!/\.html?$/i.test(pagePath)) {
-    pagePath = pagePath + '.html';
-  }
-
-  // 补全所有子站的路径前缀
-  const host = location.hostname;
-  let subSite = '';
-  if (host.indexOf('sandbox.') === 0) subSite = 'sandbox';
-  else if (host.indexOf('download.') === 0) subSite = 'download';
-  else if (host.indexOf('admin.') === 0) subSite = 'admin';
-  else if (host.indexOf('other.') === 0) subSite = 'other';
-
-  if (subSite && !/^\/drafts\//.test(pagePath) && !pagePath.startsWith('/' + subSite + '/')) {
-    pagePath = '/' + subSite + pagePath;
-  }
-
-  // 草稿（drafts/）不需要这层引用声明
-  if (/^\/drafts\//.test(pagePath)) return;
-
-  // 2. 作者信息（异步加载）。
-  //
-  // 作者名按“原作者在前，共同创作者按记录顺序在后”排列，重名只保留一次。
-  // coAuthors 的条目可能是字符串，也可能是 { name, label, ... } 对象。
+  let root = null;
+  let pagePath = '';
   let authorNames = [];
+  let renderedSignature = null;
+  let generation = 0;
+  let retryTimers = [];
+
+  function getPagePath() {
+    let path = location.pathname;
+    if (path === '/' || path === '') path = '/index.html';
+    else if (!/\.html?$/i.test(path)) path += '.html';
+
+    const host = location.hostname;
+    let subSite = '';
+    if (host.indexOf('sandbox.') === 0) subSite = 'sandbox';
+    else if (host.indexOf('download.') === 0) subSite = 'download';
+    else if (host.indexOf('admin.') === 0) subSite = 'admin';
+    else if (host.indexOf('other.') === 0) subSite = 'other';
+    if (subSite && !/^\/drafts\//.test(path) && !path.startsWith('/' + subSite + '/')) {
+      path = '/' + subSite + path;
+    }
+    return path;
+  }
 
   function buildAuthorNames(record) {
     const names = [];
@@ -121,14 +98,15 @@
     return names;
   }
 
-  function loadAuthors() {
+  function loadAuthors(requestGeneration) {
     return fetch('/api/page?path=' + encodeURIComponent(pagePath), { credentials: 'same-origin' })
       .then(function (r) {
         return r.ok ? r.json() : null;
       })
       .then(function (resp) {
+        if (requestGeneration !== generation) return;
         authorNames = buildAuthorNames(resp && resp.page);
-        renderAndTrack();
+        renderAndTrack(requestGeneration);
       })
       .catch(function () {
         // 接口失败：保留无作者的兜底声明，不阻塞页面其它功能。
@@ -202,10 +180,13 @@
   //
   // 处理：先渲染一次，再在「authchange」事件与若干次短延迟后复检；
   // 若标题变了就重绘。复检次数有限，避免无谓的常驻定时器。
-  let renderedSignature = null;
-
-  function renderAndTrack() {
-    if (!root) return;
+  function renderAndTrack(requestGeneration) {
+    if (
+      requestGeneration !== generation ||
+      !root ||
+      !root.isConnected ||
+      /^\/drafts\//.test(pagePath)
+    ) return;
     const title = readPageTitle();
     const signature = title + '\u0000' + authorNames.join('、');
     if (signature === renderedSignature) return;
@@ -213,54 +194,76 @@
     renderLicense();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', renderAndTrack);
-  } else {
-    renderAndTrack();
+  function initializeLicense(initial) {
+    generation++;
+    const requestGeneration = generation;
+    retryTimers.forEach(clearTimeout);
+    retryTimers = [];
+    root = document.getElementById('fw-license-root');
+    pagePath = getPagePath();
+    authorNames = [];
+    renderedSignature = null;
+    if (!root || /^\/drafts\//.test(pagePath)) return;
+    renderAndTrack(requestGeneration);
+    [120, 400, 1200, 2500].forEach(function (ms) {
+      retryTimers.push(setTimeout(function () {
+        renderAndTrack(requestGeneration);
+      }, ms));
+    });
+    const authorsTask = loadAuthors(requestGeneration);
+    if (initial && typeof window.fw.bootTask === 'function') window.fw.bootTask(authorsTask);
   }
+  initializeLicense(true);
+  window.addEventListener('fw:page-change', function () {
+    initializeLicense(false);
+  });
 
   // 异步内容到位后复检（用户主页 / 动态标题页面）
-  const RETRY_DELAYS = [120, 400, 1200, 2500];
-  RETRY_DELAYS.forEach(function (ms) {
-    setTimeout(renderAndTrack, ms);
-  });
   window.addEventListener('authchange', function () {
-    setTimeout(renderAndTrack, 200);
+    const requestGeneration = generation;
+    setTimeout(function () {
+      renderAndTrack(requestGeneration);
+    }, 200);
   });
 
   // 作者信息不依赖标题是否已经就绪，独立请求一次。
   // 首屏闸门：等作者名返回并完成重绘后再显示页面，避免先出现无作者版本、
   // 随后再补上「作者：…」导致文字跳动。
-  const authorsTask = loadAuthors();
-  if (typeof window.fw.bootTask === 'function') {
-    window.fw.bootTask(authorsTask);
-  }
+  // The initial request is registered with the boot gate by initializeLicense.
 })();
 
 // 图片授权注入逻辑（独立出来）
 (function injectImageLicenses() {
-  const contentArea = document.querySelector('.region-content');
-  const root = document.getElementById('fw-license-root');
-  if (!contentArea || !root) return;
+  let generation = 0;
 
-  // 扫描正文里的图片
-  const imgs = contentArea.querySelectorAll('img[src^="/local--files/"]');
-  if (!imgs.length) return;
+  function initialize(initial) {
+    const requestGeneration = ++generation;
+    const contentArea = document.querySelector('.region-content');
+    const root = document.getElementById('fw-license-root');
+    if (!contentArea || !root) return;
 
-  const fileNames = [];
-  imgs.forEach((img) => {
-    const src = img.getAttribute('src');
-    const name = src.replace('/local--files/', '').split('?')[0];
-    // 这里直接用带有后缀的完整文件名去匹配
-    if (!fileNames.includes(name)) fileNames.push(name);
-  });
+    const imgs = contentArea.querySelectorAll('img[src^="/local--files/"]');
+    if (!imgs.length) return;
 
-  if (!fileNames.length) return;
+    const fileNames = [];
+    imgs.forEach((img) => {
+      const src = img.getAttribute('src');
+      const name = src.replace('/local--files/', '').split('?')[0];
+      if (!fileNames.includes(name)) fileNames.push(name);
+    });
 
-  const metaTask = fetch('/api/page/local--files/meta?names=' + encodeURIComponent(fileNames.join(',')))
+    if (!fileNames.length) return;
+
+    const metaTask = fetch('/api/page/local--files/meta?names=' + encodeURIComponent(fileNames.join(',')))
     .then((r) => r.json())
     .then((data) => {
-      if (!data || !data.items || !data.items.length) return;
+      if (
+        requestGeneration !== generation ||
+        !root.isConnected ||
+        !data ||
+        !data.items ||
+        !data.items.length
+      ) return;
 
       // 素材卡片插到 .license-items 里（与"引用/授权"那段并列）。
       //
@@ -317,10 +320,15 @@
       }
     })
     .catch((e) => console.warn('获取图片元数据失败', e));
-  // 首屏闸门：图片素材卡片插入「引用/授权」块后才放行，避免该区块高度跳变。
-  if (typeof window.fw.bootTask === 'function') {
-    window.fw.bootTask(metaTask);
+    if (initial && typeof window.fw.bootTask === 'function') {
+      window.fw.bootTask(metaTask);
+    }
   }
+
+  initialize(true);
+  window.addEventListener('fw:page-change', function () {
+    initialize(false);
+  });
 })();
 
 // ============================================================
@@ -431,6 +439,7 @@
 
 (function M6_7_tableWrap() {
   'use strict';
+  let observer = null;
 
   function wrapAll(root) {
     const scope = root || document;
@@ -450,12 +459,16 @@
   }
 
   function start() {
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
     wrapAll();
 
     const root = document.querySelector('.region-content');
     if (!root || !window.MutationObserver) return;
 
-    const mo = new MutationObserver(function (muts) {
+    observer = new MutationObserver(function (muts) {
       for (let i = 0; i < muts.length; i++) {
         if (muts[i].addedNodes.length) {
           wrapAll(root);
@@ -463,9 +476,10 @@
         }
       }
     });
-    mo.observe(root, { childList: true, subtree: true });
+    observer.observe(root, { childList: true, subtree: true });
   }
 
+  window.addEventListener('fw:page-change', start);
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start);
   } else {
@@ -485,12 +499,7 @@
 (function M6_6_updateWatcher() {
   'use strict';
 
-  let pagePath = location.pathname;
-  if (pagePath === '/' || pagePath === '') {
-    pagePath = '/index.html';
-  } else if (!/\.html?$/i.test(pagePath)) {
-    return;
-  }
+  let pagePath = '';
 
   const POLL_INTERVAL = 60 * 1000;
   const MAX_POLLS = 120;
@@ -499,13 +508,18 @@
   let polling = false;
   let polls = 0;
   let timer = null;
+  let generation = 0;
 
-  function fetchVersion() {
-    return fetch('/api/page/version?path=' + encodeURIComponent(pagePath), {
+  function fetchVersion(requestGeneration) {
+    const requestPath = pagePath;
+    return fetch('/api/page/version?path=' + encodeURIComponent(requestPath), {
       credentials: 'same-origin',
     })
       .then(function (r) {
         return r.ok ? r.json() : null;
+      })
+      .then(function (data) {
+        return requestGeneration === generation ? data : null;
       })
       .catch(function () {
         return null;
@@ -545,7 +559,9 @@
   }
 
   function checkOnce() {
-    return fetchVersion().then(function (data) {
+    const requestGeneration = generation;
+    return fetchVersion(requestGeneration).then(function (data) {
+      if (requestGeneration !== generation) return;
       if (!data || typeof data.sha !== 'string') return;
       if (initialSha === null) {
         initialSha = data.sha;
@@ -575,6 +591,9 @@
 
   function start() {
     if (polling) return;
+    pagePath = location.pathname;
+    if (pagePath === '/' || pagePath === '') pagePath = '/index.html';
+    else if (!/\.html?$/i.test(pagePath)) pagePath += '.html';
     polling = true;
     checkOnce().then(function () {
       if (polling) timer = setTimeout(tick, POLL_INTERVAL);
@@ -591,6 +610,14 @@
     }
   });
 
+  window.addEventListener('fw:page-change', function () {
+    stop();
+    generation++;
+    initialSha = null;
+    polls = 0;
+    start();
+  });
+
   if (window.fw && window.fw.rolesReady) {
     window.fw.rolesReady.then(start).catch(start);
   } else {
@@ -603,30 +630,34 @@
 // ============================================================
 (function M6_9_codeCopy() {
   'use strict';
-  document.querySelectorAll('.region-content pre, .forum-content pre').forEach((pre) => {
-    if (pre.parentNode.classList.contains('pre-wrap')) return; // 防重复
-    const wrap = document.createElement('div');
-    wrap.className = 'pre-wrap';
-    wrap.style.position = 'relative';
-    pre.parentNode.insertBefore(wrap, pre);
-    wrap.appendChild(pre);
+  function initialize() {
+    document.querySelectorAll('.region-content pre, .forum-content pre').forEach((pre) => {
+      if (pre.parentNode.classList.contains('pre-wrap')) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'pre-wrap';
+      wrap.style.position = 'relative';
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
 
-    const btn = document.createElement('button');
-    btn.className = 'pre-copy-btn';
-    btn.textContent = '复制';
-    btn.onclick = function () {
-      window.fw.util
-        .copyText(pre.innerText)
-        .then(() => {
-          btn.textContent = '已复制';
-          setTimeout(() => (btn.textContent = '复制'), 1500);
-        })
-        .catch(() => {
-          window.fw.ui.alert('复制失败，请手动选中', { type: 'error' });
-        });
-    };
-    wrap.appendChild(btn);
-  });
+      const btn = document.createElement('button');
+      btn.className = 'pre-copy-btn';
+      btn.textContent = '复制';
+      btn.onclick = function () {
+        window.fw.util
+          .copyText(pre.innerText)
+          .then(() => {
+            btn.textContent = '已复制';
+            setTimeout(() => (btn.textContent = '复制'), 1500);
+          })
+          .catch(() => {
+            window.fw.ui.alert('复制失败，请手动选中', { type: 'error' });
+          });
+      };
+      wrap.appendChild(btn);
+    });
+  }
+  initialize();
+  window.addEventListener('fw:page-change', initialize);
 })();
 
 // ============================================================

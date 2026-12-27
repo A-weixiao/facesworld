@@ -335,7 +335,7 @@ test('所有 checkRateLimit 调用都传了 context', function () {
     const src = fs.readFileSync(f, 'utf8');
     if (!/checkRateLimit\(/.test(src)) continue;
     for (const m of src.matchAll(/checkRateLimit\(([^;]*?)\);/g)) {
-      if (!/,\s*context\s*$/.test(m[1])) {
+      if (!/,\s*context\s*,?\s*$/.test(m[1])) {
         missing.push(
           path.relative(SITE, f).replace(/\\/g, '/') + ' → ' + m[1].replace(/\s+/g, ' ').slice(0, 60),
         );

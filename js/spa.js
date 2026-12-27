@@ -68,6 +68,7 @@
   const indActive = mainNav.querySelector('.nav-ind-active');
   const linkList = Array.prototype.slice.call(links);
 
+  let stopRandomAnimation = function () {};
   let hoverPollTimer = null;
   let hoverPollTarget = null;
   let hoverPollX = 0;
@@ -425,7 +426,7 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initActiveBar);
   } else {
-    initActiveBar();
+    window.setTimeout(initActiveBar, 0);
   }
   window.addEventListener('load', initActiveBar);
   if (document.fonts && document.fonts.ready) {
@@ -585,6 +586,7 @@
         rafId = null;
       }
     }
+    stopRandomAnimation = stopAnim;
 
     if (l1 && l2) {
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,.?;!@#$%^&*()_-+=[]{}';
@@ -726,5 +728,17 @@
       content.classList.remove('has-data');
       placeholder.classList.remove('hidden');
     }
+  });
+
+  window.addEventListener('fw:page-leave', function () {
+    stopHoverPoll();
+    clearHoverFadeTimer();
+    stopRandomAnimation();
+    if (coverRaf !== null) {
+      cancelAnimationFrame(coverRaf);
+      coverRaf = null;
+    }
+    cancelPulse(indHover);
+    cancelPulse(indActive);
   });
 })();

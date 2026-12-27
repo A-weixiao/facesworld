@@ -6,8 +6,8 @@
 > 所有结论都回代码核对过（`file:line` 可查）。行为契约部分另经
 > `functions/api/draft/**` 逐文件审计。
 >
-> 当前状态：**全站维护中**（`MAINTENANCE_SITES.all = true`），沙盒站与主站、其它子站一样返回 503（原因：全面 UI 美化；完善与 PC 端应用的融合）。恢复后沙盒站按 `MAINTENANCE_SITES.sandbox = false` 开放，
-> 恢复后下载站 / 职员站 / 杂项站仍按各自档位维护。维护解除前本文描述的功能在线上不可访问，仅作实现参考。
+> 当前状态：沙盒站已开放；仅下载站维护（`MAINTENANCE_SITES.download = true`）。
+> 主站、职员站和杂项站也已开放；维护档位见 `functions/_lib/maintenance.js`。
 
 ---
 
@@ -650,20 +650,27 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
 它们编辑草稿走的是同一套端点：
 `GET /api/draft/content` 读、`POST /api/draft/content` 写。
 
-**区段契约**：草稿 HTML 有 `<!-- STYLE_START/END -->`、`<!-- EDIT_START/END -->`、
-`<!-- SCRIPT_START/END -->` 三对标记。
+**区段契约**：草稿 HTML 使用 `<!-- STYLE_START/END -->` 与
+`<!-- EDIT_START/END -->` 标记。历史 `SCRIPT_START/END` 标记仅用于清理旧脚本，
+创作者自定义 JavaScript 已禁用。
 
 `POST /api/draft/content` 收两种互斥的写法：
 
 | 写法 | 请求体 | 语义 |
 | --- | --- | --- |
 | 完整覆盖 | `{ path, content }` | 整份文件写回，桌面应用与 VS Code 插件用 |
-| 区段写入 | `{ path, style?, editable?, script? }` | 读原文后按标记就地替换 |
+| 区段写入 | `{ path, style?, editable? }` | 读原文后按标记就地替换 |
 
 区段写入是浏览器内编辑器的做法，也是**服务端强制的那一侧**：客户端只送
 一段 CSS 或正文，骨架留在服务端，所以无论怎么改都动不到 head / 侧栏 /
 页脚。文件没有对应标记时返回 400；区段内容里出现 `html` / `head` /
 `body` 标签（会提前闭合骨架）同样返回 400。
+
+完整写入和发布会经过服务端 HTML 清理：脚本元素（除站点 `/js/` 脚本外）、
+事件处理器、危险 URL 与可执行嵌入内容会被移除；含非空 `script` 区段的
+写入返回 400。草稿预览和带正文标记的页面还会收到额外 CSP，禁止内联脚本。
+页面预设会自动加载 `fw-events.js`，创作者可用 `data-fw-on` 等声明式属性
+实现折叠、滚动、复制、对话框、无障碍标签页与键盘交互，不需要自定义 JavaScript。
 
 **样式自动包 `<style>`**：`STYLE_START` / `STYLE_END` 这对标记只圈出一段
 空白，落在 `<head>` 里，浏览器不会把裸 CSS 当样式解析。所以写 `style`
@@ -674,8 +681,8 @@ SVG 之所以走人工而不是 AI：视觉模型看不了矢量代码，让 AI 
 护栏会先剥掉 `/* */` 与 `<!-- -->` 注释再判断，所以注释里提一句
 `/* 调一下 body 间距 */` 不会被误拦；把标签挤在注释边界上的写法仍然拦。
 
-`GET` 除了 `content`（整份）还会拆好 `style` / `editable` / `script`
-与三个 `has*Boundary` 标记位返回，客户端直接填框，不必自己跑正则拆骨架。
+`GET` 除了 `content`（整份）还会拆好 `style` / `editable` 与边界标记返回；
+历史 `script` 字段仅为兼容读取，不能写入非空脚本。
 
 ## 10.2 审核台（`admin.facesworld.gn0.cc`）
 

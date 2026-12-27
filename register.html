@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>注册 · Face's World维基</title>
+  <meta name="description" content="注册 Face's World 维基账号">
+  <meta name="robots" content="noindex, nofollow">
+  <script src="/js/theme-init.js"></script>
+  <script src="/js/color-luma.js"></script>
+  <script src="/js/custom-color-early.js"></script>
+  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/common.css?v=20261227-4">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-auth-mode="register">
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏"></button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+    <main class="page-container">
+      <section class="region-content account-page" aria-labelledby="accountPageTitle">
+        <header class="account-page-heading">
+          <div>
+            <div class="account-page-kicker">Face's World · Account</div>
+            <h1 id="accountPageTitle">创建你的账号</h1>
+            <p class="account-page-lead">从一个名字开始，加入 Face's World 的探索与创作。</p>
+          </div>
+          <nav class="account-page-tabs" aria-label="账号操作" data-active-tab="register">
+            <a id="authPageLoginLink" href="/login.html">登录</a>
+            <a id="authPageRegisterLink" href="/register.html" aria-current="page">注册</a>
+          </nav>
+        </header>
+
+        <div class="account-page-grid">
+          <aside class="account-page-intro">
+            <div>
+              <div class="account-page-kicker">MAKE IT YOURS</div>
+              <h2>从一个名字，<br>开始你的世界。</h2>
+              <p>创建账号后，你可以参与页面创作、评分和社区讨论。</p>
+            </div>
+            <p class="account-page-intro-note">已经有账号？<a href="/login.html">直接登录</a>，继续你的探索与创作。</p>
+          </aside>
+
+          <section class="account-page-formwrap" aria-label="注册表单">
+            <div id="authPageMount"></div>
+          </section>
+        </div>
+        <div id="fw-license-root"></div>
+      </section>
+    </main>
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/js/boot.js?v=20261227-5" data-preset="base"></script>
+</body>
+</html>

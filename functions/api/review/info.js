@@ -107,6 +107,8 @@ async function handleDraftInfo(context, user, draftPath) {
               'remove',
               'scroll',
               'copy',
+              'copy-from',
+              'dialog',
               'attr',
               'style',
             ];
@@ -123,18 +125,63 @@ async function handleDraftInfo(context, user, draftPath) {
               // 深度检查 attr 和 style 动作
               if (action === 'attr') {
                 const attrName = (parts[2] || '').trim().toLowerCase();
-                if (attrName.indexOf('on') === 0 || attrName === 'href') {
-                  warnings.push(`违规：禁止通过 data-fw-on="attr" 动态修改 on* 事件或 href 属性。`);
+                const attrValue = parts
+                  .slice(3)
+                  .join('|')
+                  .replace(/[\u0000-\u0020]+/g, '')
+                  .toLowerCase();
+                const blockedAttrs = [
+                  'action',
+                  'formaction',
+                  'href',
+                  'srcdoc',
+                  'srcset',
+                  'style',
+                  'xlink:href',
+                ];
+                if (
+                  attrName.indexOf('on') === 0 ||
+                  blockedAttrs.includes(attrName) ||
+                  (attrName === 'src' && /^(?:javascript|vbscript|data):/.test(attrValue))
+                ) {
+                  warnings.push('违规：禁止通过 data-fw-on="attr" 动态修改危险属性或 URL。');
                   invalidActionFound = true;
                   break;
                 }
               }
               if (action === 'style') {
                 const styleProp = (parts[2] || '').trim().toLowerCase();
-                if (['position', 'z-index', 'display', 'visibility'].includes(styleProp)) {
+                const styleValue = parts
+                  .slice(3)
+                  .join('|')
+                  .replace(/[\u0000-\u0020]+/g, '')
+                  .toLowerCase();
+                if (
+                  ['position', 'z-index', 'display', 'visibility', 'csstext'].includes(styleProp) ||
+                  /(?:^|[^a-z0-9_-])(?:javascript|vbscript|data):/.test(styleValue) ||
+                  /expression\s*\(/.test(styleValue)
+                ) {
                   warnings.push(
                     `违规：禁止通过 data-fw-on="style" 动态修改危险样式 (${styleProp})。`,
                   );
+                  invalidActionFound = true;
+                  break;
+                }
+              }
+              if (action === 'copy-from') {
+                const target = (parts[1] || '').trim();
+                const mode = (parts[2] || 'text').trim().toLowerCase();
+                if (!target || !['text', 'value'].includes(mode)) {
+                  warnings.push('违规：data-fw-on="copy-from" 只允许复制目标元素的文本或值。');
+                  invalidActionFound = true;
+                  break;
+                }
+              }
+              if (action === 'dialog') {
+                const target = (parts[1] || '').trim();
+                const command = (parts[2] || '').trim().toLowerCase();
+                if (!target || !['open', 'close'].includes(command)) {
+                  warnings.push('违规：data-fw-on="dialog" 只允许打开或关闭指定对话框。');
                   invalidActionFound = true;
                   break;
                 }

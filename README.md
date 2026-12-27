@@ -42,13 +42,14 @@ facesworld/
 │   ├── users/[uid].js          用户主页（服务端渲染）
 │   └── sitemap.xml.js          站点地图
 │
-├── js/                         前端脚本（33 个，见 docs/frontend-js.md）
+├── js/                         前端脚本（34 个，见 docs/frontend-js.md）
 │   ├── boot.js                 模块加载入口（document.write 同步插入）
 │   ├── config.js               域名配置
 │   ├── core.js                 基础设施：转义、Markdown、弹窗、下拉、评级卡
 │   ├── account.js              账号系统与全站角色缓存
 │   ├── layout.js               页头/侧栏/页脚注入、主题、侧栏折叠
 │   ├── content.js              标签页、授权声明、灯箱、代码复制、更新轮询
+│   ├── navigation.js           同源页面软导航与路由生命周期
 │   ├── page-actions/           页面底部工具卡片的子模块（6 个）
 │   └── vendor/                 第三方库（marked、DOMPurify）
 │
@@ -65,6 +66,7 @@ facesworld/
 │   ├── backend-lib.md          后端 _lib 逐文件说明
 │   ├── backend-api.md          87 个 /api 端点逐域审查记录
 │   ├── backend-inline.md       Functions（api 之外）+ 页面内联脚本说明
+│   ├── github-oauth.md         GitHub 登录配置与数据库迁移
 │   ├── site-shell.md           入口层、静态配置、错误页、CSS 审查记录
 │   ├── sandbox-ui.md           沙盒站现状：像素与文案级说明
 │   ├── sandbox-functions.md    沙盒站功能说明（生命周期、契约、边界）
@@ -241,18 +243,18 @@ wrangler 打包 functions/（112 个入口）
 ```js
 // functions/_lib/maintenance.js
 const MAINTENANCE_SITES = {
-  all: true,     // 全站（主站 + 四个子站）都挡。终极大闸（当前开启）
+  all: false,    // 全站（主站 + 四个子站）都挡。终极大闸
   main: false,   // 只挡主站
-  sandbox: false, download: true, admin: true, other: true,  // 各子站单独档位
+  sandbox: false, download: true, admin: false, other: false, // 各子站单独档位
 };
 ```
 
-**当前状态（全面 503）**：`all: true`（终极大闸），全站与全部子站、以及 API 都返回 503。
+**当前状态**：仅下载站维护（含其 API）；主站、沙盒站、职员站和杂项站开放。
 
-- 503 页面与 API JSON 写明原因：**全面 UI 美化；完善与 PC 端应用的融合**
-- 主站、沙盒站、下载站、职员站、杂项站都不可访问（子站单独档位此时不起作用）
+- 下载站的 503 页面与 API JSON 写明维护原因
+- 其余站点按各自档位开放，主站读写不受职员站维护的只读限制
 - **本机本地开发服务不受影响**：请求 URL 的主机名是回环地址（`localhost`、`127.0.0.1`、`[::1]`）时不进维护门、也不进只读判定，`npx wrangler pages dev . --d1 DB --kv EMAIL_KV` 起来以后照常看到本地改动（详见下文「本地开发服务不受维护门影响」）
-- 改版完成后把 `all` 改回 `false`，子站按各自档位恢复
+- 下载站恢复时把 `download` 改回 `false`
 
 账号管理类路径在只读态下单独放行：`ACCOUNT_PATHS`（在
 `functions/_lib/account-paths.js`）命中则继续走后面的逻辑。所以「登录注册能进、
@@ -265,7 +267,7 @@ const MAINTENANCE_SITES = {
 环境变量可以覆盖，按档位指定：
 
 ```
-MAINTENANCE_MODE = subs     # 只挡子站（当前线上用常量 all: true，不设此变量）
+MAINTENANCE_MODE = download # 只挡下载站（当前线上用常量配置，不设此变量）
 MAINTENANCE_MODE = main     # 只挡主站
 MAINTENANCE_MODE = all      # 全站
 MAINTENANCE_MODE = on       # 等同 all（旧写法，仍然有效）

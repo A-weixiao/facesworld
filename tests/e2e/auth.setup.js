@@ -48,6 +48,7 @@ setup('登录测试账号并保存状态', async ({ page }) => {
   }
 
   await page.locator('#accLogin').click();
+  await page.waitForURL(/\/login\.html\?/);
   await page.locator('#authModal').waitFor({ state: 'visible' });
   await page.locator('#authUsername').fill(TEST_USER);
   await page.locator('#authPassword').fill(TEST_PASS);
@@ -63,7 +64,10 @@ setup('登录测试账号并保存状态', async ({ page }) => {
     { timeout: 15_000 }
   );
 
-  const errText = (await page.locator('#authError').textContent()) || '';
+  const errText =
+    (await page.locator('#authError').count()) > 0
+      ? (await page.locator('#authError').textContent()) || ''
+      : '';
   if (errText.trim()) {
     throw new Error('setup 登录失败：' + errText.trim());
   }

@@ -1,12 +1,13 @@
 // GET    /api/account/user-emails            列出当前账号已绑定的所有邮箱
-// POST   /api/account/bind-email  { email, code }   绑定一个新邮箱
-// DELETE /api/account/user-emails  { email }        解绑一个邮箱（至少保留一个）
-// 权限：登录用户
+// POST   /api/account/bind-email  { email, code, password } 绑定一个新邮箱
+// DELETE /api/account/user-emails { email, password }        解绑一个邮箱（至少保留一个）
+// 权限：登录用户且近期验证过密码或 GitHub 身份
 //
 // 数据存储见 _lib/user-emails.js：优先 user_emails 表，回退 users.email。
 // 验证码由 /api/account/send-email-code 且 purpose=bind 生成。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { verifyAccountReauthentication } from '../../_lib/account-reauth.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';
 import {
@@ -50,7 +51,13 @@ async function handleBind(context) {
   if (r.error) return r.error;
   const user = r.user;
 
-  const rl = await checkRateLimit(env, 'bindemail:' + user.id, 60 * 60 * 1000, 10, context);
+  const rl = await checkRateLimit(
+    env,
+    'account-email-change:' + user.id,
+    60 * 60 * 1000,
+    10,
+    context,
+  );
   if (!rl.ok) {
     return json({ error: '操作过于频繁，请稍后再试' }, 429);
   }
@@ -69,6 +76,9 @@ async function handleBind(context) {
   if (!/^\d{6}$/.test(code)) {
     return json({ error: '验证码为 6 位数字' }, 400);
   }
+
+  const reauth = await verifyAccountReauthentication(request, env, user.id, b.body.password);
+  if (!reauth.ok) return json({ error: reauth.error }, 401);
 
   // 已被别的账号占用？
   if (await isEmailTaken(env, email, user.id)) {

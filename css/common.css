@@ -67,29 +67,29 @@ html {
   --tab-active-bg: #232323;
   --sidebar-width: 280px;
 
-  --bg-body: #0b0b0b;
-  --bg-wrapper: #141414;
-  --bg-content: #141414;
-  --bg-sidebar: #111;
-  --bg-nav: #1a1a1a;
-  --bg-card: #1a1a1a;
+  --bg-body: #101010;
+  --bg-wrapper: #171717;
+  --bg-content: #1b1b1b;
+  --bg-sidebar: #111111;
+  --bg-nav: #1f1f1f;
+  --bg-card: #1f1f1f;
 
-  --text-primary: #d4d4d4;
-  --text-secondary: #c0c0c0;
-  --text-muted: #888;
-  --text-link: #b0b0b0;
-  --text-link-hover: #e0e0e0;
-  --text-placeholder: #777;
+  --text-primary: #e5e5e5;
+  --text-secondary: #c7c7c7;
+  --text-muted: #999999;
+  --text-link: #bfbfbf;
+  --text-link-hover: #f2f2f2;
+  --text-placeholder: #929292;
 
-  --border-main: #3a3a3a;
-  --border-light: #2a2a2a;
-  --border-dashed: #444;
-  --border-dotted: #333;
-  --border-hover: #7a7a7a;
+  --border-main: #3b3b3b;
+  --border-light: #303030;
+  --border-dashed: #424242;
+  --border-dotted: #383838;
+  --border-hover: #7d7d7d;
 
-  --shadow-wrapper: 0 0 30px rgba(0, 0, 0, 0.8), inset 0 0 10px #2a2a2a;
-  --link-hover-border: #666;
-  --shadow-title: 1px 2px 3px rgba(255, 255, 255, 0.5);
+  --shadow-wrapper: 0 24px 72px rgba(0, 0, 0, 0.38);
+  --link-hover-border: #808080;
+  --shadow-title: 0 4px 24px rgba(255, 255, 255, 0.12);
 
   --toggle-bg: #2a2a2a;
   --toggle-color: #d4d4d4;
@@ -121,31 +121,31 @@ html {
 }
 
 [data-theme="light"] {
-  --tab-active-bg: #c2c2c2;
+  --tab-active-bg: #e8e8e8;
 
-  --bg-body: #e8e8e8;
-  --bg-wrapper: #d0d0d0;
-  --bg-content: #d0d0d0;
+  --bg-body: #ebebeb;
+  --bg-wrapper: #f8f8f8;
+  --bg-content: #ffffff;
   --bg-sidebar: #dcdcdc;
-  --bg-nav: #c0c0c0;
-  --bg-card: #d8d8d8;
+  --bg-nav: #ebebeb;
+  --bg-card: #f5f5f5;
 
-  --text-primary: #222222;
-  --text-secondary: #333333;
-  --text-muted: #555555;
-  --text-link: #444444;
-  --text-link-hover: #1a1a1a;
-  --text-placeholder: #4a4a4a;
+  --text-primary: #262626;
+  --text-secondary: #404040;
+  --text-muted: #737373;
+  --text-link: #545454;
+  --text-link-hover: #1f1f1f;
+  --text-placeholder: #808080;
 
-  --border-main: #888888;
-  --border-light: #aaaaaa;
-  --border-dashed: #959595;
-  --border-dotted: #999999;
-  --border-hover: #707070;
+  --border-main: #cfcfcf;
+  --border-light: #e0e0e0;
+  --border-dashed: #d4d4d4;
+  --border-dotted: #dbdbdb;
+  --border-hover: #808080;
 
-  --shadow-wrapper: 0 0 20px rgba(0, 0, 0, 0.08);
-  --link-hover-border: #555555;
-  --shadow-title: 1px 2px 3px rgba(0, 0, 0, 0.35);
+  --shadow-wrapper: 0 22px 60px rgba(0, 0, 0, 0.1);
+  --link-hover-border: #737373;
+  --shadow-title: 0 4px 20px rgba(0, 0, 0, 0.12);
 
   --toggle-bg: #d0d0d0;
   --toggle-color: #333333;
@@ -378,7 +378,7 @@ body {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 20px;
+  padding: 24px;
 
   /* 字体平滑 */
   -webkit-font-smoothing: antialiased;
@@ -410,13 +410,14 @@ html.fw-booting body > * {
 /* --- 3.1 主容器 --- */
 
 .wiki-wrapper {
-  max-width: 1100px;
+  max-width: 1200px;
   width: 100%;
-  margin: 20px auto;
+  margin: 12px auto;
   background: var(--bg-wrapper);
-  border: 2px solid var(--border-main);
+  border: 1px solid var(--border-main);
+  border-radius: 14px;
   box-shadow: var(--shadow-wrapper);
-  padding: 30px 25px;
+  padding: 28px 30px;
   position: relative;
   transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 1;
@@ -424,8 +425,10 @@ html.fw-booting body > * {
 
 .page-container {
   background: var(--bg-content);
-  padding: 12px 22px 20px 22px;
-  transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 24px 28px 30px;
+  transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   min-height: 300px;
 }
 
@@ -644,14 +647,14 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
 /* --- 3.4 头部 --- */
 
 .site-header {
-  border-bottom: 2px solid var(--border-light);
-  padding-bottom: 20px;
-  margin-bottom: 25px;
+  border-bottom: 1px solid var(--border-light);
+  padding-bottom: 24px;
+  margin-bottom: 24px;
   position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 80px;
+  min-height: 92px;
   flex-direction: column;
   transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -682,15 +685,16 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   background-position: center;
   background-repeat: no-repeat;
   z-index: 0;
+  opacity: 0.24;
   pointer-events: none;
 }
 
 .site-header h1 {
-  font-size: 3.2rem;
-  letter-spacing: 8px;
+  font-size: 2.85rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-primary);
-  text-shadow: 0 0 15px rgba(0,0,0,0.3);
+  text-shadow: none;
   font-weight: normal;
   word-spacing: 10px;
   transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -712,11 +716,11 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   text-shadow: var(--shadow-title);
 }
 .site-header .subtitle {
-  font-size: 1.4rem;
+  font-size: 1rem;
   color: var(--text-muted);
-  letter-spacing: 4px;
-  margin-top: 10px;
-  padding-top: 10px;
+  letter-spacing: 0.2em;
+  margin-top: 6px;
+  padding-top: 0;
   display: block;
   width: 100%;
   position: relative;
@@ -766,9 +770,9 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
 /* --- 3.5 页脚 --- */
 
 .site-footer {
-  border-top: 2px solid var(--border-light);
-  padding-top: 20px;
-  margin-top: 10px;
+  border-top: 1px solid var(--border-light);
+  padding-top: 18px;
+  margin-top: 24px;
   text-align: center;
   color: var(--text-muted);
   font-size: 0.85rem;
@@ -1458,13 +1462,13 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
 }
 
 .acc-btn {
-  padding: 5px 14px;
+  padding: 7px 14px;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   color: var(--text-link);
   font-family: inherit;
   font-size: 0.82rem;
-  border-radius: 4px;
+  border-radius: 7px;
   cursor: pointer;
   transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.1s ease;
 }
@@ -1492,7 +1496,12 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .acc-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.acc-btn.primary { color: var(--text-primary); border-color: var(--border-hover); }
+.acc-btn.primary {
+  color: var(--text-primary);
+  background: var(--nav-active-bg);
+  border-color: var(--border-hover);
+}
+.acc-btn.primary:hover:not(:disabled) { background: var(--nav-hover-bg); }
 
 .acc-user {
   display: flex;
@@ -1500,7 +1509,7 @@ html.sidebar-collapsed .sidebar-toggle { left: 12px; }
   gap: 8px;
   padding: 4px 10px 4px 4px;
   border: 1px solid var(--border-light);
-  border-radius: 4px;
+  border-radius: 3px;
   background: var(--bg-card);
 }
 
@@ -1557,7 +1566,330 @@ img.acc-avatar {
   animation: fw-pop 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* 登录/注册弹窗 */
+/* 独立的登录 / 注册页面 */
+.account-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-top: 12px;
+  padding-bottom: 36px;
+}
+.account-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border-dashed);
+}
+.account-page-heading h1 {
+  margin: 4px 0 8px;
+  color: var(--text-primary);
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
+  font-weight: normal;
+  letter-spacing: 3px;
+}
+.account-page-kicker {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.account-page-lead {
+  max-width: 620px;
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+.account-page-tabs {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-content);
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+}
+.account-page-tabs::before {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 12px) / 2);
+  border-radius: 999px;
+  background: var(--nav-active-bg);
+  content: "";
+  pointer-events: none;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2), inset 0 1px rgba(255, 255, 255, 0.12);
+  transition: transform 0.55s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.account-page-tabs[data-active-tab="register"]::before {
+  transform: translateX(calc(100% + 4px));
+}
+.account-page-tabs a {
+  position: relative;
+  z-index: 1;
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: var(--text-muted);
+  text-align: center;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.account-page-tabs a:hover,
+.account-page-tabs a[aria-current="page"] {
+  color: var(--text-primary);
+}
+.account-page-tabs[data-switch-direction="forward"] a[aria-current="page"] {
+  animation: account-tab-enter-forward 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.account-page-tabs[data-switch-direction="backward"] a[aria-current="page"] {
+  animation: account-tab-enter-backward 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes account-tab-enter-forward {
+  from { opacity: 0.35; transform: translateX(-18px) scale(0.9); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes account-tab-enter-backward {
+  from { opacity: 0.35; transform: translateX(18px) scale(0.9); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.account-page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(360px, 1.1fr);
+  gap: 24px;
+  margin-top: 28px;
+  align-items: stretch;
+}
+.account-page-intro {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 390px;
+  padding: clamp(24px, 4vw, 42px);
+  background:
+    radial-gradient(ellipse at 100% 0%, var(--nav-hover-bg), transparent 52%),
+    linear-gradient(145deg, var(--bg-card), var(--bg-content));
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+}
+.account-page-intro::after {
+  position: absolute;
+  right: -112px;
+  bottom: -132px;
+  width: 300px;
+  height: 300px;
+  border: 1px solid var(--border-dashed);
+  border-radius: 50%;
+  box-shadow: 0 0 0 24px color-mix(in srgb, var(--border-light) 35%, transparent);
+  content: "";
+  pointer-events: none;
+}
+.account-page-intro > * {
+  position: relative;
+  z-index: 1;
+}
+.account-page-intro h2 {
+  max-width: 420px;
+  margin: 18px 0;
+  color: var(--text-primary);
+  font-size: clamp(1.55rem, 2.5vw, 2rem);
+  font-weight: normal;
+  line-height: 1.5;
+  letter-spacing: 2px;
+}
+.account-page-intro p {
+  max-width: 440px;
+  color: var(--text-secondary);
+  line-height: 1.9;
+}
+.account-page-intro-note {
+  margin: 28px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-dashed);
+  color: var(--text-muted) !important;
+  font-size: 0.82rem;
+}
+.account-page-formwrap {
+  min-width: 0;
+  padding: clamp(22px, 4vw, 38px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.1);
+}
+/* 独立认证页的页头右上角不再重复显示「登录 / 注册」：
+   页面内已经有胶囊切换，两处按钮并存会让视线分不清主入口。 */
+body[data-auth-mode="login"] .site-header .account-area,
+body[data-auth-mode="register"] .site-header .account-area {
+  display: none;
+}
+.account-page-intro-note a {
+  color: var(--text-link);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--border-dashed);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.account-page-intro-note a:hover {
+  color: var(--text-link-hover);
+  border-bottom-color: var(--border-hover);
+}
+.auth-page-form {
+  display: block;
+  width: 100%;
+}
+.auth-page-form[hidden] { display: none; }
+.auth-page-form .auth-box {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.auth-page-form .auth-box h2 {
+  margin: 0 0 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-primary);
+  font-size: 1.2rem;
+  font-weight: 500;
+  letter-spacing: 2px;
+}
+.auth-page-form .auth-github-button {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0;
+  padding: 12px 56px;
+  background: #000;
+  border: 1px solid #454545;
+  border-radius: 10px;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.2);
+  color: #fff !important;
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  text-decoration: none;
+  transition: background 0.26s ease, border-color 0.26s ease, box-shadow 0.26s ease, transform 0.26s ease;
+}
+.auth-page-form .auth-github-button:hover:not(:disabled) {
+  background: #161616;
+  border-color: #686868;
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.24);
+}
+.auth-page-form .auth-github-button:active:not(:disabled) {
+  transform: scale(0.995);
+}
+.auth-page-form .auth-github-button:focus-visible {
+  outline: 2px solid var(--text-link);
+  outline-offset: 3px;
+}
+.auth-github-icon {
+  position: absolute;
+  left: 18px;
+  width: 28px;
+  height: 28px;
+  color: #fff;
+  pointer-events: none;
+}
+.auth-provider-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+.auth-provider-divider::before,
+.auth-provider-divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--border-light);
+  content: "";
+}
+.auth-page-form .auth-field input:not([type="checkbox"]):not([type="radio"]) {
+  border-radius: 7px;
+}
+.auth-page-form .auth-error {
+  min-height: 1.35em;
+  line-height: 1.5;
+}
+.auth-page-form .auth-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin-top: 18px;
+}
+.auth-page-form #authCancel {
+  min-width: 76px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+}
+.auth-page-form #authSubmit {
+  min-height: 44px;
+  border-radius: 7px;
+  font-size: 0.9rem;
+}
+.auth-page-form .auth-switch {
+  margin-top: 18px;
+}
+.auth-page-form #authEmailLoginToggle {
+  display: inline-block;
+  margin-top: 2px;
+}
+@media (max-width: 860px) {
+  .account-page-grid { grid-template-columns: minmax(0, 1fr); }
+  /* 窄屏把表单放到引言卡之前：先让用户看到要填的内容，不被长引言推到首屏外。 */
+  .account-page-formwrap { order: -1; }
+  .account-page-intro { min-height: 0; }
+}
+@media (max-width: 560px) {
+  .account-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .account-page-tabs { gap: 2px; padding: 3px; }
+  .account-page-tabs::before {
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 8px) / 2);
+  }
+  .account-page-tabs[data-active-tab="register"]::before {
+    transform: translateX(calc(100% + 2px));
+  }
+  .account-page-tabs a { padding: 7px 14px; }
+  .account-page-grid { gap: 14px; margin-top: 16px; }
+  .account-page-intro { padding: 22px; }
+  .account-page-intro::after { right: -180px; }
+  .account-page-formwrap { padding: 20px; }
+  /* 手机上引言只是品牌陪衬：压成一条紧凑的引语，避免把表单挤到很下面。 */
+  .account-page-intro {
+    display: block;
+    padding: 18px 20px;
+  }
+  .account-page-intro h2 {
+    margin: 8px 0 6px;
+    font-size: 1.15rem;
+    line-height: 1.45;
+    letter-spacing: 1px;
+  }
+  .account-page-intro h2 br { display: none; }
+  .account-page-intro p { margin: 0; font-size: 0.84rem; line-height: 1.7; }
+  .account-page-intro > div > p { display: none; }
+  .account-page-intro-note { margin-top: 12px; padding-top: 10px; font-size: 0.78rem; }
+  .account-page-intro::after { width: 170px; height: 170px; right: -96px; bottom: -104px; }
+}
+
 .auth-modal {
   position: fixed;
   top: 0; left: 0;
@@ -4872,35 +5204,37 @@ html.theme-transitioning *::after {
 
 /* 3.x 布局 —— 移动端 */
 @media (max-width: 768px) {
-  body { padding: 0; background: var(--bg-wrapper); }
+  body { padding: 0; background: var(--bg-body); }
   .wiki-wrapper {
     margin: 0;
-    border: 2px solid transparent;
+    border: 0;
     box-shadow: none;
-    padding: 12px 15px 12px;
+    padding: 10px 12px 16px;
     border-radius: 0;
-    background: var(--bg-wrapper);
+    background: var(--bg-body);
   }
+  .page-container { padding: 18px 16px 24px; }
   .site-header {
     flex-direction: column;
     align-items: center;
     min-height: auto;
-    padding-bottom: 15px;
+    padding-bottom: 18px;
+    margin-bottom: 16px;
   }
-  .site-header h1 { font-size: 2rem; letter-spacing: 4px; }
+  .site-header h1 { font-size: 2rem; letter-spacing: 0.12em; }
+  .site-header .subtitle { font-size: 0.88rem; letter-spacing: 0.16em; }
   .theme-toggle-wrapper { position: static; transform: none; margin-top: 10px; }
   .sidebar-toggle {
     top: var(--toggle-mobile-top);
     width: var(--toggle-mobile-h);
     height: var(--toggle-mobile-h);
     padding: 6px;
-    border-radius: 3px;
+    border-radius: 9px;
   }
   .hamburger-box { width: 20px; height: 15px; }
   .hamburger-line { width: 20px; height: 2px; }
   html:not(.sidebar-collapsed) .hamburger-line:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
   html:not(.sidebar-collapsed) .hamburger-line:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
-  .page-container { padding: 8px 12px 16px 12px; }
   .left-sidebar { padding: 20px 12px; }
   .left-sidebar .section-title { font-size: 1rem; }
   :root { --sidebar-width: 220px; }
@@ -6408,4 +6742,13 @@ body.editor-page.is-resizing * {
 .fw-lightbox img {
   max-width: 95vw; max-height: 95vh;
   object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-page-tabs::before {
+    transition: none;
+  }
+  .account-page-tabs a[aria-current="page"] {
+    animation: none;
+  }
 }

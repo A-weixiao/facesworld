@@ -53,6 +53,7 @@
     // 加载本地包。前者必须排在后者前面；两者在普通浏览器里都不做事。
     '/js/host-detect.js',
     '/js/resourcepacks.js',
+    '/js/navigation.js',
   ];
 
   // ============================================================
@@ -71,6 +72,7 @@
     '/js/page-actions/tags.js',
     '/js/page-actions/rename.js',
     '/js/page-actions/history.js',
+    '/js/fw-events.js',
   ];
 
   // ============================================================
@@ -165,7 +167,7 @@
   // 版本参数：跟随 boot.js 自己的查询串
   // ============================================================
   //
-  // 页面写成 /js/boot.js?v=20261221 时，下面注入的每个模块都带上同一个
+  // 页面写成 /js/boot.js?v=<版本号> 时，下面注入的每个模块都带上同一个
   // 查询串。静态资源的缓存策略允许浏览器先返回旧副本再后台更新
   // （stale-while-revalidate），如果页面已经是新版、某个模块却还是旧版，
   // 就会出现「导航点了没选中色、也没有滑动动画」这类假故障——旧版 spa.js
@@ -184,11 +186,34 @@
   // 同步插入
   // ============================================================
 
-  // 结尾的 <\/script> 用于防止 HTML 解析器把本字符串当作脚本结束
-  // 标签。在 <script> 内部直接写 </script> 会提前截断脚本。
-  for (let i = 0; i < modules.length; i++) {
-    const sep = modules[i].indexOf('?') === -1 ? '?' : '&';
+  // 先加载公共模块和导航运行时。导航运行时随后会为本页的路由模块
+  // 建立独立生命周期，避免软切换后旧页面的全局监听器继续运行。
+  for (let i = 0; i < BASE.length; i++) {
+    const sep = BASE[i].indexOf('?') === -1 ? '?' : '&';
     const suffix = versionQuery ? sep + versionQuery : '';
-    document.write('<script src="' + modules[i] + suffix + '"><\/script>');
+    document.write('<script src="' + BASE[i] + suffix + '"><\/script>');
   }
+
+  const routePresets = {};
+  Object.keys(PRESETS).forEach(function (name) {
+    routePresets[name] = PRESETS[name].slice(BASE.length);
+  });
+  document.write(
+    '<script>window.fw.navigation.configure(' +
+      JSON.stringify(routePresets) +
+      ');window.fw.navigation.beginInitialRoute();<\/script>',
+  );
+
+  const routeModules = modules.slice(BASE.length);
+  for (let i = 0; i < routeModules.length; i++) {
+    const sep = routeModules[i].indexOf('?') === -1 ? '?' : '&';
+    const suffix = versionQuery ? sep + versionQuery : '';
+    document.write('<script src="' + routeModules[i] + suffix + '"><\/script>');
+  }
+
+  // 页面模板中 boot.js 后面的内联脚本也属于当前路由。等解析器执行完它们
+  // 后再关闭首屏路由的监听器捕获。
+  document.write(
+    '<script>window.fw.navigation.endInitialRoute();<\/script>',
+  );
 })();

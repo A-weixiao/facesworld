@@ -158,12 +158,19 @@
   // 带 data-host 属性的链接在页面渲染后由本段补全 host，避免在
   // HTML 中硬编码子站域名。延迟 100ms 是为了让 fw.getDomain 在
   // 其他模块初始化完成后执行。
-  setTimeout(() => {
-    document.querySelectorAll('[data-host]').forEach((el) => {
+  function resolveHostLinks(root) {
+    (root || document).querySelectorAll('[data-host]').forEach((el) => {
       const host = el.getAttribute('data-host');
       el.href = window.fw.getDomain(host === 'main' ? '' : host) + el.getAttribute('data-path');
     });
+  }
+
+  setTimeout(() => {
+    resolveHostLinks();
   }, 100);
+  window.addEventListener('fw:page-change', function () {
+    resolveHostLinks(document.querySelector('.page-container'));
+  });
 })();
 
 // ============================================================

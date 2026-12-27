@@ -235,7 +235,7 @@ webhook 原先是 fire-and-forget 的 `fetch().catch()`，Worker 返回后可能
 | `sandbox` / `download` / `admin` / `other` | 只挡对应的那一个子站 |
 | `subs` | 四个子站一起挡（旧档位，等同同时打开上面四个） |
 
-**当前状态（全面 503）**：`all: true`，全站与全部子站、API 都返回 503，原因写明为「全面 UI 美化；完善与 PC 端应用的融合」（页面与 API JSON 同一口径，见 `MESSAGE`）。
+**当前状态**：仅下载站及其 API 维护（`download: true`）；主站、沙盒站、职员站和杂项站开放。维护档位由 `MAINTENANCE_SITES` 控制，环境变量仍可覆盖。
 此前主站因审核台维护而只读、沙盒站开放的状态，现被全站闸覆盖；恢复时把 `all` 改回 `false`。
 
 env 取值 `on`/`true`/`1` 等同 `all`，`off`/`false`/`0` 全关，

@@ -6,7 +6,7 @@
 //   1. getCookie 遇到畸形百分号编码不再抛 URIError（全站 500 的入口）
 //   2. 搜索三级降级：空数组是 truthy，不能当作"有结果"
 //   3. email 惩罚梯度：第 1/2 阶段真的拦截发言，第 2 阶段也拦评论
-//   4. page-content 区段拼接（含 script）与反链链接提取
+//   4. page-content 区段拼接与作者脚本清理、反链链接提取
 //   5. commitMultipleFiles 任一步失败都必须抛错，不能静默返回 undefined
 //   6. 展示页 / 编辑副本 / 板式正则的分隔符（theme_ 与 _edit_）
 //   7. 注销清 user_emails、改密清其它会话、批量封禁的管理员双票
@@ -22,6 +22,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { getCookie } from '../../functions/_lib/auth.js';
 import { isAllowedByStage } from '../../functions/_lib/email-penalty.js';
 import { commitMultipleFiles } from '../../functions/_lib/github.js';
+import { sanitizeAuthorHtml } from '../../functions/_lib/content-safety.js';
 
 // ---------------------------------------------------------------------------
 // 1. getCookie：畸形 cookie 必须降级成"未登录"，而不是抛 URIError
@@ -224,12 +225,11 @@ test('编辑副本路径是 drafts/base_edit_uniq.html（不是 -edit-数字）'
 });
 
 // ---------------------------------------------------------------------------
-// 6. page-content 的区段拼接（style / editable / script）
+// 6. page-content 的区段拼接（style / editable）
 // ---------------------------------------------------------------------------
 
 const STYLE_RE = /(<!--\s*STYLE_START\s*-->)([\s\S]*?)(<!--\s*STYLE_END\s*-->)/;
 const EDIT_RE = /(<!--\s*EDIT_START\s*-->)([\s\S]*?)(<!--\s*EDIT_END\s*-->)/;
-const SCRIPT_RE = /(<!--\s*SCRIPT_START\s*-->)([\s\S]*?)(<!--\s*SCRIPT_END\s*-->)/;
 
 function mergeSection(original, re, newInner) {
   return original.replace(re, function (_, start, _old, end) {
@@ -252,39 +252,40 @@ console.log('old');
 <footer>keep me</footer>
 </body></html>`;
 
-test('script 区段被真正写入（修复前被静默丢弃）', () => {
-  const out = mergeSection(SAMPLE_PAGE, SCRIPT_RE, "console.log('new');");
-  assert.match(out, /console\.log\('new'\)/);
-  assert.doesNotMatch(out, /console\.log\('old'\)/);
-  // 不能碰正文和骨架
-  assert.match(out, /<p>old body<\/p>/);
-  assert.match(out, /<footer>keep me<\/footer>/);
-  assert.match(out, /SCRIPT_START/);
-});
-
-test('三个区段可以同时写入且互不干扰', () => {
+test('样式和正文区段可以同时写入且互不干扰', () => {
   let out = SAMPLE_PAGE;
   out = mergeSection(out, STYLE_RE, '.new{color:blue}');
   out = mergeSection(out, EDIT_RE, '<p>new body</p>');
-  out = mergeSection(out, SCRIPT_RE, "console.log('v3');");
 
   assert.match(out, /\.new\{color:blue\}/);
   assert.doesNotMatch(out, /\.old\{color:red\}/);
   assert.match(out, /<p>new body<\/p>/);
-  assert.match(out, /console\.log\('v3'\)/);
   assert.match(out, /STYLE_START/);
   assert.match(out, /EDIT_START/);
   assert.match(out, /SCRIPT_START/);
+});
+
+test('保存时移除页面中的自定义脚本及事件处理器', () => {
+  const out = sanitizeAuthorHtml(
+    '<!doctype html><html><head><!-- SCRIPT_START --><script>console.log(1)</script>' +
+      '<script src="https://evil.example/payload.js"></script><!-- SCRIPT_END --></head>' +
+      '<body><img src="x" onerror="alert(1)"><p>正文</p></body></html>',
+  );
+  assert.match(out, /<!DOCTYPE html>/);
+  assert.match(out, /<!-- SCRIPT_START -->/);
+  assert.match(out, /<!-- SCRIPT_END -->/);
+  assert.doesNotMatch(out, /console\.log|evil\.example|onerror|alert\(1\)/);
+  assert.match(out, /<p>正文<\/p>/);
 });
 
 test('写入相同内容时结果完全一致（用于跳过空提交）', () => {
   assert.equal(mergeSection(SAMPLE_PAGE, EDIT_RE, '<p>old body</p>'), SAMPLE_PAGE);
 });
 
-test('缺少标记能被检测（返回 400 而不是静默忽略）', () => {
-  const noScript = '<html><!-- EDIT_START -->x<!-- EDIT_END --></html>';
-  assert.equal(SCRIPT_RE.test(noScript), false);
-  assert.equal(EDIT_RE.test(noScript), true);
+test('缺少正文标记能被检测（返回 400 而不是静默忽略）', () => {
+  const noEdit = '<html><!-- STYLE_START -->x<!-- STYLE_END --></html>';
+  assert.equal(EDIT_RE.test(noEdit), false);
+  assert.equal(STYLE_RE.test(noEdit), true);
 });
 
 // ---------------------------------------------------------------------------

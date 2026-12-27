@@ -8,11 +8,10 @@
 //
 // 两种写法互斥，不可同时提交。
 //
-// 三个区段各自需要对应的一对 HTML 注释标记：
+// 样式与正文区段各自需要对应的一对 HTML 注释标记：
 //   STYLE_START / STYLE_END      样式区
 //   EDIT_START  / EDIT_END       正文区
-//   SCRIPT_START / SCRIPT_END    脚本区
-// 文件里没有该标记时，写入该字段会返回 400，而不是静默忽略。
+// 作者脚本已禁用；非空 script 字段会返回 400。
 
 import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
 import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../../_lib/github.js';
@@ -20,6 +19,10 @@ import { indexPage } from '../../_lib/search-index.js';
 import { getPage } from '../../_lib/pages.js';
 import { getDraft } from '../../_lib/drafts.js';
 import { isValidPagePath, safeErrorText } from '../../_lib/util.js';
+import {
+  hasStyleElementEscape,
+  sanitizeAuthorHtml,
+} from '../../_lib/content-safety.js';
 
 const MAX_CONTENT = 1024 * 1024;
 
@@ -155,6 +158,10 @@ export async function onRequestPost(context) {
   const hasScript = typeof body.script === 'string';
   const hasContent = typeof body.content === 'string';
 
+  if (hasScript && body.script.trim()) {
+    return json({ error: '创作者自定义 JavaScript 已禁用' }, 400);
+  }
+
   if (!hasStyle && !hasEditable && !hasScript && !hasContent) {
     return json({ error: '缺少内容' }, 400);
   }
@@ -265,6 +272,9 @@ export async function onRequestPost(context) {
         if (!STYLE_RE.test(merged)) {
           return json({ error: '文件缺少 STYLE_START / STYLE_END 标记' }, 400);
         }
+        if (hasStyleElementEscape(body.style)) {
+          return json({ error: '样式区段不能包含额外的 </style> 标签' }, 400);
+        }
         merged = mergeSection(merged, STYLE_RE, body.style);
       }
 
@@ -272,7 +282,7 @@ export async function onRequestPost(context) {
         if (!EDIT_RE.test(merged)) {
           return json({ error: '文件缺少 EDIT_START / EDIT_END 标记' }, 400);
         }
-        merged = mergeSection(merged, EDIT_RE, body.editable);
+        merged = mergeSection(merged, EDIT_RE, sanitizeAuthorHtml(body.editable));
       }
 
       if (hasScript) {
@@ -294,6 +304,8 @@ export async function onRequestPost(context) {
 
       finalContent = merged;
     }
+
+    finalContent = sanitizeAuthorHtml(finalContent);
 
     // 内容与原文完全相同时不必提交。
     //

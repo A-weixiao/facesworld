@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 · Face's World维基</title>
+  <meta name="description" content="登录 Face's World 维基账号">
+  <meta name="robots" content="noindex, nofollow">
+  <script src="/js/theme-init.js"></script>
+  <script src="/js/color-luma.js"></script>
+  <script src="/js/custom-color-early.js"></script>
+  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/common.css?v=20261227-4">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-auth-mode="login">
+  <aside class="left-sidebar" id="leftSidebar"></aside>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换侧栏"></button>
+
+  <div class="wiki-wrapper">
+    <header class="site-header"></header>
+    <main class="page-container">
+      <section class="region-content account-page" aria-labelledby="accountPageTitle">
+        <header class="account-page-heading">
+          <div>
+            <div class="account-page-kicker">Face's World · Account</div>
+            <h1 id="accountPageTitle">欢迎回来</h1>
+            <p class="account-page-lead">登录后继续探索、编辑和参与 Face's World 的世界。</p>
+          </div>
+          <nav class="account-page-tabs" aria-label="账号操作" data-active-tab="login">
+            <a id="authPageLoginLink" href="/login.html" aria-current="page">登录</a>
+            <a id="authPageRegisterLink" href="/register.html">注册</a>
+          </nav>
+        </header>
+
+        <div class="account-page-grid">
+          <aside class="account-page-intro">
+            <div>
+              <div class="account-page-kicker">YOUR WORLD AWAITS</div>
+              <h2>每一个世界，<br>都值得再次回来。</h2>
+              <p>登录你的账号，继续阅读、创作，或与这里的世界保持联系。</p>
+            </div>
+            <p class="account-page-intro-note">还没有账号？注册后即可加入 Face's World。</p>
+          </aside>
+
+          <section class="account-page-formwrap" aria-label="登录表单">
+            <div id="authPageMount"></div>
+          </section>
+        </div>
+        <div id="fw-license-root"></div>
+      </section>
+    </main>
+    <footer class="site-footer"></footer>
+  </div>
+
+  <script src="/js/boot.js?v=20261227-5" data-preset="base"></script>
+</body>
+</html>

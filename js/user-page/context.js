@@ -117,6 +117,9 @@
   window.fw.userPage = window.fw.userPage || {};
   window.fw.userPage.ctx = ctx;
   window.fw.userPage.el = el;
+  // A soft visit creates new user-page markup and reloads this context module.
+  // Allow the entry point to bind that page without duplicating handlers.
+  window.fw.userPage.booted = false;
 
   /**
    * 注册一个面板。

@@ -20,6 +20,7 @@ import { getDraft, deleteDraft, scheduleDraftsMirror } from './drafts.js';
 import { formatBeijingDate, SUB_SITE_PREFIXES } from './util.js';
 import { cascadePushDown, renameSinglePage } from './page-rename.js';
 import { syncBacklinksAfterMove } from '../_lib/sync-backlinks.js';
+import { sanitizeAuthorHtml } from './content-safety.js';
 
 // 在路径中插入前缀，保持目录结构不变。
 //   getArchivedPath('sandbox/xxx.html', 'trimmed_') → 'sandbox/trimmed_xxx.html'
@@ -105,7 +106,9 @@ export async function publishDraft(env, token, draftPath, user, context) {
   const targetFullPath = '/' + targetPath;
 
   const targetMeta = await getFileMeta(token, targetPath);
-  const draftContent = await getFileRaw(token, draftPath);
+  const rawDraftContent = await getFileRaw(token, draftPath);
+  const draftContent =
+    rawDraftContent === null ? null : sanitizeAuthorHtml(rawDraftContent);
 
   if (targetMeta) {
     if (draftContent === null) {
@@ -378,7 +381,7 @@ async function publishTheme(env, token, draftPath, user, context) {
   if (showcaseContent === null) throw new Error('找不到版式展示页');
 
   // 将草稿阶段的 CSS 链接替换为正式路径
-  const finalShowcaseContent = showcaseContent.replace(
+  const finalShowcaseContent = sanitizeAuthorHtml(showcaseContent).replace(
     `href="/drafts/${themeId}.css"`,
     `href="/css/${themeId}.css"`,
   );

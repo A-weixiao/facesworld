@@ -34,6 +34,7 @@ export async function login(page, username, password) {
   }
 
   await page.locator('#accLogin').click();
+  await page.waitForURL(/\/login\.html\?/);
   await page.locator('#authModal').waitFor({ state: 'visible' });
   await page.locator('#authUsername').fill(username);
   await page.locator('#authPassword').fill(password);
@@ -49,7 +50,10 @@ export async function login(page, username, password) {
     { timeout: 15_000 }
   );
 
-  const errText = (await page.locator('#authError').textContent()) || '';
+  const errText =
+    (await page.locator('#authError').count()) > 0
+      ? (await page.locator('#authError').textContent()) || ''
+      : '';
   if (errText.trim()) {
     throw new Error('登录失败：' + errText.trim());
   }

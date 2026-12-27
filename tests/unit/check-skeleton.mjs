@@ -81,7 +81,8 @@ const pages = files.map(function (f) {
 
 // 44 -> 42：统一搜索上线时删掉了 users.html 与 admin/users.html
 // （用户搜索与用户管理并入统一搜索页）
-check('页面数量符合预期（42 页）', pages.length === 42, pages.length + ' 页');
+// 42 -> 44：登录与注册从弹窗拆成独立页面 login.html / register.html
+check('页面数量符合预期（44 页）', pages.length === 44, pages.length + ' 页');
 
 for (const key of ['hasSidebar', 'hasToggle', 'hasWrapper', 'hasHeader', 'hasMainContainer', 'hasFooter']) {
   const missing = pages.filter((p) => !p[key]).map((p) => p.rel);

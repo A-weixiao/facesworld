@@ -604,9 +604,8 @@ theme-init.js → color-luma.js → custom-color-early.js
 
 ## 5.3 维护态
 
-当前**全站维护中**（`MAINTENANCE_SITES.all = true`）：主站与全部子站统一返回 503，
-原因写明为「全面 UI 美化；完善与 PC 端应用的融合」。恢复后各子站按各自的档位
-（见 `backend-lib.md` 的 `maintenance.js` 一节）决定是否开放。
+当前仅下载站维护（`MAINTENANCE_SITES.download = true`）；主站、沙盒站、职员站和
+杂项站开放。维护按站点分档，详见 `backend-lib.md` 的 `maintenance.js` 一节。
 
 维护态下依然生效的是这套逻辑（以后哪个站再关就又会出现）：
 维护页是内联的独立 HTML，不引用任何站点资源，页面上写：

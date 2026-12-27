@@ -796,6 +796,32 @@
   border: 1px solid var(--border-main);
   border-radius: 3px;
 }
+.em-remove-btn {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.em-remove-btn:hover {
+  color: #e05050;
+  border-color: rgba(224, 80, 80, 0.55);
+  background: rgba(224, 80, 80, 0.08);
+}
+.em-remove-btn:focus-visible {
+  outline: 2px solid var(--text-link);
+  outline-offset: 2px;
+}
+.em-hint {
+  font-size: 0.76rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
 .em-empty {
   padding: 18px 0;
   text-align: center;

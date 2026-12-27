@@ -9,6 +9,44 @@
   const esc = window.fw.esc;
 
   const header = document.querySelector('.site-header');
+  function getAuthPageMode() {
+    return document.body.dataset.authMode || '';
+  }
+  function isAuthPage() {
+    const mode = getAuthPageMode();
+    return mode === 'login' || mode === 'register';
+  }
+
+  function getAuthReturnTo() {
+    const target = new URLSearchParams(location.search).get('return');
+    if (!target) return '/';
+    try {
+      const url = new URL(target, location.origin);
+      return url.origin === location.origin ? url.pathname + url.search + url.hash : '/';
+    } catch (e) {
+      return '/';
+    }
+  }
+
+  function authPageUrl(mode, returnTo) {
+    const pageMode = mode === 'register' ? 'register' : 'login';
+    const url = new URL('/' + pageMode + '.html', location.origin);
+    url.searchParams.set('return', returnTo || '/');
+    if (mode === 'email-login') url.searchParams.set('mode', 'email-login');
+    return url.pathname + url.search;
+  }
+
+  function authReturnTo() {
+    return isAuthPage() ? getAuthReturnTo() : '/';
+  }
+
+  function navigateWithinSite(url) {
+    if (window.fw.navigation && typeof window.fw.navigation.navigate === 'function') {
+      window.fw.navigation.navigate(new URL(url, location.href).href, { mode: 'push' });
+    } else {
+      location.assign(url);
+    }
+  }
 
   let currentUser = null;
   let authMode = 'login';
@@ -25,9 +63,16 @@
 
   if (!document.getElementById('authModal')) {
     const modalHTML = `
-      <div class="auth-modal" id="authModal" hidden>
+      <div class="auth-page-form" id="authModal" hidden>
         <div class="auth-box">
-          <h3 id="authTitle">登录</h3>
+          <h2 id="authTitle">登录</h2>
+          <a class="acc-btn auth-github-button" id="authGithubButton" href="/api/oauth/github/start">
+            <svg class="auth-github-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+              <path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+            </svg>
+            <span id="authGithubLabel">使用 GitHub 登录</span>
+          </a>
+          <div class="auth-provider-divider" aria-hidden="true"><span>或使用本站账号</span></div>
           <div class="auth-row auth-field">
             <input type="text" id="authUsername" placeholder="用户名" autocomplete="username">
             <label class="auth-float-label" for="authUsername">用户名</label>
@@ -67,16 +112,19 @@
           </div>
           <div class="auth-error" id="authError"></div>
           <div class="auth-actions">
-            <button type="button" class="acc-btn" id="authCancel">取消</button>
+            <button type="button" class="acc-btn" id="authCancel">${isAuthPage() ? '返回' : '取消'}</button>
             <button type="button" class="acc-btn primary" id="authSubmit">登录</button>
           </div>
-          <div class="auth-switch" id="authSwitch"></div>
           <div class="auth-switch">
             <a href="javascript:;" id="authEmailLoginToggle" style="font-size:13px;">使用邮箱登录</a>
           </div>
         </div>
       </div>`;
-    document.body.insertAdjacentHTML('beforeend', modalHTML);
+    const authHost = isAuthPage() ? document.getElementById('authPageMount') : document.body;
+    if (!authHost) {
+      throw new Error('[account] 独立认证页缺少 #authPageMount');
+    }
+    authHost.insertAdjacentHTML('beforeend', modalHTML);
   }
 
   const authModal = document.getElementById('authModal');
@@ -89,6 +137,15 @@
   const authEmailCode = document.getElementById('authEmailCode');
   const authSendCodeBtn = document.getElementById('authSendCodeBtn');
   const authSubmit = document.getElementById('authSubmit');
+  const authGithubButton = document.getElementById('authGithubButton');
+  if (authGithubButton) {
+    authGithubButton.addEventListener('click', function (event) {
+      if (authMode === 'register' && !document.getElementById('authAgreeCheck').checked) {
+        event.preventDefault();
+        authError.textContent = '请先阅读并同意用户协议和隐私政策';
+      }
+    });
+  }
 
   // 邮箱可用性实时校验：失焦时若为国内易被拦截的邮箱，输入框变红并
   // 在下方显示提示。不阻止提交——判断可能过时，真正发送时后端仍会校验。
@@ -283,20 +340,47 @@
   window.fw.setUnreadBadge = setUnreadBadge;
 
   function openAuth(mode) {
+    if (!isAuthPage()) {
+      navigateWithinSite(authPageUrl(mode, location.pathname + location.search + location.hash));
+      return;
+    }
+
+    const targetPageMode = mode === 'register' ? 'register' : 'login';
+    if (targetPageMode !== getAuthPageMode()) {
+      navigateWithinSite(authPageUrl(mode, authReturnTo()));
+      return;
+    }
+
     window._authOpenedAt = Date.now();
     window._turnstileToken = null;
     authMode = mode;
     const isLogin = mode === 'login' || mode === 'email-login';
     authTitle.textContent = isLogin ? '登录' : '注册';
     authSubmit.textContent = isLogin ? '登录' : '注册';
+    authPass.autocomplete = isLogin ? 'current-password' : 'new-password';
+    const githubButton = document.getElementById('authGithubButton');
+    if (githubButton) {
+      githubButton.href =
+        '/api/oauth/github/start?return=' +
+        encodeURIComponent(authReturnTo() || '/') +
+        '&mode=' +
+        (mode === 'register' ? 'register' : 'login');
+      document.getElementById('authGithubLabel').textContent =
+        mode === 'register' ? '使用 GitHub 注册' : '使用 GitHub 登录';
+    }
 
-    document.getElementById('authSwitch').innerHTML =
-      mode === 'register'
-        ? '已有账号？<a id="authSwitchLink">去登录</a>'
-        : '还没有账号？<a id="authSwitchLink">去注册</a>';
-    document.getElementById('authSwitchLink').addEventListener('click', function () {
-      openAuth(mode === 'register' ? 'login' : 'register');
-    });
+    const pageLoginLink = document.getElementById('authPageLoginLink');
+    const pageRegisterLink = document.getElementById('authPageRegisterLink');
+    if (pageLoginLink) {
+      pageLoginLink.href = authPageUrl('login', authReturnTo());
+      if (getAuthPageMode() === 'login') pageLoginLink.setAttribute('aria-current', 'page');
+      else pageLoginLink.removeAttribute('aria-current');
+    }
+    if (pageRegisterLink) {
+      pageRegisterLink.href = authPageUrl('register', authReturnTo());
+      if (getAuthPageMode() === 'register') pageRegisterLink.setAttribute('aria-current', 'page');
+      else pageRegisterLink.removeAttribute('aria-current');
+    }
 
     // 邮箱登录切换链接：仅登录时显示，两种登录方式互为切换
     const emailToggle = document.getElementById('authEmailLoginToggle');
@@ -451,17 +535,16 @@
   let countdownTimer = null;
 
   function closeAuth() {
-    authModal.hidden = true;
-    // 关掉时停掉验证码倒计时。
-    //
-    // 不停的话，关掉弹窗后 interval 还在跑：60 秒里一直占着一个定时器，
-    // 而且下次打开时 openAuth 会先清掉它 —— 但如果用户在倒计时中途关掉
-    // 再也没打开，这个 interval 就永远存活。属于慢性泄漏，一次页面生命
-    // 周期里最多漏一个，不值得为它加机制，顺手清掉即可。
+    // 关掉时停掉验证码倒计时，独立认证页返回时同样要清。
     if (countdownTimer) {
       clearInterval(countdownTimer);
       countdownTimer = null;
     }
+    if (isAuthPage()) {
+      navigateWithinSite(authReturnTo());
+      return;
+    }
+    authModal.hidden = true;
   }
 
   authCancel.addEventListener('click', closeAuth);
@@ -476,6 +559,9 @@
   //
   // 只处理弹窗打开时的 Esc，且不 preventDefault 之外的动作 —— 页面上可能
   // 还有别的组件监听 Esc（例如搜索框下拉），它们各自判断自己的状态。
+  //
+  // 独立登录/注册页沿用同一套语义：此时表单常驻显示，Esc 等于点「返回」，
+  // 交给 closeAuth 软导航回 returnTo；输入法组合中的 Esc 仍然不处理。
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' && e.key !== 'Esc') return;
     if (authModal.hidden) return;
@@ -695,6 +781,47 @@
   });
 
   window.fw.openAuth = openAuth;
+  function syncAuthPage() {
+    if (!isAuthPage()) {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      if (authModal.parentNode !== document.body) document.body.appendChild(authModal);
+      authCancel.textContent = '取消';
+      authModal.hidden = true;
+      return;
+    }
+
+    const mount = document.getElementById('authPageMount');
+    if (!mount) throw new Error('[account] 独立认证页缺少 #authPageMount');
+    if (authModal.parentNode !== mount) mount.appendChild(authModal);
+    authCancel.textContent = '返回';
+
+    const requestedMode = new URLSearchParams(location.search).get('mode');
+    openAuth(
+      getAuthPageMode() === 'register'
+        ? 'register'
+        : requestedMode === 'email-login'
+          ? 'email-login'
+          : 'login',
+    );
+    const oauthError = new URLSearchParams(location.search).get('oauth');
+    const oauthMessages = {
+      github_cancelled: '你已取消 GitHub 授权。',
+      github_failed: 'GitHub 登录未完成，请稍后重试。',
+      github_email_in_use: '这个 GitHub 邮箱已关联本站其他账号。请先用原账号登录；为保护账号安全，不会自动合并。',
+      github_not_registered: '这个 GitHub 账号尚未注册本站，请切换到注册页完成注册。',
+      github_state: '登录验证已过期或无效，请重新尝试。',
+      github_unavailable: 'GitHub 登录暂不可用，请稍后重试。',
+    };
+    if (oauthMessages[oauthError]) {
+      authError.textContent = oauthMessages[oauthError];
+    }
+  }
+  syncAuthPage();
+  window.addEventListener('fw:page-change', syncAuthPage);
+
   window.fw.getCurrentUser = function () {
     return currentUser;
   };

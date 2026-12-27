@@ -10,14 +10,14 @@
 // 三种用途的验证码分开存 KV（code:<purpose>:<email>），避免注册验证码
 // 被拿去当登录验证码用。
 
-import { json } from '../../_lib/auth.js';
+import { json, requireLogin } from '../../_lib/auth.js';
 import { checkRateLimit, getClientIP } from '../../_lib/ratelimit.js';
 import { findUserIdByEmail } from '../../_lib/user-emails.js';
 
 const VALID_PURPOSES = { register: 1, login: 1, bind: 1 };
 
 export async function onRequest(context) {
-  const { request, env } = context;
+  const { env } = context;
 
   // 整体兜底：未捕获异常会让 Pages 返回 1101（"Worker threw exception"），
   // 前端只能看到"网络错误"，完全无法定位。这里统一转成 JSON 500，
@@ -63,6 +63,11 @@ async function handle(context) {
 
   if (!VALID_PURPOSES[purpose]) {
     return json({ error: '用途参数不合法' }, 400);
+  }
+
+  if (purpose === 'bind') {
+    const auth = await requireLogin(request, env);
+    if (auth.error) return auth.error;
   }
 
   // 1. 基础格式校验
