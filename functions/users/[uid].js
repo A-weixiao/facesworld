@@ -467,13 +467,25 @@ function renderUserPage(
     <main class="page-container">
       <div class="region-content">
         <div class="user-header-block">
-          ${avatarHtml}
-          <div class="user-header-info">
-            <div class="user-header-name">${esc(user.username)}${roleTag(user)}</div>
-            <div class="user-header-id">UID: ${user.id}</div>
-            <div class="user-header-meta">${created ? '加入于 ' + esc(created) + ' · ' : ''}共创建 ${totalCount} 个页面</div>
+          <div class="user-header-main">
+            ${avatarHtml}
+            <div class="user-header-info">
+              <div class="user-header-kicker">FACE'S WORLD · CREATOR PROFILE</div>
+              <div class="user-header-name">${esc(user.username)}${roleTag(user)}</div>
+              <div class="user-header-id">UID ${user.id}</div>
+              <div class="user-header-stats">
+                <div class="user-header-stat">
+                  <span>加入时间</span>
+                  <strong>${created ? esc(created) : '未知'}</strong>
+                </div>
+                <div class="user-header-stat">
+                  <span>创作页面</span>
+                  <strong>${totalCount}</strong>
+                </div>
+              </div>
+            </div>
+            ${followBtnHtml}
           </div>
-          ${followBtnHtml}
         </div>
         <div class="user-layout">
           <aside class="user-nav">
