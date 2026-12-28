@@ -1,6 +1,6 @@
 // 全站 HTML 骨架一致性检查
 //
-// 背景：44 个页面里有 8 个的正文容器与其余页面不同——4 个干脆没有
+// 背景：页面中有 8 个的正文容器与其余页面不同——4 个干脆没有
 // `.region-content`，2 个用 `.showcase-content`，2 个有自己的扁平结构。
 // 后果不是"看起来不一样"这么简单：
 //
@@ -81,8 +81,8 @@ const pages = files.map(function (f) {
 
 // 44 -> 42：统一搜索上线时删掉了 users.html 与 admin/users.html
 // （用户搜索与用户管理并入统一搜索页）
-// 42 -> 44：登录与注册从弹窗拆成独立页面 login.html / register.html
-check('页面数量符合预期（44 页）', pages.length === 44, pages.length + ' 页');
+// 44 -> 43：登录与注册合并到同一认证页 login.html（/register.html 为 301 重定向）
+check('页面数量符合预期（43 页）', pages.length === 43, pages.length + ' 页');
 
 for (const key of ['hasSidebar', 'hasToggle', 'hasWrapper', 'hasHeader', 'hasMainContainer', 'hasFooter']) {
   const missing = pages.filter((p) => !p[key]).map((p) => p.rel);

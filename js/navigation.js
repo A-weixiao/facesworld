@@ -247,13 +247,8 @@
       return document.importNode(node, true);
     });
     currentWrapper.replaceChildren.apply(currentWrapper, nodes);
-    document.body.dataset.authMode = doc.body.dataset.authMode || '';
-  }
-
-  function authTabForUrl(url) {
-    if (url.pathname === '/login.html') return 'login';
-    if (url.pathname === '/register.html') return 'register';
-    return null;
+    if (doc.body.classList.contains('auth-page')) document.body.classList.add('auth-page');
+    else document.body.classList.remove('auth-page');
   }
 
   function emitPageChange(url, preset, isPopstate) {
@@ -330,6 +325,17 @@
     }
   }
 
+  function showPageLoading() {
+    const main = document.querySelector('.page-container');
+    if (!main) return;
+    const loading = document.createElement('div');
+    loading.className = 'region-content fw-page-loading';
+    loading.setAttribute('role', 'status');
+    loading.setAttribute('aria-live', 'polite');
+    loading.innerHTML = '<span class="fw-page-loading-spinner" aria-hidden="true"></span><span>正在加载...</span>';
+    main.replaceChildren(loading);
+  }
+
   async function navigate(input, options) {
     const settings = options || {};
     const mode = settings.mode || 'push';
@@ -344,10 +350,10 @@
     const controller = new AbortController();
     requestController = controller;
     const id = ++navigationId;
-    const previousAuthTab = authTabForUrl(new URL(location.href));
-    const nextAuthTab = authTabForUrl(url);
-    const animateAuthTab = previousAuthTab && nextAuthTab && previousAuthTab !== nextAuthTab;
-    const authTabDirection = nextAuthTab === 'register' ? 'forward' : 'backward';
+
+    // 在发请求前清空旧正文，覆盖 fetch 和后续路由脚本启动的整个等待，
+    // 避免旧页面与新页面混在一起。取消的请求不覆盖后来那次导航的加载态。
+    showPageLoading();
 
     try {
       const response = await fetch(url.href, {
@@ -376,18 +382,8 @@
       isCommitting = true;
       startRouteLifecycle(false);
 
-      const applyPage = function () {
-        replaceWrapperContents(doc);
-        copyMetadata(doc, responseUrl);
-        if (animateAuthTab) {
-          const tabs = document.querySelector('.account-page-tabs');
-          if (tabs) {
-            tabs.dataset.activeTab = previousAuthTab;
-            tabs.dataset.switchDirection = authTabDirection;
-          }
-        }
-      };
-      applyPage();
+      replaceWrapperContents(doc);
+      copyMetadata(doc, responseUrl);
 
       if (mode === 'pop') {
         if (location.href !== responseUrl.href) {
@@ -402,14 +398,6 @@
 
       finishRouteLifecycle();
       emitPageChange(responseUrl, preset, mode === 'pop');
-      if (animateAuthTab) {
-        const tabs = document.querySelector('.account-page-tabs');
-        if (tabs) {
-          window.requestAnimationFrame(function () {
-            tabs.dataset.activeTab = nextAuthTab;
-          });
-        }
-      }
       restoreScroll(responseUrl, mode);
       isCommitting = false;
       requestController = null;

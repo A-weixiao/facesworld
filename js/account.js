@@ -10,7 +10,8 @@
 
   const header = document.querySelector('.site-header');
   function getAuthPageMode() {
-    return document.body.dataset.authMode || '';
+    if (!document.body.classList.contains('auth-page')) return '';
+    return new URLSearchParams(location.search).get('mode') === 'register' ? 'register' : 'login';
   }
   function isAuthPage() {
     const mode = getAuthPageMode();
@@ -29,10 +30,10 @@
   }
 
   function authPageUrl(mode, returnTo) {
-    const pageMode = mode === 'register' ? 'register' : 'login';
-    const url = new URL('/' + pageMode + '.html', location.origin);
+    const url = new URL('/login.html', location.origin);
     url.searchParams.set('return', returnTo || '/');
-    if (mode === 'email-login') url.searchParams.set('mode', 'email-login');
+    if (mode === 'register') url.searchParams.set('mode', 'register');
+    else if (mode === 'email-login') url.searchParams.set('mode', 'email-login');
     return url.pathname + url.search;
   }
 
@@ -358,6 +359,7 @@
     authTitle.textContent = isLogin ? '登录' : '注册';
     authSubmit.textContent = isLogin ? '登录' : '注册';
     authPass.autocomplete = isLogin ? 'current-password' : 'new-password';
+    updateAuthPageCopy(mode);
     const githubButton = document.getElementById('authGithubButton');
     if (githubButton) {
       githubButton.href =
@@ -500,6 +502,43 @@
     authModal.hidden = false;
     // 打开弹窗时不自动把光标放进输入框（也不全选已有文字）——
     // 由用户自己点输入框。之前这里会 focus 到第一个输入框。
+  }
+
+  function updateAuthPageCopy(mode) {
+    if (!isAuthPage()) return;
+    const isRegister = mode === 'register';
+    const isEmailLogin = mode === 'email-login';
+    const heading = document.getElementById('accountPageTitle');
+    const lead = document.querySelector('.account-page-lead');
+    const kicker = document.querySelector('[data-auth-copy="kicker"]');
+    const title = document.querySelector('[data-auth-copy="title"]');
+    const intro = document.querySelector('[data-auth-copy="intro"]');
+    const note = document.querySelector('[data-auth-copy="note"]');
+    const formwrap = document.querySelector('.account-page-formwrap');
+    if (heading) heading.textContent = isRegister ? '创建账号' : isEmailLogin ? '邮箱登录' : '登录';
+    if (lead) {
+      lead.textContent = isRegister
+        ? '从一个名字开始，加入 Face\'s World 的探索与创作。'
+        : '登录后继续探索、编辑和参与 Face\'s World 的世界。';
+    }
+    if (kicker) kicker.textContent = isRegister ? 'MAKE IT YOURS' : 'YOUR WORLD AWAITS';
+    if (title) title.innerHTML = isRegister
+      ? '从一个名字，<br>开始你的世界。'
+      : '每一个世界，<br>都值得再次回来。';
+    if (intro) {
+      intro.textContent = isRegister
+        ? '创建账号后，你可以参与页面创作、评分和社区讨论。'
+        : '登录你的账号，继续阅读、创作，或与这里的世界保持联系。';
+    }
+    if (note) {
+      note.innerHTML = isRegister
+        ? '已经有账号？<a href="/login.html">直接登录</a>，继续你的探索与创作。'
+        : '还没有账号？注册后即可加入 Face\'s World。';
+    }
+    if (formwrap) formwrap.setAttribute('aria-label', isRegister ? '注册表单' : isEmailLogin ? '邮箱登录表单' : '登录表单');
+    document.title = (isRegister ? '注册' : isEmailLogin ? '邮箱登录' : '登录') + ' · Face\'s World维基';
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.content = (isRegister ? '注册' : '登录') + ' Face\'s World 维基账号';
   }
 
   // 注册模式下，提交按钮的可用性由协议勾选与 Turnstile 验证共同决定
@@ -811,7 +850,7 @@
       github_cancelled: '你已取消 GitHub 授权。',
       github_failed: 'GitHub 登录未完成，请稍后重试。',
       github_email_in_use: '这个 GitHub 邮箱已关联本站其他账号。请先用原账号登录；为保护账号安全，不会自动合并。',
-      github_not_registered: '这个 GitHub 账号尚未注册本站，请切换到注册页完成注册。',
+      github_not_registered: '这个 GitHub 账号尚未注册本站，请切换到注册完成注册。',
       github_state: '登录验证已过期或无效，请重新尝试。',
       github_unavailable: 'GitHub 登录暂不可用，请稍后重试。',
     };

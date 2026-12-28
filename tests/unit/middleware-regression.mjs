@@ -112,7 +112,6 @@ test('admin 子站：所有页面路径对访客都是 403（含裸 /users）', 
     '/forum.html',
     '/editor.html',
     '/login.html',
-    '/register.html',
     '/rules.html',
     '/sitemap.xml',
     // 主站公共白名单里的其它路径，在 admin 站上也不该被放行
@@ -158,8 +157,8 @@ test('主站 /users 与 /users/xxx 仍然公开（修复不能误伤主站）', 
   }
 });
 
-test('沙盒子站可以访问独立登录与注册页', async function () {
-  for (const path of ['/login.html', '/register.html']) {
+test('沙盒子站可以访问合并后的认证页', async function () {
+  for (const path of ['/login.html', '/login.html?mode=register']) {
     const ctx = makeContext('https://sandbox.facesworld.gn0.cc' + path, { env: OFF });
     const resp = await onRequest(ctx);
     assert.equal(resp.status, 200, path);
