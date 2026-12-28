@@ -346,6 +346,18 @@
 (function M6_5_random() {
   'use strict';
 
+  // 展示页在 e63e6ef 统一改成了 theme_<id>.html（下划线），而线上 D1 的
+  // pages 记录是随 pages.json 一起迁移的，D1 里还留着旧的 theme-<id>.html。
+  // 随机跳转直接拿 path 就会落到 404 的旧地址，所以这里把旧展示页路径
+  // 规范化到当前真实文件。只动 theme 后的第一个连字符，ID 内部的连字符
+  // 保持原样（faces-world 仍是 theme_faces-world.html）。
+  //
+  // 只适用于板式候选：其它页面即使碰巧叫 theme-* 也不猜。
+  function resolveCandidatePath(pagePath, isThemeCandidate) {
+    if (!isThemeCandidate || typeof pagePath !== 'string') return pagePath;
+    return pagePath.replace(/^\/theme-([a-z0-9-]+)(\.html?)?$/i, '/theme_$1$2');
+  }
+
   window.fw.randomRedirect = function (requiredTag, statusEl, options) {
     if (!requiredTag) return;
     options = options || {};
@@ -371,7 +383,9 @@
         return;
       }
       const index = Math.floor(Math.random() * list.length);
-      window.location.replace(list[index].path);
+      const isThemeCandidate =
+        requiredTag === '板式' && list[index].tags.indexOf('板式') !== -1;
+      window.location.replace(resolveCandidatePath(list[index].path, isThemeCandidate));
     }
 
     const CACHE_KEY = 'fw:pages:random:cache';
