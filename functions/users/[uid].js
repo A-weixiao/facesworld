@@ -104,17 +104,24 @@ function renderUserPage(
       <span class="follow-count" id="uaFollowCount"></span>
     </button>`;
 
+  // 页面列表：标题是可点击的条目，状态与日期放到右侧的弱化元信息里。
+  // 线上历史记录的 path 可能是 theme-xxx.html，这里只做展示和链接，不改动原始路径。
+  const pageDate = function (value) {
+    if (!value) return '';
+    return String(value).replace(/^(\d{4}-\d{2}-\d{2})(?:[ T]\d{2}:\d{2}(?::\d{2})?)?$/, '$1');
+  };
+
   const publishedItems = published
     .map(function (p) {
       const path = String(p.path || '')
         .replace(/^\//, '')
         .replace(/\.html?$/i, '');
       const title = stripHtml(p.title || p.path);
-      const date = p.date || '';
+      const date = pageDate(p.date);
       return `<li class="user-page-item">
       <a href="/${esc(path)}">${esc(title)}</a>
       <span class="user-page-meta">
-        <span class="sb-badge ready">已上线</span>${date ? ' · ' + esc(date) : ''}
+        <span class="sb-badge ready">已上线</span>${date ? '<span class="user-page-date">' + esc(date) + '</span>' : ''}
       </span>
     </li>`;
     })
@@ -126,22 +133,28 @@ function renderUserPage(
         .replace(/^\//, '')
         .replace(/\.html?$/i, '');
       const title = stripHtml(d.title || d.path);
-      const date = d.date || '';
+      const date = pageDate(d.date);
       const status = d.status || 'revision';
       const statusLabel = { pending: '待审', revision: '修改中' }[status] || '未知';
       return `<li class="user-page-item">
       <a href="/${esc(path)}" target="_blank" rel="noopener">${esc(title)}</a>
       <span class="user-page-meta">
-        <span class="sb-badge ${esc(status)}">${esc(statusLabel)}</span>${date ? ' · ' + esc(date) : ''}
+        <span class="sb-badge ${esc(status)}">${esc(statusLabel)}</span>${date ? '<span class="user-page-date">' + esc(date) + '</span>' : ''}
       </span>
     </li>`;
     })
     .join('');
 
+  const pageCount = published.length + drafts.length;
   let allItems = publishedItems + draftItems;
   if (!allItems) {
     allItems = '<li class="user-page-empty">TA 还没有创建任何页面</li>';
   }
+
+  const draftCount = drafts.length;
+  const pagesSummary = published.length
+    ? (published.length + ' 个已上线' + (draftCount ? ' · ' + draftCount + ' 个草稿' : ''))
+    : (draftCount ? draftCount + ' 个草稿' : '暂无创作');
 
   // 管理 tab —— 站长或管理员查看别人时出现
   let adminTabHtml = '';
@@ -470,41 +483,38 @@ function renderUserPage(
           <div class="user-header-main">
             ${avatarHtml}
             <div class="user-header-info">
-              <div class="user-header-kicker">FACE'S WORLD · CREATOR PROFILE</div>
               <div class="user-header-name">${esc(user.username)}${roleTag(user)}</div>
-              <div class="user-header-id">UID ${user.id}</div>
-              <div class="user-header-stats">
-                <div class="user-header-stat">
-                  <span>加入时间</span>
-                  <strong>${created ? esc(created) : '未知'}</strong>
-                </div>
-                <div class="user-header-stat">
-                  <span>创作页面</span>
-                  <strong>${totalCount}</strong>
-                </div>
+              <div class="user-header-meta">
+                <span>UID ${esc(user.id)}</span>
+                <span class="user-header-sep" aria-hidden="true">·</span>
+                <span>加入于 ${created ? esc(created) : '未知'}</span>
+                <span class="user-header-sep" aria-hidden="true">·</span>
+                <span>创作 ${totalCount} 页</span>
               </div>
             </div>
             ${followBtnHtml}
           </div>
         </div>
         <div class="user-layout">
-          <aside class="user-nav">
+          <nav class="user-nav" aria-label="个人主页导航">
             <ul class="user-tab-list">
               <li class="user-tab active" data-tab="bio">个人简介</li>
-              <li class="user-tab" data-tab="pages">创建的页面</li>
+              <li class="user-tab" data-tab="pages">创建的页面<span class="user-tab-count">${pageCount}</span></li>
               ${messagesTabHtml}
               ${settingsTabHtml}
               ${adminTabHtml}
             </ul>
-          </aside>
+          </nav>
           <section class="user-content">
             <div class="user-pane active" data-pane="bio">
-              <div class="user-pane-title">个人简介</div>
               ${user.bio_css ? '<style>' + user.bio_css + '</style>' : ''}
-              <div class="user-bio">${renderBio(user.bio)}</div>
+              <div class="user-bio${user.bio ? '' : ' is-empty'}">${renderBio(user.bio)}</div>
             </div>
             <div class="user-pane" data-pane="pages" hidden>
-              <div class="user-pane-title">创建的页面</div>
+              <div class="user-pane-head">
+                <div class="user-pane-title">创建的页面</div>
+                <div class="user-pane-summary">${pagesSummary}</div>
+              </div>
               <ul class="user-page-list">${allItems}</ul>
             </div>
             ${messagesPaneHtml}
