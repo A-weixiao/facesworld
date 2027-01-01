@@ -325,14 +325,137 @@
     }
   }
 
-  function showPageLoading() {
+  function getPageLoadingKind(url) {
+    if (url.pathname === '/login.html') return 'account';
+    if (/^\/users\/[^/]+/.test(url.pathname)) return 'profile';
+    if (/^\/admin(?:\/|$)/.test(url.pathname)) return 'dashboard';
+    if (url.pathname === '/' || url.pathname === '/index.html') return 'list';
+
+    const pageName = url.pathname.replace(/\/+$/, '').split('/').pop().replace(/\.html?$/i, '');
+    if (
+      /^(?:themes|regions|objects|entities|legends|timeline|search|documents|forum|download|home|old_hub|trimmed_hub)$/.test(
+        pageName,
+      )
+    ) {
+      return 'list';
+    }
+    return 'article';
+  }
+
+  function skeletonLine(size) {
+    return '<span class="fw-skeleton fw-skeleton-line fw-skeleton-line--' + size + '"></span>';
+  }
+
+  function getPageLoadingSkeleton(kind) {
+    if (kind === 'account') {
+      return (
+        '<div class="fw-loading-account">' +
+          '<div class="fw-loading-account-heading">' +
+            skeletonLine('title') + skeletonLine('short') +
+          '</div>' +
+          '<div class="fw-loading-account-grid">' +
+            '<div class="fw-loading-account-intro fw-skeleton">' +
+              skeletonLine('short') + skeletonLine('heading') + skeletonLine('heading') +
+              skeletonLine('wide') + skeletonLine('wide') +
+            '</div>' +
+            '<div class="fw-loading-account-form fw-skeleton">' +
+              skeletonLine('heading') + skeletonLine('wide') + skeletonLine('wide') +
+              skeletonLine('wide') + skeletonLine('button') +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (kind === 'profile') {
+      return (
+        '<div class="fw-loading-profile">' +
+          '<div class="fw-loading-profile-header fw-skeleton">' +
+            '<span class="fw-skeleton fw-loading-avatar"></span>' +
+            '<div class="fw-loading-profile-info">' +
+              skeletonLine('heading') + skeletonLine('short') + skeletonLine('medium') +
+            '</div>' +
+          '</div>' +
+          '<div class="fw-loading-tabs">' +
+            '<span class="fw-skeleton fw-loading-tab"></span>' +
+            '<span class="fw-skeleton fw-loading-tab"></span>' +
+            '<span class="fw-skeleton fw-loading-tab"></span>' +
+          '</div>' +
+          '<div class="fw-loading-profile-body fw-skeleton">' +
+            skeletonLine('medium') + skeletonLine('wide') + skeletonLine('wide') +
+            skeletonLine('medium') +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (kind === 'dashboard') {
+      return (
+        '<div class="fw-loading-dashboard">' +
+          skeletonLine('title') +
+          '<div class="fw-loading-stats">' +
+            '<span class="fw-skeleton fw-loading-stat"></span>' +
+            '<span class="fw-skeleton fw-loading-stat"></span>' +
+            '<span class="fw-skeleton fw-loading-stat"></span>' +
+          '</div>' +
+          '<div class="fw-loading-rows">' +
+            Array.from({ length: 5 }, function () {
+              return '<span class="fw-skeleton fw-loading-row"></span>';
+            }).join('') +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (kind === 'list') {
+      return (
+        '<div class="fw-loading-list">' +
+          skeletonLine('title') + skeletonLine('medium') +
+          '<div class="fw-loading-cards">' +
+            Array.from({ length: 6 }, function () {
+              return (
+                '<div class="fw-loading-card fw-skeleton">' +
+                  '<span class="fw-skeleton fw-loading-card-image"></span>' +
+                  '<span class="fw-loading-card-copy">' +
+                    skeletonLine('medium') + skeletonLine('short') +
+                  '</span>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    return (
+      '<div class="fw-loading-article">' +
+        skeletonLine('title') + skeletonLine('short') +
+        '<div class="fw-loading-article-body">' +
+          skeletonLine('wide') + skeletonLine('wide') + skeletonLine('medium') +
+          skeletonLine('wide') + skeletonLine('short') +
+          '<span class="fw-skeleton fw-loading-article-block"></span>' +
+          skeletonLine('wide') + skeletonLine('wide') + skeletonLine('medium') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function showPageLoading(url) {
     const main = document.querySelector('.page-container');
     if (!main) return;
     const loading = document.createElement('div');
     loading.className = 'region-content fw-page-loading';
+    loading.dataset.loadingKind = getPageLoadingKind(url);
     loading.setAttribute('role', 'status');
     loading.setAttribute('aria-live', 'polite');
-    loading.innerHTML = '<span class="fw-page-loading-spinner" aria-hidden="true"></span><span>正在加载...</span>';
+    loading.innerHTML =
+      '<div class="fw-page-loading-status">' +
+        '<span class="fw-page-loading-spinner" aria-hidden="true"></span>' +
+        '<span>正在加载...</span>' +
+      '</div>' +
+      '<div class="fw-page-loading-skeleton" aria-hidden="true">' +
+        getPageLoadingSkeleton(loading.dataset.loadingKind) +
+      '</div>';
     main.replaceChildren(loading);
   }
 
@@ -353,7 +476,7 @@
 
     // 在发请求前清空旧正文，覆盖 fetch 和后续路由脚本启动的整个等待，
     // 避免旧页面与新页面混在一起。取消的请求不覆盖后来那次导航的加载态。
-    showPageLoading();
+    showPageLoading(url);
 
     try {
       const response = await fetch(url.href, {
