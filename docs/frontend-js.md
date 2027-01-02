@@ -11,7 +11,7 @@
 `js/boot.js` 用 `document.write` 同步插入脚本，所以顺序即依赖顺序：
 
 ```
-config.js  →  core.js  →  layout-sites.js  →  layout.js
+config.js  →  core.js  →  user-content.js  →  layout-sites.js  →  layout.js
            →  content.js  →  account.js  →  color-luma.js
            →  custom-color.js  →  email-check.js  →  plugins.js
            →  host-detect.js  →  resourcepacks.js  →  navigation.js

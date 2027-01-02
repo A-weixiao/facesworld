@@ -36,6 +36,7 @@
   const BASE = [
     '/js/config.js',
     '/js/core.js',
+    '/js/user-content.js',
     '/js/layout-sites.js',
     '/js/layout.js',
     '/js/content.js',
