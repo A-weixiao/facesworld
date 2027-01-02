@@ -3,7 +3,8 @@
 // 用途：站长对自己创建的页面授权 allowMoveByAdmin = true，
 //       允许管理员在凑够票数后移动该页面
 
-import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { getPage, upsertPage, scheduleMirror } from '../../_lib/pages.js';

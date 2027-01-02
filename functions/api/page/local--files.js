@@ -5,7 +5,8 @@
 
 import { cachedJson } from '../../_lib/cache.js';
 import { safeErrorText } from '../../_lib/util.js';
-import { json, requireLogin, readJsonBody, checkContentLength } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody, checkContentLength } from '../../_lib/http.js';
 import {
   getInstallationToken,
   listDir,

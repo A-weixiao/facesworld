@@ -1,7 +1,8 @@
 // POST /api/account/logout
 // 权限：需登录（未登录时静默成功）
 
-import { json, getCookie, deleteSession, makeClearCookie } from '../../_lib/auth.js';
+import { getCookie, deleteSession, makeClearCookie } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 
 export async function onRequest(context) {
   const { request, env } = context;

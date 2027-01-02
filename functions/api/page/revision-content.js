@@ -2,7 +2,8 @@
 // 权限：页面作者本人 / 管理员 / 站长
 // 用途：读取指定 commit 下的页面内容，供历史面板预览
 
-import { json, requireLogin } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileAtRef } from '../../_lib/github.js';
 import { getPage } from '../../_lib/pages.js';

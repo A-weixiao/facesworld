@@ -6,7 +6,8 @@
 //
 // 仅更新请求体中出现的字段，未出现的字段保持不变。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 const VALID_TAB_SIZES = [1, 2, 3, 4, 5, 6, 8, 10, 12];

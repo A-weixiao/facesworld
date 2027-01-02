@@ -8,7 +8,8 @@
 //   - 验证码由 /api/account/send-email-code 且 purpose=login 生成
 //   - 验证码一次性：校验成功后立即删除
 
-import { json, makeSetCookie, createSession, SESSION_DAYS } from '../../_lib/auth.js';
+import { makeSetCookie, createSession, SESSION_DAYS } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { checkRateLimit, getClientIP } from '../../_lib/ratelimit.js';
 import { findUserIdByEmail } from '../../_lib/user-emails.js';
 

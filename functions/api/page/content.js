@@ -13,7 +13,8 @@
 //   EDIT_START  / EDIT_END       正文区
 // 作者脚本已禁用；非空 script 字段会返回 400。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../../_lib/github.js';
 import { indexPage } from '../../_lib/search-index.js';
 import { getPage } from '../../_lib/pages.js';

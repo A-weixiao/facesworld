@@ -4,7 +4,8 @@
 //
 // 回滚以新 commit 的形式写入，不覆盖历史。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileMeta, getFileAtRef, putFile } from '../../_lib/github.js';
 import { getPage } from '../../_lib/pages.js';

@@ -2,15 +2,8 @@
 // 权限：登录用户
 // 限流：按用户，每小时 5 次
 
-import {
-  json,
-  requireLogin,
-  readJsonBody,
-  hashPassword,
-  randomHex,
-  validatePassword,
-  getCookie,
-} from '../../_lib/auth.js';
+import { requireLogin, hashPassword, randomHex, validatePassword, getCookie } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';
 

@@ -8,7 +8,8 @@
 // 当前 list-page.js 已改为从页面 title 读取显示名，不再依赖
 // list-names.json。本接口保留以兼容旧链接与外部调用。
 
-import { json, requireLogin, readJsonBody, formatJsonArray } from '../../_lib/auth.js';
+import { requireLogin, formatJsonArray } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 
 import { checkRateLimit } from '../../_lib/ratelimit.js';
 import { getInstallationToken, safeUpdate } from '../../_lib/github.js';

@@ -1,4 +1,4 @@
-import { json } from '../../../_lib/auth.js';
+import { json } from '../../../_lib/http.js';
 import { safeErrorText } from '../../../_lib/util.js';
 
 export async function onRequestGet(context) {

@@ -9,7 +9,8 @@
 // /api/account/bind-email 保留为兼容入口（早期前端只调它），两者共用
 // _lib/user-emails.js 的存储层，行为一致。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { verifyAccountReauthentication } from '../../_lib/account-reauth.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';

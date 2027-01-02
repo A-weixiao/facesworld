@@ -9,7 +9,7 @@
 // 路径校验使用 isValidPagePath，覆盖根目录与所有子站前缀下的页面。
 // 反链仅对正式页面有意义，草稿不参与反链计算。
 
-import { json } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { cachedJson } from '../../_lib/cache.js';
 import { isValidPagePath } from '../../_lib/util.js';
 

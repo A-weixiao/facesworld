@@ -6,7 +6,8 @@
 // isFollowing 表示"当前登录用户是否关注了 targetId 对应用户"。
 // 未登录时 isFollowing 恒为 false，其他字段正常返回。
 
-import { json, requireLogin, readJsonBody, getUserFromRequest } from '../../_lib/auth.js';
+import { requireLogin, getUserFromRequest } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {

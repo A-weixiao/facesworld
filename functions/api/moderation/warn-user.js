@@ -9,7 +9,8 @@
 //
 // 警告不是"限制"，故不需要投票。
 
-import { json, requireModerator, readJsonBody } from '../../_lib/auth.js';
+import { requireModerator } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { sendMessage } from '../../_lib/messages.js';
 import { logAction } from '../../_lib/admin-log.js';

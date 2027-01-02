@@ -1,6 +1,7 @@
 // GET  /api/moderation/preferences
 // POST /api/moderation/preferences  { prefs: { draft: true, image: true... } }
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {

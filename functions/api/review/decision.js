@@ -3,7 +3,8 @@
 // 权限：管理员 / 站长
 // 用途：通过或拒绝草稿审核与图片审核
 
-import { json, requireModerator } from '../../_lib/auth.js';
+import { requireModerator } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import {
   getInstallationToken,

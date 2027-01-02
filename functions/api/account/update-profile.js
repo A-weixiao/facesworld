@@ -8,7 +8,8 @@
 // 普通用户的 HTML 与 CSS 经过白名单过滤。站长、管理员、被信任用户
 // 跳过过滤。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileMeta, putBinaryFile, deleteFile } from '../../_lib/github.js';
 

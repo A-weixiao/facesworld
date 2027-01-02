@@ -1,7 +1,8 @@
 // /api/* 写操作前统一拦截被禁言 / 封禁用户（GET / HEAD / OPTIONS 放行）
 // 职责：CSRF 同源校验 + 禁言 / 封禁拦截。业务逻辑不在此处理。
 
-import { json, getUserFromRequest } from '../_lib/auth.js';
+import { getUserFromRequest } from '../_lib/auth.js';
+import { json } from '../_lib/http.js';
 import { emailPenaltyStage, isAllowedByStage } from '../_lib/email-penalty.js';
 // 子站清单现在有单一来源（_lib/sites.js），不再在这里重复一份。
 import { SUB_SITES } from '../_lib/sites.js';

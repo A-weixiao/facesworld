@@ -1,6 +1,6 @@
 # 后端 _lib 模块说明
 
-> `functions/_lib/` 下 21 个文件。以 `_` 开头的目录不参与 Pages 路由，
+> `functions/_lib/` 下 26 个文件。以 `_` 开头的目录不参与 Pages 路由，
 > 只作为共享模块被 `functions/api/**` 与中间件引用。
 >
 > 每个文件写：**它负责什么**、**谁在用**、**失败时的行为**。
@@ -298,6 +298,23 @@ readOnlyResponse(context, isApi)          → 403（只读态）
 只读态的说明页沿用同一个模板，只换文案包与那个大字。
 
 **两处 304/204 修复**（见文末缺陷表）。
+
+---
+
+## http.js — 约 48 行
+
+**职责**：接口响应与请求工具——`json(obj, status, extraHeaders)`、
+`readJsonBody(request)`、`checkContentLength(request, limitBytes)`。
+
+**为什么单独成文件**：这三个函数原先挂在 `auth.js` 里，端点只为借一个
+`json()` 也得 import 整个鉴权模块，让 auth 沦为大杂烩。现在 `/api/**`
+统一从 `http.js` 取，`auth.js` 只讲"你是谁"（Cookie、会话、密码、
+权限守卫），`http.js` 只讲"怎么回话"（Response/Request 样板），两者
+互不依赖，`auth.js` 里仍重导出三个旧名字以兼容既有调用。
+
+**谁在用**：85 个端点与两个中间件。`cache.js` 的失败兜底也用它。
+
+**依赖**：仅平台 `Response` / `Request`，不碰 D1、Cookie、会话。
 
 ---
 

@@ -2,7 +2,8 @@
 // 权限：举报人本人 / 管理员 / 站长
 // 用途：查询单条举报的详情，含被举报评论的快照
 
-import { json, requireLogin } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {

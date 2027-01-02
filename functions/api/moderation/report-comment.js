@@ -2,7 +2,8 @@
 // 权限：登录用户
 // 用途：举报一条评论，并通知最近活跃的两位审核者
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { sendMessage } from '../../_lib/messages.js';
 

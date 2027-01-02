@@ -9,7 +9,7 @@
 //   3. 未被引用且已过 24 小时宽限期的记录 → 删 GitHub 文件 + D1 记录
 //   4. 附带清理孤立 edit-copy 草稿与孤儿头像
 
-import { json } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileMeta, deleteFile, listDir } from '../../_lib/github.js';
 

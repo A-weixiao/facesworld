@@ -4,7 +4,8 @@
 //
 // 附带职责：以惰性方式触发过期数据清理（每小时最多一次）
 
-import { json, getUserFromRequest } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { emailPenaltyStage } from '../../_lib/email-penalty.js';
 import { listUserEmails } from '../../_lib/user-emails.js';
 

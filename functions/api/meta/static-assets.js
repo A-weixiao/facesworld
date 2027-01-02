@@ -3,7 +3,7 @@
 // 用途：VS Code 扩展的"创建本地开发目录"功能从此接口获取可下载
 //       文件清单
 
-import { json } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, listDir } from '../../_lib/github.js';
 

@@ -8,7 +8,7 @@
 // 不套用 _lib/cache.js 的 cachedJson——那个会把响应强制 JSON 序列化，
 // 而这里要的是 XML。
 
-import { json } from './_lib/auth.js';
+import { json } from './_lib/http.js';
 
 const CACHE_SECONDS = 3600;
 

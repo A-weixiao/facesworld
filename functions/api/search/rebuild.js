@@ -12,7 +12,8 @@
 // 实现说明：逐页从 GitHub 读取内容并写索引。站点规模在数十页时很快；
 // 若将来上千页，应该改成 Cloudflare Queues 或分批调用。
 
-import { json, requireOwner } from '../../_lib/auth.js';
+import { requireOwner } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { getInstallationToken, getFileRaw } from '../../_lib/github.js';
 import { rebuildAll } from '../../_lib/search-index.js';
 import { safeErrorText } from '../../_lib/util.js';

@@ -4,7 +4,8 @@
 //
 // 被信任用户修改个人简介时可绕过 HTML 与 CSS 白名单过滤。
 
-import { json, requireOwner, readJsonBody } from '../../_lib/auth.js';
+import { requireOwner } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { logAction } from '../../_lib/admin-log.js';
 

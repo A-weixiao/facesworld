@@ -1,6 +1,7 @@
 // POST /api/downloads/review
 // { id, decision: 'approve' | 'reject' }
-import { json, requireModerator, readJsonBody } from '../../_lib/auth.js';
+import { requireModerator } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { logAction } from '../../_lib/admin-log.js';
 

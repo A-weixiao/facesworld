@@ -14,7 +14,8 @@
 // 这条依赖原先落在 xxx.css.html 预览页上。预览页已经取消，因为它除了
 // 承载作者信息没有别的用途，却要在创建板式时多写一个文件、多一次回滚点。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../../_lib/github.js';
 import { getDraft } from '../../_lib/drafts.js';

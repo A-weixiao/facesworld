@@ -5,7 +5,8 @@
 // 站长提交时直接走 publishDraft 发布。其他用户提交时，选择最近活跃的
 // 1-2 位管理员或站长，发送待审核通知。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { publishDraft } from '../../_lib/publish-draft.js';

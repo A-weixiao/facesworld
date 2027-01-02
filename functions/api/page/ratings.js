@@ -6,7 +6,8 @@
 // SUB_SITE_PREFIXES）。草稿页（drafts/）不支持评分——评分不会随发布
 // 迁移至正式页面，会产生孤儿记录。
 
-import { json, requireLogin, readJsonBody, getUserFromRequest } from '../../_lib/auth.js';
+import { requireLogin, getUserFromRequest } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { sendMessage } from '../../_lib/messages.js';
 import { getPage } from '../../_lib/pages.js';
 import { isValidPagePath, canonicalPagePath, safeErrorText } from '../../_lib/util.js';

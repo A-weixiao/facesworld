@@ -14,7 +14,8 @@
 //     管理员 A 一个请求就能把管理员 B 封 7 天，双人合谋机制被整条绕过。
 //     这里对管理员目标复用 punishment_votes 的计票。
 
-import { json, requireModerator, readJsonBody } from '../../_lib/auth.js';
+import { requireModerator } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { sendMessage } from '../../_lib/messages.js';
 import { logAction } from '../../_lib/admin-log.js';

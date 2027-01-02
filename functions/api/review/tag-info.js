@@ -2,7 +2,8 @@
 // 权限：标签申请者本人 / 管理员 / 站长
 // 用途：查询单条标签审核的详情
 
-import { json, requireLogin } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {

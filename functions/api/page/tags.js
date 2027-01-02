@@ -15,7 +15,8 @@
 // 板式展示页（drafts/theme_xxx.html）。板式的标签由系统生成，不开放
 // 修改。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { getPage, upsertPage, scheduleMirror } from '../../_lib/pages.js';
 import { getDraft, upsertDraft } from '../../_lib/drafts.js';
 import { getInstallationToken } from '../../_lib/github.js';

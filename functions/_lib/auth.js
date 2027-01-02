@@ -4,21 +4,15 @@
 //
 // 本文件位于 _lib/ 下划线目录，不参与 Pages 路由，仅作为共享模块。
 
+import { json } from './http.js';
+
 export { formatJsonArray } from './util.js';
 
-export const SESSION_DAYS = 30;
+// 兼容旧调用方：json / readJsonBody / checkContentLength 的实现已移到 http.js。
+// 新代码请直接 import from './http.js'，不要从 auth.js 借工具箱函数。
+export { json, readJsonBody, checkContentLength } from './http.js';
 
-export function json(obj, status, extraHeaders) {
-  return new Response(JSON.stringify(obj), {
-    status: status || 200,
-    headers: Object.assign(
-      {
-        'Content-Type': 'application/json; charset=utf-8',
-      },
-      extraHeaders || {},
-    ),
-  });
-}
+export const SESSION_DAYS = 30;
 
 export function getCookie(request, name) {
   const header = request.headers.get('Cookie') || '';
@@ -246,23 +240,6 @@ export async function requireOwner(request, env) {
     return { error: json({ error: '只有站长可以操作' }, 403) };
   }
   return r;
-}
-
-export async function readJsonBody(request) {
-  try {
-    return { body: await request.json() };
-  } catch (e) {
-    return { error: json({ error: '请求格式错误' }, 400) };
-  }
-}
-
-// Content-Length 预检。超过 limitBytes 时返回 413 响应。
-export function checkContentLength(request, limitBytes) {
-  const cl = request.headers.get('content-length');
-  if (cl && parseInt(cl, 10) > limitBytes) {
-    return json({ error: '请求过大' }, 413);
-  }
-  return null;
 }
 
 export async function requireModerator(request, env) {

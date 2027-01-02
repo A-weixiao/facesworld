@@ -2,7 +2,8 @@
 // 权限：仅站长
 // 用途：查询服务端错误日志，并返回最近 24 小时按来源统计的分布
 
-import { json, requireOwner } from '../../_lib/auth.js';
+import { requireOwner } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {

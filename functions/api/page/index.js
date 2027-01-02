@@ -6,7 +6,7 @@
 //
 // 数据源为 D1。pages.json 已降级为镜像文件，不参与读取。
 
-import { json } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { listPages, getPage } from '../../_lib/pages.js';
 import { cachedJson } from '../../_lib/cache.js';
 import { isValidPagePath, isIterationPath } from '../../_lib/util.js';

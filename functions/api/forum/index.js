@@ -3,7 +3,8 @@
 // DELETE /api/forum             删除评论（父评论级联删除子评论）
 // 权限：GET 公开；POST / DELETE 需登录
 
-import { json, requireLogin, readJsonBody, getUserFromRequest } from '../../_lib/auth.js';
+import { requireLogin, getUserFromRequest } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { sendMessage } from '../../_lib/messages.js';
 import { formatBeijingDate, isValidCommentPath, isEditCopyPath, canonicalPagePath, safeErrorText } from '../../_lib/util.js';
 import { getPage } from '../../_lib/pages.js';

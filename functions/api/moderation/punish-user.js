@@ -6,7 +6,8 @@
 // 时长范围：1 小时至 7 天。永久封禁仅站长可发起，且仅用于 ban。
 // 永久封禁的 ban_until 存哨兵值，见 _lib/util.js 的 PERMANENT_BAN_UNTIL。
 
-import { json, requireModerator, readJsonBody } from '../../_lib/auth.js';
+import { requireModerator } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { sendMessage } from '../../_lib/messages.js';
 import { logAction } from '../../_lib/admin-log.js';
 import { formatBeijingDate, PERMANENT_BAN_UNTIL, isPermanentBan, safeErrorText } from '../../_lib/util.js';

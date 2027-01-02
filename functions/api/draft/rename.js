@@ -4,7 +4,8 @@
 //
 // 不改文件名。改名涉及 GitHub 文件移动，风险较大，暂不支持。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getDraft, upsertDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';
 import { getInstallationToken } from '../../_lib/github.js';

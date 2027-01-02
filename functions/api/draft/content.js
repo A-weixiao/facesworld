@@ -17,7 +17,8 @@
 //
 // 数据源为 D1；草稿 HTML 文件仍存储于 GitHub。
 
-import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, getFileRaw, getFileMeta, putFile } from '../../_lib/github.js';
 import { getDraft } from '../../_lib/drafts.js';

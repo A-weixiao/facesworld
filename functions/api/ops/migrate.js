@@ -6,7 +6,8 @@
 //   forums          INSERT OR IGNORE 逐条导入，成功后把 forums.json
 //                   重命名备份
 
-import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { logAction } from '../../_lib/admin-log.js';
 import {

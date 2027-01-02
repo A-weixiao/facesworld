@@ -9,7 +9,8 @@
 // 依次重命名，为目标位空出位置。级联中途失败时反向回滚已完成步骤；
 // 回滚失败时写入 meta 表供人工排查。
 
-import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { logAction } from '../../_lib/admin-log.js';
 import { syncBacklinksAfterMove } from '../../_lib/sync-backlinks.js';

@@ -16,7 +16,8 @@
 //   author  统一记为调用者（站长本人）。若历史页面的作者并非站长，导入
 //           后可在页面底部"作者"面板中调整，或直接修改 D1。
 
-import { json, requireOwner } from '../../_lib/auth.js';
+import { requireOwner } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { getInstallationToken, listDir, getFileRaw, listCommits } from '../../_lib/github.js';
 import { getPage, upsertPage } from '../../_lib/pages.js';
 import { formatBeijingDate, safeErrorText } from '../../_lib/util.js';

@@ -1,7 +1,8 @@
 // GET /api/oauth/github/start?return=/
 // Redirects the visitor to GitHub's OAuth authorization page.
 
-import { getUserFromRequest, json, randomHex } from '../../../_lib/auth.js';
+import { getUserFromRequest, randomHex } from '../../../_lib/auth.js';
+import { json } from '../../../_lib/http.js';
 
 const STATE_COOKIE = '__Host-fw_github_oauth';
 const STATE_TTL_SECONDS = 600;

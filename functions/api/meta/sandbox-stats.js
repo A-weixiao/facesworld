@@ -16,7 +16,8 @@
 // 注意「已发布」是搬家而非改状态：publishDraft 会删掉 drafts 表和草稿
 // 文件，所以一篇稿子在任一时刻只可能处在上面三种位置之一。
 
-import { json, getUserFromRequest } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {

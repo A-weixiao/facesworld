@@ -8,7 +8,7 @@
 // 路径校验使用 isValidCommentPath，覆盖草稿与所有子站前缀下的页面。
 // 更新检测对这三类内容均有意义。
 
-import { json } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { getInstallationToken, getFileMeta } from '../../_lib/github.js';
 import { cachedJson } from '../../_lib/cache.js';
 import { isValidCommentPath } from '../../_lib/util.js';

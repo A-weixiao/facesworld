@@ -5,7 +5,8 @@
 //
 // 无发送接口。发送由服务端 sendMessage() 内部调用完成。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { listMessages, unreadCount, markRead, markAllRead } from '../../_lib/messages.js';
 

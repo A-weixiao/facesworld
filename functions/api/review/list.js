@@ -1,7 +1,8 @@
 // GET /api/review/list —— 待审核项汇总（草稿 / 图片 / 标签 / 举报）
 // 权限：仅管理员 / 站长
 
-import { json, requireModerator } from '../../_lib/auth.js';
+import { requireModerator } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { listDrafts } from '../../_lib/drafts.js';
 

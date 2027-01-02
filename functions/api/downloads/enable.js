@@ -1,7 +1,8 @@
 // POST /api/downloads/enable  { download_id, action: 'enable' | 'disable' }
 // 记录用户启用了哪个站内插件。如果是启用，记录当时的版本。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequest(context) {

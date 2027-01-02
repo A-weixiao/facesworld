@@ -5,7 +5,8 @@
 //
 // 仅回填 status = 'approved' 的记录。已存在的记录跳过。
 
-import { json, requireOwner } from '../../_lib/auth.js';
+import { requireOwner } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequest(context) {

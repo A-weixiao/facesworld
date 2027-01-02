@@ -6,7 +6,8 @@
 // 正常改名流程不依赖本接口。前端渲染时以 authorId 查询 D1 获取当前
 // 用户名，author 字段仅作历史快照。本接口用于历史数据清理与问题排查。
 
-import { json, requireOwner, readJsonBody } from '../../_lib/auth.js';
+import { requireOwner } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { listPages, upsertPage } from '../../_lib/pages.js';

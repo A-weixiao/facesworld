@@ -5,7 +5,8 @@
 // 点赞计数以 forum_likes 表为准。每次操作后重新计算 like_count 并
 // 写回 forum_comments，保证幂等。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { sendMessage } from '../../_lib/messages.js';
 

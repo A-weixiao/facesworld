@@ -2,7 +2,8 @@
 // 权限：管理员 / 站长
 // 用途：处理一条标签审核。通过后标签写入页面，拒绝时通知申请者
 
-import { json, requireModerator, readJsonBody } from '../../_lib/auth.js';
+import { requireModerator } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getPage, scheduleMirror } from '../../_lib/pages.js';
 import { getInstallationToken } from '../../_lib/github.js';

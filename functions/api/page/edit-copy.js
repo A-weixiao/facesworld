@@ -11,7 +11,8 @@
 // 副本的样式链接指回草稿 CSS。这样作者在沙盒站打开的就是"能看效果、
 // 改的是样式"的那一页，与未发布板式的编辑体验一致。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { getInstallationToken, getFileRaw, getFileMeta, putFile, deleteFile } from '../../_lib/github.js';
 import { getPage } from '../../_lib/pages.js';
 import { upsertDraft, deleteDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';

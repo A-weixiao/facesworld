@@ -2,7 +2,8 @@
 // POST /api/draft  创建草稿（D1 + GitHub 文件）
 // 权限：GET 公开；POST 需登录（指定非 main 目标站时需站长）
 
-import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText, formatBeijingDate } from '../../_lib/util.js';
 import { getInstallationToken, getFileMeta, putFile, deleteFile } from '../../_lib/github.js';
 import { listDrafts, upsertDraft, deleteDraft, scheduleDraftsMirror } from '../../_lib/drafts.js';

@@ -2,7 +2,8 @@
 // 权限：管理员 / 站长
 // 用途：查询管理员操作日志
 
-import { json, requireModerator } from '../../_lib/auth.js';
+import { requireModerator } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 const ACTION_LABELS = {

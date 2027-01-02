@@ -25,7 +25,7 @@
 // 前缀过滤，主站命中 50 条时会把配额占满，沙盒站的 4 条永远拿不到 ——
 // 用户看到「沙盒站页面：无结果」而实际有。所以过滤必须下推到 SQL。
 
-import { json } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { cachedJson } from '../../_lib/cache.js';
 import { SUB_SITES } from '../../_lib/sites.js';
 

@@ -7,7 +7,8 @@
 //   或 '<action> <path> (by <username>)'
 // 从中解析编辑者与编辑摘要。
 
-import { json, requireLogin } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, listCommits } from '../../_lib/github.js';
 import { getPage } from '../../_lib/pages.js';

@@ -6,7 +6,8 @@
 // 数据存储见 _lib/user-emails.js：优先 user_emails 表，回退 users.email。
 // 验证码由 /api/account/send-email-code 且 purpose=bind 生成。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { verifyAccountReauthentication } from '../../_lib/account-reauth.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';

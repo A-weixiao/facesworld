@@ -6,7 +6,8 @@
 // pages / drafts / forum_comments 中的 author 字段降级为历史快照，
 // 不参与显示判断。
 
-import { json, requireLogin, readJsonBody, hashPassword, validateUsername } from '../../_lib/auth.js';
+import { requireLogin, hashPassword, validateUsername } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';
 

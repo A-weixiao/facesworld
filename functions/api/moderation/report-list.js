@@ -2,7 +2,8 @@
 // 权限：管理员 / 站长
 // 用途：审核页展示待处理举报，附带被举报评论的内容快照
 
-import { json, requireModerator } from '../../_lib/auth.js';
+import { requireModerator } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {

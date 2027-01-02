@@ -1,6 +1,6 @@
 // GET /api/downloads/search?q=关键词
 // 返回匹配的下载资源，用于依赖项关联
-import { json } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {

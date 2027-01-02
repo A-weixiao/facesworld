@@ -6,7 +6,8 @@
 // 身份变更通过 batch 保证原子性。接替完成后，原站长 is_owner 置 0、
 // former_owner 置 1、is_admin 置 1（旧站长权限等同管理员）。
 
-import { json, requireLogin, readJsonBody, hashPassword } from '../../_lib/auth.js';
+import { requireLogin, hashPassword } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { checkRateLimit } from '../../_lib/ratelimit.js';
 import { logAction } from '../../_lib/admin-log.js';

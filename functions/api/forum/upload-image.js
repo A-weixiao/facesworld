@@ -7,7 +7,8 @@
 // 并发处理：先 INSERT 占位行，将频率检查置于插入之后。并发请求都会
 // 经过 COUNT 检查，因 D1 写操作串行执行而不会突破限制。
 
-import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, putBinaryFile, getFileMeta, deleteFile } from '../../_lib/github.js';
 

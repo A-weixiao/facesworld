@@ -2,7 +2,8 @@
 // 权限：公开
 // 限流：按 IP 每分钟 30 次；按 IP + 用户名 每分钟 3 次
 
-import { json, makeSetCookie, hashPassword, createSession, SESSION_DAYS } from '../../_lib/auth.js';
+import { makeSetCookie, hashPassword, createSession, SESSION_DAYS } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { checkRateLimit, getClientIP } from '../../_lib/ratelimit.js';
 
 // 用户不存在时执行的假盐，用于消除时间差，防止用户名枚举。

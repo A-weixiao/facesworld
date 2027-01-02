@@ -2,7 +2,8 @@
 // 权限：本人 / 管理员 / 站长
 // 用途：查询某位用户的警告记录，并统计未撤销的各类警告数量
 
-import { json, requireLogin } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {

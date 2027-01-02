@@ -8,7 +8,8 @@
 // 删除顺序：先删 D1（原子级联），再删 GitHub 文件。
 // 反向顺序会在 D1 失败时留下"记录还在、文件已删"的孤儿状态。
 
-import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { logAction } from '../../_lib/admin-log.js';
 import { getInstallationToken, getFileMeta, deleteFile } from '../../_lib/github.js';

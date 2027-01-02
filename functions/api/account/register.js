@@ -6,16 +6,8 @@
 //   website 为蜜罐字段，正常用户留空
 //   turnstileToken 为 Cloudflare Turnstile 的验证令牌
 
-import {
-  json,
-  makeSetCookie,
-  hashPassword,
-  randomHex,
-  validateUsername,
-  validatePassword,
-  createSession,
-  SESSION_DAYS,
-} from '../../_lib/auth.js';
+import { makeSetCookie, hashPassword, randomHex, validateUsername, validatePassword, createSession, SESSION_DAYS } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { checkRateLimit, getClientIP } from '../../_lib/ratelimit.js';
 import { sendMessage } from '../../_lib/messages.js';
 import { safeErrorText } from '../../_lib/util.js';

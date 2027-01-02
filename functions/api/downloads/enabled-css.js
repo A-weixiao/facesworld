@@ -19,7 +19,8 @@
 // 解析失败会让 Pages 构建整体失败——而 Pages 构建失败时会保留上一个
 // 成功部署，表现为"站点正常但所有新提交都不生效"。见
 // tests/unit/check-function-imports.mjs。
-import { json, getUserFromRequest } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;

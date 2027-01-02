@@ -7,7 +7,8 @@
 //
 // newPath 禁止以 trimmed_ 或 old_ 开头。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import {
   getInstallationToken,

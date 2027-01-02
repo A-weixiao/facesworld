@@ -9,7 +9,8 @@
 // 路径校验使用 _lib/util.js 的 isValidPagePath，自动覆盖所有已登记的
 // 子站前缀。新增子站时无需修改本文件。
 
-import { json, requireLogin, readJsonBody } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { getPage, upsertPage, scheduleMirror } from '../../_lib/pages.js';
 import { isValidPagePath, safeErrorText } from '../../_lib/util.js';

@@ -2,7 +2,8 @@
 // 权限：草稿作者本人 / 站长
 // 用途：作者直接发布草稿（旧接口）。新流程请使用 /api/review/submit。
 
-import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { getDraft } from '../../_lib/drafts.js';

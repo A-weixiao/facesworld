@@ -6,7 +6,8 @@
 // "被举报次数多但均被忽略"可能是争议内容；"被举报次数多且已删除占比高"
 // 可作为升级处置的依据。
 
-import { json, requireModerator } from '../../_lib/auth.js';
+import { requireModerator } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {

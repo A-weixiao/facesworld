@@ -4,7 +4,8 @@
 //   · 作者 / 上传者本人     仅返回状态
 //   · 其他登录用户          无权限
 
-import { getUserFromRequest, json } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { getDraft } from '../../_lib/drafts.js';
 import { getInstallationToken, getFileRaw } from '../../_lib/github.js';
 import { isEditCopyPath, safeErrorText } from '../../_lib/util.js';

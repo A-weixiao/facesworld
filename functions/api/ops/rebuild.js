@@ -6,7 +6,8 @@
 //   drafts-mirror   将 D1 drafts 表导出至 drafts.json
 //   pages-mirror    将 D1 pages 表导出至 pages.json
 
-import { json, requireOwner, readJsonBody } from '../../_lib/auth.js';
+import { requireOwner } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken } from '../../_lib/github.js';
 import { rebuildBacklinks } from '../../_lib/backlinks.js';

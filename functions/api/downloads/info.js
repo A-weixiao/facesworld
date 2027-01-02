@@ -6,7 +6,8 @@
 // 否则审核员点开队列里的条目只会拿到 404「找不到该资源」，一条也审不了。
 // 所以这里开一个仅审核员可用的分支，而不是把过滤条件整体放开。
 
-import { json, getUserFromRequest } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {

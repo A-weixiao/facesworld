@@ -1,6 +1,7 @@
 // GET /api/downloads/active
 // 返回当前用户已启用的站内插件列表
-import { json, getUserFromRequest } from '../../_lib/auth.js';
+import { getUserFromRequest } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;

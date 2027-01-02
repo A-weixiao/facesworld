@@ -10,7 +10,8 @@
 // 三种用途的验证码分开存 KV（code:<purpose>:<email>），避免注册验证码
 // 被拿去当登录验证码用。
 
-import { json, requireLogin } from '../../_lib/auth.js';
+import { requireLogin } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { checkRateLimit, getClientIP } from '../../_lib/ratelimit.js';
 import { findUserIdByEmail } from '../../_lib/user-emails.js';
 

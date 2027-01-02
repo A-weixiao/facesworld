@@ -1,6 +1,6 @@
 // GET /api/downloads/file?id=xxx
 // 统计下载次数并 302 重定向到真实文件地址
-import { json } from '../../_lib/auth.js';
+import { json } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 
 export async function onRequestGet(context) {

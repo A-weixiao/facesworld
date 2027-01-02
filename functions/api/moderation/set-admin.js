@@ -2,7 +2,8 @@
 // 权限：仅站长
 // 用途：任命或撤销管理员
 
-import { json, requireOwner, readJsonBody } from '../../_lib/auth.js';
+import { requireOwner } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { logAction } from '../../_lib/admin-log.js';
 

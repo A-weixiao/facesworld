@@ -1,7 +1,8 @@
 // GET /api/downloads —— 获取列表
 // POST /api/downloads —— 发布新资源
 // PUT /api/downloads  —— 更新已有资源（追加日志、替换文件）
-import { json, requireOwner, readJsonBody } from '../../_lib/auth.js';
+import { requireOwner } from '../../_lib/auth.js';
+import { json, readJsonBody } from '../../_lib/http.js';
 import { safeErrorText } from '../../_lib/util.js';
 import { getInstallationToken, putBinaryFile } from '../../_lib/github.js';
 
